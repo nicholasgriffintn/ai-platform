@@ -10,6 +10,7 @@
       ]
     },
     "supportsToolCalls": true,
+    "supportsAttachments": false,
     "supportsTemperature": true
   },
   "description": "Mistral coding model for code completion, generation, and developer workflows",
@@ -21,8 +22,7 @@
         "contextWindow": 256000,
         "maxTokens": 256000,
         "knowledgeCutoffDate": "March 2024",
-        "releaseDate": "January 1, 2025",
-        "supportsAttachments": false
+        "releaseDate": "January 1, 2025"
       }
     },
     "codestral-25-08": {
@@ -39,6 +39,8 @@
         "name": "Codestral",
         "openWeights": true,
         "description": "Mistral code model for completions, refactors, and developer IDE workflows",
+        "contextWindow": 128000,
+        "maxTokens": 4000,
         "knowledgeCutoffDate": "October 2024",
         "releaseDate": "May 29, 2024"
       }
@@ -50,8 +52,7 @@
         "contextWindow": 128000,
         "maxTokens": 4000,
         "releaseDate": "May 29, 2024",
-        "supportsResponseFormat": true,
-        "supportsAttachments": false
+        "supportsResponseFormat": true
       }
     }
   }

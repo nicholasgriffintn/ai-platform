@@ -1,0 +1,35 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 128000,
+    "releaseDate": "April 16, 2025",
+    "supportsToolCalls": false,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true
+  },
+  "description": "The ui tars family includes models that produce text.",
+  "models": {
+    "bytedance-ui-tars-7b": {
+      "defaults": {
+        "name": "ByteDance: UI-TARS 7B ",
+        "description": "Multimodal model for analyzing text, images, documents, and rich media",
+        "maxTokens": 2048,
+        "modalities": {
+          "input": [
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        }
+      }
+    },
+    "ui-tars-1-5-7b": {
+      "defaults": {
+        "description": "Open ByteDance Seed vision-language agent for computer, browser, and phone GUI tasks"
+      }
+    }
+  }
+}

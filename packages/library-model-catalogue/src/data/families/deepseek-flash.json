@@ -25,7 +25,7 @@
         "name": "DeepSeek: DeepSeek Flash Latest",
         "openWeights": false,
         "description": "This model always redirects to the latest model in the DeepSeek Flash family.",
-        "maxTokens": 943718,
+        "maxTokens": 384000,
         "releaseDate": "September 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -44,6 +44,24 @@
         "description": "Higher-throughput variant of DeepSeek V4.1 Flash 1017 served by Baseten for multimodal reasoning, tool calling, and structured output, with automatic prefix caching.",
         "maxTokens": 262144,
         "releaseDate": "October 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "deepseek-deepseek-v4-1-flash-1017-tee": {
+      "defaults": {
+        "name": "DeepSeek: DeepSeek V4.1 Flash 1017 (TEE)",
+        "description": "DeepSeek V4.1 Flash 1017 is the October 17, 2026 snapshot of DeepSeek V4.1 Flash, served by DeepSeek under the `deepseek-flash` API model name. V4.1 Flash is a sparse mixture-of-experts model...",
+        "maxTokens": 943718,
+        "releaseDate": "October 17, 2026",
+        "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -75,13 +93,15 @@
     "deepseek-flash-latest": {
       "defaults": {
         "name": "DeepSeek Flash Latest",
-        "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops"
+        "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
+        "maxTokens": 384000
       }
     },
     "deepseek-v4-1-flash": {
       "defaults": {
         "name": "DeepSeek V4.1 Flash",
         "description": "DeepSeek V4.1 Flash model for reasoning and agentic coding",
+        "maxTokens": 384000,
         "strengths": [
           "vision",
           "document",
@@ -108,7 +128,7 @@
         "reliability": 1,
         "releaseDate": "October 17, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 32.6,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -138,7 +158,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 32.6,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -148,10 +168,34 @@
     "deepseek-v4-1-flash-1017-fast": {
       "defaults": {
         "name": "DeepSeek V4.1 Flash 1017 Fast",
-        "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
-        "maxTokens": 262144,
+        "description": "October 17 update of DeepSeek V4.1 Flash with improved reasoning, coding, agentic tasks, and visual understanding",
         "reliability": 2,
-        "releaseDate": "October 17, 2026"
+        "releaseDate": "October 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "deepseek-v4-1-flash-1017-flex": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1017 Flex",
+        "description": "October 17 update of DeepSeek V4.1 Flash with improved reasoning, coding, agentic tasks, and visual understanding",
+        "maxTokens": 384000,
+        "releaseDate": "October 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
       }
     },
     "deepseek-v4-1-flash-1017-spot": {
@@ -172,6 +216,12 @@
         }
       }
     },
+    "deepseek-v4-1-flash-1017-tee": {
+      "defaults": {
+        "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
+        "releaseDate": "October 17, 2026"
+      }
+    },
     "deepseek-v4-1-flash-1017-ultra-fast": {
       "defaults": {
         "name": "DeepSeek V4.1 Flash 1017 Ultra-fast",
@@ -186,6 +236,50 @@
             "max"
           ],
           "defaultEffort": "low"
+        }
+      }
+    },
+    "deepseek-v4-1-flash-1017-uncensored-tee": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1017 UNCENSORED TEE",
+        "description": "October 17 update of DeepSeek V4.1 Flash with improved reasoning, coding, agentic tasks, and visual understanding",
+        "maxTokens": 393216,
+        "releaseDate": "October 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "deepseek-v4-1-flash-1017-us": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1017 (US)",
+        "description": "October 17 update of DeepSeek V4.1 Flash with improved reasoning, coding, agentic tasks, and visual understanding",
+        "maxTokens": 384000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 1,
+        "releaseDate": "October 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 32,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -224,24 +318,15 @@
         "name": "DeepSeek V4.1 Flash Fast",
         "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
         "maxTokens": 32768,
-        "releaseDate": "September 10, 2026"
-      }
-    },
-    "deepseek-v4-1-flash-free": {
-      "defaults": {
-        "name": "DeepSeek V4.1 Flash Free",
-        "description": "October 17 update of DeepSeek V4.1 Flash with improved reasoning, coding, agentic tasks, and visual understanding",
-        "contextWindow": 200000,
-        "maxTokens": 32000,
-        "reliability": 2,
-        "releaseDate": "October 17, 2026",
+        "releaseDate": "September 10, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
+            "none",
             "low",
-            "high",
-            "max"
+            "medium",
+            "high"
           ],
-          "defaultEffort": "low"
+          "defaultEffort": "none"
         }
       }
     },
@@ -260,6 +345,33 @@
             "max"
           ],
           "defaultEffort": "low"
+        }
+      }
+    },
+    "deepseek-v4-1-flash-us": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash (US)",
+        "description": "DeepSeek V4.1 Flash model for reasoning and agentic coding",
+        "maxTokens": 384000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "releaseDate": "September 10, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -294,7 +406,6 @@
       "defaults": {
         "name": "DeepSeek V4 Flash 0731",
         "description": "Official DeepSeek V4 Flash release with enhanced agentic capabilities and integrated DSpark speculative decoding",
-        "maxTokens": 384000,
         "modalities": {
           "input": [
             "text"
@@ -420,7 +531,24 @@
       "defaults": {
         "name": "DeepSeek V4 Flash Vision Exp",
         "description": "Experimental multimodal DeepSeek V4 Flash model for image understanding, coding, and agentic work",
+        "maxTokens": 384000,
         "releaseDate": "August 21, 2026"
+      }
+    },
+    "fw-deepseek-v4-1-flash": {
+      "defaults": {
+        "name": "FW-DeepSeek-V4.1-Flash",
+        "description": "DeepSeek V4.1 Flash model for reasoning and agentic coding",
+        "maxTokens": 384000,
+        "releaseDate": "September 10, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
       }
     }
   }

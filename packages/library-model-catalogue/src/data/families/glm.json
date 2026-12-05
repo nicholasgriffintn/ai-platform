@@ -36,6 +36,23 @@
         "supportsAttachments": true
       }
     },
+    "fw-glm-5-3": {
+      "defaults": {
+        "name": "FW-GLM-5.3",
+        "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
+        "contextWindow": 1048576,
+        "maxTokens": 131072,
+        "releaseDate": "August 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
     "glm-4-32b": {
       "defaults": {
         "name": "GLM 4 32B ",
@@ -45,6 +62,15 @@
         "knowledgeCutoffDate": "June 30, 2024",
         "releaseDate": "July 24, 2025",
         "supportsResponseFormat": false
+      }
+    },
+    "glm-4-32b-0414-128k": {
+      "defaults": {
+        "name": "GLM-4-32B-0414-128K",
+        "description": "32B GLM-4 foundation model tuned for instruction following, code generation, function calling and search-based Q&A",
+        "contextWindow": 128000,
+        "maxTokens": 16384,
+        "releaseDate": "April 14, 2025"
       }
     },
     "glm-4-5": {
@@ -185,6 +211,7 @@
       "defaults": {
         "name": "GLM 4.6",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
+        "contextWindow": 202752,
         "maxTokens": 131072,
         "strengths": [
           "tool_use"
@@ -251,8 +278,15 @@
       "defaults": {
         "name": "GLM-4.6V",
         "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
-        "contextWindow": 131072,
-        "maxTokens": 32768,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "document",
@@ -261,7 +295,6 @@
         "contextComplexity": 4,
         "reliability": 1,
         "knowledgeCutoffDate": "April 2025",
-        "releaseDate": "December 8, 2025",
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -311,6 +344,7 @@
       "defaults": {
         "name": "GLM 4.7",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
+        "contextWindow": 202752,
         "strengths": [
           "tool_use"
         ],
@@ -417,6 +451,7 @@
       "defaults": {
         "name": "GLM-5.1",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
+        "contextWindow": 202752,
         "maxTokens": 131072,
         "strengths": [
           "tool_use"
@@ -505,6 +540,7 @@
       "defaults": {
         "name": "GLM-5.2",
         "description": "Open flagship GLM for long-horizon coding agents and million-token context work",
+        "maxTokens": 131072,
         "strengths": [
           "coding",
           "tool_use"
@@ -744,11 +780,28 @@
         }
       }
     },
+    "glm-5-2-w4afp8-tee": {
+      "defaults": {
+        "name": "GLM 5.2 W4AFP8 TEE",
+        "description": "Open flagship GLM for long-horizon coding agents and million-token context work",
+        "contextWindow": 1048576,
+        "maxTokens": 65535,
+        "releaseDate": "June 13, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "glm-5-3": {
       "defaults": {
         "name": "GLM-5.3",
         "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
         "contextWindow": 1048576,
+        "maxTokens": 131072,
         "strengths": [
           "tool_use",
           "coding"
@@ -765,7 +818,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 31.7,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -794,7 +847,37 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 31.7,
+          "intelligenceIndex": 32,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "glm-5-3-apac": {
+      "defaults": {
+        "name": "GLM-5.3 (APAC)",
+        "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
+        "contextWindow": 1048576,
+        "maxTokens": 131072,
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 1,
+        "releaseDate": "August 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -826,7 +909,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 31.7,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -867,53 +950,6 @@
         }
       }
     },
-    "glm-5-3-flashx": {
-      "defaults": {
-        "name": "GLM 5.3 FlashX",
-        "openWeights": false,
-        "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
-        "contextWindow": 1048576,
-        "maxTokens": 131072,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "releaseDate": "September 18, 2026",
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
-      }
-    },
-    "glm-5-3-flashx-legal": {
-      "defaults": {
-        "name": "GLM 5.3 FlashX Legal",
-        "openWeights": false,
-        "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
-        "maxTokens": 131072,
-        "releaseDate": "November 2, 2026",
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
-      }
-    },
     "glm-5-3-global": {
       "defaults": {
         "name": "GLM-5.3 (Global)",
@@ -938,7 +974,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 31.7,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -947,13 +983,9 @@
     },
     "glm-5-3-prime": {
       "defaults": {
-        "name": "GLM 5.3 Prime",
-        "openWeights": false,
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
         "contextWindow": 1000000,
         "maxTokens": 131072,
-        "releaseDate": "September 23, 2026",
-        "supportsResponseFormat": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -968,8 +1000,6 @@
       "defaults": {
         "name": "GLM-5.3 (US)",
         "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
-        "contextWindow": 1000000,
-        "maxTokens": 128000,
         "strengths": [
           "tool_use",
           "coding"
@@ -977,21 +1007,61 @@
         "contextComplexity": 5,
         "reliability": 1,
         "releaseDate": "August 14, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "low"
-        },
         "artificialAnalysis": {
-          "intelligenceIndex": 31.7,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "glm-5-4": {
+      "defaults": {
+        "name": "GLM-5.4",
+        "openWeights": false,
+        "description": "Multimodal GLM flagship model for coding, agents, and complex project delivery",
+        "contextWindow": 1048576,
+        "releaseDate": "November 23, 2026",
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "glm-5-4-eu": {
+      "defaults": {
+        "name": "GLM-5.4 (EU)",
+        "openWeights": false,
+        "description": "Multimodal GLM flagship model for coding, agents, and complex project delivery",
+        "contextWindow": 1000000,
+        "maxTokens": 128000,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "November 23, 2026",
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
         }
       }
     },
@@ -1014,16 +1084,13 @@
     "glm-5-turbo": {
       "defaults": {
         "name": "GLM 5 Turbo",
-        "openWeights": false,
         "description": "Faster GLM-5 lane for coding agents that need lower latency",
         "contextWindow": 202752,
-        "maxTokens": 131072,
         "strengths": [
           "tool_use"
         ],
         "contextComplexity": 4,
         "reliability": 1,
-        "releaseDate": "March 16, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -1045,7 +1112,21 @@
         "openWeights": false,
         "description": "Fast GLM vision model for screenshots, documents, and multimodal agent tasks",
         "contextWindow": 202752,
-        "maxTokens": 131072,
+        "maxTokens": 202752,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "contextComplexity": 4,
         "reliability": 1,
         "releaseDate": "April 1, 2026",
@@ -1071,6 +1152,7 @@
         "openWeights": false,
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
         "contextWindow": 1048576,
+        "maxTokens": 131072,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -1127,64 +1209,6 @@
         }
       }
     },
-    "z-ai-glm-5-3-flashx": {
-      "defaults": {
-        "name": "Z.ai: GLM 5.3 FlashX",
-        "openWeights": false,
-        "description": "GLM-5.3-FlashX is the high-speed variant of Z.ai's GLM-5.3-Flash, a native multimodal model delivering inference speeds of up to 200 tokens/s. Built on the same hybrid sparse and linear attention architecture...",
-        "contextWindow": 1048576,
-        "maxTokens": 131072,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "releaseDate": "September 18, 2026",
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
-      }
-    },
-    "z-ai-glm-5-3-flashx-legal": {
-      "defaults": {
-        "name": "Z.ai: GLM 5.3 FlashX Legal",
-        "openWeights": false,
-        "description": "GLM-5.3-FlashX-Legal (GLM-Legal) is Z.ai's legal-domain variant of GLM-5.3-FlashX, a native multimodal model that accepts text, image, and video input and produces text. It adds legal-domain mid-training and post-training with reinforcement...",
-        "contextWindow": 1048576,
-        "maxTokens": 131072,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "releaseDate": "November 2, 2026",
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
-      }
-    },
     "z-ai-glm-5-3-prime": {
       "defaults": {
         "name": "Z.ai: GLM 5.3 Prime",
@@ -1204,14 +1228,44 @@
         }
       }
     },
+    "z-ai-glm-5-4": {
+      "defaults": {
+        "name": "Z.ai: GLM 5.4",
+        "openWeights": false,
+        "description": "GLM-5.4 is Z.ai's first flagship model with native vision capabilities, featuring Z.ai's first Loop Transformer architecture with enhanced reasoning and generalized coding capabilities.",
+        "contextWindow": 1048576,
+        "maxTokens": 943718,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "November 23, 2026",
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
     "z-ai-glm-latest": {
       "defaults": {
         "name": "Z.ai: GLM Latest",
         "openWeights": false,
         "description": "This model always redirects to the latest GLM model from Z.ai.",
         "contextWindow": 1048576,
-        "maxTokens": 943718,
+        "maxTokens": 131072,
         "releaseDate": "August 19, 2026",
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",

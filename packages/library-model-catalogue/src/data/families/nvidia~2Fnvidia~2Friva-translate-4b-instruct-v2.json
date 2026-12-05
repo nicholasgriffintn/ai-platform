@@ -1,0 +1,29 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 8192,
+    "maxTokens": 4096,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "July 27, 2026",
+    "supportsToolCalls": false,
+    "supportsResponseFormat": true,
+    "supportsAttachments": false,
+    "supportsTemperature": true
+  },
+  "description": "The nvidia/nvidia/riva translate 4b instruct v2 family includes models that produce text.",
+  "models": {
+    "riva-translate-4b-instruct-v2": {
+      "defaults": {
+        "name": "Riva Translate 4B Instruct v2",
+        "description": "Translation model for English and 36 other languages with few-shot example prompts"
+      }
+    }
+  }
+}

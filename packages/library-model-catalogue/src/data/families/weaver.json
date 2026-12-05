@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 8000,
+    "maxTokens": 6000,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "knowledgeCutoffDate": "June 30, 2023",
+    "releaseDate": "August 2, 2023",
+    "supportsToolCalls": false,
+    "supportsResponseFormat": false,
+    "supportsAttachments": false,
+    "supportsTemperature": true
+  },
+  "description": "The weaver family includes models that produce text.",
+  "models": {
+    "weaver-alpha": {
+      "defaults": {
+        "name": "Weaver (alpha)",
+        "description": "General-purpose chat model for instruction following, writing, and analysis"
+      }
+    }
+  }
+}

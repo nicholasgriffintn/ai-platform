@@ -104,8 +104,8 @@
         "costPer1kOutputTokens": 0.0006
       },
       "unset": [
-        "openWeights",
-        "supportsResponseFormat"
+        "supportsResponseFormat",
+        "openWeights"
       ]
     },
     "ghcopilot/anthropic/claude-opus-4.1": {
@@ -392,6 +392,7 @@
         "deprecated": true,
         "deprecationMessage": "Claude Opus 4.5 was retired on 1 September 2026. Use Claude Opus 5.5 instead.",
         "replacementModel": "claude-opus-5.5",
+        "knowledgeCutoffDate": "May 2025",
         "lastUpdated": "November 24, 2025",
         "costPer1kInputTokens": 0.005,
         "costPer1kOutputTokens": 0.025,
@@ -501,6 +502,7 @@
         "deprecated": true,
         "deprecationMessage": "Gemini 3 Flash was retired on 31 July 2026. Use Gemini 3.8 Flash instead.",
         "replacementModel": "gemini-3.8-flash",
+        "knowledgeCutoffDate": "January 2025",
         "lastUpdated": "December 17, 2025",
         "costPer1kInputTokens": 0.0005,
         "costPer1kOutputTokens": 0.003,
@@ -600,7 +602,7 @@
           ]
         },
         "contextComplexity": 4,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "March 13, 2026",
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015,
@@ -887,14 +889,14 @@
             "text"
           ]
         },
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "July 8, 2026",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.006
       }
     },
     "kimi-k3": {
-      "model": "kimi-k3/kimi-k3",
+      "model": "kimi/kimi-k3",
       "matchingModel": "kimi-k3",
       "overrides": {
         "speed": 2,
@@ -913,7 +915,7 @@
       }
     },
     "mai-code-1.1-flash": {
-      "model": "mai/mai-code-1-1-flash",
+      "model": "mai-code-flash/mai-code-1-1-flash",
       "matchingModel": "mai-code-1.1-flash",
       "overrides": {
         "lastUpdated": "August 11, 2026",
@@ -971,10 +973,7 @@
         "lastUpdated": "September 2, 2026",
         "costPer1kInputTokens": 0.00075,
         "costPer1kOutputTokens": 0.00375
-      },
-      "unset": [
-        "knowledgeCutoffDate"
-      ]
+      }
     },
     "gpt-6-astra": {
       "model": "gpt-astra/gpt-6-astra",
@@ -1084,10 +1083,10 @@
       "matchingModel": "gemini-4-argon",
       "overrides": {
         "description": "Google's flagship reasoning model for complex software engineering, deep math and science, and long-horizon autonomous agents",
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "October 13, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.01,
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
         "supportsTemperature": false
       }
     },
@@ -1135,8 +1134,8 @@
         ],
         "speed": 2,
         "lastUpdated": "November 10, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.01,
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
         "supportsTemperature": false
       }
     },
@@ -1212,7 +1211,7 @@
       }
     },
     "mai-code-2": {
-      "model": "mai/mai-code-2",
+      "model": "mai-code/mai-code-2",
       "matchingModel": "mai-code-2",
       "overrides": {
         "lastUpdated": "November 17, 2026",
@@ -1222,7 +1221,7 @@
       }
     },
     "mai-code-2-flash": {
-      "model": "mai/mai-code-2-flash",
+      "model": "mai-code-flash/mai-code-2-flash",
       "matchingModel": "mai-code-2-flash",
       "overrides": {
         "lastUpdated": "November 17, 2026",

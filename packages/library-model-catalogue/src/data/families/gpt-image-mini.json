@@ -1,0 +1,52 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 0,
+    "maxTokens": 0,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "image"
+      ]
+    },
+    "strengths": [
+      "image",
+      "vision",
+      "document"
+    ],
+    "contextComplexity": 4,
+    "reliability": 1,
+    "releaseDate": "October 6, 2025",
+    "supportsToolCalls": false,
+    "supportsAttachments": true,
+    "supportsTemperature": false,
+    "artificialAnalysis": {
+      "intelligenceIndex": null,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": null,
+      "mediaScores": [
+        {
+          "key": "text_to_imageElo",
+          "label": "Text-to-image arena",
+          "value": 944,
+          "min": 800,
+          "max": 1400,
+          "confidenceInterval95": 15
+        }
+      ]
+    }
+  },
+  "description": "The gpt image mini family includes models that produce image.",
+  "models": {
+    "gpt-image-1-mini": {
+      "defaults": {
+        "name": "GPT-Image-1 Mini",
+        "description": "Cost-efficient GPT Image 1 variant for image generation and editing"
+      }
+    }
+  }
+}

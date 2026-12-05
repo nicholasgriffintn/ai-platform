@@ -1,0 +1,28 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 1000000,
+    "maxTokens": 0,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 1, 2026",
+    "supportsToolCalls": true,
+    "supportsAttachments": false,
+    "supportsTemperature": true
+  },
+  "description": "The vercel/scaledown/toolcall family includes models that produce text.",
+  "models": {
+    "toolcall": {
+      "defaults": {
+        "name": "Toolcall",
+        "description": "Tool-capable chat model for instruction following and agentic application workflows"
+      }
+    }
+  }
+}

@@ -7,7 +7,6 @@
     "reliability": 1,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": false,
     "artificialAnalysis": {
       "intelligenceIndex": null,
       "codingIndex": null,
@@ -37,7 +36,8 @@
         ],
         "knowledgeCutoffDate": "September 2023",
         "releaseDate": "March 19, 2025",
-        "supportsToolCalls": false
+        "supportsToolCalls": false,
+        "supportsTemperature": false
       }
     },
     "o3-pro": {
