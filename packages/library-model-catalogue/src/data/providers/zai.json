@@ -13,6 +13,7 @@
       "source": "https://docs.z.ai/legal-agreement/privacy-policy"
     },
     "supportsToolCalls": true,
+    "supportsResponseFormat": true,
     "supportsAttachments": false,
     "supportsTemperature": true
   },
@@ -22,7 +23,6 @@
       "matchingModel": "glm-4.7",
       "overrides": {
         "description": "Mature GLM model for dependable coding, reasoning, and structured agent tasks",
-        "contextWindow": 204800,
         "maxTokens": 131072,
         "strengths": [
           "coding",
@@ -30,7 +30,7 @@
           "agents",
           "tool_use"
         ],
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "December 22, 2025",
         "costPer1kInputTokens": 0.0006,
         "costPer1kOutputTokens": 0.0022
@@ -40,7 +40,6 @@
       "model": "glm/glm-5",
       "matchingModel": "glm-5",
       "overrides": {
-        "contextWindow": 204800,
         "strengths": [
           "coding",
           "reasoning",
@@ -77,7 +76,10 @@
         "lastUpdated": "July 28, 2025",
         "costPer1kInputTokens": 0.0002,
         "costPer1kOutputTokens": 0.0011
-      }
+      },
+      "unset": [
+        "supportsResponseFormat"
+      ]
     },
     "glm-4.5-flash": {
       "model": "glm-flash/glm-4-5-flash",
@@ -92,7 +94,7 @@
       ]
     },
     "glm-4.5v": {
-      "model": "glm/glm-4-5v",
+      "model": "glmv/glm-4-5v",
       "matchingModel": "glm-4.5v",
       "overrides": {
         "contextWindow": 64000,
@@ -128,8 +130,7 @@
       "overrides": {
         "name": "GLM-4.6",
         "description": "Late GLM-4 workhorse for coding agents, reasoning, and structured tasks",
-        "contextWindow": 204800,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "September 30, 2025",
         "costPer1kInputTokens": 0.0006,
         "costPer1kOutputTokens": 0.0022
@@ -139,26 +140,9 @@
       ]
     },
     "glm-4.6v": {
-      "model": "glm/glm-4-6v",
+      "model": "glmv/glm-4-6v",
       "matchingModel": "glm-4.6v",
       "overrides": {
-        "contextWindow": 128000,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "vision",
-          "video",
-          "document",
-          "tool_use"
-        ],
         "speed": 3,
         "lastUpdated": "December 8, 2025",
         "costPer1kInputTokens": 0.0003,
@@ -174,8 +158,8 @@
       "matchingModel": "glm-4.7-flash",
       "overrides": {
         "description": "Budget GLM lane for fast coding help, routing, and everyday automation",
-        "maxTokens": 131072,
-        "speed": 3,
+        "contextWindow": 202752,
+        "speed": 4,
         "lastUpdated": "January 19, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0
@@ -189,7 +173,7 @@
       "matchingModel": "glm-4.7-flashx",
       "overrides": {
         "name": "GLM-4.7-FlashX",
-        "maxTokens": 131072,
+        "contextWindow": 202752,
         "lastUpdated": "January 19, 2026",
         "costPer1kInputTokens": 0.00007,
         "costPer1kOutputTokens": 0.0004,
@@ -206,14 +190,20 @@
       ]
     },
     "glm-5-turbo": {
-      "model": "glm/glm-5-turbo",
+      "model": "glm-turbo/glm-5-turbo",
       "matchingModel": "glm-5-turbo",
       "overrides": {
         "name": "GLM-5-Turbo",
-        "contextWindow": 200000,
         "lastUpdated": "March 16, 2026",
         "costPer1kInputTokens": 0.0012,
-        "costPer1kOutputTokens": 0.004
+        "costPer1kOutputTokens": 0.004,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "glm-5.1": {
@@ -221,7 +211,6 @@
       "matchingModel": "glm-5.1",
       "overrides": {
         "description": "Strong GLM coding model for agentic engineering, terminals, and repository generation",
-        "contextWindow": 200000,
         "speed": 3,
         "lastUpdated": "April 7, 2026",
         "costPer1kInputTokens": 0.0014,
@@ -233,7 +222,6 @@
       "matchingModel": "glm-5.2",
       "overrides": {
         "contextWindow": 1000000,
-        "maxTokens": 131072,
         "speed": 3,
         "isFeatured": true,
         "lastUpdated": "June 13, 2026",
@@ -253,7 +241,6 @@
       "matchingModel": "glm-5.3",
       "overrides": {
         "contextWindow": 1000000,
-        "maxTokens": 131072,
         "speed": 3,
         "isFeatured": true,
         "lastUpdated": "August 14, 2026",
@@ -292,11 +279,10 @@
       }
     },
     "glm-5v-turbo": {
-      "model": "glm/glm-5v-turbo",
+      "model": "glmv-turbo/glm-5v-turbo",
       "matchingModel": "glm-5v-turbo",
       "overrides": {
         "name": "GLM-5V-Turbo",
-        "contextWindow": 200000,
         "modalities": {
           "input": [
             "text",
@@ -317,7 +303,14 @@
         "lastUpdated": "April 1, 2026",
         "costPer1kInputTokens": 0.0012,
         "costPer1kOutputTokens": 0.004,
-        "supportsAttachments": true
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
       },
       "unset": [
         "supportsResponseFormat"
@@ -341,7 +334,6 @@
           ]
         },
         "isFeatured": true,
-        "releaseDate": "September 18, 2026",
         "lastUpdated": "September 18, 2026",
         "costPer1kInputTokens": 0.00037,
         "costPer1kOutputTokens": 0.00125,
@@ -349,24 +341,67 @@
       }
     },
     "glm-4.6v-flash": {
-      "model": "glm-flash/glm-4-6v-flash",
+      "model": "glmv-flash/glm-4-6v-flash",
       "matchingModel": "glm-4.6v-flash",
       "overrides": {
-        "description": "Lightweight GLM vision model for visual reasoning, documents, and multimodal agents",
-        "contextWindow": 128000,
+        "lastUpdated": "December 8, 2025",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0,
+        "supportsAttachments": true
+      }
+    },
+    "glm-4-32b-0414-128k": {
+      "model": "glm/glm-4-32b-0414-128k",
+      "matchingModel": "glm-4-32b-0414-128k",
+      "overrides": {
+        "lastUpdated": "April 14, 2025",
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.0001
+      }
+    },
+    "glm-5.3-flashx-legal": {
+      "model": "glm-flash-legal/glm-5-3-flashx-legal",
+      "matchingModel": "glm-5.3-flashx-legal",
+      "overrides": {
+        "name": "GLM-5.3-FlashX-Legal",
+        "description": "GLM-5.3-FlashX tuned for legal workflows: legal research, contract review and document drafting",
         "modalities": {
           "input": [
             "text",
             "image",
-            "video"
+            "video",
+            "pdf"
           ],
           "output": [
             "text"
           ]
         },
-        "lastUpdated": "December 8, 2025",
-        "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0,
+        "lastUpdated": "November 2, 2026",
+        "costPer1kInputTokens": 0.00037,
+        "costPer1kOutputTokens": 0.00125,
+        "supportsAttachments": true
+      }
+    },
+    "glm-5.4": {
+      "model": "glm/glm-5-4",
+      "matchingModel": "glm-5.4",
+      "overrides": {
+        "contextWindow": 1000000,
+        "maxTokens": 131072,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0044,
         "supportsAttachments": true
       }
     }

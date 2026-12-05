@@ -30,6 +30,34 @@
   },
   "description": "The beam family includes models that produce text.",
   "models": {
+    "beam": {
+      "defaults": {
+        "name": "Beam",
+        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows",
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 1,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "minimal"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 18,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
     "beam-1-0": {
       "defaults": {
         "name": "Beam 1.0",
@@ -40,7 +68,7 @@
         "contextComplexity": 5,
         "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 17.7,
+          "intelligenceIndex": 18,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -50,7 +78,15 @@
     "beam-1-0-501b-a23b": {
       "defaults": {
         "name": "Beam 1.0 501B A23B",
-        "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use"
+        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows"
+      }
+    },
+    "beam-1-0-contributor": {
+      "defaults": {
+        "name": "Beam 1.0 Contributor",
+        "openWeights": false,
+        "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
+        "releaseDate": "December 1, 2026"
       }
     },
     "beam-1-0-free": {
@@ -63,23 +99,33 @@
         "contextComplexity": 5,
         "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 17.7,
+          "intelligenceIndex": 18,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
       }
     },
-    "beam-free": {
+    "beam-contributor": {
       "defaults": {
-        "name": "Beam Free",
-        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows"
+        "name": "Beam Contributor",
+        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows",
+        "releaseDate": "December 1, 2026"
       }
     },
     "reflection-beam-1-0-501b-a23b": {
       "defaults": {
         "name": "Reflection: Beam 1.0 501B A23B",
-        "description": "Beam 1.0 is Reflection's open-weight reasoning model for coding and long-horizon agentic workflows. It uses a sparse mixture-of-experts architecture with 501B total and 23B active parameters per token, and a..."
+        "description": "Beam 1.0 is Reflection's open-weight reasoning model for coding and long-horizon agentic workflows. It uses a sparse mixture-of-experts architecture with 501B total and 23B active parameters per token, and a...",
+        "maxTokens": 943718
+      }
+    },
+    "reflection-beam-1-0-contributor": {
+      "defaults": {
+        "name": "Reflection: Beam 1.0 Contributor",
+        "openWeights": false,
+        "description": "Beam 1.0 Contributor is Reflection's Beam reasoning model for coding and agentic workflows, offered free under contributor terms: Reflection may use prompts and outputs to improve its models.",
+        "releaseDate": "December 1, 2026"
       }
     },
     "reflection-beam-1-0-free": {

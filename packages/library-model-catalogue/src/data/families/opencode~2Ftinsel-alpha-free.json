@@ -1,0 +1,39 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 1048576,
+    "maxTokens": 524288,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "pdf"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 4, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "max"
+      ],
+      "defaultEffort": "max"
+    }
+  },
+  "description": "The opencode/tinsel alpha free family includes models that produce text.",
+  "models": {
+    "tinsel-alpha-free": {
+      "defaults": {
+        "name": "Tinsel Alpha Free",
+        "description": "Stealth reasoning model, free for a limited time"
+      }
+    }
+  }
+}

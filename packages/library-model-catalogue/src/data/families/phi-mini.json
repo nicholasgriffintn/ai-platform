@@ -1,0 +1,57 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "supportsToolCalls": false,
+    "supportsAttachments": false,
+    "supportsTemperature": true
+  },
+  "description": "The phi mini family includes models that produce text.",
+  "models": {
+    "phi-4-mini": {
+      "defaults": {
+        "name": "Phi-4-mini",
+        "description": "Compact Microsoft instruction model tuned for efficient coding assistance, reasoning, and low-latency agent tasks",
+        "contextWindow": 131072,
+        "maxTokens": 4096,
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 2,
+        "reliability": 1,
+        "knowledgeCutoffDate": "June 2024",
+        "releaseDate": "February 26, 2025",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "phi-4-mini-reasoning": {
+      "defaults": {
+        "name": "Phi-4-mini-reasoning",
+        "description": "Compact 3.8B Microsoft reasoning model for step-by-step math problem solving on constrained hardware",
+        "contextWindow": 128000,
+        "maxTokens": 128000,
+        "knowledgeCutoffDate": "February 2025",
+        "releaseDate": "April 30, 2025",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    }
+  }
+}

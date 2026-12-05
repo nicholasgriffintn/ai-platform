@@ -1,40 +1,17 @@
 {
   "defaults": {
-    "openWeights": true,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
     "contextComplexity": 4,
     "reliability": 1,
     "supportsToolCalls": true,
     "supportsAttachments": true,
-    "supportsTemperature": true,
-    "reasoningConfig": {
-      "supportedEffortLevels": [
-        "low",
-        "medium",
-        "high"
-      ],
-      "defaultEffort": "low"
-    },
-    "artificialAnalysis": {
-      "intelligenceIndex": null,
-      "codingIndex": null,
-      "agenticIndex": null,
-      "intelligenceIndexVersion": 5
-    }
+    "supportsTemperature": true
   },
   "description": "The step family includes models that produce text.",
   "models": {
     "step-3-5-flash": {
       "defaults": {
         "name": "Step 3.5 Flash",
+        "openWeights": true,
         "description": "StepFun flash lane for quick multimodal reasoning and coding assistance",
         "contextWindow": 262144,
         "maxTokens": 65536,
@@ -59,41 +36,51 @@
             "thinking"
           ],
           "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     },
-    "step-3-7-flash": {
+    "step-5": {
       "defaults": {
-        "name": "Step 3.7 Flash",
-        "description": "Newer StepFun flash model for faster agents, coding, and multimodal prompts",
-        "contextWindow": 256000,
-        "maxTokens": 256000,
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
+        "name": "Step 5",
+        "openWeights": false,
+        "description": "StepFun flash model for efficient multimodal reasoning, coding, and tool use",
+        "maxTokens": 65536,
         "reliability": 2,
-        "knowledgeCutoffDate": "March 1, 2026",
-        "releaseDate": "May 29, 2026"
+        "releaseDate": "December 1, 2026",
+        "supportsResponseFormat": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 40,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
       }
     },
     "step-5-preview": {
       "defaults": {
         "name": "Step 5 Preview",
-        "description": "StepFun flash model for efficient multimodal reasoning, coding, and tool use",
-        "contextWindow": 1000000,
-        "maxTokens": 1000000,
-        "strengths": [
-          "vision",
-          "document"
-        ],
-        "contextComplexity": 5,
+        "openWeights": true,
+        "description": "StepFun's next-generation flagship base model for coding and professional knowledge work, with native text, image, and video input and a 1M-token context window",
         "releaseDate": "September 16, 2026",
-        "supportsToolCalls": false,
         "supportsResponseFormat": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 28.5,
+          "intelligenceIndex": 29,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -103,6 +90,7 @@
     "stepfun-3-5-flash": {
       "defaults": {
         "name": "StepFun 3.5 Flash",
+        "openWeights": true,
         "description": "StepFun flash lane for quick multimodal reasoning and coding assistance",
         "contextWindow": 262114,
         "maxTokens": 262114,
@@ -119,7 +107,66 @@
         ],
         "knowledgeCutoffDate": "January 2025",
         "releaseDate": "January 29, 2026",
-        "supportsAttachments": false
+        "supportsAttachments": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "stepfun-step-5": {
+      "defaults": {
+        "name": "StepFun: Step 5",
+        "openWeights": false,
+        "description": "Step 5 is StepFun’s latest flagship model for agentic work, built on a sparse Mixture-of-Experts (MoE) architecture with 27B active and 600B total parameters. Compared with Step 5 Preview, it...",
+        "contextWindow": 1048576,
+        "maxTokens": 943718,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 2,
+        "releaseDate": "December 1, 2026",
+        "supportsResponseFormat": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 40,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
       }
     },
     "stepfun-step-5-preview-free": {
@@ -129,8 +176,25 @@
         "description": "Step 5 Preview is StepFun's flagship model for agentic work, with strong capabilities in software engineering, professional knowledge work, and finance. It natively supports text, image, and video input with a 1M-token context window and up to 64K output tokens. The model supports tool calling, structured outputs, and selectable reasoning levels (low/medium/high) for long-context research, coding, and multi-step workflows.",
         "contextWindow": 1000000,
         "maxTokens": 64000,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "August 26, 2025",
-        "supportsResponseFormat": false
+        "supportsResponseFormat": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "low"
+        }
       }
     }
   }

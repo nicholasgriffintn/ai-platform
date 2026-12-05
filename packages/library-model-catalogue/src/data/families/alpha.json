@@ -152,26 +152,6 @@
         },
         "releaseDate": "September 16, 2026"
       }
-    },
-    "weaver-alpha": {
-      "defaults": {
-        "name": "Weaver (alpha)",
-        "description": "General-purpose chat model for instruction following, writing, and analysis",
-        "contextWindow": 8000,
-        "maxTokens": 6000,
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "knowledgeCutoffDate": "June 30, 2023",
-        "releaseDate": "August 2, 2023",
-        "supportsToolCalls": false,
-        "supportsAttachments": false
-      }
     }
   }
 }

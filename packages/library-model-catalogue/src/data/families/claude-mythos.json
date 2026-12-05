@@ -14,7 +14,6 @@
       ]
     },
     "knowledgeCutoffDate": "January 31, 2026",
-    "releaseDate": "June 9, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
@@ -28,16 +27,49 @@
         "xhigh",
         "max"
       ],
-      "defaultEffort": "low",
-      "thinkingApi": "adaptive"
+      "defaultEffort": "low"
     }
   },
   "description": "The claude mythos family includes models that produce text.",
   "models": {
+    "anthropic-claude-mythos-5": {
+      "defaults": {
+        "name": "Anthropic: Claude Mythos 5",
+        "description": "Claude Mythos 5 is the same model as Claude Fable 5, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
+        "releaseDate": "June 9, 2026"
+      }
+    },
+    "anthropic-claude-mythos-5-1": {
+      "defaults": {
+        "name": "Anthropic: Claude Mythos 5.1",
+        "description": "Claude Mythos 5.1 is the same model as Claude Fable 5.1, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
+        "knowledgeCutoffDate": "June 2026",
+        "releaseDate": "September 1, 2026"
+      }
+    },
+    "anthropic-claude-mythos-5-2": {
+      "defaults": {
+        "name": "Anthropic: Claude Mythos 5.2",
+        "description": "Claude Mythos 5.2 is the same model as Claude Fable 5.2, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
+        "releaseDate": "November 9, 2026"
+      }
+    },
     "claude-mythos-5": {
       "defaults": {
         "name": "Claude Mythos 5",
-        "description": "Restricted Claude model for advanced cybersecurity and biology research workflows"
+        "description": "Restricted Claude model for advanced cybersecurity and biology research workflows",
+        "releaseDate": "June 9, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low",
+          "thinkingApi": "adaptive"
+        }
       }
     }
   }

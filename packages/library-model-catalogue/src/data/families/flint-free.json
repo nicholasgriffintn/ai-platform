@@ -1,0 +1,40 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 262144,
+    "maxTokens": 65536,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "knowledgeCutoffDate": "June 2026",
+    "releaseDate": "October 21, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": false,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "low"
+    }
+  },
+  "description": "The flint free family includes models that produce text.",
+  "models": {
+    "flint-40b-free": {
+      "defaults": {
+        "name": "Flint 40B Free",
+        "description": "Open-weight mixture-of-experts model with about 2.5B active parameters for local coding agents"
+      }
+    }
+  }
+}

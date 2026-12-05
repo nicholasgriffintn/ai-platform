@@ -18,7 +18,7 @@
   },
   "models": {
     "MiniMax-M3": {
-      "model": "minimax/minimax-m3",
+      "model": "minimax-m/minimax-m3",
       "matchingModel": "MiniMax-M3",
       "overrides": {
         "contextWindow": 1000000,
@@ -32,15 +32,30 @@
       }
     },
     "MiniMax-M3.1-Flash": {
-      "model": "minimax/minimax-m3-1-flash",
+      "model": "minimax-m-flash/minimax-m3-1-flash",
       "matchingModel": "MiniMax-M3.1-Flash",
       "overrides": {
-        "maxTokens": 524288,
+        "contextWindow": 1000000,
         "speed": 4,
         "lastUpdated": "October 19, 2026",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.0006
       }
+    },
+    "MiniMax-M4": {
+      "model": "minimax-m/minimax-m4",
+      "matchingModel": "MiniMax-M4",
+      "overrides": {
+        "name": "MiniMax-M4",
+        "description": "MiniMax flagship natively multimodal model for long-horizon coding and agentic tasks",
+        "lastUpdated": "December 3, 2026",
+        "costPer1kInputTokens": 0.0008,
+        "costPer1kOutputTokens": 0.0031,
+        "supportsTemperature": false
+      },
+      "unset": [
+        "reliability"
+      ]
     }
   }
 }

@@ -208,6 +208,7 @@
           ]
         },
         "speed": 3,
+        "knowledgeCutoffDate": "January 2025",
         "lastUpdated": "September 2, 2026",
         "costPer1kInputTokens": 0.00075,
         "costPer1kOutputTokens": 0.00375
@@ -228,10 +229,10 @@
             "text"
           ]
         },
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "October 13, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.01,
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
         "supportsTemperature": false
       }
     },
@@ -378,7 +379,7 @@
       }
     },
     "perplexity/deepseek-v4-pro-0813": {
-      "model": "deepseek-thinking/deepseek-v4-pro-0813",
+      "model": "deepseek-pro/deepseek-v4-pro-0813",
       "matchingModel": "perplexity/deepseek-v4-pro-0813",
       "overrides": {
         "contextWindow": 1000000,
@@ -403,7 +404,6 @@
       "matchingModel": "perplexity/glm-5.3",
       "overrides": {
         "contextWindow": 1000000,
-        "maxTokens": 131072,
         "speed": 3,
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0.0014,
@@ -438,7 +438,7 @@
       }
     },
     "perplexity/kimi-k3": {
-      "model": "kimi-k3/kimi-k3",
+      "model": "kimi/kimi-k3",
       "matchingModel": "perplexity/kimi-k3",
       "overrides": {
         "speed": 2,
@@ -460,7 +460,7 @@
       }
     },
     "perplexity/nemotron-3.5-super-120b-a12b": {
-      "model": "nemotron/nemotron-3-5-super-120b-a12b",
+      "model": "nemotron-super/nemotron-3-5-super-120b-a12b",
       "matchingModel": "perplexity/nemotron-3.5-super-120b-a12b",
       "overrides": {
         "lastUpdated": "October 15, 2026",
@@ -488,7 +488,7 @@
           "tool_use"
         ],
         "knowledgeCutoffDate": "September 1, 2025",
-        "releaseDate": "January 1, 2024",
+        "releaseDate": "January 21, 2025",
         "lastUpdated": "September 1, 2025",
         "costPer1kInputTokens": 0.00025,
         "costPer1kOutputTokens": 0.0025,
@@ -511,7 +511,7 @@
             "text"
           ]
         },
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "July 8, 2026",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.006,
@@ -544,6 +544,229 @@
         "lastUpdated": "September 21, 2026",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.006
+      }
+    },
+    "anthropic/claude-opus-4-8": {
+      "model": "claude-opus/claude-opus-4-8",
+      "matchingModel": "anthropic/claude-opus-4-8",
+      "overrides": {
+        "speed": 2,
+        "lastUpdated": "May 28, 2026",
+        "costPer1kInputTokens": 0.005,
+        "costPer1kOutputTokens": 0.025,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "google/gemini-3.5-flash-lite": {
+      "model": "gemini-flash-lite/gemini-3-5-flash-lite",
+      "matchingModel": "google/gemini-3.5-flash-lite",
+      "overrides": {
+        "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "speed": 4,
+        "lastUpdated": "July 21, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0025
+      }
+    },
+    "google/gemini-4-carbon": {
+      "model": "gemini/gemini-4-carbon",
+      "matchingModel": "google/gemini-4-carbon",
+      "overrides": {
+        "description": "Google's most capable reasoning model for complex software engineering, deep math and science, high factual accuracy, and long-horizon autonomous agents",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "speed": 2,
+        "lastUpdated": "November 10, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "supportsTemperature": false
+      }
+    },
+    "google/gemini-4-hydrogen": {
+      "model": "gemini/gemini-4-hydrogen",
+      "matchingModel": "google/gemini-4-hydrogen",
+      "overrides": {
+        "description": "Google's Gemini 4 model for everyday coding and agentic workflows, with four thinking levels and a 1M-token context window",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "speed": 4,
+        "lastUpdated": "November 12, 2026",
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
+        "supportsTemperature": false
+      }
+    },
+    "google/gemini-4-neon": {
+      "model": "gemini/gemini-4-neon",
+      "matchingModel": "google/gemini-4-neon",
+      "overrides": {
+        "description": "Google's Gemini 4 model for fast, frontier-level coding, knowledge work and science workflows, with four thinking levels and a 1M-token context window",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "speed": 3,
+        "lastUpdated": "November 18, 2026",
+        "costPer1kInputTokens": 0.003,
+        "costPer1kOutputTokens": 0.015,
+        "supportsTemperature": false
+      }
+    },
+    "openai/gpt-6.1-terra": {
+      "model": "gpt-terra/gpt-6-1-terra",
+      "matchingModel": "openai/gpt-6.1-terra",
+      "overrides": {
+        "speed": 2,
+        "lastUpdated": "October 26, 2026",
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.005,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "openai/gpt-6.2-astra": {
+      "model": "gpt-astra/gpt-6-2-astra",
+      "matchingModel": "openai/gpt-6.2-astra",
+      "overrides": {
+        "speed": 2,
+        "lastUpdated": "November 17, 2026",
+        "costPer1kInputTokens": 0.008,
+        "costPer1kOutputTokens": 0.04,
+        "supportsTemperature": false
+      }
+    },
+    "openai/gpt-6.2-sol": {
+      "model": "gpt-sol/gpt-6-2-sol",
+      "matchingModel": "openai/gpt-6.2-sol",
+      "overrides": {
+        "speed": 2,
+        "lastUpdated": "November 17, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01,
+        "supportsTemperature": false
+      }
+    },
+    "xai/grok-4.20-multi-agent": {
+      "model": "grok/grok-4-20-multi-agent",
+      "matchingModel": "xai/grok-4.20-multi-agent",
+      "overrides": {
+        "description": "Grok model that runs several agents in parallel for research, reasoning and long tasks",
+        "contextWindow": 1000000,
+        "maxTokens": 30000,
+        "releaseDate": "March 9, 2026",
+        "lastUpdated": "March 9, 2026",
+        "costPer1kInputTokens": 0.00125,
+        "costPer1kOutputTokens": 0.0025,
+        "supportsToolCalls": false
+      }
+    },
+    "xai/grok-4.20-non-reasoning": {
+      "model": "grok/grok-4-20-non-reasoning",
+      "matchingModel": "xai/grok-4.20-non-reasoning",
+      "overrides": {
+        "contextWindow": 1000000,
+        "speed": 4,
+        "lastUpdated": "March 9, 2026",
+        "costPer1kInputTokens": 0.00125,
+        "costPer1kOutputTokens": 0.0025
+      }
+    },
+    "xai/grok-4.20-reasoning": {
+      "model": "grok/grok-4-20-reasoning",
+      "matchingModel": "xai/grok-4.20-reasoning",
+      "overrides": {
+        "name": "Grok 4.20 (Reasoning)",
+        "description": "Reasoning Grok for document-heavy analysis and long-horizon tool use",
+        "contextWindow": 1000000,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 4,
+        "speed": 3,
+        "lastUpdated": "March 9, 2026",
+        "costPer1kInputTokens": 0.00125,
+        "costPer1kOutputTokens": 0.0025
+      }
+    },
+    "xai/grok-4.3": {
+      "model": "grok/grok-4-3",
+      "matchingModel": "xai/grok-4.3",
+      "overrides": {
+        "speed": 2,
+        "lastUpdated": "April 17, 2026",
+        "costPer1kInputTokens": 0.00125,
+        "costPer1kOutputTokens": 0.0025,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "low"
+        }
       }
     }
   }

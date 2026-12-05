@@ -10,7 +10,6 @@
     },
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
-    "supportsAttachments": true,
     "supportsTemperature": true
   },
   "models": {
@@ -19,11 +18,11 @@
       "matchingModel": "deepseek-v4-flash-0731",
       "overrides": {
         "contextWindow": 1000000,
+        "maxTokens": 393216,
         "speed": 4,
         "lastUpdated": "July 31, 2026",
         "costPer1kInputTokens": 0.00044,
         "costPer1kOutputTokens": 0.00132,
-        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -39,13 +38,11 @@
       "matchingModel": "glm-5.2",
       "overrides": {
         "contextWindow": 1000000,
-        "maxTokens": 131072,
         "speed": 3,
         "isFeatured": true,
         "lastUpdated": "June 13, 2026",
         "costPer1kInputTokens": 0.0014,
         "costPer1kOutputTokens": 0.0044,
-        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high",
@@ -55,74 +52,34 @@
         }
       }
     },
-    "qwen-flash": {
-      "model": "qwen/qwen-flash",
-      "matchingModel": "qwen-flash",
-      "overrides": {
-        "lastUpdated": "July 28, 2025",
-        "costPer1kInputTokens": 0.00005,
-        "costPer1kOutputTokens": 0.0004,
-        "supportsAttachments": false
-      }
-    },
-    "qwen-max": {
-      "model": "qwen/qwen-max",
-      "matchingModel": "qwen-max",
-      "overrides": {
-        "lastUpdated": "January 25, 2025",
-        "costPer1kInputTokens": 0.0016,
-        "costPer1kOutputTokens": 0.0064,
-        "supportsAttachments": false
-      }
-    },
     "qwen-mt-plus": {
-      "model": "qwen/qwen-mt-plus",
+      "model": "qwen-mt-plus/qwen-mt-plus",
       "matchingModel": "qwen-mt-plus",
       "overrides": {
         "lastUpdated": "January 2025",
         "costPer1kInputTokens": 0.00246,
         "costPer1kOutputTokens": 0.00737,
-        "supportsToolCalls": false,
-        "supportsAttachments": false
+        "supportsToolCalls": false
       },
       "unset": [
         "supportsResponseFormat"
       ]
     },
-    "qwen-plus": {
-      "model": "qwen/qwen-plus",
-      "matchingModel": "qwen-plus",
-      "overrides": {
-        "lastUpdated": "September 11, 2025",
-        "costPer1kInputTokens": 0.0004,
-        "costPer1kOutputTokens": 0.0012,
-        "costPer1kReasoningTokens": 0.004,
-        "supportsAttachments": false,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
     "qwen-plus-character-ja": {
-      "model": "qwen/qwen-plus-character-japanese",
+      "model": "qwen-plus/qwen-plus-character-japanese",
       "matchingModel": "qwen-plus-character-ja",
       "overrides": {
         "lastUpdated": "January 2024",
         "costPer1kInputTokens": 0.0005,
         "costPer1kOutputTokens": 0.0014,
-        "supportsToolCalls": false,
-        "supportsAttachments": false
+        "supportsToolCalls": false
       },
       "unset": [
         "supportsResponseFormat"
       ]
     },
     "qwen-vl-ocr": {
-      "model": "qwen/qwen-vl-ocr",
+      "model": "qwen-vl/qwen-vl-ocr",
       "matchingModel": "qwen-vl-ocr",
       "overrides": {
         "lastUpdated": "April 13, 2025",
@@ -131,7 +88,10 @@
         "supportsToolCalls": false
       },
       "unset": [
-        "supportsResponseFormat"
+        "supportsResponseFormat",
+        "strengths",
+        "contextComplexity",
+        "artificialAnalysis"
       ]
     },
     "qwen2-5-14b-instruct": {
@@ -140,8 +100,7 @@
       "overrides": {
         "lastUpdated": "September 2024",
         "costPer1kInputTokens": 0.00035,
-        "costPer1kOutputTokens": 0.0014,
-        "supportsAttachments": false
+        "costPer1kOutputTokens": 0.0014
       },
       "unset": [
         "supportsResponseFormat"
@@ -153,8 +112,7 @@
       "overrides": {
         "lastUpdated": "September 2024",
         "costPer1kInputTokens": 0.0007,
-        "costPer1kOutputTokens": 0.0028,
-        "supportsAttachments": false
+        "costPer1kOutputTokens": 0.0028
       },
       "unset": [
         "supportsResponseFormat"
@@ -164,6 +122,7 @@
       "model": "qwen/qwen2-5-72b-instruct",
       "matchingModel": "qwen2-5-72b-instruct",
       "overrides": {
+        "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
         "contextWindow": 131072,
         "maxTokens": 8192,
         "speed": 2,
@@ -171,8 +130,7 @@
         "releaseDate": "September 2024",
         "lastUpdated": "September 2024",
         "costPer1kInputTokens": 0.0014,
-        "costPer1kOutputTokens": 0.0056,
-        "supportsAttachments": false
+        "costPer1kOutputTokens": 0.0056
       },
       "unset": [
         "supportsResponseFormat"
@@ -188,8 +146,7 @@
         "releaseDate": "September 2024",
         "lastUpdated": "September 2024",
         "costPer1kInputTokens": 0.000175,
-        "costPer1kOutputTokens": 0.0007,
-        "supportsAttachments": false
+        "costPer1kOutputTokens": 0.0007
       },
       "unset": [
         "supportsResponseFormat"
@@ -199,14 +156,9 @@
       "model": "qwen/qwen2-5-vl-72b-instruct",
       "matchingModel": "qwen2-5-vl-72b-instruct",
       "overrides": {
-        "name": "Qwen2.5-VL 72B Instruct",
-        "contextWindow": 131072,
-        "maxTokens": 8192,
-        "releaseDate": "September 2024",
         "lastUpdated": "September 2024",
         "costPer1kInputTokens": 0.0028,
-        "costPer1kOutputTokens": 0.0084,
-        "supportsAttachments": false
+        "costPer1kOutputTokens": 0.0084
       },
       "unset": [
         "supportsResponseFormat"
@@ -218,198 +170,16 @@
       "overrides": {
         "lastUpdated": "September 2024",
         "costPer1kInputTokens": 0.00035,
-        "costPer1kOutputTokens": 0.00105,
-        "supportsAttachments": false
+        "costPer1kOutputTokens": 0.00105
       },
       "unset": [
         "supportsResponseFormat"
       ]
-    },
-    "qwen3-asr-flash": {
-      "model": "qwen/qwen3-asr-flash",
-      "matchingModel": "qwen3-asr-flash",
-      "overrides": {
-        "lastUpdated": "September 8, 2025",
-        "costPer1kInputTokens": 0.000035,
-        "costPer1kOutputTokens": 0.000035,
-        "supportsToolCalls": false,
-        "supportsTemperature": false
-      },
-      "unset": [
-        "supportsResponseFormat"
-      ]
-    },
-    "qwen3-coder-flash": {
-      "model": "qwen/qwen3-coder-flash",
-      "matchingModel": "qwen3-coder-flash",
-      "overrides": {
-        "lastUpdated": "July 28, 2025",
-        "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.0015,
-        "supportsAttachments": false
-      }
-    },
-    "qwen3-omni-flash": {
-      "model": "qwen/qwen3-omni-flash",
-      "matchingModel": "qwen3-omni-flash",
-      "overrides": {
-        "lastUpdated": "September 15, 2025",
-        "costPer1kInputTokens": 0.00043,
-        "costPer1kOutputTokens": 0.00166
-      },
-      "unset": [
-        "supportsResponseFormat"
-      ]
-    },
-    "qwen3-vl-30b-a3b": {
-      "model": "qwen/qwen3-vl-30b-a3b",
-      "matchingModel": "qwen3-vl-30b-a3b",
-      "overrides": {
-        "speed": 4,
-        "lastUpdated": "April 2025",
-        "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.0008,
-        "costPer1kReasoningTokens": 0.0024
-      },
-      "unset": [
-        "supportsResponseFormat"
-      ]
-    },
-    "qwen3-vl-plus": {
-      "model": "qwen/qwen3-vl-plus",
-      "matchingModel": "qwen3-vl-plus",
-      "overrides": {
-        "lastUpdated": "September 23, 2025",
-        "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.0016,
-        "costPer1kReasoningTokens": 0.0048
-      }
-    },
-    "qwen3.5-122b-a10b": {
-      "model": "qwen/qwen3-5-122b-a10b",
-      "matchingModel": "qwen3.5-122b-a10b",
-      "overrides": {
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "vision",
-          "audio",
-          "video",
-          "document",
-          "tool_use"
-        ],
-        "speed": 4,
-        "lastUpdated": "February 23, 2026",
-        "costPer1kInputTokens": 0.0004,
-        "costPer1kOutputTokens": 0.0032
-      }
-    },
-    "qwen3.5-27b": {
-      "model": "qwen/qwen3-5-27b",
-      "matchingModel": "qwen3.5-27b",
-      "overrides": {
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "speed": 2,
-        "lastUpdated": "February 23, 2026",
-        "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.0024
-      }
-    },
-    "qwen3.5-35b-a3b": {
-      "model": "qwen/qwen3-5-35b-a3b",
-      "matchingModel": "qwen3.5-35b-a3b",
-      "overrides": {
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "vision",
-          "audio",
-          "video",
-          "document",
-          "tool_use"
-        ],
-        "speed": 4,
-        "lastUpdated": "February 23, 2026",
-        "costPer1kInputTokens": 0.00025,
-        "costPer1kOutputTokens": 0.002
-      }
-    },
-    "qwen3.5-397b-a17b": {
-      "model": "qwen/qwen3-5-397b-a17b",
-      "matchingModel": "qwen3.5-397b-a17b",
-      "overrides": {
-        "name": "Qwen3.5 397B-A17B",
-        "description": "Large open Qwen multimodal MoE for visual agents and long technical tasks",
-        "maxTokens": 65536,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "vision",
-          "audio",
-          "video",
-          "document",
-          "tool_use"
-        ],
-        "speed": 3,
-        "lastUpdated": "February 15, 2026",
-        "costPer1kInputTokens": 0.0006,
-        "costPer1kOutputTokens": 0.0036
-      }
-    },
-    "qwen3.5-plus": {
-      "model": "qwen/qwen3-5-plus",
-      "matchingModel": "qwen3.5-plus",
-      "overrides": {
-        "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
-        "contextWindow": 1000000,
-        "lastUpdated": "February 16, 2026",
-        "costPer1kInputTokens": 0.0004,
-        "costPer1kOutputTokens": 0.0024,
-        "costPer1kReasoningTokens": 0.0024
-      }
     },
     "qwen3.6-27b": {
       "model": "qwen/qwen3-6-27b",
       "matchingModel": "qwen3.6-27b",
       "overrides": {
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -439,7 +209,6 @@
       "matchingModel": "qwen3.6-35b-a3b",
       "overrides": {
         "description": "Open multimodal Qwen MoE for local agents that need vision, audio, and code",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -458,14 +227,14 @@
           "document",
           "tool_use"
         ],
-        "speed": 4,
+        "speed": 3,
         "lastUpdated": "April 17, 2026",
         "costPer1kInputTokens": 0.000375,
         "costPer1kOutputTokens": 0.00225
       }
     },
     "qwen3.6-flash": {
-      "model": "qwen3.6/qwen3-6-flash",
+      "model": "qwen-flash/qwen3-6-flash",
       "matchingModel": "qwen3.6-flash",
       "overrides": {
         "lastUpdated": "April 27, 2026",
@@ -474,7 +243,7 @@
       }
     },
     "qwen3.6-plus": {
-      "model": "qwen/qwen3-6-plus",
+      "model": "qwen-plus/qwen3-6-plus",
       "matchingModel": "qwen3.6-plus",
       "overrides": {
         "strengths": [
@@ -490,18 +259,17 @@
       }
     },
     "qwen3.7-max": {
-      "model": "qwen/qwen3-7-max",
+      "model": "qwen-max/qwen3-7-max",
       "matchingModel": "qwen3.7-max",
       "overrides": {
         "speed": 4,
         "lastUpdated": "May 21, 2026",
         "costPer1kInputTokens": 0.0025,
-        "costPer1kOutputTokens": 0.0075,
-        "supportsAttachments": false
+        "costPer1kOutputTokens": 0.0075
       }
     },
     "qwen3.7-plus": {
-      "model": "qwen/qwen3-7-plus",
+      "model": "qwen-plus/qwen3-7-plus",
       "matchingModel": "qwen3.7-plus",
       "overrides": {
         "strengths": [
@@ -517,27 +285,18 @@
       }
     },
     "qwen3.8-flash": {
-      "model": "qwen/qwen3-8-flash",
+      "model": "qwen-flash/qwen3-8-flash",
       "matchingModel": "qwen3.8-flash",
       "overrides": {
         "lastUpdated": "August 26, 2026",
         "costPer1kInputTokens": 0.00015,
-        "costPer1kOutputTokens": 0.00047,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "xhigh"
-          ],
-          "defaultEffort": "low"
-        }
+        "costPer1kOutputTokens": 0.00047
       }
     },
     "qwen3.8-max": {
-      "model": "qwen/qwen3-8-max",
+      "model": "qwen-max/qwen3-8-max",
       "matchingModel": "qwen3.8-max",
       "overrides": {
-        "contextWindow": 1000000,
         "modalities": {
           "input": [
             "text",
@@ -556,7 +315,6 @@
           "tool_use",
           "coding"
         ],
-        "contextComplexity": 5,
         "speed": 2,
         "isFeatured": true,
         "lastUpdated": "August 3, 2026",
@@ -573,7 +331,7 @@
       }
     },
     "kimi-k3": {
-      "model": "kimi-k3/kimi-k3",
+      "model": "kimi/kimi-k3",
       "matchingModel": "kimi-k3",
       "overrides": {
         "speed": 2,
@@ -592,19 +350,8 @@
         }
       }
     },
-    "qwen3.5-flash": {
-      "model": "qwen/qwen3-5-flash",
-      "matchingModel": "qwen3.5-flash",
-      "overrides": {
-        "name": "Qwen3.5 Flash",
-        "releaseDate": "February 23, 2026",
-        "lastUpdated": "February 23, 2026",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0.0004
-      }
-    },
     "qwen3.7-flash": {
-      "model": "qwen/qwen3-7-flash",
+      "model": "qwen-flash/qwen3-7-flash",
       "matchingModel": "qwen3.7-flash",
       "overrides": {
         "description": "Lightweight multimodal Qwen model for high-throughput text, image, and video tasks",
@@ -615,7 +362,7 @@
       }
     },
     "qwen3.8-omni-flash": {
-      "model": "qwen/qwen3-8-omni-flash",
+      "model": "qwen-omni-flash/qwen3-8-omni-flash",
       "matchingModel": "qwen3.8-omni-flash",
       "overrides": {
         "isFeatured": true,
@@ -631,6 +378,271 @@
           ],
           "defaultEffort": "none"
         }
+      }
+    },
+    "glm-5.3-prime": {
+      "model": "glm/glm-5-3-prime",
+      "matchingModel": "glm-5.3-prime",
+      "overrides": {
+        "name": "GLM-5.3 Prime",
+        "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
+        "releaseDate": "August 14, 2026",
+        "lastUpdated": "August 14, 2026",
+        "costPer1kInputTokens": 0.0028,
+        "costPer1kOutputTokens": 0.0088
+      }
+    },
+    "kimi-k3.1-pro": {
+      "model": "kimi-pro/kimi-k3-1-pro",
+      "matchingModel": "kimi-k3.1-pro",
+      "overrides": {
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "speed": 2,
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "kimi-k3.1-pro-prime": {
+      "model": "kimi-pro/kimi-k3-1-pro-prime",
+      "matchingModel": "kimi-k3.1-pro-prime",
+      "overrides": {
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "supportsTemperature": false
+      }
+    },
+    "kimi/kimi-k3": {
+      "model": "kimi/kimi-k3",
+      "matchingModel": "kimi/kimi-k3",
+      "overrides": {
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "speed": 2,
+        "lastUpdated": "July 16, 2026",
+        "costPer1kInputTokens": 0.003,
+        "costPer1kOutputTokens": 0.015,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      },
+      "unset": [
+        "reliability"
+      ]
+    },
+    "mindlab/macaron-v1-tall": {
+      "model": "macaron-tall/macaron-v1-tall",
+      "matchingModel": "mindlab/macaron-v1-tall",
+      "overrides": {
+        "lastUpdated": "July 21, 2026",
+        "costPer1kInputTokens": 0.00045,
+        "costPer1kOutputTokens": 0.0026
+      }
+    },
+    "mindlab/macaron-v1.1-coding-venti": {
+      "model": "macaron-venti/macaron-v1-1-coding-venti",
+      "matchingModel": "mindlab/macaron-v1.1-coding-venti",
+      "overrides": {
+        "lastUpdated": "September 22, 2026",
+        "costPer1kInputTokens": 0.00119,
+        "costPer1kOutputTokens": 0.00374
+      }
+    },
+    "mindlab/macaron-v1.1-venti": {
+      "model": "macaron-venti/macaron-v1-1-venti",
+      "matchingModel": "mindlab/macaron-v1.1-venti",
+      "overrides": {
+        "lastUpdated": "September 22, 2026",
+        "costPer1kInputTokens": 0.00119,
+        "costPer1kOutputTokens": 0.00374
+      }
+    },
+    "mindlab/macaron-v1.1-venti-pro": {
+      "model": "macaron-venti/macaron-v1-1-venti-pro",
+      "matchingModel": "mindlab/macaron-v1.1-venti-pro",
+      "overrides": {
+        "lastUpdated": "September 22, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01
+      }
+    },
+    "qwen-flash-character": {
+      "model": "qwen-flash/qwen-flash-character",
+      "matchingModel": "qwen-flash-character",
+      "overrides": {
+        "lastUpdated": "January 13, 2026",
+        "costPer1kInputTokens": 0.00005,
+        "costPer1kOutputTokens": 0.0004,
+        "supportsToolCalls": false
+      }
+    },
+    "qwen-mt-flash": {
+      "model": "qwen/qwen-mt-flash",
+      "matchingModel": "qwen-mt-flash",
+      "overrides": {
+        "lastUpdated": "November 11, 2025",
+        "costPer1kInputTokens": 0.00016,
+        "costPer1kOutputTokens": 0.00049,
+        "supportsToolCalls": false
+      }
+    },
+    "qwen-mt-lite": {
+      "model": "qwen/qwen-mt-lite",
+      "matchingModel": "qwen-mt-lite",
+      "overrides": {
+        "lastUpdated": "November 19, 2025",
+        "costPer1kInputTokens": 0.00012,
+        "costPer1kOutputTokens": 0.00036,
+        "supportsToolCalls": false
+      }
+    },
+    "qwen-plus-character": {
+      "model": "qwen-plus/qwen-plus-character",
+      "matchingModel": "qwen-plus-character",
+      "overrides": {
+        "lastUpdated": "January 30, 2026",
+        "costPer1kInputTokens": 0.0005,
+        "costPer1kOutputTokens": 0.0014,
+        "supportsToolCalls": false
+      },
+      "unset": [
+        "knowledgeCutoffDate"
+      ]
+    },
+    "qwen3.5-omni-flash": {
+      "model": "qwen-omni-flash/qwen3-5-omni-flash",
+      "matchingModel": "qwen3.5-omni-flash",
+      "overrides": {
+        "speed": 2,
+        "lastUpdated": "March 30, 2026",
+        "costPer1kInputTokens": 0.0004,
+        "costPer1kOutputTokens": 0.0022
+      }
+    },
+    "qwen3.5-omni-plus": {
+      "model": "qwen-omni/qwen3-5-omni-plus",
+      "matchingModel": "qwen3.5-omni-plus",
+      "overrides": {
+        "speed": 3,
+        "lastUpdated": "March 30, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0083
+      }
+    },
+    "qwen4-35b-a3b": {
+      "model": "qwen/qwen4-35b-a3b",
+      "matchingModel": "qwen4-35b-a3b",
+      "overrides": {
+        "contextWindow": 1000000,
+        "maxTokens": 262144,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "tool_use"
+        ],
+        "speed": 4,
+        "lastUpdated": "December 4, 2026",
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00036
+      }
+    },
+    "qwen4-max": {
+      "model": "qwen-max/qwen4-max",
+      "matchingModel": "qwen4-max",
+      "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "video",
+          "tool_use"
+        ],
+        "speed": 3,
+        "lastUpdated": "November 16, 2026",
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0045,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "ZHIPU/GLM-5.2": {
+      "model": "glm/glm-5-2",
+      "matchingModel": "ZHIPU/GLM-5.2",
+      "overrides": {
+        "contextWindow": 1000000,
+        "speed": 3,
+        "lastUpdated": "June 13, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0044,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "high",
+            "max"
+          ],
+          "defaultEffort": "high"
+        }
+      }
+    },
+    "ZHIPU/GLM-5.3": {
+      "model": "glm/glm-5-3",
+      "matchingModel": "ZHIPU/GLM-5.3",
+      "overrides": {
+        "contextWindow": 1000000,
+        "speed": 3,
+        "lastUpdated": "August 14, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0044
       }
     }
   }

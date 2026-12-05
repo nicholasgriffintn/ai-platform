@@ -45,7 +45,7 @@
         "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 62.1,
+          "intelligenceIndex": 62,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -69,7 +69,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 62.1,
+          "intelligenceIndex": 62,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -83,7 +83,7 @@
         "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 62.1,
+          "intelligenceIndex": 62,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -106,30 +106,47 @@
         "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 62.1,
+          "intelligenceIndex": 62,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
       }
     },
-    "gpt-6-2-astra-us": {
+    "gpt-6-2-astra-healthcare": {
       "defaults": {
-        "name": "GPT-6.2 Astra (US)",
-        "description": "A frontier reasoning model for coding, computer use, and professional work such as slides, spreadsheets, and documents.",
+        "name": "GPT-6.2 Astra Healthcare",
+        "description": "GPT-6.2 Astra paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
+        "knowledgeCutoffDate": "May 18, 2026",
+        "releaseDate": "November 24, 2026"
+      }
+    },
+    "gpt-6-2-astra-pro": {
+      "defaults": {
+        "name": "GPT-6.2 Astra Pro",
+        "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
         "modalities": {
           "input": [
-            "text",
-            "image"
+            "pdf",
+            "image",
+            "text"
           ],
           "output": [
             "text"
           ]
         },
         "knowledgeCutoffDate": "May 18, 2026",
+        "releaseDate": "November 17, 2026"
+      }
+    },
+    "gpt-6-2-astra-us": {
+      "defaults": {
+        "name": "GPT-6.2 Astra (US)",
+        "description": "A frontier reasoning model for coding, computer use, and professional work such as slides, spreadsheets, and documents.",
+        "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 62.1,
+          "intelligenceIndex": 62,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -143,7 +160,7 @@
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 56.9,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -156,7 +173,7 @@
         "description": "Fast variant of GPT-6 Astra for low-latency assistance and high-volume workloads.",
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 56.9,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -170,11 +187,37 @@
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 56.9,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
+      }
+    },
+    "gpt-6-astra-healthcare": {
+      "defaults": {
+        "name": "GPT-6 Astra Healthcare",
+        "description": "GPT-6 Astra paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
+        "knowledgeCutoffDate": "April 30, 2026",
+        "releaseDate": "November 24, 2026"
+      }
+    },
+    "gpt-6-astra-pro": {
+      "defaults": {
+        "name": "GPT-6 Astra Pro",
+        "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "April 30, 2026",
+        "releaseDate": "September 4, 2026"
       }
     },
     "gpt-6-astra-us": {
@@ -184,7 +227,7 @@
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 56.9,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -216,7 +259,7 @@
         "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 62.1,
+          "intelligenceIndex": 62,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -237,6 +280,24 @@
         }
       }
     },
+    "openai-gpt-6-2-astra-pro": {
+      "defaults": {
+        "name": "OpenAI: GPT-6.2 Astra Pro",
+        "description": "GPT-6.2 Astra Pro is the same underlying model as [GPT-6.2 Astra](https://openrouter.ai/openai/gpt-6.2-astra), served with `reasoning.mode` set to `pro` for higher-quality responses on complex tasks. **Cost note:** pro mode spends far more...",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "May 18, 2026",
+        "releaseDate": "November 17, 2026"
+      }
+    },
     "openai-gpt-6-astra-fast": {
       "defaults": {
         "name": "OpenAI: GPT-6 Astra (Fast) ($$$$)",
@@ -249,6 +310,24 @@
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
+      }
+    },
+    "openai-gpt-6-astra-pro": {
+      "defaults": {
+        "name": "OpenAI: GPT-6 Astra Pro ($$$$)",
+        "description": "GPT-6 Astra Pro is the same underlying model as [GPT-6 Astra](https://openrouter.ai/openai/gpt-6-astra), served with `reasoning.mode` set to `pro` for higher-quality responses on complex tasks. Learn more in OpenAI's docs: https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "April 30, 2026",
+        "releaseDate": "September 4, 2026"
       }
     },
     "openai-gpt-astra-latest": {

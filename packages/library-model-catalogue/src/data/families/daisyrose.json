@@ -1,0 +1,48 @@
+{
+  "defaults": {
+    "contextWindow": 262144,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "none",
+        "low",
+        "medium",
+        "xhigh"
+      ],
+      "defaultEffort": "none"
+    }
+  },
+  "description": "The daisyrose family includes models that produce text.",
+  "models": {
+    "daisyrose-27b": {
+      "defaults": {
+        "name": "DaisyRose-27B",
+        "openWeights": true,
+        "description": "Open-weight multimodal reasoning model based on Qwen3.8-27B, post-trained with RL on long-horizon agent tasks",
+        "maxTokens": 262144,
+        "releaseDate": "November 18, 2026"
+      }
+    },
+    "radixark-daisyrose-27b": {
+      "defaults": {
+        "name": "RadixArk: DaisyRose 27B",
+        "openWeights": false,
+        "description": "DaisyRose 27B is an open-weight multimodal reasoning model from RadixArk, trained from [Qwen3.8 27B](https://openrouter.ai/qwen/qwen3.8-27b) using reinforcement learning only on long-horizon agent tasks, with no supervised fine-tuning or distillation. It is...",
+        "maxTokens": 235929,
+        "releaseDate": "November 21, 2026"
+      }
+    }
+  }
+}

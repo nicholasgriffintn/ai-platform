@@ -13,11 +13,6 @@
         "text"
       ]
     },
-    "strengths": [
-      "vision",
-      "document",
-      "tool_use"
-    ],
     "contextComplexity": 5,
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
@@ -26,26 +21,6 @@
   },
   "description": "Frontier GPT-5.6 model for complex professional work, coding, and agentic workflows",
   "models": {
-    "daybreak-blue": {
-      "defaults": {
-        "name": "Daybreak Blue",
-        "description": "Alias for flagship general-purpose models with safeguards for defensive cybersecurity work",
-        "knowledgeCutoffDate": "February 16, 2026",
-        "releaseDate": "August 7, 2026",
-        "supportsTemperature": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
     "gpt-5-6": {
       "defaults": {
         "name": "GPT-5.6",
@@ -87,6 +62,36 @@
             "medium",
             "high",
             "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "gpt-5-6-sol-apac": {
+      "defaults": {
+        "name": "GPT-5.6 Sol (APAC)",
+        "description": "Frontier GPT-5.6 model for complex professional work, coding, and agentic workflows",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "knowledgeCutoffDate": "February 16, 2026",
+        "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
             "max"
           ],
           "defaultEffort": "none"
@@ -230,17 +235,6 @@
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "supportsTemperature": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "none"
-        },
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -253,6 +247,11 @@
       "defaults": {
         "name": "GPT-6.1 Sol",
         "description": "Near-Astra performance for complex coding, computer use, and professional work at a lower cost.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 29, 2026",
@@ -267,7 +266,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 54.6,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -278,6 +277,11 @@
       "defaults": {
         "name": "GPT-6.1 Sol (EU)",
         "description": "Near-Astra performance for complex coding, computer use, and professional work at a lower cost.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 29, 2026",
@@ -292,7 +296,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 54.6,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -303,6 +307,11 @@
       "defaults": {
         "name": "GPT-6.1 Sol (Fast)",
         "description": "Near-Astra performance for complex coding, computer use, and professional work at a lower cost.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 29, 2026",
@@ -317,7 +326,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 54.6,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -337,6 +346,11 @@
             "text"
           ]
         },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 29, 2026",
@@ -351,10 +365,61 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 54.6,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "gpt-6-1-sol-healthcare": {
+      "defaults": {
+        "name": "GPT-6.1 Sol Healthcare",
+        "description": "GPT-6.1 Sol paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "knowledgeCutoffDate": "April 30, 2026",
+        "releaseDate": "November 24, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "gpt-6-1-sol-pro": {
+      "defaults": {
+        "name": "GPT-6.1 Sol Pro",
+        "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "April 30, 2026",
+        "releaseDate": "September 29, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
         }
       }
     },
@@ -362,30 +427,16 @@
       "defaults": {
         "name": "GPT-6.1 Sol (US)",
         "description": "Near-Astra performance for complex coding, computer use, and professional work at a lower cost.",
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 29, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "low"
-        },
         "artificialAnalysis": {
-          "intelligenceIndex": 54.6,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -396,6 +447,11 @@
       "defaults": {
         "name": "GPT-6.2 Sol",
         "description": "An efficient reasoning model for everyday work, multistep agentic workflows, and coding.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "November 17, 2026",
@@ -410,7 +466,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 57.3,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -421,6 +477,11 @@
       "defaults": {
         "name": "GPT-6.2 Sol (EU)",
         "description": "An efficient reasoning model for everyday work, multistep agentic workflows, and coding.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "November 17, 2026",
@@ -435,7 +496,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 57.3,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -446,6 +507,11 @@
       "defaults": {
         "name": "GPT-6.2 Sol (Fast)",
         "description": "An efficient reasoning model for everyday work, multistep agentic workflows, and coding.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "November 17, 2026",
@@ -460,7 +526,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 57.3,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -480,6 +546,11 @@
             "text"
           ]
         },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "November 17, 2026",
@@ -494,10 +565,61 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 57.3,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "gpt-6-2-sol-healthcare": {
+      "defaults": {
+        "name": "GPT-6.2 Sol Healthcare",
+        "description": "GPT-6.2 Sol paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "knowledgeCutoffDate": "June 1, 2026",
+        "releaseDate": "November 24, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "gpt-6-2-sol-pro": {
+      "defaults": {
+        "name": "GPT-6.2 Sol Pro",
+        "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "June 1, 2026",
+        "releaseDate": "November 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
         }
       }
     },
@@ -505,30 +627,16 @@
       "defaults": {
         "name": "GPT-6.2 Sol (US)",
         "description": "An efficient reasoning model for everyday work, multistep agentic workflows, and coding.",
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "November 17, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "low"
-        },
         "artificialAnalysis": {
-          "intelligenceIndex": 57.3,
+          "intelligenceIndex": 57,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -539,6 +647,11 @@
       "defaults": {
         "name": "GPT-6 Sol",
         "description": "OpenAI model for complex coding and agentic workflows",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 2,
         "knowledgeCutoffDate": "April 20, 2026",
         "releaseDate": "September 22, 2026",
@@ -555,7 +668,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 44.2,
+          "intelligenceIndex": 44,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -566,6 +679,11 @@
       "defaults": {
         "name": "GPT-6 Sol (EU)",
         "description": "OpenAI model for complex coding and agentic workflows",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 2,
         "knowledgeCutoffDate": "April 20, 2026",
         "releaseDate": "September 22, 2026",
@@ -581,7 +699,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 44.2,
+          "intelligenceIndex": 44,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -592,6 +710,11 @@
       "defaults": {
         "name": "GPT-6 Sol (Fast)",
         "description": "OpenAI model for complex coding and agentic workflows",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 2,
         "knowledgeCutoffDate": "April 20, 2026",
         "releaseDate": "September 22, 2026",
@@ -608,7 +731,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 44.2,
+          "intelligenceIndex": 44,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -628,6 +751,11 @@
             "text"
           ]
         },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 2,
         "knowledgeCutoffDate": "April 20, 2026",
         "releaseDate": "September 22, 2026",
@@ -644,10 +772,39 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 44.2,
+          "intelligenceIndex": 44,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "gpt-6-sol-pro": {
+      "defaults": {
+        "name": "GPT-6 Sol Pro",
+        "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "April 20, 2026",
+        "releaseDate": "September 22, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
         }
       }
     },
@@ -655,32 +812,17 @@
       "defaults": {
         "name": "GPT-6 Sol (US)",
         "description": "OpenAI model for complex coding and agentic workflows",
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "reliability": 2,
         "knowledgeCutoffDate": "April 20, 2026",
         "releaseDate": "September 22, 2026",
         "supportsTemperature": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "none"
-        },
         "artificialAnalysis": {
-          "intelligenceIndex": 44.2,
+          "intelligenceIndex": 44,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -753,6 +895,64 @@
         }
       }
     },
+    "openai-gpt-6-1-sol-pro": {
+      "defaults": {
+        "name": "OpenAI: GPT-6.1 Sol Pro",
+        "description": "GPT-6.1 Sol Pro is the same underlying model as [GPT-6.1 Sol](https://openrouter.ai/openai/gpt-6.1-sol), served with `reasoning.mode` set to `pro` for higher-quality responses on complex tasks. **Cost note:** pro mode spends far more...",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "April 30, 2026",
+        "releaseDate": "September 29, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "openai-gpt-6-2-sol": {
+      "defaults": {
+        "name": "OpenAI: GPT-6.2 Sol (new)",
+        "description": "GPT-6.2 Sol is an upgrade to GPT-6.1 Sol from OpenAI, positioned below the flagship GPT-6.2 Astra in the GPT-6.2 series. It is an efficient, versatile model for everyday work, suited...",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 3,
+        "knowledgeCutoffDate": "June 1, 2026",
+        "releaseDate": "November 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 57,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
     "openai-gpt-6-2-sol-fast": {
       "defaults": {
         "name": "OpenAI: GPT-6.2 Sol (Fast)",
@@ -771,11 +971,20 @@
         }
       }
     },
-    "openai-gpt-6-2-sol-new": {
+    "openai-gpt-6-2-sol-pro": {
       "defaults": {
-        "name": "OpenAI: GPT-6.2 Sol (new)",
-        "description": "GPT-6.2 Sol is an upgrade to GPT-6.1 Sol from OpenAI, positioned below the flagship GPT-6.2 Astra in the GPT-6.2 series. It is an efficient, versatile model for everyday work, suited...",
-        "reliability": 3,
+        "name": "OpenAI: GPT-6.2 Sol Pro",
+        "description": "GPT-6.2 Sol Pro is the same underlying model as [GPT-6.2 Sol](https://openrouter.ai/openai/gpt-6.2-sol), served with `reasoning.mode` set to `pro` for higher-quality responses on complex tasks. **Cost note:** pro mode spends far more...",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "November 17, 2026",
         "reasoningConfig": {
@@ -787,12 +996,6 @@
             "max"
           ],
           "defaultEffort": "low"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 57.3,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -803,6 +1006,35 @@
         "knowledgeCutoffDate": "April 20, 2026",
         "releaseDate": "September 22, 2026",
         "supportsTemperature": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "openai-gpt-6-sol-pro": {
+      "defaults": {
+        "name": "OpenAI: GPT-6 Sol Pro",
+        "description": "GPT-6 Sol Pro is the same underlying model as [GPT-6 Sol](https://openrouter.ai/openai/gpt-6-sol), served with `reasoning.mode` set to `pro` for higher-quality responses on complex tasks. Learn more in OpenAI's docs: https://developers.openai.com/api/docs/guides/reasoning#reasoning-mode",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "April 20, 2026",
+        "releaseDate": "September 22, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
