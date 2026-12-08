@@ -112,7 +112,7 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "rollup-plugin-visualizer": "7.1.3",
-    "terser": "5.51.2",
+    "terser": "5.51.3",
     "typescript": "catalog:",
     "vite": "8.3.6",
     "wrangler": "catalog:"
