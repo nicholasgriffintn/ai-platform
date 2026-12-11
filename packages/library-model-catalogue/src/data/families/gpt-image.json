@@ -10,6 +10,36 @@
   },
   "description": "Image model for prompt-driven generation, editing, and visual design workflows",
   "models": {
+    "gpt-5-4-image-2": {
+      "defaults": {
+        "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+        "contextWindow": 272000,
+        "maxTokens": 128000,
+        "modalities": {
+          "input": [
+            "image",
+            "text",
+            "pdf"
+          ],
+          "output": [
+            "image",
+            "text"
+          ]
+        },
+        "releaseDate": "April 21, 2026",
+        "supportsResponseFormat": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "gpt-image-1": {
       "defaults": {
         "description": "OpenAI image model for production generation, edits, and brand-safe visual workflows",
@@ -24,7 +54,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1018,
+              "value": 1017,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -47,10 +77,10 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1125,
+              "value": 1122,
               "min": 800,
               "max": 1400,
-              "confidenceInterval95": 11
+              "confidenceInterval95": 10
             }
           ]
         }
@@ -83,10 +113,10 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 938,
+              "value": 943,
               "min": 800,
               "max": 1400,
-              "confidenceInterval95": 16
+              "confidenceInterval95": 15
             }
           ]
         }
@@ -94,6 +124,7 @@
     },
     "gpt-image-2": {
       "defaults": {
+        "name": "GPT Image 2",
         "description": "Image model for prompt-driven generation, editing, and visual design workflows",
         "modalities": {
           "input": [
@@ -115,7 +146,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1192,
+              "value": 1198,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -148,7 +179,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1210,
+              "value": 1211,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 10
@@ -172,7 +203,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1229,
+              "value": 1227,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 10
@@ -242,10 +273,10 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1261,
+              "value": 1266,
               "min": 800,
               "max": 1400,
-              "confidenceInterval95": 14
+              "confidenceInterval95": 13
             }
           ]
         }

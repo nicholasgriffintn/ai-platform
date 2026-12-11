@@ -10,7 +10,8 @@
     },
     "supportsToolCalls": false,
     "supportsResponseFormat": true,
-    "supportsAttachments": true
+    "supportsAttachments": true,
+    "supportsTemperature": true
   },
   "models": {
     "baai/bge-m3": {
@@ -20,21 +21,23 @@
         "lastUpdated": "April 30, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
-        "supportsAttachments": false
+        "supportsAttachments": false,
+        "supportsTemperature": false
       }
     },
     "black-forest-labs/flux_1-kontext-dev": {
-      "model": "flux/flux-1-kontext-dev",
+      "model": "flux-kontext-dev/flux-1-kontext-dev",
       "matchingModel": "black-forest-labs/flux_1-kontext-dev",
       "overrides": {
         "lastUpdated": "May 29, 2025",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
+        "supportsTemperature": false,
         "apiBaseUrl": "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-kontext-dev"
       }
     },
     "black-forest-labs/flux_1-schnell": {
-      "model": "flux/flux-1-schnell",
+      "model": "flux-schnell/flux-1-schnell",
       "matchingModel": "black-forest-labs/flux_1-schnell",
       "overrides": {
         "lastUpdated": "August 1, 2024",
@@ -42,13 +45,15 @@
         "costPer1kOutputTokens": 0,
         "supportsResponseFormat": false,
         "supportsAttachments": false,
+        "supportsTemperature": false,
         "apiBaseUrl": "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell"
       }
     },
     "black-forest-labs/flux_2-klein-4b": {
-      "model": "flux/flux-2-klein-4b",
+      "model": "flux-klein/flux-2-klein-4b",
       "matchingModel": "black-forest-labs/flux_2-klein-4b",
       "overrides": {
+        "name": "FLUX.2 Klein 4B",
         "openWeights": true,
         "description": "Fast 4B open-weight image generation and editing model",
         "modalities": {
@@ -65,20 +70,23 @@
           "vision",
           "document"
         ],
+        "knowledgeCutoffDate": "June 2025",
         "lastUpdated": "January 15, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
+        "supportsTemperature": false,
         "apiBaseUrl": "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b"
       }
     },
     "black-forest-labs/flux.1-dev": {
-      "model": "flux/flux-1-dev",
+      "model": "flux-dev/flux-1-dev",
       "matchingModel": "black-forest-labs/flux.1-dev",
       "overrides": {
         "lastUpdated": "August 1, 2024",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
         "supportsAttachments": false,
+        "supportsTemperature": false,
         "apiBaseUrl": "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-dev"
       }
     },
@@ -87,7 +95,6 @@
       "matchingModel": "deepseek-ai/deepseek-v4.1-flash",
       "overrides": {
         "contextWindow": 1000000,
-        "maxTokens": 384000,
         "speed": 5,
         "lastUpdated": "September 10, 2026",
         "costPer1kInputTokens": 0,
@@ -194,7 +201,6 @@
       "model": "llama/llama-guard-4-12b",
       "matchingModel": "meta/llama-guard-4-12b",
       "overrides": {
-        "maxTokens": 16384,
         "lastUpdated": "April 29, 2025",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0
@@ -220,10 +226,7 @@
           ],
           "defaultEffort": "none"
         }
-      },
-      "unset": [
-        "contextComplexity"
-      ]
+      }
     },
     "nvidia/active-speaker-detection": {
       "model": "nvidia/nvidia/active-speaker-detection/active-speaker-detection",
@@ -231,7 +234,8 @@
       "overrides": {
         "lastUpdated": "April 16, 2026",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/bevformer": {
@@ -240,7 +244,8 @@
       "overrides": {
         "lastUpdated": "July 20, 2025",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/cosmos-predict1-5b": {
@@ -249,7 +254,8 @@
       "overrides": {
         "lastUpdated": "March 18, 2025",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/cosmos-transfer1-7b": {
@@ -258,7 +264,8 @@
       "overrides": {
         "lastUpdated": "June 30, 2025",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/cosmos-transfer2_5-2b": {
@@ -267,7 +274,8 @@
       "overrides": {
         "lastUpdated": "February 26, 2026",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/llama-3_2-nemoretriever-300m-embed-v1": {
@@ -277,17 +285,19 @@
         "lastUpdated": "July 24, 2025",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
-        "supportsAttachments": false
+        "supportsAttachments": false,
+        "supportsTemperature": false
       }
     },
     "nvidia/llama-3.1-nemotron-safety-guard-8b-v3": {
-      "model": "nemotron/llama-3-1-nemotron-safety-guard-8b-v3",
+      "model": "nemotron-safety/llama-3-1-nemotron-safety-guard-8b-v3",
       "matchingModel": "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
       "overrides": {
         "lastUpdated": "October 28, 2025",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
-        "supportsAttachments": false
+        "supportsAttachments": false,
+        "supportsTemperature": false
       }
     },
     "nvidia/llama-nemotron-embed-vl-1b-v2": {
@@ -296,7 +306,8 @@
       "overrides": {
         "lastUpdated": "December 18, 2025",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/llama-nemotron-rerank-vl-1b-v2": {
@@ -306,6 +317,7 @@
         "lastUpdated": "December 18, 2025",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
+        "supportsTemperature": false,
         "apiBaseUrl": "https://ai.api.nvidia.com/v1/retrieval/nvidia/llama-nemotron-rerank-vl-1b-v2/reranking"
       }
     },
@@ -315,91 +327,39 @@
       "overrides": {
         "lastUpdated": "June 12, 2025",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": {
-      "model": "nemotron/nemotron-3-nano-omni",
+      "model": "nemotron-nano/nemotron-3-nano-omni",
       "matchingModel": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
       "overrides": {
-        "name": "Nemotron 3 Nano Omni",
-        "description": "Open Nemotron omni model combining reasoning with text, vision, and audio",
-        "contextWindow": 256000,
-        "maxTokens": 65536,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "vision",
-          "audio",
-          "video",
-          "document",
-          "tool_use"
-        ],
-        "contextComplexity": 4,
-        "reliability": 1,
         "speed": 5,
-        "releaseDate": "April 28, 2026",
         "lastUpdated": "April 28, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
-        "supportsToolCalls": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "supportsToolCalls": true
       }
     },
     "nvidia/nemotron-3-super-120b-a12b": {
       "model": "nemotron/nemotron-3-super",
       "matchingModel": "nvidia/nemotron-3-super-120b-a12b",
       "overrides": {
-        "name": "Nemotron 3 Super",
-        "maxTokens": 262144,
-        "strengths": [
-          "tool_use"
-        ],
-        "contextComplexity": 4,
-        "reliability": 2,
-        "speed": 4,
-        "knowledgeCutoffDate": "April 2024",
+        "speed": 5,
         "lastUpdated": "March 11, 2026",
         "costPer1kInputTokens": 0.0002,
         "costPer1kOutputTokens": 0.0008,
         "supportsToolCalls": true,
-        "supportsAttachments": false,
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "supportsAttachments": false
       }
     },
     "nvidia/nemotron-3-ultra-550b-a55b": {
-      "model": "nemotron/nemotron-3-ultra-550b-a55b",
+      "model": "nemotron-ultra/nemotron-3-ultra-550b-a55b",
       "matchingModel": "nvidia/nemotron-3-ultra-550b-a55b",
       "overrides": {
         "contextWindow": 1000000,
         "maxTokens": 65536,
-        "contextComplexity": 4,
         "speed": 4,
         "lastUpdated": "June 4, 2026",
         "costPer1kInputTokens": 0,
@@ -417,14 +377,23 @@
       }
     },
     "nvidia/nemotron-3.5-content-safety": {
-      "model": "nemotron/nemotron-3-5-content-safety",
+      "model": "nemotron-safety/nemotron-3-5-content-safety",
       "matchingModel": "nvidia/nemotron-3.5-content-safety",
       "overrides": {
-        "contextWindow": 128000,
-        "maxTokens": 8192,
         "lastUpdated": "June 2, 2026",
         "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0
+      }
+    },
+    "nvidia/nemotron-3.5-lightning-30b-a3b": {
+      "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
+      "matchingModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "overrides": {
+        "lastUpdated": "August 11, 2026",
+        "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
+        "supportsToolCalls": true,
+        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -432,20 +401,6 @@
           ],
           "defaultEffort": "none"
         }
-      }
-    },
-    "nvidia/nemotron-3.5-lightning-30b-a3b": {
-      "model": "nemotron/nemotron-3-5-lightning-30b-a3b",
-      "matchingModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
-      "overrides": {
-        "description": "Fast NVIDIA Nemotron MoE for reliable agentic tasks across enterprise workloads",
-        "contextWindow": 262144,
-        "maxTokens": 262144,
-        "lastUpdated": "August 11, 2026",
-        "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0,
-        "supportsToolCalls": true,
-        "supportsAttachments": false
       }
     },
     "nvidia/nemotron-voicechat": {
@@ -465,7 +420,8 @@
         "lastUpdated": "July 22, 2025",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
-        "supportsAttachments": false
+        "supportsAttachments": false,
+        "supportsTemperature": false
       }
     },
     "nvidia/nv-embedcode-7b-v1": {
@@ -475,7 +431,8 @@
         "lastUpdated": "May 29, 2025",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
-        "supportsAttachments": false
+        "supportsAttachments": false,
+        "supportsTemperature": false
       }
     },
     "nvidia/sparsedrive": {
@@ -484,7 +441,8 @@
       "overrides": {
         "lastUpdated": "July 20, 2025",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/streampetr": {
@@ -493,7 +451,8 @@
       "overrides": {
         "lastUpdated": "November 13, 2025",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/studiovoice": {
@@ -502,7 +461,8 @@
       "overrides": {
         "lastUpdated": "June 13, 2025",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "nvidia/synthetic-video-detector": {
@@ -511,7 +471,8 @@
       "overrides": {
         "lastUpdated": "April 16, 2026",
         "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
+        "costPer1kOutputTokens": 0,
+        "supportsTemperature": false
       }
     },
     "openai/gpt-oss-20b": {
@@ -537,7 +498,7 @@
       }
     },
     "poolside/laguna-xs-2.1": {
-      "model": "laguna/laguna-xs-2-1",
+      "model": "laguna-xs/laguna-xs-2-1",
       "matchingModel": "poolside/laguna-xs-2.1",
       "overrides": {
         "maxTokens": 16384,
@@ -550,10 +511,10 @@
       }
     },
     "qwen/qwen-image": {
-      "model": "qwen/qwen-image",
+      "model": "qwen-image/qwen-image",
       "matchingModel": "qwen/qwen-image",
       "overrides": {
-        "openWeights": false,
+        "name": "Qwen Image",
         "description": "Text-to-image foundation model with multilingual text rendering",
         "contextWindow": 0,
         "maxTokens": 0,
@@ -582,13 +543,14 @@
       }
     },
     "qwen/qwen-image-edit": {
-      "model": "qwen/qwen-image-edit",
+      "model": "qwen-image/qwen-image-edit",
       "matchingModel": "qwen/qwen-image-edit",
       "overrides": {
         "lastUpdated": "August 19, 2025",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
-        "supportsResponseFormat": false
+        "supportsResponseFormat": false,
+        "supportsTemperature": false
       }
     },
     "z-ai/glm-5.3-flash": {
@@ -622,7 +584,7 @@
       }
     },
     "minimaxai/minimax-m3.1-flash": {
-      "model": "minimax/minimax-m3-1-flash",
+      "model": "minimax-m-flash/minimax-m3-1-flash",
       "matchingModel": "minimaxai/minimax-m3.1-flash",
       "overrides": {
         "contextWindow": 262144,
@@ -636,7 +598,7 @@
       }
     },
     "nvidia/nemotron-3.5-super-vl-120b-a12b": {
-      "model": "nemotron/nemotron-3-5-super-vl-120b-a12b",
+      "model": "nemotron-super/nemotron-3-5-super-vl-120b-a12b",
       "matchingModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
       "overrides": {
         "contextWindow": 1048576,
@@ -658,15 +620,177 @@
       }
     },
     "stepfun-ai/step-5-preview": {
-      "model": "nvidia/stepfun-ai/step-5-preview/step-5-preview",
+      "model": "step/step-5-preview",
       "matchingModel": "stepfun-ai/step-5-preview",
       "overrides": {
-        "speed": 4,
+        "contextWindow": 1048576,
+        "maxTokens": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "speed": 3,
         "lastUpdated": "September 20, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
         "supportsToolCalls": true,
-        "supportsResponseFormat": false
+        "supportsResponseFormat": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "mistralai/mistral-large-4-1t-a52b": {
+      "model": "mistral-large/mistral-large-4",
+      "matchingModel": "mistralai/mistral-large-4-1t-a52b",
+      "overrides": {
+        "contextWindow": 262144,
+        "contextComplexity": 4,
+        "speed": 3,
+        "lastUpdated": "October 5, 2026",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0,
+        "supportsToolCalls": true
+      }
+    },
+    "moonshotai/kimi-k3.1-pro": {
+      "model": "kimi-pro/kimi-k3-1-pro",
+      "matchingModel": "moonshotai/kimi-k3.1-pro",
+      "overrides": {
+        "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "contextComplexity": 4,
+        "speed": 2,
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0,
+        "supportsToolCalls": true,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "nvidia/ising-calibration-1.5-31b": {
+      "model": "nvidia/nvidia/ising-calibration-1.5-31b/ising-calibration-1-5-31b",
+      "matchingModel": "nvidia/ising-calibration-1.5-31b",
+      "overrides": {
+        "lastUpdated": "July 20, 2026",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0
+      }
+    },
+    "nvidia/nemotron-3.5-bolt-e4b": {
+      "model": "nemotron-bolt/nemotron-3-5-bolt-e4b",
+      "matchingModel": "nvidia/nemotron-3.5-bolt-e4b",
+      "overrides": {
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0,
+        "supportsToolCalls": true,
+        "supportsAttachments": false
+      }
+    },
+    "nvidia/riva-translate-4b-instruct-v2": {
+      "model": "nvidia/nvidia/riva-translate-4b-instruct-v2/riva-translate-4b-instruct-v2",
+      "matchingModel": "nvidia/riva-translate-4b-instruct-v2",
+      "overrides": {
+        "lastUpdated": "July 27, 2026",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0,
+        "supportsAttachments": false
+      }
+    },
+    "thinkingmachines/inkling-2-mini": {
+      "model": "inkling-mini/inkling-2-mini",
+      "matchingModel": "thinkingmachines/inkling-2-mini",
+      "overrides": {
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "tool_use"
+        ],
+        "speed": 4,
+        "lastUpdated": "November 20, 2026",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0,
+        "supportsToolCalls": true,
+        "supportsAttachments": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "minimal"
+        }
+      }
+    },
+    "thinkingmachines/inkling-2-small": {
+      "model": "inkling-small/inkling-2-small",
+      "matchingModel": "thinkingmachines/inkling-2-small",
+      "overrides": {
+        "maxTokens": 131072,
+        "speed": 4,
+        "lastUpdated": "November 12, 2026",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0,
+        "supportsToolCalls": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
       }
     }
   }

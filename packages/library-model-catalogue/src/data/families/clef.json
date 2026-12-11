@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 65536,
+    "maxTokens": 65536,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 10, 2026",
+    "supportsToolCalls": false,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true
+  },
+  "description": "The clef family includes models that produce text.",
+  "models": {
+    "clef-2": {
+      "defaults": {
+        "name": "Clef 2",
+        "description": "Multimodal model for analyzing text, images, documents, and rich media"
+      }
+    }
+  }
+}

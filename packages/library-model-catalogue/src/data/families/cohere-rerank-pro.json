@@ -1,0 +1,47 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "maxTokens": 0,
+    "supportsToolCalls": false,
+    "supportsAttachments": false,
+    "supportsTemperature": false
+  },
+  "description": "The cohere rerank pro family includes models that produce reranking, text.",
+  "models": {
+    "cohere-rerank-4-pro": {
+      "defaults": {
+        "name": "Cohere Rerank 4 Pro",
+        "description": "Multilingual reranker for maximum relevance on documents and semi-structured data",
+        "contextWindow": 32000,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "reranking"
+          ]
+        },
+        "strengths": [
+          "reranking"
+        ],
+        "releaseDate": "December 11, 2025"
+      }
+    },
+    "cohere-rerank-5-pro": {
+      "defaults": {
+        "name": "Cohere Rerank 5 Pro",
+        "description": "Highest-quality multilingual reranker for reasoning-heavy queries and long documents",
+        "contextWindow": 32768,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "October 21, 2026"
+      }
+    }
+  }
+}

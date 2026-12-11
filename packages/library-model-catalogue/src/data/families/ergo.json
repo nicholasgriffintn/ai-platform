@@ -1,0 +1,103 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 1048576,
+    "maxTokens": 131072,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "knowledgeCutoffDate": "May 2026",
+    "releaseDate": "December 1, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": false
+  },
+  "description": "Open-weights agentic reasoning model for software engineering and long-running professional work",
+  "models": {
+    "amazon-ergo-1-0": {
+      "defaults": {
+        "name": "Amazon Ergo 1.0",
+        "description": "Open-weights agentic reasoning model for software engineering and long-running professional work",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "amazon-ergo-tee": {
+      "defaults": {
+        "name": "Amazon Ergo (TEE)",
+        "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 2,
+        "supportsTemperature": true,
+        "artificialAnalysis": {
+          "intelligenceIndex": 38,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "ergo-1-0": {
+      "defaults": {
+        "name": "Ergo 1.0",
+        "description": "Open-weights agentic reasoning model for software engineering and long-running professional work",
+        "supportsTemperature": true
+      }
+    },
+    "ergo-1-0-global": {
+      "defaults": {
+        "name": "Ergo 1.0 (Global)",
+        "description": "Open-weights agentic reasoning model for software engineering and long-running professional work",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "ergo-1-0-us": {
+      "defaults": {
+        "name": "Ergo 1.0 (US)",
+        "description": "Open-weights agentic reasoning model for software engineering and long-running professional work",
+        "supportsTemperature": false
+      }
+    },
+    "ergo-tee": {
+      "defaults": {
+        "name": "Ergo TEE",
+        "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
+        "supportsTemperature": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    }
+  }
+}

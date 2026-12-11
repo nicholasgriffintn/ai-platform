@@ -1,0 +1,44 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 0,
+    "maxTokens": 0,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "audio"
+      ]
+    },
+    "supportsToolCalls": false,
+    "supportsResponseFormat": true,
+    "supportsAttachments": false,
+    "supportsTemperature": false,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "low"
+    }
+  },
+  "description": "The mai voice family includes models that produce audio.",
+  "models": {
+    "mai-voice-2": {
+      "defaults": {
+        "name": "MAI-Voice-2",
+        "description": "Expressive multilingual text-to-speech model for long-form and conversational voice",
+        "releaseDate": "June 2, 2026"
+      }
+    },
+    "mai-voice-2-1": {
+      "defaults": {
+        "name": "MAI-Voice-2.1",
+        "description": "Highest-fidelity MAI text-to-speech model across 23 languages",
+        "releaseDate": "October 1, 2026"
+      }
+    }
+  }
+}

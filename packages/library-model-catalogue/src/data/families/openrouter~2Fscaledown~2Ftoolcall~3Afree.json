@@ -1,0 +1,29 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 1000000,
+    "maxTokens": 900000,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 1, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": false,
+    "supportsAttachments": false,
+    "supportsTemperature": false
+  },
+  "description": "The openrouter/scaledown/toolcall:free family includes models that produce text.",
+  "models": {
+    "toolcall-free": {
+      "defaults": {
+        "name": "Toolcall (free)",
+        "description": "Free provider route for experiments, demos, and cost-sensitive chat workloads"
+      }
+    }
+  }
+}

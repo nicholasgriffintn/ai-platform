@@ -1,10 +1,6 @@
 {
   "defaults": {
     "openWeights": false,
-    "contextWindow": 0,
-    "maxTokens": 0,
-    "supportsToolCalls": false,
-    "supportsAttachments": true,
     "supportsTemperature": false
   },
   "description": "The o family includes models that produce audio, image, text, video.",
@@ -16,6 +12,7 @@
         "contextWindow": 131072,
         "maxTokens": 131072,
         "releaseDate": "April 16, 2026",
+        "supportsToolCalls": false,
         "supportsTemperature": true
       }
     },
@@ -23,6 +20,8 @@
       "defaults": {
         "name": "Arrow 1.1 Max",
         "description": "High-fidelity text-to-SVG model for dense illustrations, detailed logos, and technical diagrams.",
+        "contextWindow": 0,
+        "maxTokens": 0,
         "modalities": {
           "input": [
             "text",
@@ -36,6 +35,7 @@
           "creative",
           "image"
         ],
+        "supportsToolCalls": false,
         "supportsAttachments": false,
         "supportsTemperature": true
       }
@@ -43,8 +43,9 @@
     "cohere-rerank-3-5": {
       "defaults": {
         "name": "Cohere Rerank 3.5",
-        "description": "Multilingual reranker for documents and semi-structured data",
+        "description": "Reranking model for improving retrieval quality in search and recommendation systems",
         "contextWindow": 4096,
+        "maxTokens": 4096,
         "modalities": {
           "input": [
             "text"
@@ -57,14 +58,16 @@
           "reranking"
         ],
         "releaseDate": "December 2, 2024",
+        "supportsToolCalls": false,
         "supportsAttachments": false
       }
     },
     "cohere-rerank-4-fast": {
       "defaults": {
         "name": "Cohere Rerank 4 Fast",
-        "description": "Low-latency multilingual reranker for high-throughput retrieval",
+        "description": "Reranking model for improving retrieval quality in search and recommendation systems",
         "contextWindow": 32000,
+        "maxTokens": 32000,
         "modalities": {
           "input": [
             "text"
@@ -77,14 +80,16 @@
           "reranking"
         ],
         "releaseDate": "December 11, 2025",
+        "supportsToolCalls": false,
         "supportsAttachments": false
       }
     },
     "cohere-rerank-4-pro": {
       "defaults": {
         "name": "Cohere Rerank 4 Pro",
-        "description": "Multilingual reranker for maximum relevance on documents and semi-structured data",
+        "description": "Reranking model for improving retrieval quality in search and recommendation systems",
         "contextWindow": 32000,
+        "maxTokens": 32000,
         "modalities": {
           "input": [
             "text"
@@ -97,6 +102,7 @@
           "reranking"
         ],
         "releaseDate": "December 11, 2025",
+        "supportsToolCalls": false,
         "supportsAttachments": false
       }
     },
@@ -127,6 +133,7 @@
         "releaseDate": "December 5, 2024",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -148,16 +155,6 @@
         "description": "Deliberate o-series reasoner for hard math, coding, and multi-step analysis",
         "contextWindow": 200000,
         "maxTokens": 100000,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "strengths": [
           "vision",
           "document",
@@ -169,14 +166,7 @@
         "releaseDate": "April 16, 2025",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "low"
-        },
+        "supportsAttachments": true,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -194,6 +184,7 @@
         "knowledgeCutoffDate": "May 2024",
         "releaseDate": "June 26, 2024",
         "supportsToolCalls": true,
+        "supportsAttachments": true,
         "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -231,6 +222,7 @@
         "releaseDate": "April 16, 2025",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -272,6 +264,7 @@
         "releaseDate": "February 12, 2025",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"
@@ -306,6 +299,7 @@
         "releaseDate": "April 16, 2025",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"
@@ -337,10 +331,11 @@
         ],
         "contextComplexity": 4,
         "reliability": 2,
-        "knowledgeCutoffDate": "September 2023",
+        "knowledgeCutoffDate": "October 2023",
         "releaseDate": "December 5, 2024",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -377,6 +372,7 @@
         "releaseDate": "April 16, 2025",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -411,6 +407,7 @@
         "releaseDate": "February 12, 2025",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"
@@ -444,6 +441,7 @@
         "releaseDate": "April 16, 2025",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"
@@ -452,26 +450,12 @@
         }
       }
     },
-    "s1": {
-      "defaults": {
-        "name": "S1",
-        "description": "Speech generation model for controllable voice, narration, and audio delivery",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "audio"
-          ]
-        },
-        "releaseDate": "October 20, 2025",
-        "supportsAttachments": false
-      }
-    },
     "s1-free": {
       "defaults": {
         "name": "S1 (Free)",
         "description": "Speech generation model for controllable voice, narration, and audio delivery",
+        "contextWindow": 0,
+        "maxTokens": 0,
         "modalities": {
           "input": [
             "text"
@@ -481,6 +465,7 @@
           ]
         },
         "releaseDate": "October 20, 2025",
+        "supportsToolCalls": false,
         "supportsAttachments": false
       }
     },
@@ -488,6 +473,8 @@
       "defaults": {
         "name": "S2.1 Pro",
         "description": "Speech generation model for controllable voice, narration, and audio delivery",
+        "contextWindow": 0,
+        "maxTokens": 0,
         "modalities": {
           "input": [
             "text"
@@ -501,6 +488,7 @@
         ],
         "reliability": 3,
         "releaseDate": "July 28, 2026",
+        "supportsToolCalls": false,
         "supportsAttachments": false,
         "artificialAnalysis": {
           "intelligenceIndex": null,
@@ -524,6 +512,8 @@
       "defaults": {
         "name": "S2.1 Pro (Free)",
         "description": "Speech generation model for controllable voice, narration, and audio delivery",
+        "contextWindow": 0,
+        "maxTokens": 0,
         "modalities": {
           "input": [
             "text"
@@ -537,6 +527,7 @@
         ],
         "reliability": 3,
         "releaseDate": "July 28, 2026",
+        "supportsToolCalls": false,
         "supportsAttachments": false,
         "artificialAnalysis": {
           "intelligenceIndex": null,
@@ -560,6 +551,8 @@
       "defaults": {
         "name": "S2 Pro",
         "description": "Speech generation model for controllable voice, narration, and audio delivery",
+        "contextWindow": 0,
+        "maxTokens": 0,
         "modalities": {
           "input": [
             "text"
@@ -573,6 +566,7 @@
         ],
         "reliability": 3,
         "releaseDate": "March 9, 2026",
+        "supportsToolCalls": false,
         "supportsAttachments": false,
         "artificialAnalysis": {
           "intelligenceIndex": null,
@@ -583,7 +577,7 @@
             {
               "key": "text_to_speechElo",
               "label": "Text-to-speech arena",
-              "value": 1101,
+              "value": 1102,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -596,6 +590,8 @@
       "defaults": {
         "name": "S2 Pro (Free)",
         "description": "Speech generation model for controllable voice, narration, and audio delivery",
+        "contextWindow": 0,
+        "maxTokens": 0,
         "modalities": {
           "input": [
             "text"
@@ -605,68 +601,16 @@
           ]
         },
         "releaseDate": "March 9, 2026",
+        "supportsToolCalls": false,
         "supportsAttachments": false
-      }
-    },
-    "schematron-v2-small": {
-      "defaults": {
-        "name": "Schematron V2 Small",
-        "description": "Efficient model for low-latency assistance, extraction, and routine automation",
-        "contextWindow": 128000,
-        "maxTokens": 4096,
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "releaseDate": "April 16, 2026",
-        "supportsResponseFormat": true,
-        "supportsAttachments": false,
-        "supportsTemperature": true
-      }
-    },
-    "schematron-v2-turbo": {
-      "defaults": {
-        "name": "Schematron V2 Turbo",
-        "description": "Efficient model for low-latency assistance, extraction, and routine automation",
-        "contextWindow": 128000,
-        "maxTokens": 8192,
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "releaseDate": "April 16, 2026",
-        "supportsResponseFormat": true,
-        "supportsAttachments": false,
-        "supportsTemperature": true
-      }
-    },
-    "transcribe-1": {
-      "defaults": {
-        "name": "Transcribe-1",
-        "description": "Speech transcription model for accurate audio-to-text and captioning workflows",
-        "modalities": {
-          "input": [
-            "audio"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "releaseDate": "March 1, 2026"
       }
     },
     "transcribe-1-free": {
       "defaults": {
         "name": "Transcribe-1 (Free)",
         "description": "Speech transcription model for accurate audio-to-text and captioning workflows",
+        "contextWindow": 0,
+        "maxTokens": 0,
         "modalities": {
           "input": [
             "audio"
@@ -676,205 +620,16 @@
           ]
         },
         "releaseDate": "March 1, 2026",
+        "supportsToolCalls": false,
         "supportsAttachments": false
-      }
-    },
-    "tts-1": {
-      "defaults": {
-        "name": "TTS-1",
-        "description": "Text-to-speech model optimized for low latency",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "audio"
-          ]
-        },
-        "strengths": [
-          "audio"
-        ],
-        "reliability": 3,
-        "releaseDate": "November 6, 2023",
-        "supportsAttachments": false,
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": null,
-          "mediaScores": [
-            {
-              "key": "text_to_speechElo",
-              "label": "Text-to-speech arena",
-              "value": 1086,
-              "min": 800,
-              "max": 1400,
-              "confidenceInterval95": 10
-            }
-          ]
-        }
-      }
-    },
-    "tts-1-hd": {
-      "defaults": {
-        "name": "TTS-1 HD",
-        "description": "Text-to-speech model optimized for audio quality",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "audio"
-          ]
-        },
-        "strengths": [
-          "audio"
-        ],
-        "reliability": 3,
-        "releaseDate": "November 6, 2023",
-        "supportsAttachments": false,
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": null,
-          "mediaScores": [
-            {
-              "key": "text_to_speechElo",
-              "label": "Text-to-speech arena",
-              "value": 1110,
-              "min": 800,
-              "max": 1400,
-              "confidenceInterval95": 11
-            }
-          ]
-        }
-      }
-    },
-    "wan-v2-5-text-to-video-preview": {
-      "defaults": {
-        "name": "Wan v2.5 Text-to-Video Preview",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "September 24, 2025"
-      }
-    },
-    "wan-v2-6-image-to-video": {
-      "defaults": {
-        "name": "Wan v2.6 Image-to-Video",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "December 16, 2025"
-      }
-    },
-    "wan-v2-6-image-to-video-flash": {
-      "defaults": {
-        "name": "Wan v2.6 Image-to-Video Flash",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "December 16, 2025"
-      }
-    },
-    "wan-v2-6-reference-to-video": {
-      "defaults": {
-        "name": "Wan v2.6 Reference-to-Video",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "December 16, 2025"
-      }
-    },
-    "wan-v2-6-reference-to-video-flash": {
-      "defaults": {
-        "name": "Wan v2.6 Reference-to-Video Flash",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "December 16, 2025"
-      }
-    },
-    "wan-v2-6-text-to-video": {
-      "defaults": {
-        "name": "Wan v2.6 Text-to-Video",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "December 16, 2025"
-      }
-    },
-    "wan-v2-7-reference-to-video": {
-      "defaults": {
-        "name": "Wan v2.7 Reference-to-Video",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "April 7, 2026"
-      }
-    },
-    "wan-v2-7-text-to-video": {
-      "defaults": {
-        "name": "Wan v2.7 Text-to-Video",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "April 7, 2026"
       }
     },
     "wan-v3-0-video": {
       "defaults": {
         "name": "Wan v3.0 Video",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
+        "description": "Alibaba Wan 3.0 video generation model with text-to-video, first-frame animation, and output up to 30 seconds.",
+        "contextWindow": 0,
+        "maxTokens": 0,
         "modalities": {
           "input": [
             "text",
@@ -884,23 +639,13 @@
             "video"
           ]
         },
-        "releaseDate": "August 23, 2026"
-      }
-    },
-    "wan-v3-0-video-prime": {
-      "defaults": {
-        "name": "Wan v3.0 Video Prime",
-        "description": "Video model for prompt-guided generation, editing, and motion workflows",
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "video"
-          ]
-        },
-        "releaseDate": "August 28, 2026"
+        "strengths": [
+          "creative",
+          "video",
+          "vision"
+        ],
+        "releaseDate": "August 23, 2026",
+        "supportsAttachments": true
       }
     }
   }

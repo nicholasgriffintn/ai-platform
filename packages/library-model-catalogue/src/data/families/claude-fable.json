@@ -14,6 +14,7 @@
       ]
     },
     "contextComplexity": 5,
+    "reliability": 4,
     "knowledgeCutoffDate": "June 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
@@ -30,9 +31,11 @@
         "strengths": [
           "vision",
           "document",
-          "tool_use"
+          "tool_use",
+          "general_knowledge",
+          "analysis",
+          "reasoning"
         ],
-        "reliability": 3,
         "releaseDate": "November 9, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -45,10 +48,27 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 64.6,
+          "intelligenceIndex": 65,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "anthropic-claude-fable-5-2-fast": {
+      "defaults": {
+        "name": "Anthropic: Claude Fable 5.2 (Fast)",
+        "description": "Claude Fable 5.2 supports agentic coding, knowledge work, and research with always-on adaptive thinking and adjustable reasoning effort from low through max.",
+        "releaseDate": "November 9, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
         }
       }
     },
@@ -79,7 +99,6 @@
           "document",
           "tool_use"
         ],
-        "reliability": 4,
         "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 9, 2026",
         "reasoningConfig": {
@@ -124,7 +143,7 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 49.2,
+          "intelligenceIndex": 49,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -155,7 +174,7 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 49.2,
+          "intelligenceIndex": 49,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -186,7 +205,7 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 49.2,
+          "intelligenceIndex": 49,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -217,7 +236,7 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 49.2,
+          "intelligenceIndex": 49,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -231,9 +250,11 @@
         "strengths": [
           "vision",
           "document",
-          "tool_use"
+          "tool_use",
+          "general_knowledge",
+          "analysis",
+          "reasoning"
         ],
-        "reliability": 3,
         "releaseDate": "November 9, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -246,7 +267,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 64.6,
+          "intelligenceIndex": 65,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -260,9 +281,11 @@
         "strengths": [
           "vision",
           "document",
-          "tool_use"
+          "tool_use",
+          "general_knowledge",
+          "analysis",
+          "reasoning"
         ],
-        "reliability": 3,
         "releaseDate": "November 9, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -275,7 +298,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 64.6,
+          "intelligenceIndex": 65,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -289,9 +312,11 @@
         "strengths": [
           "vision",
           "document",
-          "tool_use"
+          "tool_use",
+          "general_knowledge",
+          "analysis",
+          "reasoning"
         ],
-        "reliability": 3,
         "releaseDate": "November 9, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -304,7 +329,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 64.6,
+          "intelligenceIndex": 65,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -318,9 +343,11 @@
         "strengths": [
           "vision",
           "document",
-          "tool_use"
+          "tool_use",
+          "general_knowledge",
+          "analysis",
+          "reasoning"
         ],
-        "reliability": 3,
         "releaseDate": "November 9, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -333,7 +360,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 64.6,
+          "intelligenceIndex": 65,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -350,7 +377,6 @@
           "document",
           "tool_use"
         ],
-        "reliability": 4,
         "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 9, 2026",
         "artificialAnalysis": {
@@ -380,7 +406,6 @@
           "document",
           "tool_use"
         ],
-        "reliability": 4,
         "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 9, 2026",
         "reasoningConfig": {
@@ -421,7 +446,6 @@
           "document",
           "tool_use"
         ],
-        "reliability": 4,
         "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 9, 2026",
         "reasoningConfig": {

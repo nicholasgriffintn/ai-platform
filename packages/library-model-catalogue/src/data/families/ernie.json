@@ -2,6 +2,7 @@
   "defaults": {
     "openWeights": false,
     "contextWindow": 1024000,
+    "maxTokens": 921600,
     "modalities": {
       "input": [
         "text"
@@ -19,11 +20,36 @@
   },
   "description": "The ernie family includes models that produce text.",
   "models": {
+    "baidu-ernie-5-5-flash-preview": {
+      "defaults": {
+        "name": "Baidu: ERNIE-5.5-Flash-Preview",
+        "description": "ERNIE 5.5 Flash Preview is the latest foundation model in the ERNIE family, with comprehensive improvements in coding, agentic capabilities, knowledge work, and deep research. It has 280 billion total...",
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 1,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 31,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
     "baidu-ernie-5-5-flash-preview-free": {
       "defaults": {
         "name": "Baidu: ERNIE-5.5-Flash-Preview (free)",
         "description": "ERNIE 5.5 Flash Preview is the latest foundation model in the ERNIE family, with comprehensive improvements in coding, agentic capabilities, knowledge work, and deep research. It has 280 billion total...",
-        "maxTokens": 921600,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"
@@ -77,17 +103,54 @@
         }
       }
     },
+    "ernie-5-5-flash-preview": {
+      "defaults": {
+        "name": "ERNIE-5.5-Flash-Preview",
+        "openWeights": true,
+        "description": "Flagship model for demanding analysis, coding, and production agent workflows",
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 1,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 31,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
     "ernie-5-5-flash-preview-free": {
       "defaults": {
         "name": "ERNIE-5.5-Flash-Preview (free)",
         "openWeights": true,
         "description": "Flagship model for demanding analysis, coding, and production agent workflows",
-        "maxTokens": 921600,
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 1,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"
           ],
           "defaultEffort": "high"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 31,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     },
