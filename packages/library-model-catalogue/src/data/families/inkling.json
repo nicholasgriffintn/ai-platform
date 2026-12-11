@@ -1,0 +1,70 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "knowledgeCutoffDate": "April 2026",
+    "releaseDate": "July 15, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": false,
+    "supportsAttachments": true,
+    "supportsTemperature": true
+  },
+  "description": "The inkling family includes models that produce text.",
+  "models": {
+    "inkling": {
+      "defaults": {
+        "name": "Inkling",
+        "description": "Multimodal model for analyzing text, images, documents, and rich media",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "audio",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 1,
+        "artificialAnalysis": {
+          "intelligenceIndex": 13,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "inkling-256k": {
+      "defaults": {
+        "name": "inkling-256k",
+        "description": "Multimodal MoE reasoning model (975B total, 41B active) for text, image, and audio",
+        "contextWindow": 262144,
+        "maxTokens": 32768,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    }
+  }
+}

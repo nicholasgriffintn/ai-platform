@@ -1,0 +1,48 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 131072,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "July 2, 2025",
+    "supportsToolCalls": false,
+    "supportsAttachments": false,
+    "supportsTemperature": true
+  },
+  "description": "The chimera family includes models that produce text.",
+  "models": {
+    "deepseek-r1t2-chimera": {
+      "defaults": {
+        "name": "DeepSeek R1T2 Chimera",
+        "description": "Open TNG merge of DeepSeek R1-0528, R1 and V3-0324 that reasons with fewer output tokens",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "tng-deepseek-r1t2-chimera": {
+      "defaults": {
+        "name": "TNG: DeepSeek R1T2 Chimera",
+        "description": "DeepSeek-TNG-R1T2-Chimera is the second-generation Chimera model from TNG Tech. It is a 671 B-parameter mixture-of-experts text-generation model assembled from DeepSeek-AI’s R1-0528, R1, and V3-0324 checkpoints with an Assembly-of-Experts merge. The...",
+        "maxTokens": 32768,
+        "supportsResponseFormat": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "high"
+          ],
+          "defaultEffort": "high"
+        }
+      }
+    }
+  }
+}

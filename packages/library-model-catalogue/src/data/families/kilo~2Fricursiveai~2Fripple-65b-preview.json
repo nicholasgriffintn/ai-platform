@@ -1,7 +1,7 @@
 {
   "defaults": {
-    "openWeights": false,
-    "contextWindow": 1048576,
+    "openWeights": true,
+    "contextWindow": 131072,
     "maxTokens": 131072,
     "modalities": {
       "input": [
@@ -12,7 +12,7 @@
       ]
     },
     "releaseDate": "November 4, 2026",
-    "supportsToolCalls": true,
+    "supportsToolCalls": false,
     "supportsResponseFormat": true,
     "supportsAttachments": false,
     "supportsTemperature": true,

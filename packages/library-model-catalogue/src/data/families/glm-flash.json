@@ -1,13 +1,39 @@
 {
   "defaults": {
     "openWeights": true,
+    "maxTokens": 131072,
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": true
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low"
+    }
   },
   "description": "Efficient GLM model for fast reasoning, coding, and agent workflows",
   "models": {
+    "fw-glm-5-3-flash": {
+      "defaults": {
+        "name": "FW-GLM-5.3-Flash",
+        "description": "Native multimodal GLM model for efficient coding and long-horizon agent tasks",
+        "contextWindow": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "August 26, 2026"
+      }
+    },
     "glm-4-5-flash": {
       "defaults": {
         "name": "GLM-4.5-Flash",
@@ -39,7 +65,17 @@
       "defaults": {
         "name": "GLM-4.6V-Flash",
         "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
+        "contextWindow": 131072,
         "maxTokens": 32768,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "December 8, 2025",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -54,7 +90,7 @@
       "defaults": {
         "name": "GLM-4.7-Flash",
         "description": "Efficient GLM model for fast reasoning, coding, and agent workflows",
-        "contextWindow": 200000,
+        "contextWindow": 131072,
         "modalities": {
           "input": [
             "text"
@@ -89,7 +125,6 @@
     "glm-4-7-flashx": {
       "defaults": {
         "description": "Efficient GLM model for fast reasoning, coding, and agent workflows",
-        "contextWindow": 200000,
         "modalities": {
           "input": [
             "text"
@@ -107,20 +142,54 @@
       "defaults": {
         "name": "GLM-5.3-Flash",
         "description": "Native multimodal GLM model for efficient coding and long-horizon agent tasks",
-        "maxTokens": 131072,
+        "contextComplexity": 5,
+        "reliability": 1,
+        "releaseDate": "August 26, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": 28,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "glm-5-3-flash-apac": {
+      "defaults": {
+        "name": "GLM-5.3-Flash (APAC)",
+        "description": "Native multimodal GLM model for efficient coding and long-horizon agent tasks",
+        "contextWindow": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "video",
+          "tool_use"
+        ],
         "contextComplexity": 5,
         "reliability": 1,
         "releaseDate": "August 26, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
+            "none",
             "low",
+            "medium",
             "high",
             "max"
           ],
-          "defaultEffort": "low"
+          "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 27.8,
+          "intelligenceIndex": 28,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -165,35 +234,18 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 27.8,
+          "intelligenceIndex": 28,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
       }
     },
-    "glm-5-3-flashx": {
+    "glm-5-3-flash-tee": {
       "defaults": {
-        "description": "Native multimodal GLM model for efficient coding and long-horizon agent tasks",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
-      }
-    },
-    "glm-flash-latest": {
-      "defaults": {
-        "name": "GLM Flash Latest",
-        "openWeights": false,
+        "name": "GLM 5.3 Flash (TEE)",
         "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
         "contextWindow": 1048576,
-        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -204,15 +256,65 @@
             "text"
           ]
         },
-        "releaseDate": "August 27, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 1,
+        "releaseDate": "August 26, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": 28,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
+      }
+    },
+    "glm-5-3-flash-uncensored-tee": {
+      "defaults": {
+        "name": "GLM 5.3 Flash UNCENSORED TEE",
+        "description": "Native multimodal GLM model for efficient coding and long-horizon agent tasks",
+        "contextWindow": 1048576,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "August 26, 2026",
+        "supportsAttachments": false
+      }
+    },
+    "glm-5-3-flashx": {
+      "defaults": {
+        "name": "GLM 5.3 FlashX",
+        "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
+        "contextWindow": 1000000,
+        "releaseDate": "September 18, 2026"
+      }
+    },
+    "glm-flash-latest": {
+      "defaults": {
+        "name": "GLM Flash Latest",
+        "openWeights": false,
+        "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
+        "contextWindow": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "August 27, 2026"
       }
     },
     "glm-flash-latest-glm-5-3-flash": {
@@ -220,7 +322,6 @@
         "name": "GLM Flash Latest (GLM 5.3 Flash)",
         "description": "Native multimodal GLM model for efficient coding and long-horizon agent tasks",
         "contextWindow": 1048573,
-        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -230,15 +331,7 @@
             "text"
           ]
         },
-        "releaseDate": "August 26, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
+        "releaseDate": "August 26, 2026"
       }
     },
     "z-ai-glm-4-7-flashx": {
@@ -270,13 +363,11 @@
         }
       }
     },
-    "z-ai-glm-flash-latest": {
+    "z-ai-glm-5-3-flash-tee": {
       "defaults": {
-        "name": "Z.ai: GLM Flash Latest",
-        "openWeights": false,
-        "description": "This model always redirects to the latest model in the GLM Flash family.",
+        "name": "Z.ai: GLM 5.3 Flash (TEE)",
+        "description": "GLM-5.3-Flash is a native multimodal model from Z.ai. It is suited for efficient coding and long-horizon agent tasks. Its hybrid sparse and linear attention architecture maintains accurate long-context behavior while...",
         "contextWindow": 1048576,
-        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -287,15 +378,44 @@
             "text"
           ]
         },
-        "releaseDate": "August 27, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
+        "releaseDate": "August 26, 2026"
+      }
+    },
+    "z-ai-glm-5-3-flashx": {
+      "defaults": {
+        "name": "Z.ai: GLM 5.3 FlashX",
+        "description": "GLM-5.3-FlashX is the high-speed variant of Z.ai's GLM-5.3-Flash, a native multimodal model delivering inference speeds of up to 200 tokens/s. Built on the same hybrid sparse and linear attention architecture...",
+        "contextWindow": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
           ],
-          "defaultEffort": "low"
-        }
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "September 18, 2026"
+      }
+    },
+    "z-ai-glm-flash-latest": {
+      "defaults": {
+        "name": "Z.ai: GLM Flash Latest",
+        "openWeights": false,
+        "description": "This model always redirects to the latest model in the GLM Flash family.",
+        "contextWindow": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "August 27, 2026"
       }
     }
   }

@@ -50,7 +50,7 @@
       }
     },
     "MiniMaxAI/MiniMax-M3": {
-      "model": "minimax/minimax-m3",
+      "model": "minimax-m/minimax-m3",
       "matchingModel": "MiniMaxAI/MiniMax-M3",
       "overrides": {
         "contextWindow": 1048576,
@@ -63,7 +63,6 @@
             "text"
           ]
         },
-        "contextComplexity": 5,
         "speed": 3,
         "lastUpdated": "June 1, 2026",
         "costPer1kInputTokens": 0.0003,
@@ -74,6 +73,7 @@
       "model": "kimi-k2/kimi-k2-7-code",
       "matchingModel": "moonshotai/Kimi-K2.7-Code",
       "overrides": {
+        "description": "Coding-focused Kimi model, stronger on long-horizon repo work with less overthinking",
         "maxTokens": 8000,
         "modalities": {
           "input": [
@@ -88,7 +88,7 @@
           "coding"
         ],
         "contextComplexity": 3,
-        "speed": 3,
+        "speed": 4,
         "lastUpdated": "June 12, 2026",
         "costPer1kInputTokens": 0.00095,
         "costPer1kOutputTokens": 0.004,
@@ -96,7 +96,7 @@
       }
     },
     "moonshotai/Kimi-K3": {
-      "model": "kimi-k3/kimi-k3",
+      "model": "kimi/kimi-k3",
       "matchingModel": "moonshotai/Kimi-K3",
       "overrides": {
         "contextWindow": 1024000,
@@ -115,7 +115,7 @@
           "document"
         ],
         "contextComplexity": 4,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "July 16, 2026",
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015,
@@ -146,10 +146,9 @@
       }
     },
     "nvidia/Nemotron-3_5-Lightning": {
-      "model": "nemotron/nemotron-3-5-lightning-30b-a3b",
+      "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
       "matchingModel": "nvidia/Nemotron-3_5-Lightning",
       "overrides": {
-        "description": "Fast NVIDIA Nemotron MoE for reliable agentic tasks across enterprise workloads",
         "contextWindow": 1048576,
         "maxTokens": 1048576,
         "strengths": [
@@ -169,7 +168,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 5.5,
+          "intelligenceIndex": 6,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -177,12 +176,12 @@
       }
     },
     "nvidia/nemotron-3-super-120b-a12b": {
-      "model": "nemotron/nemotron-3-super-120b-a12b",
+      "model": "nemotron-super/nemotron-3-super-120b-a12b",
       "matchingModel": "nvidia/nemotron-3-super-120b-a12b",
       "overrides": {
         "name": "Nemotron-3-Super-120B-A12B",
         "maxTokens": 32768,
-        "speed": 4,
+        "speed": 5,
         "lastUpdated": "March 11, 2026",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0009,
@@ -196,7 +195,7 @@
       }
     },
     "nvidia/Nemotron-3-Ultra-550b-a55b": {
-      "model": "nemotron/nemotron-3-ultra-550b-a55b",
+      "model": "nemotron-ultra/nemotron-3-ultra-550b-a55b",
       "matchingModel": "nvidia/Nemotron-3-Ultra-550b-a55b",
       "overrides": {
         "contextWindow": 1048576,
@@ -236,8 +235,7 @@
       "overrides": {
         "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
         "maxTokens": 8192,
-        "contextComplexity": 3,
-        "speed": 2,
+        "speed": 3,
         "knowledgeCutoffDate": "July 2025",
         "lastUpdated": "July 21, 2025",
         "costPer1kInputTokens": 0.0002,
@@ -258,7 +256,7 @@
       }
     },
     "Qwen/Qwen3-Embedding-8B": {
-      "model": "qwen/qwen3-embedding-8b",
+      "model": "qwen-embedding/qwen3-embedding-8b",
       "matchingModel": "Qwen/Qwen3-Embedding-8B",
       "overrides": {
         "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
@@ -279,14 +277,6 @@
         "name": "Qwen3.5-397B-A17B",
         "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
         "maxTokens": 8192,
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "strengths": [
           "tool_use"
         ],
@@ -302,7 +292,8 @@
       "model": "qwen/qwen3-8-27b",
       "matchingModel": "Qwen/Qwen3.8-27B",
       "overrides": {
-        "maxTokens": 262144,
+        "contextWindow": 1000000,
+        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text"
@@ -316,7 +307,8 @@
           "coding",
           "document"
         ],
-        "speed": 2,
+        "contextComplexity": 5,
+        "speed": 3,
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0.00045,
         "costPer1kOutputTokens": 0.003,
@@ -337,9 +329,8 @@
       "matchingModel": "zai-org/GLM-5.2",
       "overrides": {
         "contextWindow": 1048576,
-        "maxTokens": 1048576,
         "speed": 3,
-        "lastUpdated": "June 13, 2026",
+        "lastUpdated": "June 16, 2026",
         "costPer1kInputTokens": 0.0014,
         "costPer1kOutputTokens": 0.0044,
         "reasoningConfig": {
@@ -356,8 +347,6 @@
       "model": "glm/glm-5-3",
       "matchingModel": "zai-org/GLM-5.3",
       "overrides": {
-        "contextWindow": 1024000,
-        "maxTokens": 1024000,
         "speed": 3,
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0.0014,
@@ -369,7 +358,6 @@
       "matchingModel": "zai-org/GLM-5.3-Flash",
       "overrides": {
         "contextWindow": 1024000,
-        "maxTokens": 1024000,
         "modalities": {
           "input": [
             "text"
@@ -391,10 +379,9 @@
       }
     },
     "meta-models/muse-spark-open": {
-      "model": "muse/muse-spark-open",
+      "model": "muse-spark/muse-spark-open",
       "matchingModel": "meta-models/muse-spark-open",
       "overrides": {
-        "description": "Muse Spark Open is an 816B total / 42B active open-weight multimodal reasoning model from Meta for coding and long-horizon agentic work, with 1M-token context.",
         "maxTokens": 1048576,
         "modalities": {
           "input": [
@@ -420,7 +407,7 @@
       }
     },
     "nvidia/Nemotron-3.5-Super-VL": {
-      "model": "nemotron/nemotron-3-5-super-vl-120b-a12b",
+      "model": "nemotron-super/nemotron-3-5-super-vl-120b-a12b",
       "matchingModel": "nvidia/Nemotron-3.5-Super-VL",
       "overrides": {
         "description": "NVIDIA vision-language reasoning model for coding, visual understanding, and agentic tool use",
@@ -457,7 +444,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 13.6,
+          "intelligenceIndex": 14,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -468,7 +455,6 @@
       "model": "beam/beam-1-0-501b-a23b",
       "matchingModel": "reflection/beam",
       "overrides": {
-        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows",
         "strengths": [
           "tool_use"
         ],
@@ -490,7 +476,7 @@
           "defaultEffort": "minimal"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 17.7,
+          "intelligenceIndex": 18,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -498,10 +484,9 @@
       }
     },
     "MiniMaxAI/MiniMax-M3.1-Flash": {
-      "model": "minimax/minimax-m3-1-flash",
+      "model": "minimax-m-flash/minimax-m3-1-flash",
       "matchingModel": "MiniMaxAI/MiniMax-M3.1-Flash",
       "overrides": {
-        "contextWindow": 1048576,
         "maxTokens": 1048576,
         "modalities": {
           "input": [
@@ -531,12 +516,11 @@
       }
     },
     "deepseek-ai/DeepSeek-V4-Pro-0813": {
-      "model": "deepseek-thinking/deepseek-v4-pro-0813",
+      "model": "deepseek-pro/deepseek-v4-pro-0813",
       "matchingModel": "deepseek-ai/DeepSeek-V4-Pro-0813",
       "overrides": {
-        "contextWindow": 979000,
-        "maxTokens": 979000,
-        "contextComplexity": 4,
+        "contextWindow": 1048576,
+        "maxTokens": 384000,
         "speed": 3,
         "lastUpdated": "August 22, 2026",
         "costPer1kInputTokens": 0.00132,
@@ -557,8 +541,7 @@
       "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
       "overrides": {
         "name": "DeepSeek V4.1 Flash 1017",
-        "maxTokens": 1048576,
-        "speed": 4,
+        "speed": 5,
         "lastUpdated": "October 17, 2026",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0012,
@@ -575,7 +558,7 @@
       }
     },
     "moonshotai/Kimi-K3.1-Pro": {
-      "model": "kimi-k3/kimi-k3-1-pro",
+      "model": "kimi-pro/kimi-k3-1-pro",
       "matchingModel": "moonshotai/Kimi-K3.1-Pro",
       "overrides": {
         "speed": 2,
@@ -596,7 +579,7 @@
       }
     },
     "thinkingmachines/Inkling-2-Small": {
-      "model": "ling/inkling-2-small",
+      "model": "inkling-small/inkling-2-small",
       "matchingModel": "thinkingmachines/Inkling-2-Small",
       "overrides": {
         "maxTokens": 1048576,
@@ -617,6 +600,57 @@
           ],
           "defaultEffort": "none"
         }
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1017-fast",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+      "overrides": {
+        "name": "DeepSeek V4.1 Flash 1017 (fast)",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 1,
+        "speed": 5,
+        "lastUpdated": "October 17, 2026",
+        "costPer1kInputTokens": 0.0006,
+        "costPer1kOutputTokens": 0.0024,
+        "supportsAttachments": true,
+        "artificialAnalysis": {
+          "intelligenceIndex": 32,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B": {
+      "model": "nemotron-nano/nvidia-nemotron-3-nano-30b-a3b",
+      "matchingModel": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
+      "overrides": {
+        "name": "NVIDIA-Nemotron-3-Nano-30B-A3B",
+        "description": "Small Nemotron 3 MoE for efficient coding, math, and long-context agents",
+        "contextWindow": 262144,
+        "maxTokens": 262144,
+        "speed": 5,
+        "lastUpdated": "December 15, 2025",
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00024
+      }
+    },
+    "zai-org/GLM-5.4": {
+      "model": "glm/glm-5-4",
+      "matchingModel": "zai-org/GLM-5.4",
+      "overrides": {
+        "strengths": [
+          "tool_use"
+        ],
+        "speed": 4,
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0044
       }
     }
   }

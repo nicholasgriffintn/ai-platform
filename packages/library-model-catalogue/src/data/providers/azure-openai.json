@@ -92,22 +92,19 @@
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.008,
         "supportsParallelToolCalls": false,
-        "supportsTemperature": false
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "low"
+        }
       },
       "unset": [
         "supportsResponseFormat"
       ]
-    },
-    "anthropic/claude-haiku-4-5": {
-      "model": "claude-haiku/claude-haiku-4-5",
-      "matchingModel": "claude-haiku-4-5",
-      "overrides": {
-        "releaseDate": "November 18, 2025",
-        "lastUpdated": "November 18, 2025",
-        "costPer1kInputTokens": 0.001,
-        "costPer1kOutputTokens": 0.005,
-        "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/anthropic/v1"
-      }
     },
     "anthropic/claude-opus-4-1": {
       "model": "claude-opus/claude-opus-4-1",
@@ -123,29 +120,6 @@
         "contextComplexity",
         "supportsTopP",
         "artificialAnalysis"
-      ]
-    },
-    "anthropic/claude-opus-4-5": {
-      "model": "claude-opus/claude-opus-4-5",
-      "matchingModel": "claude-opus-4-5",
-      "overrides": {
-        "speed": 2,
-        "knowledgeCutoffDate": "March 31, 2025",
-        "lastUpdated": "August 1, 2025",
-        "costPer1kInputTokens": 0.005,
-        "costPer1kOutputTokens": 0.025,
-        "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/anthropic/v1",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "low"
-        }
-      },
-      "unset": [
-        "supportsTopP"
       ]
     },
     "anthropic/claude-opus-4-6": {
@@ -176,7 +150,6 @@
       "model": "claude-sonnet/claude-sonnet-4-5",
       "matchingModel": "claude-sonnet-4-5",
       "overrides": {
-        "contextWindow": 200000,
         "releaseDate": "November 18, 2025",
         "lastUpdated": "November 18, 2025",
         "costPer1kInputTokens": 0.003,
@@ -187,47 +160,10 @@
         "contextComplexity"
       ]
     },
-    "mistral/codestral-2501": {
-      "model": "codestral/codestral-25-01",
-      "matchingModel": "codestral-2501",
-      "overrides": {
-        "lastUpdated": "January 1, 2025",
-        "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.0009,
-        "supportsAttachments": false,
-        "apiShape": "completions"
-      }
-    },
-    "cohere/command-a": {
-      "model": "command-a/command-a",
-      "matchingModel": "cohere-command-a",
-      "overrides": {
-        "contextWindow": 131072,
-        "maxTokens": 8192,
-        "speed": 3,
-        "knowledgeCutoffDate": "June 1, 2024",
-        "lastUpdated": "March 13, 2025",
-        "costPer1kInputTokens": 0.0025,
-        "costPer1kOutputTokens": 0.01,
-        "supportsAttachments": false,
-        "apiShape": "completions",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        }
-      },
-      "unset": [
-        "supportsResponseFormat"
-      ]
-    },
     "cohere/command-r-08-2024": {
       "model": "command-r/command-r",
       "matchingModel": "cohere-command-r-08-2024",
       "overrides": {
-        "name": "Command R",
         "lastUpdated": "August 30, 2024",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.0006,
@@ -263,32 +199,6 @@
         "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/models"
       }
     },
-    "cohere/embed-v3-english": {
-      "model": "cohere-embed/embed-v3-english",
-      "matchingModel": "cohere-embed-v3-english",
-      "overrides": {
-        "lastUpdated": "November 7, 2023",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0,
-        "supportsToolCalls": false,
-        "supportsAttachments": false,
-        "supportsTemperature": false,
-        "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/models"
-      }
-    },
-    "cohere/embed-v3-multilingual": {
-      "model": "cohere-embed/embed-v3-multilingual",
-      "matchingModel": "cohere-embed-v3-multilingual",
-      "overrides": {
-        "lastUpdated": "November 7, 2023",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0,
-        "supportsToolCalls": false,
-        "supportsAttachments": false,
-        "supportsTemperature": false,
-        "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/models"
-      }
-    },
     "deepseek/v3-0324": {
       "model": "deepseek/deepseek-v3-0324",
       "matchingModel": "deepseek-v3-0324",
@@ -311,7 +221,8 @@
         "description": "DeepSeek chat model for instruction following, coding, and analysis",
         "contextWindow": 131072,
         "maxTokens": 131072,
-        "speed": 3,
+        "contextComplexity": 4,
+        "speed": 4,
         "knowledgeCutoffDate": "July 2024",
         "lastUpdated": "August 21, 2025",
         "costPer1kInputTokens": 0.00056,
@@ -360,7 +271,6 @@
       "model": "gpt/gpt-5",
       "matchingModel": "gpt-5",
       "overrides": {
-        "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
         "speed": 2,
         "lastUpdated": "August 7, 2025",
         "costPer1kInputTokens": 0.00125,
@@ -433,7 +343,6 @@
       "model": "gpt-mini/gpt-5-mini",
       "matchingModel": "gpt-5-mini",
       "overrides": {
-        "description": "Compact GPT model for low-latency assistance and high-volume workloads",
         "speed": 3,
         "lastUpdated": "August 7, 2025",
         "costPer1kInputTokens": 0.00025,
@@ -448,8 +357,7 @@
       "model": "gpt-nano/gpt-5-nano",
       "matchingModel": "gpt-5-nano",
       "overrides": {
-        "description": "Compact GPT model for low-latency assistance and high-volume workloads",
-        "speed": 3,
+        "speed": 4,
         "lastUpdated": "August 7, 2025",
         "costPer1kInputTokens": 0.00005,
         "costPer1kOutputTokens": 0.0004,
@@ -597,11 +505,19 @@
       ]
     },
     "openai/gpt-5.1-codex-mini": {
-      "model": "gpt-codex/gpt-5-1-codex-mini",
+      "model": "gpt-codex-mini/gpt-5-1-codex-mini",
       "matchingModel": "gpt-5.1-codex-mini",
       "overrides": {
         "name": "GPT-5.1 Codex Mini",
-        "description": "Coding-optimized GPT model for repository edits, reviews, and agentic software work",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "tool_use",
@@ -698,7 +614,7 @@
       "model": "grok/grok-4",
       "matchingModel": "grok-4",
       "overrides": {
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "July 9, 2025",
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015,
@@ -775,10 +691,10 @@
       }
     },
     "monshot/kimi-k2.5": {
-      "model": "kimi-k2/kimi-k2-5",
+      "model": "kimi/kimi-k2-5",
       "matchingModel": "kimi-k2.5",
       "overrides": {
-        "maxTokens": 262144,
+        "status": "beta",
         "strengths": [
           "vision",
           "tool_use",
@@ -817,7 +733,7 @@
       "matchingModel": "llama-3.3-70b-instruct",
       "overrides": {
         "contextWindow": 128000,
-        "maxTokens": 32768,
+        "maxTokens": 8192,
         "lastUpdated": "December 6, 2024",
         "costPer1kInputTokens": 0.00071,
         "costPer1kOutputTokens": 0.00071,
@@ -940,7 +856,6 @@
         "supportsAttachments": false
       },
       "unset": [
-        "contextComplexity",
         "reliability",
         "supportsResponseFormat"
       ]
@@ -976,23 +891,14 @@
       "matchingModel": "mistral-nemo",
       "overrides": {
         "contextWindow": 128000,
-        "maxTokens": 128000,
         "lastUpdated": "July 18, 2024",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.00015,
         "supportsAttachments": false
-      }
-    },
-    "mistral/mistral-small-2503": {
-      "model": "mistral-small/mistral-small-3-1",
-      "matchingModel": "mistral-small-2503",
-      "overrides": {
-        "speed": 3,
-        "lastUpdated": "March 1, 2025",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0.0003,
-        "apiShape": "completions"
-      }
+      },
+      "unset": [
+        "supportsResponseFormat"
+      ]
     },
     "azure/model-router": {
       "model": "model-router/model-router",
@@ -1095,68 +1001,6 @@
         "supportsAttachments": false
       }
     },
-    "microsoft/phi-4": {
-      "model": "phi/phi-4",
-      "matchingModel": "phi-4",
-      "overrides": {
-        "name": "Phi-4",
-        "speed": 2,
-        "releaseDate": "December 11, 2024",
-        "lastUpdated": "December 11, 2024",
-        "costPer1kInputTokens": 0.000125,
-        "costPer1kOutputTokens": 0.0005,
-        "supportsToolCalls": false,
-        "supportsAttachments": false,
-        "apiShape": "completions"
-      }
-    },
-    "microsoft/phi-4-mini": {
-      "model": "phi/phi-4-mini",
-      "matchingModel": "phi-4-mini",
-      "overrides": {
-        "speed": 3,
-        "lastUpdated": "December 11, 2024",
-        "costPer1kInputTokens": 0.000075,
-        "costPer1kOutputTokens": 0.0003,
-        "supportsAttachments": false,
-        "apiShape": "completions"
-      }
-    },
-    "microsoft/phi-4-mini-reasoning": {
-      "model": "phi/phi-4-mini-reasoning",
-      "matchingModel": "phi-4-mini-reasoning",
-      "overrides": {
-        "lastUpdated": "December 11, 2024",
-        "costPer1kInputTokens": 0.000075,
-        "costPer1kOutputTokens": 0.0003,
-        "supportsAttachments": false,
-        "apiShape": "completions"
-      }
-    },
-    "microsoft/phi-4-multimodal": {
-      "model": "phi/phi-4-multimodal",
-      "matchingModel": "phi-4-multimodal",
-      "overrides": {
-        "speed": 2,
-        "lastUpdated": "December 11, 2024",
-        "costPer1kInputTokens": 0.00008,
-        "costPer1kOutputTokens": 0.00032,
-        "supportsToolCalls": false,
-        "apiShape": "completions"
-      }
-    },
-    "microsoft/phi-4-reasoning": {
-      "model": "phi/phi-4-reasoning",
-      "matchingModel": "phi-4-reasoning",
-      "overrides": {
-        "lastUpdated": "December 11, 2024",
-        "costPer1kInputTokens": 0.000125,
-        "costPer1kOutputTokens": 0.0005,
-        "supportsToolCalls": false,
-        "supportsAttachments": false,
-        "apiShape": "completions"
-      }
-    },
     "microsoft/phi-4-reasoning-plus": {
       "model": "phi/phi-4-reasoning-plus",
       "matchingModel": "phi-4-reasoning-plus",
@@ -1215,9 +1059,7 @@
       "model": "claude-sonnet/claude-sonnet-4-6",
       "matchingModel": "claude-sonnet-4-6",
       "overrides": {
-        "maxTokens": 64000,
-        "contextComplexity": 4,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "March 13, 2026",
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015,
@@ -1255,6 +1097,7 @@
       "model": "gpt-codex/gpt-5-3-codex",
       "matchingModel": "gpt-5.3-codex",
       "overrides": {
+        "name": "GPT-5.3 Codex",
         "modalities": {
           "input": [
             "text",
@@ -1366,7 +1209,7 @@
         "name": "Grok 4.1 Fast (Non-Reasoning)",
         "status": "beta",
         "contextWindow": 128000,
-        "maxTokens": 8192,
+        "maxTokens": 128000,
         "modalities": {
           "input": [
             "text",
@@ -1381,7 +1224,7 @@
           "document",
           "tool_use"
         ],
-        "contextComplexity": 3,
+        "contextComplexity": 4,
         "reliability": 1,
         "releaseDate": "June 27, 2025",
         "lastUpdated": "June 27, 2025",
@@ -1403,7 +1246,7 @@
         "name": "Grok 4.1 Fast (Reasoning)",
         "status": "beta",
         "contextWindow": 128000,
-        "maxTokens": 8192,
+        "maxTokens": 128000,
         "modalities": {
           "input": [
             "text",
@@ -1413,7 +1256,7 @@
             "text"
           ]
         },
-        "contextComplexity": 3,
+        "contextComplexity": 4,
         "releaseDate": "June 27, 2025",
         "lastUpdated": "June 27, 2025",
         "costPer1kInputTokens": 0.0002,
@@ -1425,7 +1268,6 @@
       "model": "grok/grok-4-20-non-reasoning",
       "matchingModel": "grok-4-20-non-reasoning",
       "overrides": {
-        "name": "Grok 4.20 (Non-Reasoning)",
         "status": "beta",
         "contextWindow": 262000,
         "maxTokens": 8192,
@@ -1445,8 +1287,8 @@
         "knowledgeCutoffDate": "September 2025",
         "releaseDate": "April 8, 2026",
         "lastUpdated": "April 8, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.006,
+        "costPer1kInputTokens": 0.00125,
+        "costPer1kOutputTokens": 0.0025,
         "supportsAttachments": false,
         "apiShape": "completions"
       }
@@ -1475,18 +1317,18 @@
         "knowledgeCutoffDate": "September 2025",
         "releaseDate": "April 8, 2026",
         "lastUpdated": "April 8, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.006,
+        "costPer1kInputTokens": 0.00125,
+        "costPer1kOutputTokens": 0.0025,
         "supportsAttachments": false,
         "apiShape": "completions"
       }
     },
     "kimi-k2.6": {
-      "model": "kimi-k2/kimi-k2-6",
+      "model": "kimi/kimi-k2-6",
       "matchingModel": "kimi-k2.6",
       "overrides": {
+        "status": "beta",
         "description": "Multimodal Kimi workhorse for agent loops, coding tasks, and visual context",
-        "maxTokens": 262144,
         "strengths": [
           "vision",
           "tool_use",
@@ -1507,7 +1349,6 @@
       "overrides": {
         "name": "DeepSeek-V4-Flash",
         "contextWindow": 1000000,
-        "maxTokens": 384000,
         "strengths": [
           "coding",
           "tool_use"
@@ -1531,7 +1372,7 @@
       }
     },
     "deepseek-v4-pro": {
-      "model": "deepseek-thinking/deepseek-v4-pro",
+      "model": "deepseek-pro/deepseek-v4-pro",
       "matchingModel": "deepseek-v4-pro",
       "overrides": {
         "name": "DeepSeek-V4-Pro",
@@ -1737,6 +1578,7 @@
       "matchingModel": "gpt-chat-latest",
       "overrides": {
         "status": "beta",
+        "contextWindow": 128000,
         "knowledgeCutoffDate": "December 1, 2025",
         "lastUpdated": "May 28, 2026",
         "costPer1kInputTokens": 0.005,
@@ -1773,10 +1615,10 @@
       }
     },
     "kimi-k2.7-code": {
-      "model": "kimi-k2/kimi-k2-7-code",
+      "model": "kimi-code/kimi-k2-7-code",
       "matchingModel": "kimi-k2.7-code",
       "overrides": {
-        "maxTokens": 262144,
+        "status": "beta",
         "modalities": {
           "input": [
             "text",
@@ -1792,7 +1634,7 @@
           "tool_use",
           "coding"
         ],
-        "speed": 3,
+        "speed": 4,
         "lastUpdated": "June 12, 2026",
         "costPer1kInputTokens": 0.00095,
         "costPer1kOutputTokens": 0.004,
@@ -1839,6 +1681,7 @@
       "model": "claude-fable/claude-fable-5-1",
       "matchingModel": "claude-fable-5-1",
       "overrides": {
+        "status": "beta",
         "speed": 2,
         "lastUpdated": "September 1, 2026",
         "costPer1kInputTokens": 0.01,
@@ -2012,36 +1855,11 @@
       "matchingModel": "grok-4.7",
       "overrides": {
         "status": "beta",
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "September 21, 2026",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.006,
         "apiShape": "completions"
-      }
-    },
-    "deepseek-v4.1-flash": {
-      "model": "deepseek-flash/deepseek-v4-1-flash",
-      "matchingModel": "deepseek-v4.1-flash",
-      "overrides": {
-        "name": "DeepSeek-V4.1-Flash",
-        "status": "beta",
-        "contextWindow": 1000000,
-        "maxTokens": 128000,
-        "speed": 5,
-        "lastUpdated": "September 10, 2026",
-        "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.0012,
-        "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/models",
-        "apiShape": "completions",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "none"
-        }
       }
     },
     "gpt-6.1-terra": {
@@ -2086,6 +1904,133 @@
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.01,
         "supportsTemperature": false
+      }
+    },
+    "fw-deepseek-v4.1-flash": {
+      "model": "deepseek-flash/fw-deepseek-v4-1-flash",
+      "matchingModel": "fw-deepseek-v4.1-flash",
+      "overrides": {
+        "lastUpdated": "September 10, 2026",
+        "costPer1kInputTokens": 0.000375,
+        "costPer1kOutputTokens": 0.0015,
+        "apiShape": "completions"
+      }
+    },
+    "fw-glm-5.3": {
+      "model": "glm/fw-glm-5-3",
+      "matchingModel": "fw-glm-5.3",
+      "overrides": {
+        "lastUpdated": "August 14, 2026",
+        "costPer1kInputTokens": 0.00175,
+        "costPer1kOutputTokens": 0.0055,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      }
+    },
+    "fw-glm-5.3-flash": {
+      "model": "glm-flash/fw-glm-5-3-flash",
+      "matchingModel": "fw-glm-5.3-flash",
+      "overrides": {
+        "lastUpdated": "August 26, 2026",
+        "costPer1kInputTokens": 0.000188,
+        "costPer1kOutputTokens": 0.000625,
+        "apiShape": "completions"
+      }
+    },
+    "fw-kimi-k3": {
+      "model": "kimi/fw-kimi-k3",
+      "matchingModel": "fw-kimi-k3",
+      "overrides": {
+        "lastUpdated": "July 16, 2026",
+        "costPer1kInputTokens": 0.003,
+        "costPer1kOutputTokens": 0.015,
+        "supportsTemperature": false,
+        "apiShape": "completions"
+      },
+      "unset": [
+        "artificialAnalysis"
+      ]
+    },
+    "fw-kimi-k3.1-pro": {
+      "model": "kimi-pro/fw-kimi-k3-1-pro",
+      "matchingModel": "fw-kimi-k3.1-pro",
+      "overrides": {
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0.0025,
+        "costPer1kOutputTokens": 0.0125,
+        "supportsTemperature": false,
+        "apiShape": "completions"
+      }
+    },
+    "fw-nemotron-3-ultra-nvfp4": {
+      "model": "nemotron-ultra/fw-nemotron-3-ultra-nvfp4",
+      "matchingModel": "fw-nemotron-3-ultra-nvfp4",
+      "overrides": {
+        "lastUpdated": "June 4, 2026",
+        "costPer1kInputTokens": 0.00066,
+        "costPer1kOutputTokens": 0.00264,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      }
+    },
+    "fw-nemotron-lightning-3.5-30b-a3b": {
+      "model": "nemotron-lightning/fw-nemotron-lightning-3-5-30b-a3b",
+      "matchingModel": "fw-nemotron-lightning-3.5-30b-a3b",
+      "overrides": {
+        "lastUpdated": "August 11, 2026",
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00022,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      },
+      "unset": [
+        "supportsResponseFormat"
+      ]
+    },
+    "gpt-image-1-mini": {
+      "model": "gpt-image-mini/gpt-image-1-mini",
+      "matchingModel": "gpt-image-1-mini",
+      "overrides": {
+        "lastUpdated": "October 6, 2025",
+        "supportsToolCalls": false,
+        "supportsTemperature": false
+      }
+    },
+    "gpt-oss-120b": {
+      "model": "gpt-oss/gpt-oss-120b",
+      "matchingModel": "gpt-oss-120b",
+      "overrides": {
+        "speed": 5,
+        "lastUpdated": "August 5, 2025",
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.0006,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      }
+    },
+    "kimi-k3.1-pro": {
+      "model": "kimi-pro/kimi-k3-1-pro",
+      "matchingModel": "kimi-k3.1-pro",
+      "overrides": {
+        "maxTokens": 262144,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "speed": 2,
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0.0023,
+        "costPer1kOutputTokens": 0.0115,
+        "supportsTemperature": false,
+        "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/models",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
       }
     }
   }

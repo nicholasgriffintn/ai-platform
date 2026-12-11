@@ -104,8 +104,8 @@
         "costPer1kOutputTokens": 0.0006
       },
       "unset": [
-        "openWeights",
-        "supportsResponseFormat"
+        "supportsResponseFormat",
+        "openWeights"
       ]
     },
     "ghcopilot/anthropic/claude-opus-4.1": {
@@ -298,6 +298,7 @@
         "deprecated": true,
         "deprecationMessage": "GPT-4.1 was retired on 1 June 2026. Use GPT-6.1 Sol instead.",
         "replacementModel": "gpt-6.1-sol",
+        "knowledgeCutoffDate": "April 2024",
         "lastUpdated": "April 14, 2025",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.008
@@ -318,6 +319,7 @@
           ]
         },
         "speed": 4,
+        "knowledgeCutoffDate": "September 2023",
         "lastUpdated": "May 13, 2024",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0
@@ -450,7 +452,6 @@
       "model": "claude-sonnet/claude-sonnet-4-5",
       "matchingModel": "claude-sonnet-4.5",
       "overrides": {
-        "contextWindow": 200000,
         "maxTokens": 32000,
         "modalities": {
           "input": [
@@ -501,6 +502,7 @@
         "deprecated": true,
         "deprecationMessage": "Gemini 3 Flash was retired on 31 July 2026. Use Gemini 3.8 Flash instead.",
         "replacementModel": "gemini-3.8-flash",
+        "knowledgeCutoffDate": "January 2025",
         "lastUpdated": "December 17, 2025",
         "costPer1kInputTokens": 0.0005,
         "costPer1kOutputTokens": 0.003,
@@ -600,7 +602,7 @@
           ]
         },
         "contextComplexity": 4,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "March 13, 2026",
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015,
@@ -771,19 +773,6 @@
         "supportsTemperature": false
       }
     },
-    "claude-fable-5": {
-      "model": "claude-fable/claude-fable-5",
-      "matchingModel": "claude-fable-5",
-      "overrides": {
-        "speed": 2,
-        "isFeatured": true,
-        "lastUpdated": "June 9, 2026",
-        "costPer1kInputTokens": 0.01,
-        "costPer1kOutputTokens": 0.05,
-        "supportsTemperature": false,
-        "apiBaseUrl": "https://api.githubcopilot.com/v1"
-      }
-    },
     "claude-sonnet-5": {
       "model": "claude-sonnet/claude-sonnet-5",
       "matchingModel": "claude-sonnet-5",
@@ -887,50 +876,20 @@
             "text"
           ]
         },
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "July 8, 2026",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.006
       }
     },
-    "kimi-k3": {
-      "model": "kimi-k3/kimi-k3",
-      "matchingModel": "kimi-k3",
-      "overrides": {
-        "speed": 2,
-        "lastUpdated": "July 16, 2026",
-        "costPer1kInputTokens": 0.003,
-        "costPer1kOutputTokens": 0.015,
-        "supportsTemperature": false,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
-      }
-    },
     "mai-code-1.1-flash": {
-      "model": "mai/mai-code-1-1-flash",
+      "model": "mai-code-flash/mai-code-1-1-flash",
       "matchingModel": "mai-code-1.1-flash",
       "overrides": {
         "lastUpdated": "August 11, 2026",
         "costPer1kInputTokens": 0.0002,
         "costPer1kOutputTokens": 0.0012,
         "supportsTemperature": false
-      }
-    },
-    "grok-4.6": {
-      "model": "grok/grok-4-6",
-      "matchingModel": "grok-4.6",
-      "overrides": {
-        "maxTokens": 128000,
-        "speed": 2,
-        "lastUpdated": "August 12, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.006
       }
     },
     "claude-fable-5.1": {
@@ -944,37 +903,6 @@
         "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1"
       }
-    },
-    "gemini-3.8-flash": {
-      "model": "gemini-flash/gemini-3-8-flash",
-      "matchingModel": "gemini-3.8-flash",
-      "overrides": {
-        "description": "Google's most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows",
-        "contextWindow": 1000000,
-        "maxTokens": 64000,
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use",
-          "coding"
-        ],
-        "speed": 3,
-        "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375
-      },
-      "unset": [
-        "knowledgeCutoffDate"
-      ]
     },
     "gpt-6-astra": {
       "model": "gpt-astra/gpt-6-astra",
@@ -992,7 +920,7 @@
       "matchingModel": "grok-4.7",
       "overrides": {
         "maxTokens": 128000,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "September 21, 2026",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.006
@@ -1079,18 +1007,6 @@
         }
       }
     },
-    "gemini-4-argon": {
-      "model": "gemini/gemini-4-argon",
-      "matchingModel": "gemini-4-argon",
-      "overrides": {
-        "description": "Google's flagship reasoning model for complex software engineering, deep math and science, and long-horizon autonomous agents",
-        "speed": 2,
-        "lastUpdated": "October 13, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.01,
-        "supportsTemperature": false
-      }
-    },
     "gpt-6.1-terra": {
       "model": "gpt-terra/gpt-6-1-terra",
       "matchingModel": "gpt-6.1-terra",
@@ -1133,10 +1049,10 @@
           "document",
           "tool_use"
         ],
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "November 10, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.01,
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
         "supportsTemperature": false
       }
     },
@@ -1212,7 +1128,7 @@
       }
     },
     "mai-code-2": {
-      "model": "mai/mai-code-2",
+      "model": "mai-code/mai-code-2",
       "matchingModel": "mai-code-2",
       "overrides": {
         "lastUpdated": "November 17, 2026",
@@ -1222,7 +1138,7 @@
       }
     },
     "mai-code-2-flash": {
-      "model": "mai/mai-code-2-flash",
+      "model": "mai-code-flash/mai-code-2-flash",
       "matchingModel": "mai-code-2-flash",
       "overrides": {
         "lastUpdated": "November 17, 2026",

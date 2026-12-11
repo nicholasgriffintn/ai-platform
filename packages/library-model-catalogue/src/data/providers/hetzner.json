@@ -35,9 +35,10 @@
       "overrides": {
         "name": "Qwen3.8-27B",
         "status": "beta",
+        "contextWindow": 262144,
         "maxTokens": 262144,
         "isFree": true,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
@@ -48,6 +49,55 @@
           ],
           "defaultEffort": "none"
         }
+      }
+    },
+    "Aleph-Alpha/Kolibri-1": {
+      "model": "kolibri/kolibri-1",
+      "matchingModel": "Aleph-Alpha/Kolibri-1",
+      "overrides": {
+        "name": "Kolibri 1",
+        "description": "Aleph Alpha's German and English mixture-of-experts reasoning model (78B total, 3.46B active) for chat, RAG and agents",
+        "maxTokens": 262144,
+        "lastUpdated": "October 3, 2026",
+        "costPer1kInputTokens": 0.00008,
+        "costPer1kOutputTokens": 0.00033,
+        "supportsAttachments": false
+      }
+    },
+    "zai-org/GLM-5.3": {
+      "model": "glm/glm-5-3",
+      "matchingModel": "zai-org/GLM-5.3",
+      "overrides": {
+        "speed": 3,
+        "lastUpdated": "August 14, 2026",
+        "costPer1kInputTokens": 0.00074,
+        "costPer1kOutputTokens": 0.00297,
+        "supportsAttachments": false
+      }
+    },
+    "zai-org/GLM-5.3-Flash": {
+      "model": "glm-flash/glm-5-3-flash",
+      "matchingModel": "zai-org/GLM-5.3-Flash",
+      "overrides": {
+        "contextWindow": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "speed": 3,
+        "lastUpdated": "August 26, 2026",
+        "costPer1kInputTokens": 0.00012,
+        "costPer1kOutputTokens": 0.00047
       }
     }
   }

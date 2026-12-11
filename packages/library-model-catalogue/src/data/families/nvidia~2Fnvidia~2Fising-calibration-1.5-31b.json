@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 262144,
+    "maxTokens": 32768,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "July 20, 2026",
+    "supportsToolCalls": false,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true
+  },
+  "description": "The nvidia/nvidia/ising calibration 1.5 31b family includes models that produce text.",
+  "models": {
+    "ising-calibration-1-5-31b": {
+      "defaults": {
+        "name": "Ising Calibration 1.5 31B",
+        "description": "Vision-language model built on Gemma 4 31B that analyzes quantum computing calibration plots"
+      }
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 0,
+    "maxTokens": 0,
+    "contextComplexity": 4,
+    "reliability": 4,
+    "releaseDate": "January 28, 2026",
+    "supportsToolCalls": false,
+    "supportsAttachments": true,
+    "supportsTemperature": false,
+    "artificialAnalysis": {
+      "intelligenceIndex": null,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": null,
+      "mediaScores": [
+        {
+          "key": "text_to_videoElo",
+          "label": "Text-to-video arena",
+          "value": 1232,
+          "min": 800,
+          "max": 1400,
+          "confidenceInterval95": 8
+        }
+      ]
+    }
+  },
+  "description": "Video model for text-to-video, image-to-video, video editing and extension with native synchronized audio",
+  "models": {
+    "grok-imagine": {
+      "defaults": {
+        "name": "Grok Imagine",
+        "description": "Video model for text-to-video, image-to-video, video editing and extension with native synchronized audio",
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "video"
+          ]
+        },
+        "strengths": [
+          "video",
+          "creative",
+          "document"
+        ]
+      }
+    },
+    "grok-imagine-video": {
+      "defaults": {
+        "name": "Grok Imagine Video",
+        "description": "Video model for text-to-video, image-to-video, video editing and extension with native synchronized audio",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "video"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "creative"
+        ]
+      }
+    },
+    "grok-imagine-video-1-5": {
+      "defaults": {
+        "name": "Grok Imagine Video 1.5",
+        "description": "Video model for text-to-video, image-to-video, and reference-to-video generation with optional voice references",
+        "contextWindow": 1024,
+        "reliability": 2,
+        "releaseDate": "May 30, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": null,
+          "mediaScores": [
+            {
+              "key": "image_to_videoElo",
+              "label": "Image-to-video arena",
+              "value": 1044,
+              "min": 800,
+              "max": 1400,
+              "confidenceInterval95": 14
+            }
+          ]
+        }
+      }
+    }
+  }
+}

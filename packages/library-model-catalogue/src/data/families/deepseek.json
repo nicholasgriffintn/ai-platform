@@ -62,10 +62,10 @@
     "deepseek-deepseek-v3-1-terminus": {
       "defaults": {
         "name": "DeepSeek: DeepSeek V3.1 Terminus",
-        "openWeights": false,
-        "description": "DeepSeek chat model for instruction following, coding, and analysis",
+        "openWeights": true,
+        "description": "Update to the hybrid-reasoning DeepSeek-V3.1 with steadier language output and stronger code and search agents",
         "contextWindow": 163840,
-        "maxTokens": 147456,
+        "maxTokens": 163840,
         "strengths": [
           "tool_use"
         ],
@@ -91,10 +91,10 @@
     "deepseek-deepseek-v3-2-exp": {
       "defaults": {
         "name": "DeepSeek: DeepSeek V3.2 Exp",
-        "openWeights": false,
-        "description": "DeepSeek chat model for instruction following, coding, and analysis",
+        "openWeights": true,
+        "description": "Experimental DeepSeek model built on V3.1-Terminus that adds DeepSeek Sparse Attention for cheaper long-context work",
         "contextWindow": 163840,
-        "maxTokens": 147456,
+        "maxTokens": 163840,
         "strengths": [
           "tool_use"
         ],
@@ -120,10 +120,11 @@
     "deepseek-deepseek-v3-2-thinking": {
       "defaults": {
         "name": "DeepSeek: DeepSeek V3.2 Thinking",
-        "openWeights": false,
-        "description": "DeepSeek‑V3.2 from DeepSeek harmonizes high computational efficiency with superior reasoning and agent performance. It builds on three main techniques: DeepSeek Sparse Attention for long‑context efficiency, a scalable reinforcement learning framework, and a large‑scale agentic task synthesis pipeline. This model excels at long-context reasoning and agentic tasks, efficiently handling extended inputs while maintaining strong accuracy. Its sparse attention design enables it to process complex, multi-step workflows without excessive compute costs. Overall, DeepSeek‑V3.2 targets long‑context reasoning, tool‑using agents, and efficient deployment in production environments.",
+        "openWeights": true,
+        "description": "Hybrid-reasoning DeepSeek model with thinking and non-thinking modes, sparse attention, and tool-use",
         "contextWindow": 128000,
         "maxTokens": 8000,
+        "knowledgeCutoffDate": "July 2024",
         "releaseDate": "December 1, 2025",
         "supportsResponseFormat": false,
         "reasoningConfig": {
@@ -173,7 +174,7 @@
         "openWeights": false,
         "description": "This model always redirects to the latest model in the DeepSeek V4 Flash family.",
         "contextWindow": 1048576,
-        "maxTokens": 384000,
+        "maxTokens": 943718,
         "releaseDate": "August 1, 2026",
         "supportsResponseFormat": true,
         "reasoningConfig": {
@@ -185,27 +186,6 @@
           ],
           "defaultEffort": "none"
         }
-      }
-    },
-    "deepseek-ocr-2": {
-      "defaults": {
-        "name": "DeepSeek OCR 2",
-        "openWeights": true,
-        "description": "High-accuracy OCR model for extracting text from documents, screenshots, receipts, and natural scenes",
-        "contextWindow": 4000,
-        "maxTokens": 4000,
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "releaseDate": "January 27, 2026",
-        "supportsToolCalls": false,
-        "supportsAttachments": true
       }
     },
     "deepseek-pro-latest": {
@@ -505,7 +485,7 @@
         "strengths": [
           "tool_use"
         ],
-        "contextComplexity": 4,
+        "contextComplexity": 3,
         "reliability": 1,
         "releaseDate": "August 21, 2025",
         "supportsResponseFormat": true,
@@ -635,6 +615,7 @@
         "name": "DeepSeek V3.2 Exp",
         "description": "DeepSeek chat model for instruction following, coding, and analysis",
         "contextWindow": 163840,
+        "maxTokens": 163840,
         "strengths": [
           "tool_use"
         ],
@@ -718,40 +699,6 @@
         "knowledgeCutoffDate": "March 2025",
         "releaseDate": "March 29, 2025",
         "supportsToolCalls": false
-      }
-    },
-    "deepseek-v4-1-flash-1017": {
-      "defaults": {
-        "name": "DeepSeek V4.1 Flash 1017",
-        "openWeights": true,
-        "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
-        "contextWindow": 1000000,
-        "maxTokens": 393216,
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
-        "contextComplexity": 5,
-        "reliability": 1,
-        "releaseDate": "October 26, 2026",
-        "supportsResponseFormat": true,
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 32.6,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
       }
     },
     "deepseek-v4-1-flash-1017-ultrafast": {
@@ -847,7 +794,7 @@
         "openWeights": false,
         "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
         "contextWindow": 1048576,
-        "maxTokens": 384000,
+        "maxTokens": 943718,
         "releaseDate": "August 1, 2026",
         "supportsResponseFormat": true,
         "reasoningConfig": {
@@ -858,29 +805,6 @@
             "max"
           ],
           "defaultEffort": "low"
-        }
-      }
-    },
-    "deepseek-v4-pro-0813": {
-      "defaults": {
-        "name": "DeepSeek V4 Pro 0813",
-        "openWeights": true,
-        "description": "Flagship DeepSeek model for coding, reasoning, and agentic work",
-        "contextWindow": 1000000,
-        "maxTokens": 393216,
-        "strengths": [
-          "coding",
-          "tool_use"
-        ],
-        "contextComplexity": 5,
-        "reliability": 1,
-        "releaseDate": "October 20, 2026",
-        "supportsResponseFormat": true,
-        "artificialAnalysis": {
-          "intelligenceIndex": 20.8,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },

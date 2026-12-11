@@ -22,7 +22,7 @@
       "model": "kimi/kimi-k2",
       "matchingModel": "moonshotai/Kimi-K2-Instruct",
       "overrides": {
-        "speed": 2,
+        "speed": 3,
         "deprecated": true,
         "deprecationMessage": "Kimi K2 is no longer offered by DeepInfra. Use Kimi K2.6 instead.",
         "replacementModel": "moonshotai/Kimi-K2.6",
@@ -32,11 +32,12 @@
         "supportsAttachments": false
       },
       "unset": [
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
     "Qwen/Qwen3-Coder-480B-A35B-Instruct-Turbo": {
-      "model": "qwen/qwen3-coder-480b-a35b-instruct-turbo",
+      "model": "qwen-coder/qwen3-coder-480b-a35b-instruct-turbo",
       "matchingModel": "Qwen/Qwen3-Coder-480B-A35B-Instruct-Turbo",
       "overrides": {
         "speed": 5,
@@ -50,6 +51,7 @@
       "model": "qwen/qwen3-coder-480b-a35b-instruct",
       "matchingModel": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
       "overrides": {
+        "contextWindow": 262144,
         "maxTokens": 66536,
         "strengths": [
           "coding",
@@ -57,11 +59,12 @@
           "instruction",
           "tool_use"
         ],
-        "speed": 3,
+        "speed": 4,
         "isFeatured": false,
         "deprecated": true,
         "deprecationMessage": "Qwen3 Coder 480B A35B Instruct is no longer offered by DeepInfra. Use Qwen3 Coder 480B A35B Instruct Turbo instead.",
         "replacementModel": "Qwen/Qwen3-Coder-480B-A35B-Instruct-Turbo",
+        "knowledgeCutoffDate": "April 2025",
         "releaseDate": "July 23, 2025",
         "lastUpdated": "July 23, 2025",
         "costPer1kInputTokens": 0.0004,
@@ -130,11 +133,11 @@
       ]
     },
     "deepseek-ai/DeepSeek-R1-0528": {
-      "model": "deepseek-thinking/deepseek-r1-0528",
+      "model": "deepseek-r/deepseek-r1-0528",
       "matchingModel": "deepseek-ai/DeepSeek-R1-0528",
       "overrides": {
-        "name": "DeepSeek-R1-0528",
         "maxTokens": 64000,
+        "contextComplexity": 4,
         "speed": 2,
         "lastUpdated": "May 28, 2025",
         "costPer1kInputTokens": 0.0005,
@@ -159,7 +162,6 @@
       "model": "minimax/minimax-m2",
       "matchingModel": "MiniMaxAI/MiniMax-M2",
       "overrides": {
-        "name": "MiniMax M2",
         "contextWindow": 262144,
         "maxTokens": 32768,
         "speed": 4,
@@ -196,7 +198,6 @@
         "supportsAttachments": false
       },
       "unset": [
-        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -225,6 +226,7 @@
         }
       },
       "unset": [
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -233,8 +235,6 @@
       "matchingModel": "openai/gpt-oss-120b",
       "overrides": {
         "description": "Open-weight GPT model for self-hosted reasoning and instruction-following workloads",
-        "maxTokens": 16384,
-        "contextComplexity": 3,
         "speed": 5,
         "lastUpdated": "August 5, 2025",
         "costPer1kInputTokens": 0.000037,
@@ -261,10 +261,9 @@
       "matchingModel": "zai-org/GLM-4.7",
       "overrides": {
         "name": "GLM-4.7",
-        "contextWindow": 202752,
         "maxTokens": 16384,
         "contextComplexity": 3,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "December 22, 2025",
         "costPer1kInputTokens": 0.0004,
         "costPer1kOutputTokens": 0.00175,
@@ -293,7 +292,7 @@
       }
     },
     "deepseek-ai/DeepSeek-V4-Pro": {
-      "model": "deepseek-thinking/deepseek-v4-pro",
+      "model": "deepseek-pro/deepseek-v4-pro",
       "matchingModel": "deepseek-ai/DeepSeek-V4-Pro",
       "overrides": {
         "contextWindow": 1048576,
@@ -319,7 +318,6 @@
       "matchingModel": "google/gemma-4-26B-A4B-it",
       "overrides": {
         "name": "Gemma 4 26B",
-        "maxTokens": 32768,
         "lastUpdated": "April 2, 2026",
         "costPer1kInputTokens": 0.00007,
         "costPer1kOutputTokens": 0.00034
@@ -331,6 +329,15 @@
       "overrides": {
         "name": "Gemma 4 31B",
         "maxTokens": 32768,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "document",
@@ -338,12 +345,12 @@
         ],
         "contextComplexity": 4,
         "reliability": 1,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "April 2, 2026",
         "costPer1kInputTokens": 0.0002,
         "costPer1kOutputTokens": 0.0004,
         "artificialAnalysis": {
-          "intelligenceIndex": 4.4,
+          "intelligenceIndex": 4,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -362,8 +369,8 @@
         "supportsAttachments": false
       },
       "unset": [
-        "openWeights",
         "supportsTemperature",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -379,8 +386,8 @@
         "supportsAttachments": false
       },
       "unset": [
-        "openWeights",
         "supportsTemperature",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -396,8 +403,8 @@
         "supportsAttachments": false
       },
       "unset": [
-        "openWeights",
         "supportsTemperature",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -413,8 +420,8 @@
         "supportsAttachments": false
       },
       "unset": [
-        "openWeights",
         "supportsTemperature",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -440,7 +447,7 @@
       }
     },
     "moonshotai/Kimi-K2.6": {
-      "model": "kimi-k2/kimi-k2-6",
+      "model": "kimi/kimi-k2-6",
       "matchingModel": "moonshotai/Kimi-K2.6",
       "overrides": {
         "maxTokens": 16384,
@@ -509,7 +516,7 @@
           "document",
           "tool_use"
         ],
-        "speed": 4,
+        "speed": 3,
         "lastUpdated": "April 17, 2026",
         "costPer1kInputTokens": 0.0001,
         "costPer1kOutputTokens": 0.00095
@@ -551,8 +558,7 @@
       "matchingModel": "zai-org/GLM-4.6",
       "overrides": {
         "name": "GLM-4.6",
-        "contextWindow": 202752,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "September 30, 2025",
         "costPer1kInputTokens": 0.0005,
         "costPer1kOutputTokens": 0.002,
@@ -565,15 +571,6 @@
       "overrides": {
         "contextWindow": 204800,
         "maxTokens": 131072,
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "speed": 3,
         "deprecated": true,
         "deprecationMessage": "GLM-4.6V is no longer offered by DeepInfra. Use Gemma 4 26B instead.",
@@ -597,9 +594,9 @@
         "contextComplexity": 4,
         "speed": 3,
         "isFeatured": true,
-        "lastUpdated": "June 13, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.0024,
+        "lastUpdated": "June 16, 2026",
+        "costPer1kInputTokens": 0.0005625,
+        "costPer1kOutputTokens": 0.0018,
         "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -611,11 +608,12 @@
       }
     },
     "MiniMaxAI/MiniMax-M3": {
-      "model": "minimax/minimax-m3",
+      "model": "minimax-m/minimax-m3",
       "matchingModel": "MiniMaxAI/MiniMax-M3",
       "overrides": {
         "contextWindow": 524288,
-        "maxTokens": 512000,
+        "maxTokens": 524288,
+        "contextComplexity": 4,
         "speed": 3,
         "lastUpdated": "June 1, 2026",
         "costPer1kInputTokens": 0.00028,
@@ -698,7 +696,6 @@
       "model": "qwen/qwen3-6-27b",
       "matchingModel": "Qwen/Qwen3.6-27B",
       "overrides": {
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -724,7 +721,7 @@
       }
     },
     "Qwen/Qwen3.7-Max": {
-      "model": "qwen/qwen3-7-max",
+      "model": "qwen-max/qwen3-7-max",
       "matchingModel": "Qwen/Qwen3.7-Max",
       "overrides": {
         "contextWindow": 256000,
@@ -740,16 +737,17 @@
       ]
     },
     "moonshotai/Kimi-K3": {
-      "model": "kimi-k3/kimi-k3",
+      "model": "kimi/kimi-k3",
       "matchingModel": "moonshotai/Kimi-K3",
       "overrides": {
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "July 16, 2026",
         "costPer1kInputTokens": 0.00285,
         "costPer1kOutputTokens": 0.01425,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -759,10 +757,9 @@
       }
     },
     "thinkingmachines/Inkling-Small": {
-      "model": "ling/inkling-small",
+      "model": "inkling-small/inkling-small",
       "matchingModel": "thinkingmachines/Inkling-Small",
       "overrides": {
-        "contextWindow": 524288,
         "maxTokens": 524288,
         "modalities": {
           "input": [
@@ -780,21 +777,14 @@
           "document",
           "tool_use"
         ],
-        "speed": 3,
+        "speed": 4,
         "lastUpdated": "July 30, 2026",
         "costPer1kInputTokens": 0.00045,
-        "costPer1kOutputTokens": 0.0012,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        }
+        "costPer1kOutputTokens": 0.0012
       }
     },
     "Qwen/Qwen3.8-Max": {
-      "model": "qwen/qwen3-8-max",
+      "model": "qwen-max/qwen3-8-max",
       "matchingModel": "Qwen/Qwen3.8-Max",
       "overrides": {
         "contextWindow": 256000,
@@ -815,6 +805,7 @@
           "tool_use",
           "coding"
         ],
+        "contextComplexity": 4,
         "speed": 2,
         "lastUpdated": "August 3, 2026",
         "costPer1kInputTokens": 0.00165,
@@ -837,8 +828,7 @@
       "matchingModel": "deepseek-ai/DeepSeek-V3.1",
       "overrides": {
         "maxTokens": 8192,
-        "contextComplexity": 3,
-        "speed": 3,
+        "speed": 4,
         "lastUpdated": "August 21, 2025",
         "costPer1kInputTokens": 0.00025,
         "costPer1kOutputTokens": 0.00095,
@@ -851,8 +841,7 @@
       "overrides": {
         "name": "Qwen3 235B-A22B Instruct 2507",
         "maxTokens": 16384,
-        "contextComplexity": 3,
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "July 21, 2025",
         "costPer1kInputTokens": 0.00009,
         "costPer1kOutputTokens": 0.00055,
@@ -860,7 +849,7 @@
       }
     },
     "ByteDance/Seed-2.0-code": {
-      "model": "seed/seed-2-0-code",
+      "model": "seed-code/seed-2-0-code",
       "matchingModel": "ByteDance/Seed-2.0-code",
       "overrides": {
         "modalities": {
@@ -890,8 +879,6 @@
       "model": "seed/seed-2-0-mini",
       "matchingModel": "ByteDance/Seed-2.0-mini",
       "overrides": {
-        "contextWindow": 256000,
-        "maxTokens": 32000,
         "modalities": {
           "input": [
             "text",
@@ -901,6 +888,8 @@
             "text"
           ]
         },
+        "deprecated": true,
+        "deprecationMessage": "Seed 2.0 Mini is no longer offered by DeepInfra.",
         "lastUpdated": "February 14, 2026",
         "costPer1kInputTokens": 0.0001,
         "costPer1kOutputTokens": 0.0004,
@@ -914,7 +903,7 @@
       }
     },
     "ByteDance/Seed-2.0-pro": {
-      "model": "seed/seed-2-0-pro",
+      "model": "seed-pro/seed-2-0-pro",
       "matchingModel": "ByteDance/Seed-2.0-pro",
       "overrides": {
         "modalities": {
@@ -951,10 +940,10 @@
       }
     },
     "Qwen/Qwen3-VL-235B-A22B-Instruct": {
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "model": "qwen-vl/qwen3-vl-235b-a22b-instruct",
       "matchingModel": "Qwen/Qwen3-VL-235B-A22B-Instruct",
       "overrides": {
-        "speed": 2,
+        "speed": 3,
         "lastUpdated": "September 23, 2025",
         "costPer1kInputTokens": 0.0002,
         "costPer1kOutputTokens": 0.00088
@@ -964,11 +953,12 @@
       "model": "qwen/qwen3-8-27b",
       "matchingModel": "Qwen/Qwen3.8-27B",
       "overrides": {
-        "maxTokens": 32768,
-        "speed": 2,
+        "contextWindow": 262144,
+        "maxTokens": 131072,
+        "speed": 3,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.0025,
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.001875,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -983,11 +973,10 @@
       "model": "glm/glm-5-3",
       "matchingModel": "zai-org/GLM-5.3",
       "overrides": {
-        "maxTokens": 131072,
         "speed": 3,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.0009,
-        "costPer1kOutputTokens": 0.004,
+        "costPer1kInputTokens": 0.0005625,
+        "costPer1kOutputTokens": 0.0025,
         "supportsAttachments": false
       }
     },
@@ -1024,10 +1013,9 @@
       "model": "deepseek-flash/deepseek-v4-flash-vision-exp",
       "matchingModel": "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp",
       "overrides": {
-        "maxTokens": 384000,
         "lastUpdated": "September 1, 2026",
-        "costPer1kInputTokens": 0.00044,
-        "costPer1kOutputTokens": 0.00132,
+        "costPer1kInputTokens": 0.0002156,
+        "costPer1kOutputTokens": 0.0006468,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -1047,11 +1035,10 @@
       "model": "deepseek-flash/deepseek-v4-1-flash",
       "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash",
       "overrides": {
-        "maxTokens": 384000,
         "speed": 5,
         "lastUpdated": "September 10, 2026",
-        "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.0006,
+        "costPer1kInputTokens": 0.00014,
+        "costPer1kOutputTokens": 0.00042,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -1095,16 +1082,19 @@
       }
     },
     "Qwen/Qwen3.8-Flash": {
-      "model": "qwen/qwen3-8-flash",
+      "model": "qwen-flash/qwen3-8-flash",
       "matchingModel": "Qwen/Qwen3.8-Flash",
       "overrides": {
         "lastUpdated": "August 26, 2026",
         "costPer1kInputTokens": 0.000113,
         "costPer1kOutputTokens": 0.000382
-      }
+      },
+      "unset": [
+        "reasoningConfig"
+      ]
     },
     "XiaomiMiMo/MiMo-V2.6-Flash": {
-      "model": "mimo/mimo-v2-6-flash",
+      "model": "mimo-flash/mimo-v2-6-flash",
       "matchingModel": "XiaomiMiMo/MiMo-V2.6-Flash",
       "overrides": {
         "modalities": {
@@ -1126,7 +1116,7 @@
       }
     },
     "XiaomiMiMo/MiMo-V2.6-Pro": {
-      "model": "mimo/mimo-v2-6-pro",
+      "model": "mimo-pro/mimo-v2-6-pro",
       "matchingModel": "XiaomiMiMo/MiMo-V2.6-Pro",
       "overrides": {
         "modalities": {
@@ -1140,11 +1130,11 @@
             "text"
           ]
         },
-        "speed": 3,
+        "speed": 2,
         "isFeatured": true,
         "lastUpdated": "September 22, 2026",
-        "costPer1kInputTokens": 0.00043,
-        "costPer1kOutputTokens": 0.00087
+        "costPer1kInputTokens": 0.000387,
+        "costPer1kOutputTokens": 0.000783
       }
     },
     "tencent/Hy4-preview": {
@@ -1152,6 +1142,8 @@
       "matchingModel": "tencent/Hy4-preview",
       "overrides": {
         "isFeatured": true,
+        "deprecated": true,
+        "deprecationMessage": "Hy4 preview is no longer offered by DeepInfra.",
         "lastUpdated": "August 28, 2026",
         "costPer1kInputTokens": 0.000834,
         "costPer1kOutputTokens": 0.002501,
@@ -1159,7 +1151,7 @@
       }
     },
     "Qwen/Qwen3-VL-30B-A3B-Instruct": {
-      "model": "qwen/qwen3-vl-30b-a3b-instruct",
+      "model": "qwen-vl/qwen3-vl-30b-a3b-instruct",
       "matchingModel": "Qwen/Qwen3-VL-30B-A3B-Instruct",
       "overrides": {
         "maxTokens": 32768,
@@ -1193,10 +1185,9 @@
       }
     },
     "meta-llama/Llama-Guard-4-12B": {
-      "model": "llama/llama-guard-4-12b",
+      "model": "llama-guard/llama-guard-4-12b",
       "matchingModel": "meta-llama/Llama-Guard-4-12B",
       "overrides": {
-        "maxTokens": 163840,
         "lastUpdated": "April 29, 2025",
         "costPer1kInputTokens": 0.00018,
         "costPer1kOutputTokens": 0.00018,
@@ -1216,6 +1207,8 @@
             "text"
           ]
         },
+        "deprecated": true,
+        "deprecationMessage": "Seed 1.8 is no longer offered by DeepInfra.",
         "releaseDate": "November 7, 2026",
         "lastUpdated": "November 7, 2026",
         "costPer1kInputTokens": 0.00025,
@@ -1231,30 +1224,13 @@
         }
       }
     },
-    "ibm-granite/granite-4.2-8b": {
-      "model": "granite/granite-4-2-8b",
-      "matchingModel": "ibm-granite/granite-4.2-8b",
-      "overrides": {
-        "openWeights": false,
-        "maxTokens": 131072,
-        "speed": 4,
-        "releaseDate": "November 7, 2026",
-        "lastUpdated": "November 7, 2026",
-        "costPer1kInputTokens": 0.00006,
-        "costPer1kOutputTokens": 0.00025,
-        "supportsResponseFormat": false,
-        "supportsAttachments": false
-      }
-    },
     "inclusionAI/Ling-3.1-flash": {
       "model": "ling/ling-3-1-flash",
       "matchingModel": "inclusionAI/Ling-3.1-flash",
       "overrides": {
-        "openWeights": false,
         "speed": 3,
         "deprecated": true,
         "deprecationMessage": "Ling 3.1 Flash is no longer offered by DeepInfra.",
-        "releaseDate": "November 7, 2026",
         "lastUpdated": "November 7, 2026",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0009,
@@ -1263,11 +1239,9 @@
       }
     },
     "meta-models/Muse-Glimmer-30B": {
-      "model": "muse/muse-glimmer-30b",
+      "model": "muse-glimmer/muse-glimmer-30b",
       "matchingModel": "meta-models/Muse-Glimmer-30B",
       "overrides": {
-        "openWeights": false,
-        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text"
@@ -1276,19 +1250,13 @@
             "text"
           ]
         },
-        "releaseDate": "November 7, 2026",
-        "lastUpdated": "November 7, 2026",
+        "lastUpdated": "August 10, 2026",
         "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.0012,
-        "supportsResponseFormat": false,
-        "supportsAttachments": false
-      },
-      "unset": [
-        "contextComplexity"
-      ]
+        "costPer1kOutputTokens": 0.0012
+      }
     },
     "moonshotai/Kimi-K3.1-Pro": {
-      "model": "kimi-k3/kimi-k3-1-pro",
+      "model": "kimi-pro/kimi-k3-1-pro",
       "matchingModel": "moonshotai/Kimi-K3.1-Pro",
       "overrides": {
         "maxTokens": 943718,
@@ -1299,11 +1267,12 @@
         ],
         "speed": 2,
         "lastUpdated": "October 23, 2026",
-        "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.01,
+        "costPer1kInputTokens": 0.0019,
+        "costPer1kOutputTokens": 0.0095,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
+            "none",
             "low",
             "high",
             "max"
@@ -1313,85 +1282,401 @@
       }
     },
     "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B": {
-      "model": "nemotron/nemotron-3-super-120b",
+      "model": "nemotron-super/nemotron-3-super-120b-a12b",
       "matchingModel": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B",
       "overrides": {
-        "speed": 4,
-        "lastUpdated": "November 7, 2026",
+        "name": "Nemotron 3 Super 120B",
+        "maxTokens": 262144,
+        "speed": 5,
+        "lastUpdated": "March 11, 2026",
         "costPer1kInputTokens": 0.000075,
         "costPer1kOutputTokens": 0.0004,
-        "supportsResponseFormat": false,
-        "supportsAttachments": false
-      }
+        "supportsAttachments": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
+      },
+      "unset": [
+        "reliability"
+      ]
     },
     "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B": {
-      "model": "nemotron/nemotron-3-ultra-550b",
+      "model": "nemotron-ultra/nemotron-3-ultra-550b-a55b",
       "matchingModel": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
       "overrides": {
+        "name": "Nemotron 3 Ultra 550B",
+        "maxTokens": 128000,
         "speed": 4,
-        "lastUpdated": "November 7, 2026",
+        "lastUpdated": "June 4, 2026",
         "costPer1kInputTokens": 0.0005,
         "costPer1kOutputTokens": 0.0022,
-        "supportsResponseFormat": false,
-        "supportsAttachments": false
+        "supportsAttachments": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "nvidia/NVIDIA-Nemotron-3.5-Lightning": {
-      "model": "nemotron/nemotron-3-5-lightning",
+      "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
       "matchingModel": "nvidia/NVIDIA-Nemotron-3.5-Lightning",
       "overrides": {
+        "name": "Nemotron 3.5 Lightning",
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 4,
+        "reliability": 1,
         "speed": 5,
-        "lastUpdated": "November 7, 2026",
+        "lastUpdated": "August 11, 2026",
         "costPer1kInputTokens": 0.00006,
         "costPer1kOutputTokens": 0.00016,
-        "supportsResponseFormat": false,
-        "supportsAttachments": false
+        "supportsAttachments": false,
+        "artificialAnalysis": {
+          "intelligenceIndex": 6,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
       }
     },
     "nvidia/NVIDIA-Nemotron-3.5-Super-VL": {
-      "model": "nemotron/nemotron-3-5-super-vl",
+      "model": "nemotron-super/nemotron-3-5-super-vl-120b-a12b",
       "matchingModel": "nvidia/NVIDIA-Nemotron-3.5-Super-VL",
       "overrides": {
-        "openWeights": false,
+        "name": "Nemotron 3.5 Super VL",
         "contextWindow": 262144,
-        "maxTokens": 262144,
+        "maxTokens": 8192,
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 4,
+        "reliability": 1,
+        "speed": 5,
+        "lastUpdated": "October 15, 2026",
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.0005,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 14,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "Qwen/Qwen4-Max": {
+      "model": "qwen-max/qwen4-max",
+      "matchingModel": "Qwen/Qwen4-Max",
+      "overrides": {
         "modalities": {
           "input": [
             "text",
-            "image"
+            "image",
+            "video"
           ],
           "output": [
             "text"
           ]
         },
-        "contextComplexity": 4,
-        "speed": 5,
-        "releaseDate": "November 7, 2026",
-        "lastUpdated": "November 7, 2026",
-        "costPer1kInputTokens": 0.00015,
-        "costPer1kOutputTokens": 0.0005,
-        "supportsResponseFormat": false
-      }
-    },
-    "Qwen/Qwen4-Max": {
-      "model": "qwen/qwen4-max",
-      "matchingModel": "Qwen/Qwen4-Max",
-      "overrides": {
-        "maxTokens": 262144,
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "tool_use"
+        ],
         "speed": 3,
         "lastUpdated": "November 16, 2026",
         "costPer1kInputTokens": 0.001413,
-        "costPer1kOutputTokens": 0.00424
+        "costPer1kOutputTokens": 0.00424,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "thinkingmachines/Inkling-2-Small": {
-      "model": "ling/inkling-2-small",
+      "model": "inkling-small/inkling-2-small",
       "matchingModel": "thinkingmachines/Inkling-2-Small",
       "overrides": {
         "speed": 4,
         "lastUpdated": "November 12, 2026",
+        "costPer1kInputTokens": 0.000285,
+        "costPer1kOutputTokens": 0.00095,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "google/gemma-4-31B-it-turbo": {
+      "model": "gemma/gemma-4-31b-it",
+      "matchingModel": "google/gemma-4-31B-it-turbo",
+      "overrides": {
+        "maxTokens": 16384,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "April 2, 2026",
+        "costPer1kInputTokens": 0.00009,
+        "costPer1kOutputTokens": 0.00034
+      }
+    },
+    "google/gemma-4-31B-it-Ultra": {
+      "model": "gemma/gemma-4-31b-it",
+      "matchingModel": "google/gemma-4-31B-it-Ultra",
+      "overrides": {
+        "contextWindow": 131072,
+        "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "April 2, 2026",
+        "costPer1kInputTokens": 0.00027,
+        "costPer1kOutputTokens": 0.00076
+      }
+    },
+    "inclusionAI/Ling-3.2-flash": {
+      "model": "ling-flash/ling-3-2-flash",
+      "matchingModel": "inclusionAI/Ling-3.2-flash",
+      "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "tool_use"
+        ],
+        "speed": 4,
+        "lastUpdated": "November 5, 2026",
         "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.001,
+        "costPer1kOutputTokens": 0.0009
+      }
+    },
+    "inclusionAI/LingSante-3.1-air-VL": {
+      "model": "lingsante/lingsante-3-1-air-vl",
+      "matchingModel": "inclusionAI/LingSante-3.1-air-VL",
+      "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "November 19, 2026",
+        "costPer1kInputTokens": 0.00012,
+        "costPer1kOutputTokens": 0.00036
+      }
+    },
+    "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo": {
+      "model": "llama/llama-3-1-8b-instruct",
+      "matchingModel": "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
+      "overrides": {
+        "name": "Llama-3.1-8B-Instruct",
+        "lastUpdated": "July 23, 2024",
+        "costPer1kInputTokens": 0.00002,
+        "costPer1kOutputTokens": 0.00004,
+        "supportsAttachments": false
+      }
+    },
+    "mistralai/Mistral-Nemo-Instruct-2407": {
+      "model": "mistral-nemo/mistral-nemo",
+      "matchingModel": "mistralai/Mistral-Nemo-Instruct-2407",
+      "overrides": {
+        "lastUpdated": "July 18, 2024",
+        "costPer1kInputTokens": 0.000029,
+        "costPer1kOutputTokens": 0.00003,
+        "supportsAttachments": false
+      }
+    },
+    "mistralai/Mistral-Small-3.2-24B-Instruct-2506": {
+      "model": "mistral-small/mistral-small-3-2-24b",
+      "matchingModel": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+      "overrides": {
+        "lastUpdated": "June 20, 2025",
+        "costPer1kInputTokens": 0.000075,
+        "costPer1kOutputTokens": 0.0002
+      }
+    },
+    "openai/gpt-oss-120b-Ultra": {
+      "model": "gpt-oss/gpt-oss-120b",
+      "matchingModel": "openai/gpt-oss-120b-Ultra",
+      "overrides": {
+        "speed": 5,
+        "lastUpdated": "August 5, 2025",
+        "costPer1kInputTokens": 0.0002,
+        "costPer1kOutputTokens": 0.00095,
+        "supportsAttachments": false
+      }
+    },
+    "Qwen/Qwen2.5-72B-Instruct": {
+      "model": "qwen/qwen2-5-72b-instruct",
+      "matchingModel": "Qwen/Qwen2.5-72B-Instruct",
+      "overrides": {
+        "maxTokens": 8192,
+        "speed": 2,
+        "lastUpdated": "September 19, 2024",
+        "costPer1kInputTokens": 0.00036,
+        "costPer1kOutputTokens": 0.0004,
+        "supportsAttachments": false
+      }
+    },
+    "Qwen/Qwen3-14B": {
+      "model": "qwen/qwen3-14b",
+      "matchingModel": "Qwen/Qwen3-14B",
+      "overrides": {
+        "maxTokens": 32768,
+        "speed": 3,
+        "lastUpdated": "April 28, 2025",
+        "costPer1kInputTokens": 0.00012,
+        "costPer1kOutputTokens": 0.00024,
+        "supportsAttachments": false
+      }
+    },
+    "Qwen/Qwen4-35B-A3B": {
+      "model": "qwen/qwen4-35b-a3b",
+      "matchingModel": "Qwen/Qwen4-35B-A3B",
+      "overrides": {
+        "maxTokens": 262144,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "speed": 4,
+        "lastUpdated": "December 4, 2026",
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00036
+      }
+    },
+    "RadixArk/DaisyRose-27B": {
+      "model": "daisyrose/daisyrose-27b",
+      "matchingModel": "RadixArk/DaisyRose-27B",
+      "overrides": {
+        "lastUpdated": "November 18, 2026",
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.001875,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "xhigh"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "tencent/Hy4": {
+      "model": "hy/hy4",
+      "matchingModel": "tencent/Hy4",
+      "overrides": {
+        "speed": 4,
+        "lastUpdated": "November 4, 2026",
+        "costPer1kInputTokens": 0.000834,
+        "costPer1kOutputTokens": 0.002501
+      }
+    },
+    "tencent/Hy4-flash": {
+      "model": "hy-flash/hy4-flash",
+      "matchingModel": "tencent/Hy4-flash",
+      "overrides": {
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 4,
+        "reliability": 1,
+        "speed": 4,
+        "lastUpdated": "November 16, 2026",
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.000281,
+        "artificialAnalysis": {
+          "intelligenceIndex": 24,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "thinkingmachines/Inkling-2-Mini": {
+      "model": "inkling-mini/inkling-2-mini",
+      "matchingModel": "thinkingmachines/Inkling-2-Mini",
+      "overrides": {
+        "speed": 4,
+        "lastUpdated": "November 20, 2026",
+        "costPer1kInputTokens": 0.000075,
+        "costPer1kOutputTokens": 0.0003,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
