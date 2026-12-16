@@ -2,7 +2,7 @@
   "defaults": {
     "openWeights": false,
     "contextWindow": 8192,
-    "maxTokens": 0,
+    "maxTokens": 1024,
     "modalities": {
       "input": [
         "text"
@@ -21,7 +21,7 @@
     "titan-text-embeddings-v2": {
       "defaults": {
         "name": "Titan Text Embeddings V2",
-        "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines"
+        "description": "Amazon's second-generation text embedding model with selectable output dimensions"
       }
     }
   }

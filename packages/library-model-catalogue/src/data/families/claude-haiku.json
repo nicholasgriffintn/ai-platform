@@ -252,6 +252,25 @@
         }
       }
     },
+    "claude-haiku-4-5-latest-us": {
+      "defaults": {
+        "name": "Claude Haiku 4.5 (latest) (US)",
+        "description": "Fast Claude lane for lightweight agents, office tasks, and responsive chat",
+        "maxTokens": 64000,
+        "knowledgeCutoffDate": "February 28, 2025",
+        "releaseDate": "October 15, 2025",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "claude-haiku-4-5-us": {
       "defaults": {
         "name": "Claude Haiku 4.5 (US)",
@@ -287,7 +306,41 @@
         "supportsTemperature": false,
         "supportsTopP": false,
         "artificialAnalysis": {
-          "intelligenceIndex": 36.5,
+          "intelligenceIndex": 37,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "claude-haiku-5-5-apac": {
+      "defaults": {
+        "name": "Claude Haiku 5.5 (APAC)",
+        "description": "Fast Claude model for responsive assistance, classification, and lightweight agents",
+        "contextWindow": 1000000,
+        "maxTokens": 128000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 2,
+        "knowledgeCutoffDate": "June 2026",
+        "releaseDate": "October 7, 2026",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -323,7 +376,42 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 36.5,
+          "intelligenceIndex": 37,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "claude-haiku-5-5-canada": {
+      "defaults": {
+        "name": "Claude Haiku 5.5 (Canada)",
+        "description": "Fast Claude model for responsive assistance, classification, and lightweight agents",
+        "contextWindow": 1000000,
+        "maxTokens": 128000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 2,
+        "knowledgeCutoffDate": "June 2026",
+        "releaseDate": "October 7, 2026",
+        "supportsTemperature": false,
+        "supportsTopP": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -347,7 +435,7 @@
         "releaseDate": "October 7, 2026",
         "supportsTemperature": false,
         "artificialAnalysis": {
-          "intelligenceIndex": 36.5,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -383,7 +471,7 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 36.5,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -419,7 +507,7 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 36.5,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -443,19 +531,8 @@
         "releaseDate": "October 7, 2026",
         "supportsTemperature": false,
         "supportsTopP": false,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "low",
-          "thinkingApi": "adaptive"
-        },
         "artificialAnalysis": {
-          "intelligenceIndex": 36.5,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5

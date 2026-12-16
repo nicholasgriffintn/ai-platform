@@ -20,7 +20,6 @@
       "coding"
     ],
     "contextComplexity": 5,
-    "knowledgeCutoffDate": "February 16, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
@@ -44,9 +43,10 @@
         "name": "GPT-5.6 Terra",
         "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
         "reliability": 1,
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 32.3,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -58,6 +58,7 @@
         "name": "GPT-5.6 Terra (EU)",
         "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
         "reliability": 1,
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -70,7 +71,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 32.3,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -82,9 +83,10 @@
         "name": "GPT 5.6 Terra (Fast)",
         "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
         "reliability": 1,
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 32.3,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -96,9 +98,10 @@
         "name": "GPT-5.6 Terra (Global)",
         "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
         "reliability": 1,
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 32.3,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -110,9 +113,10 @@
         "name": "GPT-5.6 Terra (India)",
         "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
         "reliability": 1,
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 32.3,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -123,6 +127,7 @@
       "defaults": {
         "name": "GPT-5.6 Terra Pro",
         "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "supportsTemperature": false
       }
@@ -132,9 +137,10 @@
         "name": "GPT-5.6 Terra (US)",
         "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
         "reliability": 1,
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 32.3,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -149,7 +155,7 @@
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 51.3,
+          "intelligenceIndex": 51,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -174,7 +180,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 51.3,
+          "intelligenceIndex": 51,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -189,7 +195,7 @@
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 51.3,
+          "intelligenceIndex": 51,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -213,10 +219,47 @@
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 51.3,
+          "intelligenceIndex": 51,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "gpt-6-1-terra-healthcare": {
+      "defaults": {
+        "name": "GPT-6.1 Terra Healthcare",
+        "description": "GPT-6.1 Terra paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
+        "knowledgeCutoffDate": "June 1, 2026",
+        "releaseDate": "December 11, 2026"
+      }
+    },
+    "gpt-6-1-terra-pro": {
+      "defaults": {
+        "name": "GPT-6.1 Terra Pro",
+        "description": "Frontier GPT model for professional reasoning, coding, and multimodal work",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "June 1, 2026",
+        "releaseDate": "October 26, 2026",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
         }
       }
     },
@@ -224,20 +267,11 @@
       "defaults": {
         "name": "GPT-6.1 Terra (US)",
         "description": "Fast, efficient model for visual reasoning, precise computer use, and clear, natural writing.",
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 51.3,
+          "intelligenceIndex": 51,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -258,6 +292,7 @@
             "text"
           ]
         },
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "September 11, 2026",
         "supportsTemperature": false
       }
@@ -266,6 +301,7 @@
       "defaults": {
         "name": "OpenAI: GPT 5.6 Terra (Fast)",
         "description": "GPT-5.6 Terra is a balanced GPT-5.6 model for everyday work, with performance comparable to the previous generation at half the cost.",
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "supportsTemperature": false
       }
@@ -279,7 +315,7 @@
         "releaseDate": "October 26, 2026",
         "supportsTemperature": false,
         "artificialAnalysis": {
-          "intelligenceIndex": 51.3,
+          "intelligenceIndex": 51,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -292,6 +328,35 @@
         "description": "GPT-6.1 Terra is OpenAI’s model for visual reasoning, precise computer use, and natural writing. It accepts text and images and generates text, with configurable reasoning effort, structured outputs, tool calling through the Responses API, and implicit and explicit prompt caching.",
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026"
+      }
+    },
+    "openai-gpt-6-1-terra-pro": {
+      "defaults": {
+        "name": "OpenAI: GPT-6.1 Terra Pro",
+        "description": "GPT-6.1 Terra Pro is the same underlying model as [GPT-6.1 Terra](https://openrouter.ai/openai/gpt-6.1-terra), served with `reasoning.mode` set to `pro` for higher-quality responses on complex tasks. **Cost note:** pro mode spends far more...",
+        "modalities": {
+          "input": [
+            "pdf",
+            "image",
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "June 1, 2026",
+        "releaseDate": "October 26, 2026",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
       }
     },
     "openai-gpt-terra-latest": {
@@ -308,6 +373,7 @@
             "text"
           ]
         },
+        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "September 11, 2026",
         "supportsTemperature": false
       }

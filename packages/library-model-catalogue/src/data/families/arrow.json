@@ -1,0 +1,90 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 131072,
+    "supportsToolCalls": true,
+    "supportsAttachments": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultEffort": "low"
+    }
+  },
+  "description": "The arrow family includes models that produce image, text.",
+  "models": {
+    "arrow-2": {
+      "defaults": {
+        "name": "Arrow 2",
+        "description": "Fast SVG generation model for creation, vectorization, editing, and animation",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text",
+            "image"
+          ]
+        },
+        "releaseDate": "September 16, 2026"
+      }
+    },
+    "arrow-2-5": {
+      "defaults": {
+        "name": "Arrow 2.5",
+        "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
+        "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "December 15, 2026",
+        "supportsTemperature": true
+      }
+    },
+    "arrow-2-5-telos": {
+      "defaults": {
+        "name": "Arrow 2.5 Telos",
+        "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
+        "maxTokens": 125000,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "December 15, 2026",
+        "supportsTemperature": true
+      }
+    },
+    "arrow-2-telos": {
+      "defaults": {
+        "name": "Arrow 2 Telos",
+        "description": "High-fidelity SVG generation model for complex vector work and long-context refinement",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text",
+            "image"
+          ]
+        },
+        "releaseDate": "September 16, 2026"
+      }
+    }
+  }
+}

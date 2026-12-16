@@ -24,10 +24,10 @@
         "deprecationMessage": "Meta Llama 3.3 70B Instruct Turbo Free was removed from Together AI serverless on 13 November 2025."
       },
       "unset": [
-        "openWeights",
+        "supportsToolCalls",
         "supportsAttachments",
         "supportsTemperature",
-        "supportsToolCalls",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -42,10 +42,10 @@
         "costPer1kOutputTokens": 0.0012
       },
       "unset": [
-        "openWeights",
+        "supportsToolCalls",
         "supportsAttachments",
         "supportsTemperature",
-        "supportsToolCalls",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -60,10 +60,10 @@
         "costPer1kOutputTokens": 0.00018
       },
       "unset": [
-        "openWeights",
+        "supportsToolCalls",
         "supportsAttachments",
         "supportsTemperature",
-        "supportsToolCalls",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -77,10 +77,10 @@
         "deprecationMessage": "Meta Llama Vision Free was removed from Together AI serverless on 28 August 2025."
       },
       "unset": [
-        "openWeights",
+        "supportsToolCalls",
         "supportsAttachments",
         "supportsTemperature",
-        "supportsToolCalls",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -96,10 +96,10 @@
         "costPer1kOutputTokens": 0.0035
       },
       "unset": [
-        "openWeights",
+        "supportsToolCalls",
         "supportsAttachments",
         "supportsTemperature",
-        "supportsToolCalls",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -129,10 +129,10 @@
         "deprecationMessage": "Llama 4 Maverick Instruct was removed from Together AI serverless on 31 March 2026."
       },
       "unset": [
-        "openWeights",
+        "supportsToolCalls",
         "supportsAttachments",
         "supportsTemperature",
-        "supportsToolCalls",
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -173,13 +173,16 @@
         "deprecated": true,
         "deprecationMessage": "Kimi K2 Instruct was removed from Together AI serverless on 29 July 2026. Use Kimi K3.1 Pro instead.",
         "replacementModel": "moonshotai/Kimi-K3.1-Pro",
+        "knowledgeCutoffDate": "October 2024",
         "releaseDate": "July 14, 2025",
         "lastUpdated": "July 14, 2025",
         "costPer1kInputTokens": 0.001,
         "costPer1kOutputTokens": 0.003
       },
       "unset": [
-        "supportsResponseFormat"
+        "openWeights",
+        "supportsResponseFormat",
+        "artificialAnalysis"
       ]
     },
     "moonshotai/Kimi-K2-Instruct-0905": {
@@ -197,7 +200,9 @@
         "costPer1kOutputTokens": 0.003
       },
       "unset": [
-        "supportsResponseFormat"
+        "openWeights",
+        "supportsResponseFormat",
+        "artificialAnalysis"
       ]
     },
     "moonshotai/Kimi-K2-Thinking": {
@@ -216,6 +221,7 @@
         "costPer1kOutputTokens": 0.004
       },
       "unset": [
+        "openWeights",
         "supportsResponseFormat"
       ]
     },
@@ -223,7 +229,6 @@
       "model": "gpt-oss/gpt-oss-120b",
       "matchingModel": "openai/gpt-oss-120b",
       "overrides": {
-        "maxTokens": 131072,
         "speed": 5,
         "lastUpdated": "August 5, 2025",
         "costPer1kInputTokens": 0.00015,
@@ -328,7 +333,6 @@
         "speed": 2,
         "deprecated": true,
         "deprecationMessage": "Kimi K2.6 was removed from Together AI serverless on 19 August 2026.",
-        "releaseDate": "April 21, 2026",
         "lastUpdated": "April 21, 2026",
         "costPer1kInputTokens": 0.0012,
         "costPer1kOutputTokens": 0.0045
@@ -338,32 +342,16 @@
       "model": "qwen/qwen3-6-plus",
       "matchingModel": "Qwen/Qwen3.6-Plus",
       "overrides": {
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "tool_use"
-        ],
         "speed": 3,
         "lastUpdated": "April 2, 2026",
         "costPer1kInputTokens": 0.0005,
-        "costPer1kOutputTokens": 0.003,
-        "supportsAttachments": false
+        "costPer1kOutputTokens": 0.003
       }
     },
     "Qwen/Qwen3.7-Max": {
       "model": "qwen/qwen3-7-max",
       "matchingModel": "Qwen/Qwen3.7-Max",
       "overrides": {
-        "strengths": [
-          "coding",
-          "tool_use"
-        ],
         "speed": 4,
         "lastUpdated": "May 21, 2026",
         "costPer1kInputTokens": 0.0025,
@@ -461,22 +449,6 @@
       "model": "minimax/minimax-m3",
       "matchingModel": "MiniMaxAI/MiniMax-M3",
       "overrides": {
-        "contextWindow": 524288,
-        "maxTokens": 524288,
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "speed": 3,
         "deprecated": true,
         "deprecationMessage": "MiniMax-M3 was removed from Together AI serverless on 6 November 2026. Use MiniMaxAI/MiniMax-M3.1-Flash instead.",
@@ -489,7 +461,6 @@
       "model": "kimi-k2/kimi-k2-7-code",
       "matchingModel": "moonshotai/Kimi-K2.7-Code",
       "overrides": {
-        "description": "Kimi coding model for software agents, refactors, and repository reasoning",
         "maxTokens": 131072,
         "modalities": {
           "input": [
@@ -524,7 +495,7 @@
         "maxTokens": 164000,
         "speed": 3,
         "isFeatured": true,
-        "lastUpdated": "June 13, 2026",
+        "lastUpdated": "June 16, 2026",
         "costPer1kInputTokens": 0.0014,
         "costPer1kOutputTokens": 0.0044,
         "reasoningConfig": {
@@ -540,7 +511,6 @@
       "model": "ling/inkling",
       "matchingModel": "thinkingmachines/Inkling",
       "overrides": {
-        "description": "Multimodal MoE reasoning model (975B total, 41B active) for text, image, and audio",
         "contextWindow": 524288,
         "maxTokens": 131072,
         "modalities": {
@@ -553,6 +523,12 @@
             "text"
           ]
         },
+        "strengths": [
+          "vision",
+          "audio",
+          "document",
+          "tool_use"
+        ],
         "speed": 4,
         "deprecated": true,
         "deprecationMessage": "Inkling was removed from Together AI serverless on 6 November 2026. Use Muse Spark Open instead.",
@@ -575,7 +551,7 @@
       }
     },
     "moonshotai/Kimi-K3": {
-      "model": "kimi-k3/kimi-k3",
+      "model": "kimi/kimi-k3",
       "matchingModel": "moonshotai/Kimi-K3",
       "overrides": {
         "modalities": {
@@ -620,8 +596,8 @@
         "speed": 3,
         "isFeatured": true,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.0014,
-        "costPer1kOutputTokens": 0.0044
+        "costPer1kInputTokens": 0.00126,
+        "costPer1kOutputTokens": 0.00396
       }
     },
     "zai-org/GLM-5.3-Flash": {
@@ -657,7 +633,6 @@
       "model": "deepseek-flash/deepseek-v4-1-flash",
       "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash",
       "overrides": {
-        "maxTokens": 384000,
         "speed": 5,
         "isFeatured": true,
         "lastUpdated": "September 10, 2026",
@@ -678,28 +653,17 @@
       "model": "deepseek-thinking/deepseek-v4-pro-0813",
       "matchingModel": "deepseek-ai/DeepSeek-V4-Pro-0813",
       "overrides": {
-        "contextWindow": 1048576,
-        "maxTokens": 384000,
         "speed": 3,
         "isFeatured": true,
         "lastUpdated": "August 22, 2026",
         "costPer1kInputTokens": 0.00132,
-        "costPer1kOutputTokens": 0.00396,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "high",
-            "max"
-          ],
-          "defaultEffort": "high"
-        }
+        "costPer1kOutputTokens": 0.00396
       }
     },
     "meta-models/Muse-Spark-Open-816B-A42B": {
-      "model": "muse/muse-spark-open",
+      "model": "muse-spark/muse-spark-open",
       "matchingModel": "meta-models/Muse-Spark-Open-816B-A42B",
       "overrides": {
-        "description": "Muse Spark Open is an 816B total / 42B active open-weight multimodal reasoning model from Meta for coding and long-horizon agentic work, with 1M-token context.",
-        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -733,7 +697,7 @@
       }
     },
     "nvidia/NVIDIA-Nemotron-3.5-Super-VL": {
-      "model": "nemotron/nemotron-3-5-super-vl-120b-a12b",
+      "model": "nemotron-super/nemotron-3-5-super-vl-120b-a12b",
       "matchingModel": "nvidia/NVIDIA-Nemotron-3.5-Super-VL",
       "overrides": {
         "contextWindow": 262144,
@@ -753,29 +717,8 @@
         "costPer1kOutputTokens": 0.0005
       }
     },
-    "reflection/Beam-1.0-501B-A23B": {
-      "model": "beam/beam-1-0-501b-a23b",
-      "matchingModel": "reflection/Beam-1.0-501B-A23B",
-      "overrides": {
-        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows",
-        "lastUpdated": "October 16, 2026",
-        "costPer1kInputTokens": 0.0004,
-        "costPer1kOutputTokens": 0.0012,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "minimal"
-        }
-      }
-    },
     "moonshotai/Kimi-K3.1-Pro": {
-      "model": "kimi-k3/kimi-k3-1-pro",
+      "model": "kimi-pro/kimi-k3-1-pro",
       "matchingModel": "moonshotai/Kimi-K3.1-Pro",
       "overrides": {
         "speed": 2,
@@ -792,6 +735,124 @@
             "max"
           ],
           "defaultEffort": "none"
+        }
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1017-fast",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+      "overrides": {
+        "maxTokens": 384000,
+        "lastUpdated": "October 17, 2026",
+        "costPer1kInputTokens": 0.0006,
+        "costPer1kOutputTokens": 0.0024
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1017-spot",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot",
+      "overrides": {
+        "lastUpdated": "October 17, 2026",
+        "costPer1kInputTokens": 0.0002,
+        "costPer1kOutputTokens": 0.0008,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "elorian-labs/glimpse-1.0": {
+      "model": "glimpse/glimpse-1-0",
+      "matchingModel": "elorian-labs/glimpse-1.0",
+      "overrides": {
+        "lastUpdated": "October 16, 2026",
+        "costPer1kInputTokens": 0.0006,
+        "costPer1kOutputTokens": 0.003
+      }
+    },
+    "meta-models/Muse-Glimmer-30B": {
+      "model": "muse-glimmer/muse-glimmer-30b",
+      "matchingModel": "meta-models/Muse-Glimmer-30B",
+      "overrides": {
+        "lastUpdated": "August 10, 2026",
+        "costPer1kInputTokens": 0.00035,
+        "costPer1kOutputTokens": 0.0015
+      }
+    },
+    "MiniMaxAI/MiniMax-M3.1-Flash": {
+      "model": "minimax-m-flash/minimax-m3-1-flash",
+      "matchingModel": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "overrides": {
+        "lastUpdated": "October 19, 2026",
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.0006
+      }
+    },
+    "ricursive-ai/Ripple-65B-Preview": {
+      "model": "together-ai/ricursive-ai/Ripple-65B-Preview/ripple-65b-preview",
+      "matchingModel": "ricursive-ai/Ripple-65B-Preview",
+      "overrides": {
+        "lastUpdated": "November 4, 2026",
+        "costPer1kInputTokens": 0.0002,
+        "costPer1kOutputTokens": 0.0006
+      }
+    },
+    "stepfun-ai/Step-5": {
+      "model": "step/step-5",
+      "matchingModel": "stepfun-ai/Step-5",
+      "overrides": {
+        "description": "StepFun's flagship model for agentic work, coding and professional tasks, with native text, image and video input and a 1M-token context window",
+        "contextWindow": 1048576,
+        "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "lastUpdated": "December 1, 2026",
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.0027
+      }
+    },
+    "tencent/Hy4": {
+      "model": "hy/hy4",
+      "matchingModel": "tencent/Hy4",
+      "overrides": {
+        "lastUpdated": "November 4, 2026",
+        "costPer1kInputTokens": 0.000834,
+        "costPer1kOutputTokens": 0.002501
+      }
+    },
+    "thinkingmachines/Inkling-2-Small": {
+      "model": "inkling-small/inkling-2-small",
+      "matchingModel": "thinkingmachines/Inkling-2-Small",
+      "overrides": {
+        "lastUpdated": "November 12, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.001,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "minimal"
         }
       }
     }

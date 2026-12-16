@@ -11,6 +11,11 @@
         "text"
       ]
     },
+    "strengths": [
+      "tool_use"
+    ],
+    "contextComplexity": 4,
+    "reliability": 1,
     "releaseDate": "November 5, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
@@ -22,6 +27,12 @@
         "high"
       ],
       "defaultEffort": "none"
+    },
+    "artificialAnalysis": {
+      "intelligenceIndex": 11,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5
     }
   },
   "description": "The kilo/kt/midm k 3.0 pro family includes models that produce text.",

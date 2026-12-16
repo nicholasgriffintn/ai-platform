@@ -1,0 +1,67 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 0,
+    "maxTokens": 0,
+    "modalities": {
+      "input": [
+        "audio"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "supportsToolCalls": false,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": false,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "low"
+    }
+  },
+  "description": "The mai transcribe family includes models that produce text.",
+  "models": {
+    "mai-transcribe-2": {
+      "defaults": {
+        "name": "MAI-Transcribe 2",
+        "description": "Multilingual speech-to-text model across 60 languages with language identification and code switching",
+        "strengths": [
+          "audio",
+          "transcription",
+          "document"
+        ],
+        "contextComplexity": 4,
+        "reliability": 4,
+        "releaseDate": "September 3, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": null,
+          "mediaScores": [
+            {
+              "key": "aaWerIndex",
+              "label": "Word Error Rate",
+              "value": 0.0204,
+              "min": 0,
+              "max": 1,
+              "lowerIsBetter": true
+            }
+          ]
+        }
+      }
+    },
+    "mai-transcribe-2-streaming": {
+      "defaults": {
+        "name": "MAI-Transcribe-2-Streaming",
+        "description": "Speech transcription model for accurate audio-to-text and captioning workflows",
+        "releaseDate": "October 1, 2026"
+      }
+    }
+  }
+}

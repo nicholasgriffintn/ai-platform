@@ -1,0 +1,37 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 262144,
+    "maxTokens": 262144,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "knowledgeCutoffDate": "June 2026",
+    "releaseDate": "December 2, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": false,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "none",
+        "thinking"
+      ],
+      "defaultEffort": "none"
+    }
+  },
+  "description": "The flint free family includes models that produce text.",
+  "models": {
+    "flint-1-1-free": {
+      "defaults": {
+        "name": "Flint 1.1 Free",
+        "description": "Recursive's mixture-of-experts coding model, tuned for harness support and tool calling, free for a limited time"
+      }
+    }
+  }
+}
