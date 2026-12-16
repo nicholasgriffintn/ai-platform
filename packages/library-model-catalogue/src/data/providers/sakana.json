@@ -23,7 +23,7 @@
       }
     },
     "fugu-ultra": {
-      "model": "fugu/fugu-ultra",
+      "model": "fugu-ultra/fugu-ultra",
       "matchingModel": "fugu-ultra",
       "overrides": {
         "maxTokens": 1000000,
@@ -69,6 +69,24 @@
       "unset": [
         "apiShape"
       ]
+    },
+    "fugu-max": {
+      "model": "fugu-max/fugu-max-v2",
+      "matchingModel": "fugu-max",
+      "overrides": {
+        "lastUpdated": "December 15, 2026",
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.0045
+      }
+    },
+    "fugu-max-v2.0": {
+      "model": "fugu-max/fugu-max-v2",
+      "matchingModel": "fugu-max-v2.0",
+      "overrides": {
+        "lastUpdated": "December 15, 2026",
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.0045
+      }
     }
   }
 }

@@ -10,6 +10,7 @@
     },
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
+    "supportsAttachments": true,
     "supportsTemperature": true
   },
   "models": {
@@ -30,7 +31,8 @@
         "isFeatured": true,
         "lastUpdated": "August 5, 2025",
         "costPer1kInputTokens": 0.00035,
-        "costPer1kOutputTokens": 0.00075
+        "costPer1kOutputTokens": 0.00075,
+        "supportsAttachments": false
       }
     },
     "qwen-3.8-27b": {
@@ -50,6 +52,31 @@
             "low",
             "medium",
             "high"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "inkling-2-small": {
+      "model": "inkling-small/inkling-2-small",
+      "matchingModel": "inkling-2-small",
+      "overrides": {
+        "status": "beta",
+        "contextWindow": 262144,
+        "maxTokens": 40960,
+        "contextComplexity": 4,
+        "lastUpdated": "November 12, 2026",
+        "costPer1kInputTokens": 0.00019,
+        "costPer1kOutputTokens": 0.0015,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
           ],
           "defaultEffort": "none"
         }

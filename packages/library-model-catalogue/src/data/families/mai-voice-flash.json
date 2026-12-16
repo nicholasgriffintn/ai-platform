@@ -1,0 +1,44 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 0,
+    "maxTokens": 0,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "audio"
+      ]
+    },
+    "supportsToolCalls": false,
+    "supportsResponseFormat": true,
+    "supportsAttachments": false,
+    "supportsTemperature": false,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "low"
+    }
+  },
+  "description": "The mai voice flash family includes models that produce audio.",
+  "models": {
+    "mai-voice-2-1-flash": {
+      "defaults": {
+        "name": "MAI-Voice-2.1-Flash",
+        "description": "Low-latency MAI-Voice-2.1 text-to-speech model",
+        "releaseDate": "October 1, 2026"
+      }
+    },
+    "mai-voice-2-flash": {
+      "defaults": {
+        "name": "MAI-Voice-2-Flash",
+        "description": "Low-latency MAI-Voice-2 text-to-speech model for voice agents",
+        "releaseDate": "July 23, 2026"
+      }
+    }
+  }
+}

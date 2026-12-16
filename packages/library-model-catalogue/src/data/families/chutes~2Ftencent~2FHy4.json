@@ -16,14 +16,14 @@
       "tool_use"
     ],
     "contextComplexity": 4,
-    "reliability": 1,
+    "reliability": 2,
     "releaseDate": "November 4, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
     "supportsTemperature": true,
     "artificialAnalysis": {
-      "intelligenceIndex": 34.6,
+      "intelligenceIndex": 35,
       "codingIndex": null,
       "agenticIndex": null,
       "intelligenceIndexVersion": 5

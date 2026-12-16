@@ -1,15 +1,8 @@
 {
   "defaults": {
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
+    "openWeights": true,
     "supportsToolCalls": true,
+    "supportsResponseFormat": true,
     "supportsAttachments": true,
     "supportsTemperature": true
   },
@@ -18,13 +11,20 @@
     "diffusiongemma-26b-a4b-it": {
       "defaults": {
         "name": "DiffusionGemma 26B A4B IT",
-        "openWeights": true,
         "description": "Gemma 4 based discrete text diffusion model for fast chat, reasoning, and tool use",
         "contextWindow": 250000,
         "maxTokens": 32768,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "January 2025",
         "releaseDate": "June 9, 2026",
-        "supportsResponseFormat": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -61,7 +61,6 @@
     "gemma-2-27b": {
       "defaults": {
         "name": "Gemma 2 27B",
-        "openWeights": true,
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 8192,
         "maxTokens": 2048,
@@ -76,7 +75,6 @@
         "knowledgeCutoffDate": "June 30, 2024",
         "releaseDate": "July 13, 2024",
         "supportsToolCalls": false,
-        "supportsResponseFormat": true,
         "supportsAttachments": false
       }
     },
@@ -157,6 +155,15 @@
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 32768,
         "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "document"
@@ -166,7 +173,6 @@
         "knowledgeCutoffDate": "October 2024",
         "releaseDate": "March 13, 2025",
         "supportsToolCalls": false,
-        "supportsResponseFormat": true,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -181,6 +187,15 @@
         "description": "Gemma 3 12B (free) accepts text, image and produces text.",
         "contextWindow": 32768,
         "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "document"
@@ -201,12 +216,19 @@
     "gemma-3-12b-it": {
       "defaults": {
         "name": "Gemma 3 12B IT",
-        "openWeights": true,
         "description": "Open multimodal Gemma instruction model for multilingual text generation and image understanding",
         "contextWindow": 131072,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "August 2024",
         "releaseDate": "March 12, 2025",
-        "supportsResponseFormat": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -222,6 +244,15 @@
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 131072,
         "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "document",
@@ -231,7 +262,6 @@
         "reliability": 1,
         "knowledgeCutoffDate": "October 2024",
         "releaseDate": "March 12, 2025",
-        "supportsResponseFormat": true,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -246,6 +276,15 @@
         "description": "Gemma 3 27B (free) accepts text, image and produces text.",
         "contextWindow": 131072,
         "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "document",
@@ -266,12 +305,19 @@
     "gemma-3-27b-it": {
       "defaults": {
         "name": "Gemma 3 27B IT",
-        "openWeights": true,
         "description": "Largest open Gemma 3 instruction model for multilingual text generation and visual understanding",
         "contextWindow": 131072,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "August 2024",
         "releaseDate": "March 12, 2025",
-        "supportsResponseFormat": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -287,6 +333,15 @@
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 32768,
         "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "document"
@@ -310,6 +365,15 @@
         "description": "Gemma 3 4B (free) accepts text, image and produces text.",
         "contextWindow": 32768,
         "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "document"
@@ -330,12 +394,20 @@
     "gemma-3-4b-it": {
       "defaults": {
         "name": "Gemma 3 4B IT",
-        "openWeights": true,
         "description": "Open multimodal Gemma instruction model for efficient text generation and image understanding",
         "contextWindow": 131072,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "August 2024",
         "releaseDate": "March 12, 2025",
-        "supportsResponseFormat": true
+        "supportsToolCalls": false
       }
     },
     "gemma-3n-2b": {
@@ -414,7 +486,6 @@
     "gemma-3n-e4b-instruct": {
       "defaults": {
         "name": "Gemma 3N E4B Instruct",
-        "openWeights": true,
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 32768,
         "maxTokens": 32768,
@@ -430,7 +501,6 @@
         "reliability": 1,
         "releaseDate": "May 20, 2025",
         "supportsToolCalls": false,
-        "supportsResponseFormat": true,
         "supportsAttachments": false,
         "artificialAnalysis": {
           "intelligenceIndex": null,
@@ -440,13 +510,98 @@
         }
       }
     },
-    "gemma-4-26b-a4b-free": {
+    "gemma-4-26b-a4b": {
       "defaults": {
-        "name": "Gemma 4 26B A4B  (free)",
-        "openWeights": true,
+        "name": "gemma-4-26b-a4b",
+        "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
+        "contextWindow": 262144,
+        "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 4,
+        "reliability": 1,
+        "releaseDate": "April 2, 2026",
+        "supportsAttachments": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "high"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 4,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "gemma-4-26b-a4b-it": {
+      "defaults": {
+        "name": "Gemma 4 26B A4B IT",
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 262144,
         "maxTokens": 32768,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "April 2, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "gemma-4-26b-a4b-it-tee": {
+      "defaults": {
+        "name": "Gemma 4 26B A4B IT TEE",
+        "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
+        "contextWindow": 262144,
+        "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "April 2, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "gemma-4-26b-a4b-tee": {
+      "defaults": {
+        "name": "Gemma 4 26B A4B  (TEE)",
+        "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
+        "contextWindow": 262144,
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "image",
@@ -464,10 +619,8 @@
           "tool_use"
         ],
         "contextComplexity": 4,
-        "reliability": 2,
-        "knowledgeCutoffDate": "January 2025",
+        "reliability": 1,
         "releaseDate": "April 2, 2026",
-        "supportsResponseFormat": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -476,21 +629,30 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 4,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
       }
     },
-    "gemma-4-26b-a4b-it": {
+    "gemma-4-31b-instruct": {
       "defaults": {
-        "name": "Gemma 4 26B A4B IT",
-        "openWeights": true,
+        "name": "Gemma 4 31B Instruct",
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 262144,
-        "releaseDate": "April 2, 2026",
-        "supportsResponseFormat": true,
+        "maxTokens": 131072,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "January 2025",
+        "releaseDate": "April 7, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -500,13 +662,54 @@
         }
       }
     },
-    "gemma-4-31b-free": {
+    "gemma-4-31b-it": {
       "defaults": {
-        "name": "Gemma 4 31B (free)",
-        "openWeights": true,
+        "name": "Gemma 4 31B IT",
         "description": "Largest Gemma 4 instruction model for open, self-hosted chat and reasoning",
         "contextWindow": 262144,
-        "maxTokens": 32768,
+        "knowledgeCutoffDate": "January 2025",
+        "releaseDate": "April 2, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "gemma-4-31b-it-heretic-tee": {
+      "defaults": {
+        "name": "Gemma 4 31B IT Heretic TEE",
+        "description": "Largest Gemma 4 instruction model for open, self-hosted chat and reasoning",
+        "contextWindow": 131072,
+        "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "January 2025",
+        "releaseDate": "April 2, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "gemma-4-31b-tee": {
+      "defaults": {
+        "name": "Gemma 4 31B (TEE)",
+        "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
+        "contextWindow": 131072,
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "image",
@@ -527,7 +730,6 @@
         "reliability": 1,
         "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
-        "supportsResponseFormat": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -536,60 +738,30 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 4.4,
+          "intelligenceIndex": 4,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
       }
     },
-    "gemma-4-31b-instruct": {
-      "defaults": {
-        "name": "Gemma 4 31B Instruct",
-        "openWeights": true,
-        "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
-        "contextWindow": 262144,
-        "maxTokens": 131072,
-        "knowledgeCutoffDate": "January 2025",
-        "releaseDate": "April 7, 2026",
-        "supportsResponseFormat": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
-    "gemma-4-31b-it": {
-      "defaults": {
-        "name": "Gemma 4 31B IT",
-        "openWeights": true,
-        "description": "Largest Gemma 4 instruction model for open, self-hosted chat and reasoning",
-        "contextWindow": 262144,
-        "knowledgeCutoffDate": "January 2025",
-        "releaseDate": "April 2, 2026",
-        "supportsResponseFormat": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
     "gemma-4-31b-turbo-tee": {
       "defaults": {
         "name": "gemma 4 31B turbo TEE",
-        "openWeights": true,
         "description": "Largest Gemma 4 instruction model for open, self-hosted chat and reasoning",
         "contextWindow": 131072,
         "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
-        "supportsResponseFormat": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -605,8 +777,7 @@
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 131072,
         "maxTokens": 8192,
-        "releaseDate": "April 2, 2026",
-        "supportsResponseFormat": true
+        "releaseDate": "April 2, 2026"
       }
     },
     "gemma-4-e4b-it": {
@@ -626,7 +797,6 @@
           ]
         },
         "releaseDate": "April 2, 2026",
-        "supportsResponseFormat": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -636,36 +806,22 @@
         }
       }
     },
-    "gemma-sea-lion-v4-27b-it": {
+    "gemma4": {
       "defaults": {
-        "name": "Gemma SEA-LION v4 27B IT",
-        "openWeights": true,
-        "description": "Gemma 3 27B tuned by AI Singapore for Southeast Asian languages and instruction following",
-        "contextWindow": 128000,
-        "maxTokens": 128000,
+        "name": "gemma4",
+        "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
+        "contextWindow": 262144,
+        "maxTokens": 32768,
         "modalities": {
           "input": [
-            "text"
+            "text",
+            "image"
           ],
           "output": [
             "text"
           ]
         },
-        "releaseDate": "September 23, 2025",
-        "supportsToolCalls": false,
-        "supportsResponseFormat": false,
-        "supportsAttachments": false
-      }
-    },
-    "gemma4": {
-      "defaults": {
-        "name": "gemma4",
-        "openWeights": true,
-        "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
-        "contextWindow": 262144,
-        "maxTokens": 32768,
         "releaseDate": "April 2, 2026",
-        "supportsResponseFormat": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -681,10 +837,18 @@
     "gemma4-31b": {
       "defaults": {
         "name": "gemma4:31b",
-        "openWeights": true,
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 262144,
         "maxTokens": 262144,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
         "supportsResponseFormat": false,
@@ -700,10 +864,18 @@
     "google-gemma-3": {
       "defaults": {
         "name": "Google Gemma 3",
-        "openWeights": true,
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 125000,
         "maxTokens": 4096,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "analysis",
@@ -717,16 +889,76 @@
         "releaseDate": "January 1, 2025"
       }
     },
+    "google-gemma-4-26b-a4b-tee": {
+      "defaults": {
+        "name": "Google: Gemma 4 26B A4B  (TEE)",
+        "description": "Gemma 4 26B A4B IT is an instruction-tuned Mixture-of-Experts (MoE) model from Google DeepMind. Despite 25.2B total parameters, only 3.8B activate per token during inference — delivering near-31B quality at...",
+        "contextWindow": 262144,
+        "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "image",
+            "text",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "April 2, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "google-gemma-4-31b-tee": {
+      "defaults": {
+        "name": "Google: Gemma 4 31B (TEE)",
+        "description": "Gemma 4 31B Instruct is Google DeepMind's 30.7B dense multimodal model supporting text and image input with text output. Features a 256K token context window, configurable thinking/reasoning mode, native function...",
+        "contextWindow": 131072,
+        "maxTokens": 65536,
+        "modalities": {
+          "input": [
+            "image",
+            "text",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "January 2025",
+        "releaseDate": "April 2, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "paligemma": {
       "defaults": {
         "name": "paligemma",
-        "openWeights": true,
         "description": "Vision-language model for answering questions about images and text",
-        "contextWindow": 128000,
+        "contextWindow": 8192,
         "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "May 14, 2024",
-        "supportsToolCalls": false,
-        "supportsResponseFormat": true
+        "supportsToolCalls": false
       }
     },
     "pearl-ai-gemma-4-31b-instruct": {

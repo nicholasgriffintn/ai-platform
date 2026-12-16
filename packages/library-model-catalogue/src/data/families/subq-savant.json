@@ -1,0 +1,45 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 4194304,
+    "maxTokens": 4194304,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "pdf"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low"
+    }
+  },
+  "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input",
+  "models": {
+    "subq-savant-1-4": {
+      "defaults": {
+        "name": "SubQ Savant 1.4",
+        "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input",
+        "releaseDate": "December 2, 2026"
+      }
+    },
+    "subq-savant-1-4-free": {
+      "defaults": {
+        "name": "SubQ Savant 1.4 Free",
+        "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input",
+        "supportsTemperature": false
+      }
+    }
+  }
+}

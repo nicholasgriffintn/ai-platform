@@ -30,6 +30,34 @@
   },
   "description": "The beam family includes models that produce text.",
   "models": {
+    "beam": {
+      "defaults": {
+        "name": "Beam",
+        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows",
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 1,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "minimal"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 18,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
     "beam-1-0": {
       "defaults": {
         "name": "Beam 1.0",
@@ -40,7 +68,7 @@
         "contextComplexity": 5,
         "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 17.7,
+          "intelligenceIndex": 18,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -50,6 +78,12 @@
     "beam-1-0-501b-a23b": {
       "defaults": {
         "name": "Beam 1.0 501B A23B",
+        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows"
+      }
+    },
+    "beam-1-0-contributor": {
+      "defaults": {
+        "name": "Beam 1.0 Contributor",
         "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use"
       }
     },
@@ -63,17 +97,18 @@
         "contextComplexity": 5,
         "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 17.7,
+          "intelligenceIndex": 18,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
       }
     },
-    "beam-free": {
+    "beam-contributor": {
       "defaults": {
-        "name": "Beam Free",
-        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows"
+        "name": "Beam Contributor",
+        "description": "Sparse mixture-of-experts reasoning model with 23B active parameters for coding and agentic workflows",
+        "releaseDate": "December 1, 2026"
       }
     },
     "reflection-beam-1-0-501b-a23b": {

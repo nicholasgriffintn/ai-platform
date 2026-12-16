@@ -5,7 +5,6 @@
     "maxTokens": 100000,
     "contextComplexity": 4,
     "reliability": 1,
-    "knowledgeCutoffDate": "May 2024",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
@@ -86,6 +85,7 @@
           "document",
           "tool_use"
         ],
+        "knowledgeCutoffDate": "May 2024",
         "releaseDate": "December 20, 2024",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -114,6 +114,7 @@
     "o4-mini-deep-research": {
       "defaults": {
         "description": "o4-mini-deep-research accepts text, image and produces text.",
+        "knowledgeCutoffDate": "May 2024",
         "releaseDate": "June 26, 2024",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -142,6 +143,7 @@
           "document",
           "tool_use"
         ],
+        "knowledgeCutoffDate": "May 2024",
         "releaseDate": "April 16, 2025",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -174,6 +176,7 @@
           "document",
           "tool_use"
         ],
+        "knowledgeCutoffDate": "May 2024",
         "releaseDate": "April 16, 2025",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -202,6 +205,7 @@
           "document",
           "tool_use"
         ],
+        "knowledgeCutoffDate": "October 2023",
         "releaseDate": "December 20, 2024",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -233,6 +237,7 @@
           "tool_use"
         ],
         "multimodal": true,
+        "knowledgeCutoffDate": "June 2024",
         "releaseDate": "April 16, 2025",
         "reasoningConfig": {
           "supportedEffortLevels": [

@@ -13,6 +13,7 @@
     "strengths": [
       "tool_use"
     ],
+    "reliability": 1,
     "knowledgeCutoffDate": "June 2024",
     "releaseDate": "August 5, 2025",
     "supportsToolCalls": true,
@@ -34,10 +35,10 @@
       "defaults": {
         "name": "GPT OSS 120B",
         "description": "Open GPT reasoning model for self-hosted agents and controllable deployments",
+        "maxTokens": 131072,
         "contextComplexity": 4,
-        "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 3.8,
+          "intelligenceIndex": 4,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -50,7 +51,6 @@
         "description": "gpt-oss-120b (free) accepts text and produces text.",
         "maxTokens": 131072,
         "contextComplexity": 4,
-        "reliability": 1,
         "knowledgeCutoffDate": "June 30, 2024",
         "supportsResponseFormat": false,
         "reasoningConfig": {
@@ -61,7 +61,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 3.8,
+          "intelligenceIndex": 4,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -75,9 +75,8 @@
         "contextWindow": 128000,
         "maxTokens": 16384,
         "contextComplexity": 3,
-        "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 3.8,
+          "intelligenceIndex": 4,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -104,7 +103,6 @@
         "name": "GPT OSS 20B",
         "description": "Open GPT reasoning model for self-hosted agents and controllable deployments",
         "contextComplexity": 4,
-        "reliability": 1,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -119,7 +117,6 @@
         "description": "gpt-oss-20b (free) accepts text and produces text.",
         "maxTokens": 32768,
         "contextComplexity": 3,
-        "reliability": 1,
         "knowledgeCutoffDate": "June 30, 2024",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -143,7 +140,6 @@
         "contextWindow": 128000,
         "maxTokens": 16384,
         "contextComplexity": 3,
-        "reliability": 1,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -152,41 +148,11 @@
         }
       }
     },
-    "gpt-oss-safeguard-120b": {
-      "defaults": {
-        "name": "GPT OSS Safeguard 120B",
-        "description": "Safety model for policy screening, moderation, and risk-aware routing workflows",
-        "contextWindow": 128000,
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "guardrails"
-          ]
-        },
-        "releaseDate": "October 29, 2025"
-      }
-    },
-    "gpt-oss-safeguard-20b": {
-      "defaults": {
-        "description": "Safety model for policy screening, moderation, and risk-aware routing workflows",
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "guardrails"
-          ]
-        },
-        "releaseDate": "October 29, 2025"
-      }
-    },
     "green-r": {
       "defaults": {
         "name": "Green R",
         "description": "Open GPT reasoning model for self-hosted agents and controllable deployments",
-        "maxTokens": 131072,
+        "maxTokens": 32768,
         "modalities": {
           "input": [
             "text",
@@ -195,15 +161,14 @@
           "output": [
             "text"
           ]
-        },
-        "supportsAttachments": true
+        }
       }
     },
     "green-r-raw": {
       "defaults": {
         "name": "Green R Raw",
         "description": "Open GPT reasoning model for self-hosted agents and controllable deployments",
-        "maxTokens": 131072,
+        "maxTokens": 32768,
         "modalities": {
           "input": [
             "text",
@@ -212,8 +177,7 @@
           "output": [
             "text"
           ]
-        },
-        "supportsAttachments": true
+        }
       }
     },
     "openai-gpt-120b": {
@@ -223,7 +187,6 @@
         "contextWindow": 128072,
         "maxTokens": 128072,
         "contextComplexity": 4,
-        "reliability": 1,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -237,42 +200,11 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 3.8,
+          "intelligenceIndex": 4,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
-      }
-    },
-    "openai-gpt-oss-safeguard-120b": {
-      "defaults": {
-        "name": "OpenAI: GPT OSS Safeguard 120B",
-        "description": "GPT OSS Safeguard 120B is OpenAI’s open-weight safety model for content moderation and guardrail enforcement. It helps teams evaluate content against custom safety policies and build scalable, adaptable protections for production AI applications.",
-        "contextWindow": 128000,
-        "maxTokens": 16000,
-        "releaseDate": "October 29, 2025",
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
-      }
-    },
-    "safety-gpt-oss-20b": {
-      "defaults": {
-        "name": "Safety GPT OSS 20B",
-        "description": "Safety model for policy screening, moderation, and risk-aware routing workflows",
-        "maxTokens": 65536,
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "guardrails"
-          ]
-        },
-        "releaseDate": "October 29, 2025"
       }
     }
   }

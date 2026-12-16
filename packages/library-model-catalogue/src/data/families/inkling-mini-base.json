@@ -1,0 +1,29 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 524288,
+    "maxTokens": 65536,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 11, 2026",
+    "supportsToolCalls": false,
+    "supportsResponseFormat": true,
+    "supportsAttachments": false,
+    "supportsTemperature": true
+  },
+  "description": "The inkling mini base family includes models that produce text.",
+  "models": {
+    "inkling-2-mini-base": {
+      "defaults": {
+        "name": "Inkling 2 Mini Base",
+        "description": "Pretrained Inkling 2 Mini base checkpoint for fine-tuning and research, without post-training"
+      }
+    }
+  }
+}

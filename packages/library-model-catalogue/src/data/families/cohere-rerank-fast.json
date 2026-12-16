@@ -1,0 +1,47 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "maxTokens": 0,
+    "supportsToolCalls": false,
+    "supportsAttachments": false,
+    "supportsTemperature": false
+  },
+  "description": "The cohere rerank fast family includes models that produce reranking, text.",
+  "models": {
+    "cohere-rerank-4-fast": {
+      "defaults": {
+        "name": "Cohere Rerank 4 Fast",
+        "description": "Low-latency multilingual reranker for high-throughput retrieval",
+        "contextWindow": 32000,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "reranking"
+          ]
+        },
+        "strengths": [
+          "reranking"
+        ],
+        "releaseDate": "December 11, 2025"
+      }
+    },
+    "cohere-rerank-5-fast": {
+      "defaults": {
+        "name": "Cohere Rerank 5 Fast",
+        "description": "Low-latency multilingual reranker for high-volume search and agent loops",
+        "contextWindow": 32768,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "October 21, 2026"
+      }
+    }
+  }
+}

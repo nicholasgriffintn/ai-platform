@@ -1,0 +1,54 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 1000000,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "pdf"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": false
+  },
+  "description": "The fugu max family includes models that produce text.",
+  "models": {
+    "fugu-max": {
+      "defaults": {
+        "name": "Fugu Max",
+        "description": "Multi-agent model for routing expert agents across complex analytical tasks",
+        "maxTokens": 128000,
+        "releaseDate": "September 11, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "high"
+        }
+      }
+    },
+    "fugu-max-v2": {
+      "defaults": {
+        "name": "Fugu Max v2",
+        "description": "Orchestrates specialized models to balance quality and cost for coding, reasoning, and tool use",
+        "maxTokens": 1000000,
+        "releaseDate": "December 15, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "high"
+        }
+      }
+    }
+  }
+}
