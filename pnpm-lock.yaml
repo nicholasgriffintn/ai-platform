@@ -219,7 +219,7 @@ catalogs:
 
 overrides:
   fast-uri@>=3.0.0 <3.1.5: 4.2.4
-  ip-address@<=10.3.0: 10.7.6
+  ip-address@<=10.3.0: 10.7.7
   nanoid@<3.3.17: 6.0.2
   partyserver: 0.5.10
   postcss@>=8.0.0 <8.5.23: 8.5.32
@@ -9492,8 +9492,8 @@ packages:
   inline-style-parser@0.2.9:
     resolution: {integrity: sha512-IttN8BqKLxzUrnTqHI+/hwAJQItBAUjdoHERCDv+oOuX48VP6bzW8+QjOXSfoevzq3YrYAwX1uLHp8TqO9yIeg==}
 
-  ip-address@10.7.6:
-    resolution: {integrity: sha512-00LYkM6byILa9eQIx6qoaXCM40xTLd56AZ4vyaPW3YTyb49VZYPo5xsiAq4tuQ54GH4R7gVdYScJ1B7B77PuTg==}
+  ip-address@10.7.7:
+    resolution: {integrity: sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ==}
     engines: {node: '>= 12'}
 
   ipaddr.js@1.9.1:
@@ -19232,7 +19232,7 @@ snapshots:
 
   inline-style-parser@0.2.9: {}
 
-  ip-address@10.7.6: {}
+  ip-address@10.7.7: {}
 
   ipaddr.js@1.9.1: {}
 
@@ -21217,7 +21217,7 @@ snapshots:
 
   socks@2.8.10:
     dependencies:
-      ip-address: 10.7.6
+      ip-address: 10.7.7
       smart-buffer: 4.2.0
 
   solid-js@1.9.19:
