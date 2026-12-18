@@ -222,7 +222,7 @@ overrides:
   ip-address@<=10.3.0: 10.7.7
   nanoid@<3.3.17: 6.0.2
   partyserver: 0.5.10
-  postcss@>=8.0.0 <8.5.23: 8.5.32
+  postcss@>=8.0.0 <8.5.23: 8.5.34
   sharp@<0.35.0: 0.35.6
   undici@>=7.0.0 <7.29.0: 8.12.4
 
@@ -10593,7 +10593,7 @@ packages:
     engines: {node: '>= 18'}
     peerDependencies:
       jiti: '>=1.21.0'
-      postcss: 8.5.32
+      postcss: 8.5.34
       tsx: ^4.8.1
       yaml: ^2.4.2
     peerDependenciesMeta:
@@ -11428,7 +11428,7 @@ packages:
     peerDependencies:
       '@microsoft/api-extractor': ^7.36.0
       '@swc/core': ^1
-      postcss: 8.5.32
+      postcss: 8.5.34
       typescript: '>=4.5.0'
     peerDependenciesMeta:
       '@microsoft/api-extractor':
