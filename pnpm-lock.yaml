@@ -448,8 +448,8 @@ importers:
         specifier: 10.76.2
         version: 10.76.2(@cloudflare/workers-types@5.20260918.1)(wrangler@4.158.0(@cloudflare/workers-types@5.20260918.1)(@types/node@26.6.12))
       '@tsndr/cloudflare-worker-jwt':
-        specifier: 3.2.3
-        version: 3.2.3
+        specifier: 3.2.4
+        version: 3.2.4
       agents:
         specifier: 0.33.0
         version: 0.33.0(965d4a65c0967b9872e16bf4e1d7cbe1)
@@ -7466,8 +7466,8 @@ packages:
   '@tonaljs/tonal@4.10.0':
     resolution: {integrity: sha512-F2T9Fiy+j0MVped89kCrX1XF68mQOLUnny4pDOHrIf+OkrjtLQOzzaSOrX1tx0o72WUwQm1knz6D1d57b9X1HA==}
 
-  '@tsndr/cloudflare-worker-jwt@3.2.3':
-    resolution: {integrity: sha512-qAwqvhtO0d6Ixsxpi3a01HKCLQlwwjBxDoqF/6fvMEWgW/fdjE3AE8GqO8lQilryBilNX9wNR8p6vMbVWyzJ4Q==}
+  '@tsndr/cloudflare-worker-jwt@3.2.4':
+    resolution: {integrity: sha512-AMOPcdnZHobth8EivV+kAX55+TQAUvHQ9Aycxi6vxEZLJrkQVEEK6oltHtf++uYnSq5jBfXE51vLu8aeWbUL9A==}
 
   '@tufjs/canonical-json@2.0.0':
     resolution: {integrity: sha512-yVtV8zsdo8qFHe+/3kw81dSLyF7D576A5cCFCi4X7B39tWT7SekaEFUnvnWJHz+9qO7qJTah1JbrDjWKqFtdWA==}
@@ -17397,7 +17397,7 @@ snapshots:
       '@tonaljs/scale-type': 4.9.4
       '@tonaljs/time-signature': 4.10.1
 
-  '@tsndr/cloudflare-worker-jwt@3.2.3': {}
+  '@tsndr/cloudflare-worker-jwt@3.2.4': {}
 
   '@tufjs/canonical-json@2.0.0': {}
 
