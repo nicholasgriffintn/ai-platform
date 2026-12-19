@@ -472,8 +472,8 @@ importers:
         specifier: 1.32.0
         version: 1.32.0
       isbot:
-        specifier: 5.2.2
-        version: 5.2.2
+        specifier: 5.2.5
+        version: 5.2.5
       postal-mime:
         specifier: 4.2.1
         version: 4.2.1
@@ -662,8 +662,8 @@ importers:
         specifier: 8.0.4
         version: 8.0.4
       isbot:
-        specifier: 5.2.2
-        version: 5.2.2
+        specifier: 5.2.5
+        version: 5.2.5
       lucide-react:
         specifier: 1.68.0
         version: 1.68.0(@types/react@19.3.3)(react@19.3.1)
@@ -2586,8 +2586,8 @@ importers:
         specifier: 8.0.4
         version: 8.0.4
       isbot:
-        specifier: 5.2.2
-        version: 5.2.2
+        specifier: 5.2.5
+        version: 5.2.5
       lucide-react:
         specifier: 1.68.0
         version: 1.68.0(@types/react@19.3.3)(react@19.3.1)
@@ -9638,8 +9638,8 @@ packages:
   isarray@1.0.0:
     resolution: {integrity: sha512-VLghIWNM6ELQzo7zwmcg0NmTVyWKYjvIeM83yjp0wRDTmUnrM678fQbcKBo6n2CJEF0szoG//ytg+TKla89ALQ==}
 
-  isbot@5.2.2:
-    resolution: {integrity: sha512-iQcBXcd+Rv/pkubRyGh2utW2j1oPG5hZY6TUhVPpqK4G+o3IbxpJNx04hgksjc/N7GK5pEorUxDeg31cFgEk/w==}
+  isbot@5.2.5:
+    resolution: {integrity: sha512-gspMa/NLiRYqjwiqbvtnUdqNTkeERrELY3L8ZmVmpqiX0k28zyu9mrMYNNQACbhUhIVaD4kVlTmoCIb0/9FUFA==}
     engines: {node: '>=18'}
 
   isexe@2.0.0:
@@ -16314,7 +16314,7 @@ snapshots:
       dedent: 1.7.2
       es-module-lexer: 2.3.2
       exit-hook: 5.1.0
-      isbot: 5.2.2
+      isbot: 5.2.5
       jsesc: 3.1.0
       lodash: 4.18.1
       p-map: 7.1.1
@@ -19431,7 +19431,7 @@ snapshots:
 
   isarray@1.0.0: {}
 
-  isbot@5.2.2: {}
+  isbot@5.2.5: {}
 
   isexe@2.0.0: {}
 

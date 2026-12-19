@@ -78,7 +78,7 @@
     "hono": "4.13.17",
     "hono-openapi": "1.5.0",
     "hyparquet": "1.32.0",
-    "isbot": "5.2.2",
+    "isbot": "5.2.5",
     "postal-mime": "4.2.1",
     "stripe": "23.1.0",
     "zod": "catalog:"
