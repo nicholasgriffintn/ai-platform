@@ -386,6 +386,8 @@
       "model": "glm/glm-5",
       "matchingModel": "accounts/fireworks/models/glm-5",
       "overrides": {
+        "contextWindow": 202752,
+        "maxTokens": 131072,
         "speed": 3,
         "releaseDate": "February 11, 2026",
         "lastUpdated": "February 11, 2026",
@@ -405,6 +407,7 @@
       "overrides": {
         "name": "GLM 5.1",
         "contextWindow": 202800,
+        "maxTokens": 131072,
         "speed": 3,
         "releaseDate": "April 1, 2026",
         "lastUpdated": "April 1, 2026",
@@ -741,6 +744,7 @@
       "matchingModel": "accounts/fireworks/routers/glm-5p3-fast",
       "overrides": {
         "contextWindow": 1048572,
+        "maxTokens": 262144,
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0.0021,
         "costPer1kOutputTokens": 0.0066,
@@ -1069,7 +1073,7 @@
       "model": "nemotron-ultra/nemotron-3-ultra-550b-a55b",
       "matchingModel": "accounts/fireworks/models/nemotron-3-ultra-nvfp4",
       "overrides": {
-        "maxTokens": 128000,
+        "status": "beta",
         "lastUpdated": "June 4, 2026",
         "costPer1kInputTokens": 0.0006,
         "costPer1kOutputTokens": 0.0024,
@@ -1080,7 +1084,6 @@
       "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
       "matchingModel": "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b",
       "overrides": {
-        "contextWindow": 262144,
         "lastUpdated": "August 11, 2026",
         "costPer1kInputTokens": 0.00005,
         "costPer1kOutputTokens": 0.0002,
@@ -1113,10 +1116,9 @@
       }
     },
     "accounts/fireworks/models/ultramarine-1-flash-us": {
-      "model": "ultramarine/ultramarine-1-flash",
+      "model": "ultramarine/ultramarine-1-flash-legacy-us-id",
       "matchingModel": "accounts/fireworks/models/ultramarine-1-flash-us",
       "overrides": {
-        "maxTokens": 131072,
         "lastUpdated": "November 12, 2026",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.0005
@@ -1167,8 +1169,7 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1214-ultra-fast",
       "matchingModel": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
       "overrides": {
-        "name": "DeepSeek V4.1 Flash 1214 Ultra-fast",
-        "releaseDate": "December 14, 2026",
+        "status": "beta",
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.000375,
         "costPer1kOutputTokens": 0.0015
@@ -1244,6 +1245,7 @@
       "model": "nemotron-ultra/nemotron-3-ultra-550b-a55b-spot",
       "matchingModel": "accounts/fireworks/routers/nemotron-3-ultra-nvfp4-spot",
       "overrides": {
+        "status": "beta",
         "lastUpdated": "June 4, 2026",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0012,
@@ -1267,6 +1269,82 @@
         "lastUpdated": "November 16, 2026",
         "costPer1kInputTokens": 0.00075,
         "costPer1kOutputTokens": 0.00225
+      }
+    },
+    "accounts/fireworks/models/minimax-m4": {
+      "model": "minimax-m/minimax-m4",
+      "matchingModel": "accounts/fireworks/models/minimax-m4",
+      "overrides": {
+        "description": "MiniMax flagship natively multimodal model for long-horizon coding and agentic tasks",
+        "contextWindow": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "December 3, 2026",
+        "costPer1kInputTokens": 0.0008,
+        "costPer1kOutputTokens": 0.0031,
+        "supportsTemperature": false
+      }
+    },
+    "accounts/fireworks/models/ultramarine-1-flash": {
+      "model": "ultramarine/ultramarine-1-flash",
+      "matchingModel": "accounts/fireworks/models/ultramarine-1-flash",
+      "overrides": {
+        "maxTokens": 131072,
+        "lastUpdated": "November 12, 2026",
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.0005
+      }
+    },
+    "accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-flex",
+      "matchingModel": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.000075,
+        "costPer1kOutputTokens": 0.0006
+      }
+    },
+    "accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex-spot": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-flex-spot",
+      "matchingModel": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex-spot",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.0000375,
+        "costPer1kOutputTokens": 0.0003
+      }
+    },
+    "accounts/fireworks/routers/deepseek-v4p1-flash-1214-spot": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-spot",
+      "matchingModel": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-spot",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.000075,
+        "costPer1kOutputTokens": 0.0003,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "accounts/fireworks/routers/deepseek-v4p1-flash-1214-us-spot": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-spot-us",
+      "matchingModel": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-us-spot",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00009375,
+        "costPer1kOutputTokens": 0.000375,
+        "apiBaseUrl": "https://us.api.fireworks.ai/inference/v1"
       }
     }
   }

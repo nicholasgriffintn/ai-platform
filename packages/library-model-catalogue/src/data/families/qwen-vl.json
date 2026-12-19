@@ -102,6 +102,7 @@
       "defaults": {
         "name": "Qwen3 VL 235B A22B Instruct",
         "description": "Qwen vision-language instruct model for visual reasoning, documents, and agent tasks",
+        "maxTokens": 32768,
         "reliability": 1,
         "knowledgeCutoffDate": "March 31, 2025",
         "releaseDate": "September 23, 2025"

@@ -184,8 +184,7 @@
       "defaults": {
         "name": "OpenAI GPT 120B",
         "description": "Open-weight GPT model for self-hosted reasoning and instruction-following workloads",
-        "contextWindow": 128072,
-        "maxTokens": 128072,
+        "maxTokens": 131072,
         "contextComplexity": 4,
         "reasoningConfig": {
           "supportedEffortLevels": [

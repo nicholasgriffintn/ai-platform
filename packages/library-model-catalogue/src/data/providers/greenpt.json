@@ -369,37 +369,6 @@
         "supportsResponseFormat"
       ]
     },
-    "minimax-m2.5": {
-      "model": "minimax-m/minimax-m2-5",
-      "matchingModel": "minimax-m2.5",
-      "overrides": {
-        "name": "MiniMax-M2.5",
-        "description": "MiniMax multimodal model for long-context coding, perception, and agent planning",
-        "contextWindow": 1048576,
-        "maxTokens": 524288,
-        "strengths": [
-          "tool_use",
-          "document"
-        ],
-        "contextComplexity": 5,
-        "speed": 3,
-        "releaseDate": "June 1, 2026",
-        "lastUpdated": "June 1, 2026",
-        "costPer1kInputTokens": 0.00049346,
-        "costPer1kOutputTokens": 0.0024673,
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
     "mistral-medium-3.5-128b": {
       "model": "mistral-medium/mistral-medium-3-5",
       "matchingModel": "mistral-medium-3.5-128b",

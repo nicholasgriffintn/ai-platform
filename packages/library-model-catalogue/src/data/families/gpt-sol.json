@@ -182,7 +182,6 @@
         "reliability": 4,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
-        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -234,7 +233,6 @@
         "reliability": 4,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
-        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -759,7 +757,6 @@
         "reliability": 2,
         "knowledgeCutoffDate": "April 20, 2026",
         "releaseDate": "September 22, 2026",
-        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -820,7 +817,6 @@
         "reliability": 2,
         "knowledgeCutoffDate": "April 20, 2026",
         "releaseDate": "September 22, 2026",
-        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 44,
           "codingIndex": null,

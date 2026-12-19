@@ -123,7 +123,6 @@
         ],
         "contextComplexity": 4,
         "reliability": 1,
-        "knowledgeCutoffDate": "May 2025",
         "releaseDate": "November 24, 2025",
         "supportsTemperature": true
       }

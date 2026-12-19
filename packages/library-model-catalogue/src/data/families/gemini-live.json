@@ -22,7 +22,15 @@
     "releaseDate": "September 15, 2026",
     "supportsToolCalls": true,
     "supportsAttachments": true,
-    "supportsTemperature": true
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "low"
+    }
   },
   "description": "The gemini live family includes models that produce audio, text.",
   "models": {

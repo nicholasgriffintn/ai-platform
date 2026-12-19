@@ -144,6 +144,56 @@
         }
       }
     },
+    "phi-4-multimodal-instruct": {
+      "defaults": {
+        "name": "Phi-4-multimodal-instruct",
+        "description": "Compact Microsoft multimodal model for text, image, and speech understanding",
+        "contextWindow": 131072,
+        "maxTokens": 4096,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "audio"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "audio",
+          "document"
+        ],
+        "contextComplexity": 3,
+        "knowledgeCutoffDate": "June 2024",
+        "releaseDate": "February 26, 2025",
+        "supportsAttachments": true,
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "phi-4-reasoning": {
+      "defaults": {
+        "name": "Phi-4-reasoning",
+        "description": "Open-weight 14B Microsoft reasoning model fine-tuned from Phi-4 for math, science, and coding",
+        "contextWindow": 32768,
+        "maxTokens": 32768,
+        "knowledgeCutoffDate": "March 2025",
+        "releaseDate": "April 30, 2025",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "phi-4-reasoning-plus": {
       "defaults": {
         "name": "Phi-4-reasoning-plus",

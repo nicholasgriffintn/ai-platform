@@ -44,21 +44,9 @@
       "defaults": {
         "name": "Inkling Small",
         "description": "Multimodal MoE reasoning model (276B total, 12B active) for text, image, and audio",
-        "contextWindow": 524288,
         "contextComplexity": 4,
         "knowledgeCutoffDate": "April 2026",
         "releaseDate": "July 30, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "none"
-        },
         "artificialAnalysis": {
           "intelligenceIndex": 13,
           "codingIndex": null,

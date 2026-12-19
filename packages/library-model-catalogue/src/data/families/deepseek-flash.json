@@ -25,7 +25,7 @@
         "name": "DeepSeek: DeepSeek Flash Latest",
         "openWeights": false,
         "description": "This model always redirects to the latest model in the DeepSeek Flash family.",
-        "maxTokens": 393216,
+        "maxTokens": 943718,
         "releaseDate": "September 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -73,6 +73,40 @@
         }
       }
     },
+    "deepseek-deepseek-v4-1-flash-1214-fast": {
+      "defaults": {
+        "name": "DeepSeek: DeepSeek V4.1 Flash 1214 Fast",
+        "description": "Higher-throughput variant of DeepSeek V4.1 Flash 1214, running the same weights on an endpoint tuned for sustained high-speed output in long agentic coding and computer-use sessions.",
+        "maxTokens": 262144,
+        "releaseDate": "December 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "deepseek-deepseek-v4-1-flash-1214-tee": {
+      "defaults": {
+        "name": "DeepSeek: DeepSeek V4.1 Flash 1214 (TEE)",
+        "description": "DeepSeek V4.1 Flash 1214 is DeepSeek’s December 14 update for coding agents and computer use. It can call tools in parallel, so an agent can gather results from independent tasks...",
+        "maxTokens": 393216,
+        "releaseDate": "December 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "deepseek-deepseek-v4-1-flash-fast": {
       "defaults": {
         "name": "DeepSeek: DeepSeek V4.1 Flash Fast",
@@ -109,7 +143,7 @@
         "reliability": 2,
         "releaseDate": "September 10, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 41,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -342,7 +376,82 @@
       "defaults": {
         "name": "DeepSeek V4.1 Flash 1214",
         "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
-        "contextWindow": 1000000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 2,
+        "releaseDate": "December 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 39,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "deepseek-v4-1-flash-1214-eu": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1214 (EU)",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
+        "maxTokens": 64000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 4,
+        "reliability": 2,
+        "releaseDate": "December 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 39,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "deepseek-v4-1-flash-1214-fast": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1214 Fast",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
+        "maxTokens": 262144,
+        "releaseDate": "December 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "deepseek-v4-1-flash-1214-flex": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1214 Flex",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
+        "maxTokens": 384000,
         "releaseDate": "December 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -354,13 +463,36 @@
         }
       }
     },
-    "deepseek-v4-1-flash-1214-fast": {
+    "deepseek-v4-1-flash-1214-flex-spot": {
       "defaults": {
-        "name": "DeepSeek V4.1 Flash 1214 Fast",
+        "name": "DeepSeek V4.1 Flash 1214 Flex Spot",
         "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
-        "contextWindow": 1000000,
         "maxTokens": 384000,
-        "releaseDate": "December 15, 2026",
+        "releaseDate": "December 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "deepseek-v4-1-flash-1214-spot": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1214 Spot",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
+        "maxTokens": 384000,
+        "releaseDate": "December 14, 2026"
+      }
+    },
+    "deepseek-v4-1-flash-1214-spot-us": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1214 Spot (US)",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
+        "maxTokens": 384000,
+        "releaseDate": "December 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -373,9 +505,16 @@
     },
     "deepseek-v4-1-flash-1214-tee": {
       "defaults": {
-        "name": "DeepSeek V4.1 Flash 1214 TEE",
-        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
+        "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
         "maxTokens": 393216,
+        "releaseDate": "December 14, 2026"
+      }
+    },
+    "deepseek-v4-1-flash-1214-ultra-fast": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1214 Ultra-fast",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
+        "maxTokens": 384000,
         "releaseDate": "December 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -387,10 +526,12 @@
         }
       }
     },
-    "deepseek-v4-1-flash-1214-ultra-fast": {
+    "deepseek-v4-1-flash-1214-uncensored-tee": {
       "defaults": {
+        "name": "DeepSeek V4.1 Flash 1214 UNCENSORED TEE",
         "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
-        "maxTokens": 384000,
+        "maxTokens": 393216,
+        "releaseDate": "December 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -406,6 +547,12 @@
         "name": "DeepSeek V4.1 Flash 1214 (US)",
         "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
         "maxTokens": 384000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 2,
         "releaseDate": "December 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -414,6 +561,12 @@
             "max"
           ],
           "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 39,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -440,7 +593,7 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 41,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -508,6 +661,7 @@
           "document",
           "tool_use"
         ],
+        "reliability": 2,
         "releaseDate": "September 10, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -518,7 +672,7 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 41,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5

@@ -808,7 +808,6 @@
       "overrides": {
         "description": "StepFun's flagship model for agentic work, coding and professional tasks, with native text, image and video input and a 1M-token context window",
         "contextWindow": 1048576,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -853,6 +852,34 @@
             "max"
           ],
           "defaultEffort": "minimal"
+        }
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+      "overrides": {
+        "maxTokens": 384000,
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00048,
+        "costPer1kOutputTokens": 0.00192
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-spot",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00024,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
         }
       }
     }

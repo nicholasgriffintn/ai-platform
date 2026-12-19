@@ -36,7 +36,7 @@
           "document"
         ],
         "contextComplexity": 4,
-        "reliability": 4,
+        "reliability": 5,
         "releaseDate": "September 3, 2026",
         "artificialAnalysis": {
           "intelligenceIndex": null,
@@ -47,7 +47,7 @@
             {
               "key": "aaWerIndex",
               "label": "Word Error Rate",
-              "value": 0.0204,
+              "value": 0.0197,
               "min": 0,
               "max": 1,
               "lowerIsBetter": true

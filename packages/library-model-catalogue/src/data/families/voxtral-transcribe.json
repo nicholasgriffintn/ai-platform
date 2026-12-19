@@ -17,7 +17,7 @@
       "document"
     ],
     "contextComplexity": 4,
-    "reliability": 4,
+    "reliability": 5,
     "releaseDate": "October 20, 2026",
     "supportsToolCalls": false,
     "supportsAttachments": true,
@@ -38,7 +38,7 @@
             {
               "key": "aaWerIndex",
               "label": "Word Error Rate",
-              "value": 0.0222,
+              "value": 0.02,
               "min": 0,
               "max": 1,
               "lowerIsBetter": true
@@ -60,7 +60,7 @@
             {
               "key": "aaWerIndex",
               "label": "Word Error Rate",
-              "value": 0.0209,
+              "value": 0.0193,
               "min": 0,
               "max": 1,
               "lowerIsBetter": true

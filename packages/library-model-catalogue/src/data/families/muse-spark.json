@@ -123,6 +123,7 @@
       "defaults": {
         "name": "Muse Spark 1.2 Contributor",
         "description": "Open Llama multimodal model for image understanding and text reasoning",
+        "maxTokens": 943718,
         "modalities": {
           "input": [
             "text",
@@ -135,6 +136,7 @@
             "text"
           ]
         },
+        "releaseDate": "August 21, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "minimal",
@@ -197,6 +199,7 @@
       "defaults": {
         "name": "Muse Spark 1.3 Contributor",
         "description": "Open Llama multimodal model for image understanding and text reasoning",
+        "maxTokens": 943718,
         "modalities": {
           "input": [
             "text",
@@ -209,7 +212,18 @@
             "text"
           ]
         },
-        "releaseDate": "September 2, 2026"
+        "releaseDate": "September 2, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "minimal"
+        }
       }
     },
     "muse-spark-open": {

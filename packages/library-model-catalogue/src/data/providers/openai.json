@@ -2029,6 +2029,17 @@
       "model": "gpt-astra/gpt-6-3-astra",
       "matchingModel": "gpt-6.3-astra",
       "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf",
+            "audio"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "lastUpdated": "December 11, 2026",
         "costPer1kInputTokens": 0.008,
         "costPer1kOutputTokens": 0.04

@@ -3,16 +3,6 @@
     "openWeights": false,
     "contextWindow": 1050000,
     "maxTokens": 128000,
-    "modalities": {
-      "input": [
-        "text",
-        "image",
-        "pdf"
-      ],
-      "output": [
-        "text"
-      ]
-    },
     "strengths": [
       "vision",
       "document",
@@ -43,6 +33,16 @@
       "defaults": {
         "name": "GPT-6.2 Astra",
         "description": "A frontier reasoning model for coding, computer use, and professional work such as slides, spreadsheets, and documents.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
           "intelligenceIndex": 62,
@@ -56,6 +56,16 @@
       "defaults": {
         "name": "GPT-6.2 Astra (EU)",
         "description": "A frontier reasoning model for coding, computer use, and professional work such as slides, spreadsheets, and documents.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "November 17, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -79,6 +89,16 @@
       "defaults": {
         "name": "GPT-6.2 Astra (Fast)",
         "description": "A frontier reasoning model for coding, computer use, and professional work such as slides, spreadsheets, and documents.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
           "intelligenceIndex": 62,
@@ -114,6 +134,16 @@
       "defaults": {
         "name": "GPT-6.2 Astra Healthcare",
         "description": "GPT-6.2 Astra paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "November 24, 2026"
       }
     },
@@ -151,6 +181,26 @@
       "defaults": {
         "name": "GPT-6.3 Astra",
         "description": "OpenAI's flagship reasoning model for complex coding, visual design, research and professional work, with native audio understanding.",
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use",
+          "coding",
+          "audio"
+        ],
+        "releaseDate": "December 11, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": 64,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "gpt-6-3-astra-eu": {
+      "defaults": {
+        "name": "GPT-6.3 Astra (EU)",
+        "description": "OpenAI's flagship reasoning model for complex coding, visual design, research and professional work, with native audio understanding.",
         "modalities": {
           "input": [
             "text",
@@ -170,6 +220,16 @@
           "audio"
         ],
         "releaseDate": "December 11, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
         "artificialAnalysis": {
           "intelligenceIndex": 64,
           "codingIndex": null,
@@ -182,6 +242,16 @@
       "defaults": {
         "name": "GPT-6.3 Astra (Fast)",
         "description": "OpenAI's flagship reasoning model for complex coding, visual design, research and professional work, with native audio understanding.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "December 11, 2026",
         "artificialAnalysis": {
           "intelligenceIndex": 64,
@@ -257,6 +327,16 @@
       "defaults": {
         "name": "GPT-6 Astra",
         "description": "GPT-6 Astra is OpenAI's most capable model for complex reasoning, coding, computer use, research, and document creation.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {
@@ -271,6 +351,16 @@
       "defaults": {
         "name": "GPT-6 Astra (Fast)",
         "description": "Fast variant of GPT-6 Astra for low-latency assistance and high-volume workloads.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {
           "intelligenceIndex": 57,
@@ -284,6 +374,16 @@
       "defaults": {
         "name": "GPT-6 Astra (Global)",
         "description": "GPT-6 Astra is OpenAI's most capable model for complex reasoning, coding, computer use, research, and document creation.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {
@@ -298,6 +398,16 @@
       "defaults": {
         "name": "GPT-6 Astra Healthcare",
         "description": "GPT-6 Astra paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "November 24, 2026"
       }
@@ -324,6 +434,16 @@
       "defaults": {
         "name": "GPT-6 Astra (US)",
         "description": "GPT-6 Astra is OpenAI's most capable model for complex reasoning, coding, computer use, research, and document creation.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {
@@ -356,6 +476,16 @@
       "defaults": {
         "name": "OpenAI: GPT-6.2 Astra",
         "description": "GPT-6.2 Astra is the flagship model in the GPT-6.2 series from OpenAI, built for the hardest projects. It is suited for real-world engineering, professional work and scientific research, with stronger...",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
           "intelligenceIndex": 62,
@@ -369,6 +499,16 @@
       "defaults": {
         "name": "OpenAI: GPT-6.2 Astra (Fast)",
         "description": "GPT-6.2 Astra is OpenAI's frontier reasoning model for coding and professional work. It can build and revise software, use a computer, and work with documents. It accepts text and images, generates text, and supports a 1,050,000-token context window with up to 128,000 output tokens, along with structured outputs, prompt caching, and Responses API tools such as web search.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "releaseDate": "November 17, 2026",
         "artificialAnalysis": {
           "intelligenceIndex": 56.9,
@@ -395,15 +535,7 @@
         "releaseDate": "November 17, 2026"
       }
     },
-    "openai-gpt-6-3-astra-fast": {
-      "defaults": {
-        "name": "OpenAI: GPT-6.3 Astra (Fast) ($$$$)",
-        "description": "GPT-6.3 Astra is OpenAI's flagship reasoning model for complex coding, visual design, and research. It can follow a project's conventions, check its work, and try a different approach when a check fails. It accepts text and images, generates text, and supports a 1,050,000-token context window with up to 128,000 output tokens, along with structured outputs, prompt caching, and Responses API tools such as web search.",
-        "releaseDate": "December 11, 2026",
-        "supportsTemperature": true
-      }
-    },
-    "openai-gpt-6-3-astra-new": {
+    "openai-gpt-6-3-astra": {
       "defaults": {
         "name": "OpenAI: GPT-6.3 Astra (new)",
         "description": "GPT-6.3 Astra is the flagship model in the GPT-6.3 series from OpenAI, built for the hardest work. It is suited for agentic coding, frontend and physical engineering, and professional work,...",
@@ -434,10 +566,38 @@
         }
       }
     },
+    "openai-gpt-6-3-astra-fast": {
+      "defaults": {
+        "name": "OpenAI: GPT-6.3 Astra (Fast) ($$$$)",
+        "description": "GPT-6.3 Astra is OpenAI's flagship reasoning model for complex coding, visual design, and research. It can follow a project's conventions, check its work, and try a different approach when a check fails. It accepts text and images, generates text, and supports a 1,050,000-token context window with up to 128,000 output tokens, along with structured outputs, prompt caching, and Responses API tools such as web search.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "December 11, 2026",
+        "supportsTemperature": true
+      }
+    },
     "openai-gpt-6-astra-fast": {
       "defaults": {
         "name": "OpenAI: GPT-6 Astra (Fast) ($$$$)",
         "description": "GPT-6 Astra is OpenAI's most capable model for complex reasoning, coding, computer use, research, and document creation.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "April 30, 2026",
         "releaseDate": "September 4, 2026",
         "artificialAnalysis": {

@@ -1,0 +1,29 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 32000,
+    "maxTokens": 32000,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 4, 2026",
+    "supportsToolCalls": false,
+    "supportsAttachments": true,
+    "supportsTemperature": false
+  },
+  "description": "The juice family includes models that produce text.",
+  "models": {
+    "juice-1": {
+      "defaults": {
+        "name": "Juice 1",
+        "description": "MagicPath design model that turns a page brief and optional reference images into one complete HTML page"
+      }
+    }
+  }
+}

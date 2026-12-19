@@ -1,0 +1,58 @@
+{
+  "defaults": {
+    "contextWindow": 1048576,
+    "maxTokens": 131072,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 19, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": false,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low"
+    }
+  },
+  "description": "The intellect family includes models that produce text.",
+  "models": {
+    "intellect-4": {
+      "defaults": {
+        "name": "INTELLECT-4",
+        "openWeights": true,
+        "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use"
+      }
+    },
+    "intellect-4-free": {
+      "defaults": {
+        "name": "INTELLECT-4 (free)",
+        "openWeights": true,
+        "description": "Free provider route for experiments, demos, and cost-sensitive chat workloads"
+      }
+    },
+    "prime-intellect-intellect-4": {
+      "defaults": {
+        "name": "Prime Intellect: INTELLECT-4",
+        "openWeights": false,
+        "description": "INTELLECT-4 is a 284B-parameter Mixture-of-Experts model (13B active) from Prime Intellect, post-trained from DeepSeek-V4-Flash-Base for long-running agentic work. It is trained as a recursive language model: it acts by writing..."
+      }
+    },
+    "prime-intellect-intellect-4-free": {
+      "defaults": {
+        "name": "Prime Intellect: INTELLECT-4 (free)",
+        "openWeights": false,
+        "description": "INTELLECT-4 is a 284B-parameter Mixture-of-Experts model (13B active) from Prime Intellect, post-trained from DeepSeek-V4-Flash-Base for long-running agentic work. It is trained as a recursive language model: it acts by writing..."
+      }
+    }
+  }
+}

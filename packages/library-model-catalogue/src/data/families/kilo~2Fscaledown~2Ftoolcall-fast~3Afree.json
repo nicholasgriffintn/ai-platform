@@ -1,0 +1,29 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 100000,
+    "maxTokens": 90000,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 15, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": false,
+    "supportsAttachments": false,
+    "supportsTemperature": false
+  },
+  "description": "The kilo/scaledown/toolcall fast:free family includes models that produce text.",
+  "models": {
+    "scaledown-toolcall-fast-free": {
+      "defaults": {
+        "name": "ScaleDown: Toolcall Fast (free)",
+        "description": "Toolcall-Fast is the same Constrained Decoding Model (CDM) as ScaleDown Toolcall, with input capped at 100k tokens so it responds with lower latency. It is constrained to the tools you..."
+      }
+    }
+  }
+}

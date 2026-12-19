@@ -97,20 +97,7 @@
     "nano-banana": {
       "defaults": {
         "name": "Nano Banana",
-        "description": "Image model for prompt-driven generation, editing, and visual design workflows",
-        "contextWindow": 32768,
-        "maxTokens": 8192,
-        "modalities": {
-          "input": [
-            "image",
-            "text",
-            "pdf"
-          ],
-          "output": [
-            "text",
-            "image"
-          ]
-        },
+        "description": "Nano Banana image model for fast generation, edits, and character-consistent assets",
         "strengths": [
           "vision",
           "document",
@@ -304,7 +291,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1212,
+              "value": 1213,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 13

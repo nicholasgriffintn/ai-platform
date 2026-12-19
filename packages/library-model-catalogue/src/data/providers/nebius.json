@@ -149,6 +149,7 @@
       "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
       "matchingModel": "nvidia/Nemotron-3_5-Lightning",
       "overrides": {
+        "contextWindow": 1048576,
         "maxTokens": 1048576,
         "strengths": [
           "tool_use"
@@ -327,7 +328,6 @@
       "model": "glm/glm-5-2",
       "matchingModel": "zai-org/GLM-5.2",
       "overrides": {
-        "contextWindow": 1048576,
         "speed": 3,
         "lastUpdated": "June 16, 2026",
         "costPer1kInputTokens": 0.0014,

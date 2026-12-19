@@ -19,7 +19,6 @@
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": true,
     "reasoningConfig": {
       "supportedEffortLevels": [
         "none",
@@ -45,6 +44,7 @@
           "coding"
         ],
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 24,
           "codingIndex": null,
@@ -64,6 +64,7 @@
           "coding"
         ],
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -93,6 +94,7 @@
           "coding"
         ],
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 24,
           "codingIndex": null,
@@ -112,6 +114,7 @@
           "coding"
         ],
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
           "intelligenceIndex": 24,
           "codingIndex": null,
@@ -131,6 +134,7 @@
           "coding"
         ],
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
           "intelligenceIndex": 24,
           "codingIndex": null,
@@ -177,6 +181,7 @@
         ],
         "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "September 22, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 28,
           "codingIndex": null,
@@ -196,6 +201,7 @@
         ],
         "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "September 22, 2026",
+        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -225,6 +231,7 @@
         ],
         "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "September 22, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 28,
           "codingIndex": null,
@@ -253,6 +260,7 @@
         ],
         "knowledgeCutoffDate": "May 18, 2026",
         "releaseDate": "September 22, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
           "intelligenceIndex": 28,
           "codingIndex": null,
@@ -266,7 +274,8 @@
         "name": "GPT-6 Luna Healthcare",
         "description": "GPT-6 Luna paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
         "knowledgeCutoffDate": "May 18, 2026",
-        "releaseDate": "December 11, 2026"
+        "releaseDate": "December 11, 2026",
+        "supportsTemperature": true
       }
     },
     "gpt-6-luna-pro": {
@@ -338,7 +347,8 @@
         "name": "OpenAI: GPT-6 Luna (Fast)",
         "description": "GPT-6 Luna is OpenAI's efficient reasoning model for focused, high-volume tasks. It accepts text and images, generates text, and supports a 1,050,000-token context window with up to 128,000 output tokens. Configurable reasoning effort, structured outputs, prompt caching, and Responses API tools support cost-sensitive applications, coding tasks, and automated workflows.",
         "knowledgeCutoffDate": "May 18, 2026",
-        "releaseDate": "September 22, 2026"
+        "releaseDate": "September 22, 2026",
+        "supportsTemperature": true
       }
     },
     "openai-gpt-6-luna-pro": {

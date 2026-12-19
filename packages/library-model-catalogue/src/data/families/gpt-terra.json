@@ -23,7 +23,6 @@
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": true,
     "reasoningConfig": {
       "supportedEffortLevels": [
         "none",
@@ -45,6 +44,7 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 32,
           "codingIndex": null,
@@ -60,6 +60,7 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -85,6 +86,7 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 32,
           "codingIndex": null,
@@ -100,6 +102,7 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
           "intelligenceIndex": 32,
           "codingIndex": null,
@@ -115,6 +118,7 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
           "intelligenceIndex": 32,
           "codingIndex": null,
@@ -154,6 +158,7 @@
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 51,
           "codingIndex": null,
@@ -169,6 +174,7 @@
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
+        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -194,6 +200,7 @@
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
           "intelligenceIndex": 51,
           "codingIndex": null,
@@ -218,6 +225,7 @@
         "reliability": 3,
         "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
           "intelligenceIndex": 51,
           "codingIndex": null,
@@ -231,7 +239,8 @@
         "name": "GPT-6.1 Terra Healthcare",
         "description": "GPT-6.1 Terra paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
         "knowledgeCutoffDate": "June 1, 2026",
-        "releaseDate": "December 11, 2026"
+        "releaseDate": "December 11, 2026",
+        "supportsTemperature": true
       }
     },
     "gpt-6-1-terra-pro": {
@@ -327,7 +336,8 @@
         "name": "OpenAI: GPT-6.1 Terra (Fast)",
         "description": "GPT-6.1 Terra is OpenAI’s model for visual reasoning, precise computer use, and natural writing. It accepts text and images and generates text, with configurable reasoning effort, structured outputs, tool calling through the Responses API, and implicit and explicit prompt caching.",
         "knowledgeCutoffDate": "June 1, 2026",
-        "releaseDate": "October 26, 2026"
+        "releaseDate": "October 26, 2026",
+        "supportsTemperature": true
       }
     },
     "openai-gpt-6-1-terra-pro": {

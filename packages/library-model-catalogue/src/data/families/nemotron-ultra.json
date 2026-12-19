@@ -2,6 +2,7 @@
   "defaults": {
     "openWeights": true,
     "contextWindow": 262144,
+    "maxTokens": 128000,
     "modalities": {
       "input": [
         "text"
@@ -22,7 +23,6 @@
       "defaults": {
         "name": "FW-Nemotron-3-Ultra-NVFP4",
         "description": "Largest Nemotron 3 model for maximum open-weight reasoning and agent accuracy",
-        "maxTokens": 128000,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -67,7 +67,6 @@
       "defaults": {
         "name": "Nemotron 3 Ultra 550B A55B Spot",
         "description": "Largest Nemotron 3 model for maximum open-weight reasoning and agent accuracy",
-        "maxTokens": 128000,
         "supportsResponseFormat": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
