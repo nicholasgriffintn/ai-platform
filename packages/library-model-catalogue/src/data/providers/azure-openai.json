@@ -2142,6 +2142,148 @@
         "supportsToolCalls": false,
         "apiShape": "completions"
       }
+    },
+    "claude-haiku-4-5": {
+      "model": "claude-haiku/claude-haiku-4-5",
+      "matchingModel": "claude-haiku-4-5",
+      "overrides": {
+        "releaseDate": "November 18, 2025",
+        "lastUpdated": "November 18, 2025",
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.005,
+        "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/anthropic/v1"
+      }
+    },
+    "claude-opus-4-5": {
+      "model": "claude-opus/claude-opus-4-5",
+      "matchingModel": "claude-opus-4-5",
+      "overrides": {
+        "knowledgeCutoffDate": "March 31, 2025",
+        "lastUpdated": "August 1, 2025",
+        "costPer1kInputTokens": 0.005,
+        "costPer1kOutputTokens": 0.025,
+        "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/anthropic/v1",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "codestral-2501": {
+      "model": "codestral/codestral-25-01",
+      "matchingModel": "codestral-2501",
+      "overrides": {
+        "lastUpdated": "January 1, 2025",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0009,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      }
+    },
+    "cohere-command-a": {
+      "model": "command-a/command-a",
+      "matchingModel": "cohere-command-a",
+      "overrides": {
+        "contextWindow": 131072,
+        "knowledgeCutoffDate": "June 1, 2024",
+        "lastUpdated": "March 13, 2025",
+        "costPer1kInputTokens": 0.0025,
+        "costPer1kOutputTokens": 0.01,
+        "supportsAttachments": false,
+        "apiShape": "completions",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "gpt-6.3-astra": {
+      "model": "gpt-astra/gpt-6-3-astra",
+      "matchingModel": "gpt-6.3-astra",
+      "overrides": {
+        "description": "OpenAI's flagship reasoning model for complex coding, visual design, research and professional work.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "December 15, 2026",
+        "lastUpdated": "December 15, 2026",
+        "costPer1kInputTokens": 0.008,
+        "costPer1kOutputTokens": 0.04,
+        "supportsTemperature": false
+      }
+    },
+    "phi-4": {
+      "model": "phi/phi-4",
+      "matchingModel": "phi-4",
+      "overrides": {
+        "lastUpdated": "December 12, 2024",
+        "costPer1kInputTokens": 0.000125,
+        "costPer1kOutputTokens": 0.0005,
+        "supportsToolCalls": false,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      }
+    },
+    "phi-4-mini": {
+      "model": "phi-mini/phi-4-mini",
+      "matchingModel": "phi-4-mini",
+      "overrides": {
+        "lastUpdated": "February 26, 2025",
+        "costPer1kInputTokens": 0.000075,
+        "costPer1kOutputTokens": 0.0003,
+        "supportsToolCalls": false,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      }
+    },
+    "phi-4-mini-reasoning": {
+      "model": "phi-mini/phi-4-mini-reasoning",
+      "matchingModel": "phi-4-mini-reasoning",
+      "overrides": {
+        "lastUpdated": "April 30, 2025",
+        "costPer1kInputTokens": 0.000075,
+        "costPer1kOutputTokens": 0.0003,
+        "supportsToolCalls": false,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      }
+    },
+    "phi-4-multimodal": {
+      "model": "phi/phi-4-multimodal-instruct",
+      "matchingModel": "phi-4-multimodal",
+      "overrides": {
+        "lastUpdated": "February 26, 2025",
+        "costPer1kInputTokens": 0.00008,
+        "costPer1kOutputTokens": 0.00032,
+        "supportsToolCalls": false,
+        "apiShape": "completions"
+      }
+    },
+    "phi-4-reasoning": {
+      "model": "phi/phi-4-reasoning",
+      "matchingModel": "phi-4-reasoning",
+      "overrides": {
+        "lastUpdated": "April 30, 2025",
+        "costPer1kInputTokens": 0.000125,
+        "costPer1kOutputTokens": 0.0005,
+        "supportsToolCalls": false,
+        "supportsAttachments": false,
+        "apiShape": "completions"
+      }
     }
   }
 }

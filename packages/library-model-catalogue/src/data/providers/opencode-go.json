@@ -269,17 +269,6 @@
         "apiBaseUrl"
       ]
     },
-    "muse-spark-1.2-contributor": {
-      "model": "muse-spark/muse-spark-1-2-contributor",
-      "matchingModel": "muse-spark-1.2-contributor",
-      "overrides": {
-        "description": "Muse Spark 1.2 is a coding-focused update to Muse Spark 1.1 with improvements in code generation, complex debugging, codebase understanding, and end-to-end developer workflows.",
-        "releaseDate": "August 5, 2026",
-        "lastUpdated": "August 5, 2026",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0.0002
-      }
-    },
     "deepseek-v4-flash-vision-exp": {
       "model": "deepseek-flash/deepseek-v4-flash-vision-exp",
       "matchingModel": "deepseek-v4-flash-vision-exp",
@@ -364,44 +353,19 @@
         }
       }
     },
-    "muse-spark-1.3-contributor": {
-      "model": "muse-spark/muse-spark-1-3-contributor",
-      "matchingModel": "muse-spark-1.3-contributor",
-      "overrides": {
-        "description": "Muse Spark 1.3 is a multimodal reasoning model from Meta for coding and agentic workflows.",
-        "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0.0002,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ],
-          "defaultEffort": "minimal"
-        }
-      }
-    },
     "deepseek-v4.1-flash": {
       "model": "deepseek-flash/deepseek-v4-1-flash-1214",
       "matchingModel": "deepseek-v4.1-flash",
       "overrides": {
         "name": "DeepSeek V4.1 Flash",
+        "contextWindow": 1000000,
         "maxTokens": 384000,
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
-        "reliability": 2,
         "speed": 5,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.0006,
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 41,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -599,8 +563,8 @@
       "unset": [
         "contextComplexity",
         "reliability",
-        "artificialAnalysis",
-        "strengths"
+        "strengths",
+        "artificialAnalysis"
       ]
     },
     "hy4-flash-free": {
@@ -642,7 +606,7 @@
       }
     },
     "deepseek-v4.1-flash-fast": {
-      "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
+      "model": "deepseek-flash-fast/deepseek-v4-1-flash-1214-fast",
       "matchingModel": "deepseek-v4.1-flash-fast",
       "overrides": {
         "lastUpdated": "December 15, 2026",
@@ -714,23 +678,12 @@
         "supportsTemperature": false
       }
     },
-    "muse-ember-1.1-free": {
-      "model": "muse-ember-free/muse-ember-1-1-free",
-      "matchingModel": "muse-ember-1.1-free",
-      "overrides": {
-        "releaseDate": "December 9, 2026",
-        "lastUpdated": "December 9, 2026",
-        "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
-      }
-    },
     "step-5": {
       "model": "step/step-5",
       "matchingModel": "step-5",
       "overrides": {
         "description": "StepFun's flagship model for agentic work, coding and professional tasks, with native text, image and video input and a 1M-token context window",
         "contextWindow": 1000000,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -762,6 +715,35 @@
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
         "supportsTemperature": false
+      }
+    },
+    "muse-ember-1.1": {
+      "model": "muse-ember/muse-ember-1-1",
+      "matchingModel": "muse-ember-1.1",
+      "overrides": {
+        "description": "Muse Ember 1.1 is Meta's efficient reasoning model for high-volume agent work: tool calls, coding subtasks, routing, extraction, and document and image understanding. It improves agentic task completion over Muse Ember 1.0.",
+        "maxTokens": 270000,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "video",
+          "tool_use"
+        ],
+        "releaseDate": "December 16, 2026",
+        "lastUpdated": "December 16, 2026",
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.00035
       }
     }
   }

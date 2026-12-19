@@ -272,7 +272,6 @@
       "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
       "matchingModel": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16:peft:262144",
       "overrides": {
-        "contextWindow": 262144,
         "lastUpdated": "August 11, 2026",
         "costPer1kInputTokens": 0.000184,
         "costPer1kOutputTokens": 0.000495
@@ -792,6 +791,10 @@
             "text"
           ]
         },
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 4,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.00035,
         "costPer1kOutputTokens": 0.0014
@@ -1116,6 +1119,31 @@
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0.00378,
         "costPer1kOutputTokens": 0.01215,
+        "apiBaseUrl": "https://serving.thinkingmachines.dev/prod/anthropic/api/v1"
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214:peft:262144:serving": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214:peft:262144:serving",
+      "overrides": {
+        "status": "beta",
+        "contextWindow": 262144,
+        "maxTokens": 262144,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 4,
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00035,
+        "costPer1kOutputTokens": 0.0014,
         "apiBaseUrl": "https://serving.thinkingmachines.dev/prod/anthropic/api/v1"
       }
     }

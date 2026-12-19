@@ -13,7 +13,6 @@
         "text"
       ]
     },
-    "knowledgeCutoffDate": "January 31, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
@@ -36,6 +35,7 @@
       "defaults": {
         "name": "Anthropic: Claude Mythos 5",
         "description": "Claude Mythos 5 is the same model as Claude Fable 5, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
+        "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 9, 2026"
       }
     },
@@ -51,6 +51,7 @@
       "defaults": {
         "name": "Anthropic: Claude Mythos 5.2",
         "description": "Claude Mythos 5.2 is the same model as Claude Fable 5.2, offered by Anthropic to organizations verified through its verification programs (such as the Cyber Verification Program) for defensive cybersecurity...",
+        "knowledgeCutoffDate": "June 2026",
         "releaseDate": "November 9, 2026"
       }
     },
@@ -58,6 +59,7 @@
       "defaults": {
         "name": "Claude Mythos 5",
         "description": "Restricted Claude model for advanced cybersecurity and biology research workflows",
+        "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 9, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [

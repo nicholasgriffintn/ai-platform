@@ -2,6 +2,7 @@
   "defaults": {
     "openWeights": false,
     "contextWindow": 1048576,
+    "maxTokens": 65536,
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
@@ -274,7 +275,6 @@
       "defaults": {
         "name": "Gemini 2.5 Flash Lite Preview 06-17",
         "description": "Gemini 2.5 Flash Lite Preview 06-17 accepts text, image, audio, video, pdf and produces text.",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -295,7 +295,6 @@
       "defaults": {
         "name": "Gemini 2.5 Flash Lite Preview 09-25",
         "description": "Gemini 2.5 Flash Lite Preview 09-25 accepts text, image, audio, video, pdf and produces text.",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -331,7 +330,6 @@
       "defaults": {
         "name": "Gemini 2.5 Flash Preview 04-17",
         "description": "Gemini 2.5 Flash Preview 04-17 accepts text, image, audio, video, pdf and produces text.",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -352,7 +350,6 @@
       "defaults": {
         "name": "Gemini 2.5 Flash Preview 05-20",
         "description": "Gemini 2.5 Flash Preview 05-20 accepts text, image, audio, video, pdf and produces text.",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -373,7 +370,6 @@
       "defaults": {
         "name": "Gemini 2.5 Flash Preview 09-25",
         "description": "Gemini 2.5 Flash Preview 09-25 accepts text, image, audio, video, pdf and produces text.",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -409,7 +405,6 @@
       "defaults": {
         "name": "Gemini 2.5 Pro Preview 05-06",
         "description": "Gemini 2.5 Pro Preview 05-06 accepts text, image, audio, video, pdf and produces text.",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -430,7 +425,6 @@
       "defaults": {
         "name": "Gemini 2.5 Pro Preview 06-05",
         "description": "Advanced Gemini model for complex reasoning, coding, and multimodal analysis",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -521,7 +515,7 @@
             {
               "key": "aaWerIndex",
               "label": "Word Error Rate",
-              "value": 0.026,
+              "value": 0.0254,
               "min": 0,
               "max": 1,
               "lowerIsBetter": true
@@ -582,7 +576,7 @@
             {
               "key": "text_to_speechElo",
               "label": "Text-to-speech arena",
-              "value": 1269,
+              "value": 1270,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -743,7 +737,6 @@
       "defaults": {
         "name": "Gemini 3 Flash",
         "description": "Gemini 3 Flash accepts text, image, audio, video, pdf and produces text.",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -823,7 +816,6 @@
       "defaults": {
         "name": "Gemini 4 Argon",
         "description": "Gemini multimodal model for text, image, audio, video, and document tasks",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -868,7 +860,6 @@
       "defaults": {
         "name": "Gemini 4 Argon (EU)",
         "description": "Google's flagship reasoning model for complex software engineering, deep math and science, and long-horizon autonomous agents",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -915,7 +906,6 @@
       "defaults": {
         "name": "Gemini 4 Carbon",
         "description": "Gemini multimodal model for text, image, audio, video, and document tasks",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -960,7 +950,6 @@
       "defaults": {
         "name": "Gemini 4 Carbon (EU)",
         "description": "Google's most capable reasoning model for complex software engineering, deep math and science, high factual accuracy, and long-horizon autonomous agents",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1007,7 +996,6 @@
       "defaults": {
         "name": "Gemini 4 Hydrogen",
         "description": "Gemini multimodal model for text, image, audio, video, and document tasks",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1053,7 +1041,6 @@
       "defaults": {
         "name": "Gemini 4 Hydrogen (EU)",
         "description": "Google's Gemini 4 model for everyday coding and agentic workflows, with four thinking levels and a 1M-token context window",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1100,7 +1087,6 @@
       "defaults": {
         "name": "Gemini 4 Hydrogen (US)",
         "description": "Google's Gemini 4 model for everyday coding and agentic workflows, with four thinking levels and a 1M-token context window",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1147,7 +1133,6 @@
       "defaults": {
         "name": "Gemini 4 Neon",
         "description": "Gemini multimodal model for text, image, audio, video, and document tasks",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1193,7 +1178,6 @@
       "defaults": {
         "name": "Gemini 4 Neon (EU)",
         "description": "Google's Gemini 4 model for fast, frontier-level coding, knowledge work and science workflows, with four thinking levels and a 1M-token context window",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1241,7 +1225,6 @@
         "name": "Gemini 4 Neon (Fast)",
         "description": "Google's Gemini 4 model for fast, frontier-level coding, knowledge work and science workflows, with four thinking levels and a 1M-token context window",
         "contextWindow": 1000000,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1283,7 +1266,6 @@
       "defaults": {
         "name": "Gemini 4 Neon (US)",
         "description": "Google's Gemini 4 model for fast, frontier-level coding, knowledge work and science workflows, with four thinking levels and a 1M-token context window",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1354,6 +1336,65 @@
         }
       }
     },
+    "gemini-helium": {
+      "defaults": {
+        "name": "Gemini Helium",
+        "description": "Gemini multimodal model for text, image, audio, video, and document tasks",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "audio",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "December 18, 2026",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "minimal"
+        }
+      }
+    },
+    "gemini-helium-latest": {
+      "defaults": {
+        "name": "Gemini Helium Latest",
+        "description": "Gemini multimodal model for text, image, audio, video, and document tasks",
+        "modalities": {
+          "input": [
+            "audio",
+            "pdf",
+            "image",
+            "text",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "December 18, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "minimal"
+        }
+      }
+    },
     "gemini-hydrogen-latest": {
       "defaults": {
         "name": "Gemini Hydrogen Latest",
@@ -1417,7 +1458,6 @@
         "name": "Gemini Omni 1.2 Flash",
         "description": "Omni-modal model for text, vision, audio, and multimodal agent tasks",
         "contextWindow": 131072,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1446,7 +1486,6 @@
         "name": "Gemini Omni Flash Preview",
         "description": "Video generation and editing model for fast, conversational text- and image-to-video workflows",
         "contextWindow": 131072,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1473,7 +1512,6 @@
         "name": "Gemini Pro Latest",
         "description": "Lab latest market for Gemini Pro frontier supply. You contract for the latest qualifying route, not a specific model.",
         "contextWindow": 1000000,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1500,7 +1538,6 @@
         "name": "Gemini Robotics-ER 1.6 Preview",
         "description": "Gemini Robotics-ER 1.6 Preview accepts text, image, video, audio and produces text.",
         "contextWindow": 131072,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1527,7 +1564,6 @@
       "defaults": {
         "name": "Google: Gemini 4 Carbon",
         "description": "Gemini 4 Carbon is a frontier Gemini 4 model from Google for coding, agentic and complex reasoning work. It takes text, image, audio, video and file input, supports long decode...",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1571,7 +1607,6 @@
       "defaults": {
         "name": "Google: Gemini 4 Hydrogen",
         "description": "Gemini 4 Hydrogen is the high-efficiency workhorse model of the Gemini 4 family from Google, built for high-throughput agentic workflows, coding and multi-model routing at lower cost and latency than...",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1616,7 +1651,6 @@
       "defaults": {
         "name": "Google: Gemini 4 Neon",
         "description": "Gemini 4 Neon is a fast, mid-priced model in the Gemini 4 family from Google, built for coding and agentic work. It is suited for repository and terminal coding, web...",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1712,6 +1746,64 @@
             "high"
           ],
           "defaultEffort": "low"
+        }
+      }
+    },
+    "google-gemini-helium": {
+      "defaults": {
+        "name": "Google: Gemini Helium",
+        "description": "Gemini Helium is Google’s successor to Gemini Hydrogen. It accepts text, images, audio, PDFs and video and generates text. It supports reasoning, function calling, JSON Schema outputs and Google Search.",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "audio",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "December 18, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "minimal"
+        }
+      }
+    },
+    "google-gemini-helium-latest": {
+      "defaults": {
+        "name": "Google: Gemini Helium Latest",
+        "description": "This model always redirects to the latest model in the Gemini Helium family. This alias currently points to Google: Gemini Helium (`google/gemini-helium`).",
+        "modalities": {
+          "input": [
+            "audio",
+            "pdf",
+            "image",
+            "text",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "December 18, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "minimal"
         }
       }
     },

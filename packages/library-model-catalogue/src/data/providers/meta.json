@@ -101,6 +101,7 @@
       "model": "muse-ember/muse-ember-1-1",
       "matchingModel": "muse-ember-1.1",
       "overrides": {
+        "description": "Muse Ember 1.1 is Meta's efficient reasoning model for high-volume agent work: tool calls, coding subtasks, routing, extraction, and document and image understanding. It improves agentic task completion over Muse Ember 1.0.",
         "strengths": [
           "vision",
           "document",

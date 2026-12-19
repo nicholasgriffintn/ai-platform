@@ -47,6 +47,7 @@
       "matchingModel": "claude-opus-4-5",
       "overrides": {
         "speed": 2,
+        "knowledgeCutoffDate": "May 2025",
         "lastUpdated": "November 24, 2025",
         "costPer1kInputTokens": 0.005,
         "costPer1kOutputTokens": 0.025,
@@ -466,11 +467,9 @@
       "model": "minimax-m/minimax-m2-5",
       "matchingModel": "minimax-m2.5",
       "overrides": {
-        "name": "MiniMax M2.5",
         "description": "MiniMax model for chat, coding, office work, and agentic tasks",
         "contextWindow": 204800,
         "maxTokens": 131072,
-        "contextComplexity": 4,
         "speed": 3,
         "knowledgeCutoffDate": "January 2025",
         "lastUpdated": "February 12, 2026",
@@ -970,19 +969,14 @@
       "matchingModel": "deepseek-v4.1-flash",
       "overrides": {
         "name": "DeepSeek V4.1 Flash",
+        "contextWindow": 1000000,
         "maxTokens": 384000,
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
-        "reliability": 2,
         "speed": 5,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.00012,
         "costPer1kOutputTokens": 0.00048,
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 41,
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
@@ -1324,16 +1318,6 @@
         "costPer1kOutputTokens": 0
       }
     },
-    "tidepool-alpha-free": {
-      "model": "opencode/tidepool-alpha-free/tidepool-alpha-free",
-      "matchingModel": "tidepool-alpha-free",
-      "overrides": {
-        "lastUpdated": "November 18, 2026",
-        "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0,
-        "supportsAttachments": false
-      }
-    },
     "amazon-ergo-1.0": {
       "model": "ergo/amazon-ergo-1-0",
       "matchingModel": "amazon-ergo-1.0",
@@ -1346,7 +1330,7 @@
       }
     },
     "deepseek-v4.1-flash-fast": {
-      "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
+      "model": "deepseek-flash-fast/deepseek-v4-1-flash-1214-fast",
       "matchingModel": "deepseek-v4.1-flash-fast",
       "overrides": {
         "lastUpdated": "December 15, 2026",
@@ -1355,12 +1339,9 @@
       }
     },
     "deepseek-v4.1-flash-ultra-fast": {
-      "model": "deepseek-flash/deepseek-v4-1-flash-1214-ultra-fast",
+      "model": "deepseek-flash-ultra-fast/deepseek-v4-1-flash-1214-ultra-fast",
       "matchingModel": "deepseek-v4.1-flash-ultra-fast",
       "overrides": {
-        "name": "DeepSeek V4.1 Flash 1214 Ultra Fast",
-        "contextWindow": 1000000,
-        "releaseDate": "December 7, 2026",
         "lastUpdated": "December 7, 2026",
         "costPer1kInputTokens": 0.0012,
         "costPer1kOutputTokens": 0.0048
@@ -1380,6 +1361,17 @@
       "model": "gpt-astra/gpt-6-3-astra",
       "matchingModel": "gpt-6.3-astra",
       "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf",
+            "audio"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "lastUpdated": "December 11, 2026",
         "costPer1kInputTokens": 0.008,
         "costPer1kOutputTokens": 0.04,
@@ -1418,7 +1410,6 @@
       "model": "muse-ember-free/muse-ember-1-1-free",
       "matchingModel": "muse-ember-1.1-free",
       "overrides": {
-        "releaseDate": "December 8, 2026",
         "lastUpdated": "December 8, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0
@@ -1452,6 +1443,71 @@
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
         "supportsTemperature": false
+      }
+    },
+    "gemini-helium": {
+      "model": "gemini/gemini-helium",
+      "matchingModel": "gemini-helium",
+      "overrides": {
+        "description": "Google's fast, efficient Gemini model for high-volume workloads, parallel subagents and everyday coding, with five thinking levels and a 1M-token context window",
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
+        "supportsTemperature": false,
+        "apiBaseUrl": "https://opencode.ai/inference/google/v1beta"
+      }
+    },
+    "glm-5.3-fast": {
+      "model": "glm/glm-5-3-fast",
+      "matchingModel": "glm-5.3-fast",
+      "overrides": {
+        "name": "GLM-5.3 Fast",
+        "contextWindow": 1000000,
+        "maxTokens": 131072,
+        "releaseDate": "December 19, 2026",
+        "lastUpdated": "December 19, 2026",
+        "costPer1kInputTokens": 0.0028,
+        "costPer1kOutputTokens": 0.0088,
+        "supportsAttachments": false
+      }
+    },
+    "kimi-k3.1-pro-fast": {
+      "model": "kimi-pro/kimi-k3-1-pro-fast",
+      "matchingModel": "kimi-k3.1-pro-fast",
+      "overrides": {
+        "lastUpdated": "December 19, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "supportsTemperature": false
+      }
+    },
+    "muse-ember-1.1": {
+      "model": "muse-ember/muse-ember-1-1",
+      "matchingModel": "muse-ember-1.1",
+      "overrides": {
+        "description": "Muse Ember 1.1 is Meta's efficient reasoning model for high-volume agent work: tool calls, coding subtasks, routing, extraction, and document and image understanding. It improves agentic task completion over Muse Ember 1.0.",
+        "maxTokens": 270000,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "video",
+          "tool_use"
+        ],
+        "releaseDate": "December 18, 2026",
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.00035
       }
     }
   }

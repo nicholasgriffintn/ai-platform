@@ -494,7 +494,7 @@
       "defaults": {
         "name": "Google: Gemini Flash Latest",
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-        "maxTokens": 943718,
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -511,6 +511,7 @@
         "releaseDate": "April 27, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
+            "minimal",
             "low",
             "medium",
             "high",

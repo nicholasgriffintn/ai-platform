@@ -654,7 +654,6 @@
     },
     "kimi-k3-tee": {
       "defaults": {
-        "name": "Kimi K3 TEE",
         "description": "Kimi multimodal agent model for visual understanding, coding, and planning",
         "contextWindow": 1048576,
         "maxTokens": 65535,
@@ -668,14 +667,7 @@
             "text"
           ]
         },
-        "releaseDate": "July 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        }
+        "releaseDate": "July 16, 2026"
       }
     },
     "kimi-k3-us": {
@@ -729,6 +721,34 @@
             "none",
             "low",
             "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "moonshotai-kimi-k3-tee": {
+      "defaults": {
+        "name": "MoonshotAI: Kimi K3 (TEE)",
+        "description": "Kimi K3 is a 2.8T parameter open-weight multimodal reasoning model from Moonshot AI. It is suited for complex coding, knowledge work, and long-horizon agentic workflows, and is particularly strong at...",
+        "contextWindow": 1048576,
+        "maxTokens": 65535,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "July 16, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
             "high",
             "max"
           ],

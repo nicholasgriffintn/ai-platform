@@ -1482,7 +1482,6 @@
       "model": "glm/glm-5-2",
       "matchingModel": "glm-5.2",
       "overrides": {
-        "contextWindow": 1048576,
         "speed": 3,
         "lastUpdated": "June 16, 2026",
         "costPer1kInputTokens": 0.0012,
@@ -1828,6 +1827,8 @@
       "matchingModel": "deepseek-v4-pro@eu",
       "overrides": {
         "speed": 3,
+        "deprecated": true,
+        "deprecationMessage": "DeepSeek V4 Pro (EU) is no longer offered by Requesty.",
         "lastUpdated": "April 24, 2026",
         "costPer1kInputTokens": 0.00175,
         "costPer1kOutputTokens": 0.0035,
@@ -1968,18 +1969,7 @@
       "model": "gemini-flash-lite/gemini-3-1-flash-lite",
       "matchingModel": "gemini-3.1-flash-lite",
       "overrides": {
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
+        "maxTokens": 65535,
         "speed": 4,
         "lastUpdated": "May 7, 2026",
         "costPer1kInputTokens": 0.00025,
@@ -2574,6 +2564,8 @@
         "maxTokens": 32768,
         "contextComplexity": 3,
         "speed": 4,
+        "deprecated": true,
+        "deprecationMessage": "Inkling is no longer offered by Requesty.",
         "lastUpdated": "July 15, 2026",
         "costPer1kInputTokens": 0.00187,
         "costPer1kOutputTokens": 0.00468,
@@ -2594,6 +2586,8 @@
       "model": "inkling/inkling-256k",
       "matchingModel": "inkling-256k",
       "overrides": {
+        "deprecated": true,
+        "deprecationMessage": "inkling-256k is no longer offered by Requesty.",
         "lastUpdated": "July 15, 2026",
         "costPer1kInputTokens": 0.00187,
         "costPer1kOutputTokens": 0.00468,
@@ -3172,8 +3166,8 @@
         "supportsAttachments": false
       },
       "unset": [
-        "supportsTemperature",
-        "knowledgeCutoffDate"
+        "knowledgeCutoffDate",
+        "supportsTemperature"
       ]
     },
     "nemotron-3.5-content-safety": {
@@ -3205,6 +3199,7 @@
       "matchingModel": "nemotron-3.5-lightning-30b-a3b",
       "overrides": {
         "name": "nemotron-3.5-lightning-30b-a3b",
+        "contextWindow": 1048576,
         "maxTokens": 65536,
         "lastUpdated": "August 11, 2026",
         "costPer1kInputTokens": 0,
@@ -3233,8 +3228,8 @@
         "supportsAttachments": false
       },
       "unset": [
-        "supportsTemperature",
-        "knowledgeCutoffDate"
+        "knowledgeCutoffDate",
+        "supportsTemperature"
       ]
     },
     "nvidia-nemotron-3-super-120b-a12b": {
@@ -3860,6 +3855,8 @@
       "matchingModel": "qwen3.8-2.4T-A95B@eu",
       "overrides": {
         "speed": 2,
+        "deprecated": true,
+        "deprecationMessage": "Qwen3.8 2.4T A95B (EU) is no longer offered by Requesty.",
         "lastUpdated": "August 12, 2026",
         "costPer1kInputTokens": 0.0025,
         "costPer1kOutputTokens": 0.006,
@@ -4396,11 +4393,10 @@
       "model": "minimax-m-flash/minimax-m3-1-flash",
       "matchingModel": "minimax-m3.1-flash",
       "overrides": {
-        "maxTokens": 1048576,
         "speed": 4,
         "lastUpdated": "October 19, 2026",
-        "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.0012,
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.0006,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -5362,6 +5358,16 @@
       "model": "gpt-astra/gpt-6-2-astra-us",
       "matchingModel": "gpt-6.2-astra@us",
       "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "lastUpdated": "November 17, 2026",
         "costPer1kInputTokens": 0.008,
         "costPer1kOutputTokens": 0.04,
@@ -5402,6 +5408,17 @@
       "model": "gpt-astra/gpt-6-3-astra",
       "matchingModel": "gpt-6.3-astra",
       "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf",
+            "audio"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "lastUpdated": "December 11, 2026",
         "costPer1kInputTokens": 0.008,
         "costPer1kOutputTokens": 0.04,
@@ -5439,8 +5456,8 @@
       "unset": [
         "contextComplexity",
         "reliability",
-        "artificialAnalysis",
-        "strengths"
+        "strengths",
+        "artificialAnalysis"
       ]
     },
     "hy4-flash": {
@@ -5575,6 +5592,25 @@
           ],
           "defaultEffort": "none"
         }
+      }
+    },
+    "deepseek-v4.1-flash-1214@eu": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-eu",
+      "matchingModel": "deepseek-v4.1-flash-1214@eu",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00033,
+        "costPer1kOutputTokens": 0.00132
+      }
+    },
+    "gpt-6.3-astra@eu": {
+      "model": "gpt-astra/gpt-6-3-astra-eu",
+      "matchingModel": "gpt-6.3-astra@eu",
+      "overrides": {
+        "lastUpdated": "December 11, 2026",
+        "costPer1kInputTokens": 0.0088,
+        "costPer1kOutputTokens": 0.044,
+        "supportsTemperature": false
       }
     }
   }

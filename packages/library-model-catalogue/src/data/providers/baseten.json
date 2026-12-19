@@ -252,7 +252,6 @@
       "matchingModel": "zai-org/GLM-5.2",
       "overrides": {
         "name": "GLM 5.2",
-        "contextWindow": 1048576,
         "modalities": {
           "input": [
             "text",
@@ -314,6 +313,7 @@
       "matchingModel": "zai-org/GLM-5.3-Fast",
       "overrides": {
         "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
+        "contextWindow": 1048576,
         "maxTokens": 131072,
         "modalities": {
           "input": [
@@ -336,6 +336,7 @@
         "name": "GLM 5.3 Flash",
         "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
         "contextWindow": 1048576,
+        "maxTokens": 524288,
         "modalities": {
           "input": [
             "text",
@@ -482,6 +483,16 @@
         "lastUpdated": "November 23, 2026",
         "costPer1kInputTokens": 0.0014,
         "costPer1kOutputTokens": 0.0044
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast",
+      "overrides": {
+        "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.0005,
+        "costPer1kOutputTokens": 0.002
       }
     }
   }

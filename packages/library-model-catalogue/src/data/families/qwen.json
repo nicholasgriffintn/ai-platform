@@ -333,7 +333,7 @@
       "defaults": {
         "name": "Qwen 4 35B A3B",
         "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
-        "contextWindow": 1000000,
+        "contextWindow": 1048576,
         "maxTokens": 262144,
         "modalities": {
           "input": [
@@ -828,7 +828,7 @@
       "defaults": {
         "name": "Qwen: Qwen4 35B A3B",
         "description": "Qwen 4 35B A3B is the first open-weight model in the Qwen 4 family: a natively multimodal mixture-of-experts model with 35 billion total and about 3 billion active parameters. It takes text, image, and video input with a 1M-token context window, and is built for agentic coding, professional knowledge work, long-document analysis, and high-volume serving.",
-        "contextWindow": 1048576,
+        "contextWindow": 500000,
         "maxTokens": 65536,
         "modalities": {
           "input": [
@@ -871,8 +871,8 @@
       "defaults": {
         "name": "Qwen: Qwen4 35B A3B (TEE)",
         "description": "Qwen4-35B-A3B is an open-weight multimodal model from Alibaba's Qwen team, built on the same architecture as Qwen4 Max. It is suited for coding, tool-driven agents, and long-running knowledge work, and...",
-        "contextWindow": 1048576,
-        "maxTokens": 65536,
+        "contextWindow": 262144,
+        "maxTokens": 262144,
         "modalities": {
           "input": [
             "text",
@@ -2426,6 +2426,7 @@
       "defaults": {
         "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
         "contextWindow": 262144,
+        "maxTokens": 32768,
         "strengths": [
           "tool_use"
         ],
@@ -2717,7 +2718,6 @@
       "defaults": {
         "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
         "contextWindow": 1048576,
-        "maxTokens": 65536,
         "releaseDate": "December 4, 2026",
         "supportsAttachments": true
       }

@@ -253,7 +253,7 @@
         "maxTokens": 16384,
         "releaseDate": "January 22, 2026",
         "lastUpdated": "January 22, 2026",
-        "costPer1kInputTokens": 0,
+        "costPer1kInputTokens": 0.00001,
         "costPer1kOutputTokens": 0,
         "supportsToolCalls": false
       },
@@ -271,7 +271,7 @@
         "maxTokens": 16384,
         "releaseDate": "January 22, 2026",
         "lastUpdated": "January 22, 2026",
-        "costPer1kInputTokens": 0,
+        "costPer1kInputTokens": 0.00012,
         "costPer1kOutputTokens": 0,
         "supportsToolCalls": false
       },

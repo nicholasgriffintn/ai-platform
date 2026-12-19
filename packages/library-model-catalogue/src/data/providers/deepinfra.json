@@ -589,7 +589,6 @@
       "model": "glm/glm-5-2",
       "matchingModel": "zai-org/GLM-5.2",
       "overrides": {
-        "contextWindow": 1048576,
         "maxTokens": 32768,
         "contextComplexity": 4,
         "speed": 3,
@@ -637,7 +636,6 @@
       "matchingModel": "Qwen/Qwen3-Next-80B-A3B-Instruct",
       "overrides": {
         "name": "Qwen3-Next 80B-A3B Instruct",
-        "maxTokens": 32768,
         "speed": 4,
         "lastUpdated": "September 2025",
         "costPer1kInputTokens": 0.00009,
@@ -758,6 +756,7 @@
       "model": "inkling-small/inkling-small",
       "matchingModel": "thinkingmachines/Inkling-Small",
       "overrides": {
+        "contextWindow": 524288,
         "maxTokens": 524288,
         "modalities": {
           "input": [
@@ -778,7 +777,18 @@
         "speed": 3,
         "lastUpdated": "July 30, 2026",
         "costPer1kInputTokens": 0.00045,
-        "costPer1kOutputTokens": 0.0012
+        "costPer1kOutputTokens": 0.0012,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "Qwen/Qwen3.8-Max": {
@@ -941,7 +951,6 @@
       "model": "qwen-vl/qwen3-vl-235b-a22b-instruct",
       "matchingModel": "Qwen/Qwen3-VL-235B-A22B-Instruct",
       "overrides": {
-        "maxTokens": 32768,
         "speed": 2,
         "lastUpdated": "September 23, 2025",
         "costPer1kInputTokens": 0.0002,
@@ -1322,7 +1331,6 @@
       "matchingModel": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
       "overrides": {
         "name": "Nemotron 3 Ultra 550B",
-        "maxTokens": 128000,
         "speed": 4,
         "lastUpdated": "June 4, 2026",
         "costPer1kInputTokens": 0.0005,
@@ -1335,7 +1343,6 @@
       "matchingModel": "nvidia/NVIDIA-Nemotron-3.5-Lightning",
       "overrides": {
         "name": "Nemotron 3.5 Lightning",
-        "contextWindow": 262144,
         "strengths": [
           "tool_use"
         ],
@@ -1408,8 +1415,8 @@
       "overrides": {
         "speed": 4,
         "lastUpdated": "November 12, 2026",
-        "costPer1kInputTokens": 0.00024,
-        "costPer1kOutputTokens": 0.0008,
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.001,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -1583,8 +1590,8 @@
       "matchingModel": "RadixArk/DaisyRose-27B",
       "overrides": {
         "lastUpdated": "November 18, 2026",
-        "costPer1kInputTokens": 0.00015,
-        "costPer1kOutputTokens": 0.001875,
+        "costPer1kInputTokens": 0.0002,
+        "costPer1kOutputTokens": 0.0025,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -1644,6 +1651,36 @@
           ],
           "defaultEffort": "none"
         }
+      }
+    },
+    "inclusionAI/LingSante-3.1-air-VL": {
+      "model": "lingsante/lingsante-3-1-air-vl",
+      "matchingModel": "inclusionAI/LingSante-3.1-air-VL",
+      "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "November 19, 2026",
+        "costPer1kInputTokens": 0.00012,
+        "costPer1kOutputTokens": 0.00036
+      }
+    },
+    "microsoft/phi-4": {
+      "model": "phi/phi-4",
+      "matchingModel": "microsoft/phi-4",
+      "overrides": {
+        "lastUpdated": "December 12, 2024",
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.00014,
+        "supportsToolCalls": false,
+        "supportsAttachments": false
       }
     }
   }

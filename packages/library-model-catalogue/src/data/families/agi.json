@@ -63,6 +63,21 @@
         }
       }
     },
+    "nex-agi-nex-ic": {
+      "defaults": {
+        "name": "Nex AGI: Nex-IC",
+        "openWeights": false,
+        "description": "Nex-IC is a multimodal agentic model from Nex-AGI, built on [DeepSeek-V4.1-Flash-1017](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017) for the semiconductor industry. Engineered to drive circuit simulators and EDA tools in long-horizon workflows, it supports analog circuit...",
+        "releaseDate": "December 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "nex-agi-nex-n2-5-mini": {
       "defaults": {
         "name": "Nex AGI: Nex-N2.5-Mini",
@@ -108,6 +123,20 @@
             "high"
           ],
           "defaultEffort": "medium"
+        }
+      }
+    },
+    "nex-ic": {
+      "defaults": {
+        "name": "Nex-IC",
+        "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
+        "releaseDate": "December 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
         }
       }
     },

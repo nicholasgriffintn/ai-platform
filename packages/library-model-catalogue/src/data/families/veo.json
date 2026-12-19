@@ -39,7 +39,7 @@
             {
               "key": "text_to_videoElo",
               "label": "Text-to-video arena",
-              "value": 953,
+              "value": 952,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 13
@@ -80,10 +80,10 @@
             {
               "key": "text_to_videoElo",
               "label": "Text-to-video arena",
-              "value": 956,
+              "value": 957,
               "min": 800,
               "max": 1400,
-              "confidenceInterval95": 14
+              "confidenceInterval95": 13
             }
           ]
         }

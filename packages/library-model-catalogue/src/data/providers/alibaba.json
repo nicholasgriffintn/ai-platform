@@ -413,6 +413,7 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1214",
       "matchingModel": "deepseek-v4.1-flash-1214",
       "overrides": {
+        "contextWindow": 1000000,
         "maxTokens": 393216,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.0003,

@@ -50,6 +50,7 @@
         "name": "Step 5",
         "openWeights": false,
         "description": "StepFun flash model for efficient multimodal reasoning, coding, and tool use",
+        "maxTokens": 65536,
         "reliability": 2,
         "releaseDate": "December 1, 2026",
         "supportsResponseFormat": true,
@@ -128,8 +129,8 @@
         "name": "StepFun: Step 5",
         "openWeights": false,
         "description": "Step 5 is StepFun’s latest flagship model for agentic work, built on a sparse Mixture-of-Experts (MoE) architecture with 27B active and 600B total parameters. Compared with Step 5 Preview, it...",
-        "contextWindow": 1000000,
-        "maxTokens": 64000,
+        "contextWindow": 1048576,
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",

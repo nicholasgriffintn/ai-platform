@@ -1,7 +1,6 @@
 {
   "defaults": {
     "openWeights": false,
-    "contextWindow": 202752,
     "maxTokens": 131072,
     "modalities": {
       "input": [

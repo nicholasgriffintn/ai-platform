@@ -424,8 +424,6 @@
       "defaults": {
         "name": "GLM 5",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
-        "contextWindow": 202752,
-        "maxTokens": 131072,
         "strengths": [
           "tool_use"
         ],
@@ -452,7 +450,6 @@
         "name": "GLM-5.1",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
         "contextWindow": 202752,
-        "maxTokens": 131072,
         "strengths": [
           "tool_use"
         ],
@@ -539,6 +536,7 @@
       "defaults": {
         "name": "GLM-5.2",
         "description": "Open flagship GLM for long-horizon coding agents and million-token context work",
+        "contextWindow": 1048576,
         "maxTokens": 131072,
         "strengths": [
           "coding",
@@ -919,8 +917,6 @@
       "defaults": {
         "name": "GLM 5.3 Fast",
         "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
-        "contextWindow": 1048576,
-        "maxTokens": 262144,
         "releaseDate": "August 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [

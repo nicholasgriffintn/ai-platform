@@ -198,15 +198,12 @@
     },
     "ling-3-0-flash": {
       "defaults": {
-        "name": "Ling 3.0 Flash",
-        "description": "Hybrid-linear MoE reasoning model with 124B total and 5.1B active parameters for efficient agents",
-        "maxTokens": 32768,
+        "description": "Efficient model for low-latency assistance, extraction, and routine automation",
         "strengths": [
           "tool_use"
         ],
         "reliability": 2,
         "releaseDate": "July 23, 2026",
-        "supportsResponseFormat": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -270,7 +267,9 @@
     "ling-3-0-flash-vl": {
       "defaults": {
         "name": "Ling 3.0 Flash VL",
-        "description": "Native multimodal hybrid MoE model for image and video understanding, reasoning, and visual agents",
+        "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
+        "contextWindow": 256000,
+        "maxTokens": 32000,
         "modalities": {
           "input": [
             "text",
@@ -285,6 +284,7 @@
           "document",
           "tool_use"
         ],
+        "reliability": 2,
         "releaseDate": "September 10, 2026",
         "supportsResponseFormat": true,
         "supportsAttachments": true,

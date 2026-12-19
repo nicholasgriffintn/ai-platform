@@ -518,8 +518,8 @@
       },
       "unset": [
         "strengths",
-        "knowledgeCutoffDate",
-        "reliability"
+        "reliability",
+        "knowledgeCutoffDate"
       ]
     },
     "openai/gpt-oss-20b": {
@@ -1086,8 +1086,8 @@
           ]
         },
         "lastUpdated": "April 22, 2026",
-        "costPer1kInputTokens": 0.000249,
-        "costPer1kOutputTokens": 0.00243,
+        "costPer1kInputTokens": 0.00031,
+        "costPer1kOutputTokens": 0.00304,
         "supportsAttachments": true
       }
     },
@@ -1221,11 +1221,19 @@
       "model": "kimi/kimi-k3-tee",
       "matchingModel": "moonshotai/Kimi-K3-TEE",
       "overrides": {
+        "name": "Kimi K3 TEE",
         "isFeatured": true,
         "lastUpdated": "July 16, 2026",
         "costPer1kInputTokens": 0.00185,
         "costPer1kOutputTokens": 0.0095,
-        "supportsAttachments": true
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
       },
       "unset": [
         "artificialAnalysis"
@@ -1262,8 +1270,8 @@
         },
         "isFeatured": true,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.00006,
-        "costPer1kOutputTokens": 0.00125,
+        "costPer1kInputTokens": 0.000075,
+        "costPer1kOutputTokens": 0.00156,
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1432,8 +1440,8 @@
           ]
         },
         "lastUpdated": "February 23, 2026",
-        "costPer1kInputTokens": 0.00018,
-        "costPer1kOutputTokens": 0.0015,
+        "costPer1kInputTokens": 0.000225,
+        "costPer1kOutputTokens": 0.00188,
         "supportsAttachments": true
       }
     },
@@ -1460,6 +1468,8 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1017-uncensored-tee",
       "matchingModel": "dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE",
       "overrides": {
+        "deprecated": true,
+        "deprecationMessage": "DeepSeek V4.1 Flash 1017 UNCENSORED TEE is no longer offered by Chutes.",
         "lastUpdated": "October 17, 2026",
         "costPer1kInputTokens": 0.00035,
         "costPer1kOutputTokens": 0.0014,
@@ -1479,10 +1489,20 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1214-tee",
       "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-TEE",
       "overrides": {
+        "name": "DeepSeek V4.1 Flash 1214 TEE",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
         "lastUpdated": "December 14, 2026",
-        "costPer1kInputTokens": 0.00035,
+        "costPer1kInputTokens": 0.00055,
         "costPer1kOutputTokens": 0.0014,
-        "supportsAttachments": true
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
       }
     },
     "google/gemma-4-26B-A4B-it-TEE": {
@@ -1490,8 +1510,8 @@
       "matchingModel": "google/gemma-4-26B-A4B-it-TEE",
       "overrides": {
         "lastUpdated": "April 2, 2026",
-        "costPer1kInputTokens": 0.000032,
-        "costPer1kOutputTokens": 0.000117,
+        "costPer1kInputTokens": 0.00004,
+        "costPer1kOutputTokens": 0.000146,
         "supportsAttachments": true
       }
     },
@@ -1511,6 +1531,7 @@
       "overrides": {
         "name": "Qwen4 35B A3B TEE",
         "description": "Qwen 4 small MoE (35B total, 3B active) with vision, tool calling and reasoning",
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1521,8 +1542,8 @@
           ]
         },
         "lastUpdated": "December 4, 2026",
-        "costPer1kInputTokens": 0.000029,
-        "costPer1kOutputTokens": 0.000175,
+        "costPer1kInputTokens": 0.000036,
+        "costPer1kOutputTokens": 0.00022,
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1559,8 +1580,8 @@
         "name": "Inkling 2 Mini TEE",
         "description": "Looped MoE reasoning model (26.4B total, 5.4B active with looping) for agentic coding, vision, and knowledge work",
         "lastUpdated": "November 20, 2026",
-        "costPer1kInputTokens": 0.0000241,
-        "costPer1kOutputTokens": 0.0000965,
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00024,
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1573,6 +1594,16 @@
           ],
           "defaultEffort": "minimal"
         }
+      }
+    },
+    "dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED-TEE": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-uncensored-tee",
+      "matchingModel": "dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED-TEE",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00055,
+        "costPer1kOutputTokens": 0.0014,
+        "supportsAttachments": true
       }
     }
   }

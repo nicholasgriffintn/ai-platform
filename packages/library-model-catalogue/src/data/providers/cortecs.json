@@ -399,6 +399,7 @@
       "model": "glm/glm-5",
       "matchingModel": "glm-5",
       "overrides": {
+        "contextWindow": 202752,
         "maxTokens": 202752,
         "speed": 3,
         "deprecated": true,
@@ -585,8 +586,8 @@
         ],
         "speed": 2,
         "lastUpdated": "April 20, 2026",
-        "costPer1kInputTokens": 0.000843,
-        "costPer1kOutputTokens": 0.003698
+        "costPer1kInputTokens": 0.000817,
+        "costPer1kOutputTokens": 0.003713
       }
     },
     "llama-3.1-405b-instruct": {
@@ -656,7 +657,6 @@
         "description": "MiniMax model for chat, coding, office work, and agentic tasks",
         "contextWindow": 196000,
         "maxTokens": 196000,
-        "contextComplexity": 4,
         "speed": 3,
         "lastUpdated": "February 12, 2026",
         "costPer1kInputTokens": 0.000348,
@@ -1051,6 +1051,7 @@
       "model": "gemini-flash-lite/gemini-3-1-flash-lite",
       "matchingModel": "gemini-3.1-flash-lite",
       "overrides": {
+        "maxTokens": 65535,
         "modalities": {
           "input": [
             "text",
@@ -1120,7 +1121,7 @@
         "speed": 4,
         "lastUpdated": "April 17, 2026",
         "costPer1kInputTokens": 0.000107,
-        "costPer1kOutputTokens": 0.000634
+        "costPer1kOutputTokens": 0.000636
       }
     },
     "glm-5v-turbo": {
@@ -2134,7 +2135,6 @@
       "model": "glm/glm-5-2",
       "matchingModel": "glm-5.2",
       "overrides": {
-        "contextWindow": 1048576,
         "speed": 3,
         "lastUpdated": "June 16, 2026",
         "costPer1kInputTokens": 0.001483,
@@ -2173,8 +2173,8 @@
         ],
         "speed": 3,
         "lastUpdated": "June 12, 2026",
-        "costPer1kInputTokens": 0.000666,
-        "costPer1kOutputTokens": 0.003698,
+        "costPer1kInputTokens": 0.000668,
+        "costPer1kOutputTokens": 0.003713,
         "supportsTemperature": false
       }
     },
@@ -2539,8 +2539,8 @@
         "contextComplexity": 5,
         "speed": 2,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0.0004,
+        "costPer1kInputTokens": 0.000106,
+        "costPer1kOutputTokens": 0.000424,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -2557,8 +2557,8 @@
       "overrides": {
         "speed": 3,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.000511,
-        "costPer1kOutputTokens": 0.002045,
+        "costPer1kInputTokens": 0.00053,
+        "costPer1kOutputTokens": 0.002122,
         "supportsAttachments": false
       }
     },
@@ -2584,8 +2584,8 @@
         ],
         "speed": 3,
         "lastUpdated": "August 26, 2026",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0.00035
+        "costPer1kInputTokens": 0.000106,
+        "costPer1kOutputTokens": 0.000371
       }
     },
     "qwen3.8-flash-next": {
@@ -3108,7 +3108,6 @@
       "model": "glm/glm-5-4",
       "matchingModel": "glm-5.4",
       "overrides": {
-        "contextWindow": 1000000,
         "maxTokens": 128000,
         "modalities": {
           "input": [
@@ -3120,14 +3119,15 @@
           ]
         },
         "lastUpdated": "November 23, 2026",
-        "costPer1kInputTokens": 0.00161,
-        "costPer1kOutputTokens": 0.00506
+        "costPer1kInputTokens": 0.001429,
+        "costPer1kOutputTokens": 0.004492
       }
     },
     "nemotron-3.5-lightning-30b-a3b": {
       "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
       "matchingModel": "nemotron-3.5-lightning-30b-a3b",
       "overrides": {
+        "contextWindow": 1048576,
         "lastUpdated": "August 11, 2026",
         "costPer1kInputTokens": 0.000061,
         "costPer1kOutputTokens": 0.000245,
@@ -3147,7 +3147,7 @@
       "overrides": {
         "lastUpdated": "September 22, 2026",
         "costPer1kInputTokens": 0.000107,
-        "costPer1kOutputTokens": 0.000634
+        "costPer1kOutputTokens": 0.000636
       }
     },
     "orion-pro": {
@@ -3156,7 +3156,7 @@
       "overrides": {
         "lastUpdated": "September 22, 2026",
         "costPer1kInputTokens": 0.000153,
-        "costPer1kOutputTokens": 0.001585
+        "costPer1kOutputTokens": 0.001591
       }
     },
     "qwen4-35b-a3b": {
@@ -3181,7 +3181,35 @@
         "contextComplexity": 4,
         "lastUpdated": "December 4, 2026",
         "costPer1kInputTokens": 0.000057,
-        "costPer1kOutputTokens": 0.000344
+        "costPer1kOutputTokens": 0.000345
+      }
+    },
+    "gpt-6.3-astra": {
+      "model": "gpt-astra/gpt-6-3-astra",
+      "matchingModel": "gpt-6.3-astra",
+      "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "December 11, 2026",
+        "costPer1kInputTokens": 0.0093,
+        "costPer1kOutputTokens": 0.046496,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "low"
+        }
       }
     }
   }

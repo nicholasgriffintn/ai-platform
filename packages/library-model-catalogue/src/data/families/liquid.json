@@ -12,6 +12,7 @@
     },
     "contextComplexity": 3,
     "reliability": 1,
+    "releaseDate": "August 11, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": false,
@@ -75,7 +76,6 @@
         "strengths": [
           "tool_use"
         ],
-        "releaseDate": "August 11, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -93,7 +93,6 @@
         "strengths": [
           "tool_use"
         ],
-        "releaseDate": "August 11, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -109,7 +108,6 @@
         "openWeights": false,
         "description": "LFM2.5-2.6B is a compact reasoning model from Liquid AI. It is suited for agent workflows, data extraction, RAG, and long-context processing. Liquid advises against using it for agentic coding or...",
         "contextWindow": 65536,
-        "releaseDate": "August 11, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"
@@ -124,22 +122,6 @@
         "openWeights": false,
         "description": "LFM2.5-2.6B is a compact reasoning model from Liquid AI. It is suited for agent workflows, data extraction, RAG, and long-context processing. Liquid advises against using it for agentic coding or...",
         "contextWindow": 128000,
-        "releaseDate": "August 11, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "high"
-          ],
-          "defaultEffort": "high"
-        }
-      }
-    },
-    "liquidai-lfm3-1-7b-free": {
-      "defaults": {
-        "name": "LiquidAI: LFM3-1.7B (free)",
-        "openWeights": false,
-        "description": "A compact 1.7B-parameter text model with a 256K-token context, post-trained for agents, tool calling, and structured outputs. It reasons before it answers. Prompts and outputs may be retained and used...",
-        "contextWindow": 262144,
-        "releaseDate": "November 6, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"
