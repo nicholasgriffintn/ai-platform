@@ -87,7 +87,7 @@
     "@cloudflare/workers-types": "catalog:",
     "@ngriffin_uk/polychat-config": "workspace:^",
     "@types/node": "catalog:",
-    "better-sqlite3": "13.0.3",
+    "better-sqlite3": "13.2.0",
     "drizzle-kit": "0.31.11",
     "fflate": "^0.8.3",
     "typescript": "catalog:",
