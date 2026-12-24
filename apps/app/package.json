@@ -114,7 +114,7 @@
     "rollup-plugin-visualizer": "7.3.0",
     "terser": "5.51.4",
     "typescript": "catalog:",
-    "vite": "8.3.7",
+    "vite": "8.4.4",
     "wrangler": "catalog:"
   }
 }
