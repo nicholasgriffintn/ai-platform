@@ -2450,8 +2450,8 @@ importers:
   packages/library-policy:
     dependencies:
       '@cedar-policy/cedar-wasm':
-        specifier: 4.14.0
-        version: 4.14.0
+        specifier: 4.16.0
+        version: 4.16.0
     devDependencies:
       '@ngriffin_uk/polychat-config':
         specifier: workspace:^
@@ -3411,8 +3411,8 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@cedar-policy/cedar-wasm@4.14.0':
-    resolution: {integrity: sha512-TPyz3zMl5r7W5iSHq51IgG+NTILGoXB0VPrEcXnzCEpPUqL/7b+AtMPVVHB/UoJWuXA8YORjLuWxKHUW33ePAA==}
+  '@cedar-policy/cedar-wasm@4.16.0':
+    resolution: {integrity: sha512-YB4WP/ei3EMRKhUjVOj6mzbxm2vp0kf/qr5gp8CebhCvsl5o+HWTNNkJ/KsvrnAmmN2e8oNpQvhK46W5z/vHEg==}
 
   '@cfworker/json-schema@4.1.6':
     resolution: {integrity: sha512-YzVGTHXf4bzlyAL5KAvHYCdNbbt6zM5cYkAgxqxQPDQM6aZ4ShIIN5yJ+6q7YeonnevxT8k/LmD2tJi/jOiKkg==}
@@ -12884,7 +12884,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@cedar-policy/cedar-wasm@4.14.0': {}
+  '@cedar-policy/cedar-wasm@4.16.0': {}
 
   '@cfworker/json-schema@4.1.6': {}
 
