@@ -92,7 +92,7 @@
     "zustand": "5.0.16"
   },
   "devDependencies": {
-    "@babel/core": "7.29.20",
+    "@babel/core": "7.29.21",
     "@babel/preset-typescript": "7.29.17",
     "@cloudflare/vite-plugin": "1.72.3",
     "@cloudflare/workers-types": "catalog:",
