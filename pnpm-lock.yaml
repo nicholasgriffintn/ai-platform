@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@cloudflare/workers-types':
-      specifier: 5.20260918.1
-      version: 5.20260918.1
+      specifier: 5.20261217.1
+      version: 5.20261217.1
     '@testing-library/react':
       specifier: 16.3.3
       version: 16.3.3
@@ -320,17 +320,17 @@ importers:
         version: 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)
       '@opencode/sdk':
         specifier: 2.0.27
-        version: 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
+        version: 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
       agents:
         specifier: 0.33.0
-        version: 0.33.0(642c560e95d70571a2940a50c3ca3d4d)
+        version: 0.33.0(3485663cd3e2bfe0b5a9202e3e35d2af)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -465,19 +465,19 @@ importers:
         version: 0.12.34(hono@4.13.17)
       '@sentry/cloudflare':
         specifier: 10.76.2
-        version: 10.76.2(@cloudflare/workers-types@5.20260918.1)(wrangler@4.176.0(@types/node@26.6.12)(vitest@4.1.12))
+        version: 10.76.2(@cloudflare/workers-types@5.20261217.1)(wrangler@4.176.0(@types/node@26.6.12)(vitest@4.1.12))
       '@tsndr/cloudflare-worker-jwt':
         specifier: 3.2.4
         version: 3.2.4
       agents:
         specifier: 0.33.0
-        version: 0.33.0(1ecaf13c7bc8d3ab81603ec539e9ad1e)
+        version: 0.33.0(642fbf6cbf9a67b2edea7905db2fb582)
       aws4fetch:
         specifier: 1.0.20
         version: 1.0.20
       drizzle-orm:
         specifier: 0.45.4
-        version: 0.45.4(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)
+        version: 0.45.4(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)
       fflate:
         specifier: ^0.8.3
         version: 0.8.4
@@ -505,7 +505,7 @@ importers:
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       '@ngriffin_uk/polychat-config':
         specifier: workspace:^
         version: link:../../packages/config
@@ -734,7 +734,7 @@ importers:
         version: 1.72.3(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(workerd@1.20261216.1)(wrangler@4.176.0(@types/node@26.6.12)(vitest@4.1.12))
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       '@ngriffin_uk/polychat-ai-prompts':
         specifier: workspace:^
         version: link:../../packages/ai-prompts
@@ -954,7 +954,7 @@ importers:
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       '@ngriffin_uk/polychat-config':
         specifier: workspace:^
         version: link:../../packages/config
@@ -1056,7 +1056,7 @@ importers:
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       '@ngriffin_uk/polychat-config':
         specifier: workspace:^
         version: link:../config
@@ -1257,7 +1257,7 @@ importers:
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       '@ngriffin_uk/polychat-config':
         specifier: workspace:^
         version: link:../config
@@ -1285,7 +1285,7 @@ importers:
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       '@ngriffin_uk/polychat-config':
         specifier: workspace:^
         version: link:../config
@@ -1332,7 +1332,7 @@ importers:
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       '@ngriffin_uk/polychat-config':
         specifier: workspace:^
         version: link:../config
@@ -2732,7 +2732,7 @@ importers:
     devDependencies:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
-        version: 5.20260918.1
+        version: 5.20261217.1
       '@ngriffin_uk/polychat-config':
         specifier: workspace:^
         version: link:../config
@@ -3607,14 +3607,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@cloudflare/workers-types@5.20260918.1':
-    resolution: {integrity: sha512-bUGc9gIdooYPi6lAUoB/eBXmy/ev9ok0XvDLzfJZQVCT8WCEQwv9f6smz6XeE83JzpX6ZSVi9CG1aDORnErYRQ==}
-
   '@cloudflare/workers-types@5.20261210.1':
     resolution: {integrity: sha512-Vd0mQBI15mjxeXNt8Md6pALkdVQmVoMzN96TEFQscaku8O//kbYFBQI9KDLMPFNZs2sEFutGhwWgYiS0sfgsGg==}
 
   '@cloudflare/workers-types@5.20261216.1':
     resolution: {integrity: sha512-/mL94z0tfDmCqzcRegW8hJ/O8R8qMXXcTISmmmbWWVg7+t3m9O7s4h9o+NeIES5ZQH1i7C/rx6jg4Z4W5AgATw==}
+
+  '@cloudflare/workers-types@5.20261217.1':
+    resolution: {integrity: sha512-0Mav2trcrOoKasQhMZ23WjvmwMMRGfM2obbKsn24dWEq6i/75pZHy/4qNLkqrPQZjNG1N02o3zZokwbw74Zdqg==}
 
   '@cloudflare/workers-utils@0.67.0':
     resolution: {integrity: sha512-7ZCqJV2qiOYJ91rF+2GZXSlT9IJnTEnVsYUhgujRsnd1OYw3Eq2FBlpsSxHVTG2TWF1vS+0OReZWUStmkPkV8w==}
@@ -13099,11 +13099,11 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261216.1':
     optional: true
 
-  '@cloudflare/workers-types@5.20260918.1': {}
-
   '@cloudflare/workers-types@5.20261210.1': {}
 
   '@cloudflare/workers-types@5.20261216.1': {}
+
+  '@cloudflare/workers-types@5.20261217.1': {}
 
   '@cloudflare/workers-utils@0.67.0(vitest@4.1.12)':
     dependencies:
@@ -14360,7 +14360,7 @@ snapshots:
       acorn: 8.15.0
       effect: 4.0.1
 
-  '@opencode/core@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.21.0)':
+  '@opencode/core@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.21.0)':
     dependencies:
       '@ai-sdk/cohere': 3.0.27(zod@4.1.8)
       '@ai-sdk/perplexity': 3.0.26(zod@4.1.8)
@@ -14384,7 +14384,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       bun-pty: 0.4.9
       diff: 8.0.4
-      drizzle-orm: 1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8)
+      drizzle-orm: 1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8)
       effect: 4.0.1
       fuzzysort: 3.1.0
       gitlab-ai-provider: 6.19.0(@ai-sdk/provider-utils@4.0.23(zod@4.1.8))(@ai-sdk/provider@3.0.8)(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(graphql@16.15.0)(supports-color@10.2.2)(ws@8.21.0)
@@ -14468,7 +14468,7 @@ snapshots:
       - ws
     optional: true
 
-  '@opencode/core@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)':
+  '@opencode/core@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)':
     dependencies:
       '@ai-sdk/cohere': 3.0.27(zod@4.1.8)
       '@ai-sdk/perplexity': 3.0.26(zod@4.1.8)
@@ -14492,7 +14492,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       bun-pty: 0.4.9
       diff: 8.0.4
-      drizzle-orm: 1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8)
+      drizzle-orm: 1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8)
       effect: 4.0.1
       fuzzysort: 3.1.0
       gitlab-ai-provider: 6.19.0(@ai-sdk/provider-utils@4.0.23(zod@4.1.8))(@ai-sdk/provider@3.0.8)(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(graphql@16.15.0)(supports-color@10.2.2)(ws@8.23.1)
@@ -14576,7 +14576,7 @@ snapshots:
       - ws
     optional: true
 
-  '@opencode/core@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.21.0)':
+  '@opencode/core@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.21.0)':
     dependencies:
       '@ai-sdk/cohere': 3.0.27(zod@4.1.8)
       '@ai-sdk/perplexity': 3.0.26(zod@4.1.8)
@@ -14600,7 +14600,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       bun-pty: 0.4.9
       diff: 8.0.4
-      drizzle-orm: 1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8)
+      drizzle-orm: 1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8)
       effect: 4.0.1
       fuzzysort: 3.1.0
       gitlab-ai-provider: 6.19.0(@ai-sdk/provider-utils@4.0.23(zod@4.1.8))(@ai-sdk/provider@3.0.8)(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(graphql@16.15.0)(supports-color@10.2.2)(ws@8.21.0)
@@ -14683,7 +14683,7 @@ snapshots:
       - valibot
       - ws
 
-  '@opencode/core@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)':
+  '@opencode/core@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)':
     dependencies:
       '@ai-sdk/cohere': 3.0.27(zod@4.1.8)
       '@ai-sdk/perplexity': 3.0.26(zod@4.1.8)
@@ -14707,7 +14707,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       bun-pty: 0.4.9
       diff: 8.0.4
-      drizzle-orm: 1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8)
+      drizzle-orm: 1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8)
       effect: 4.0.1
       fuzzysort: 3.1.0
       gitlab-ai-provider: 6.19.0(@ai-sdk/provider-utils@4.0.23(zod@4.1.8))(@ai-sdk/provider@3.0.8)(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(graphql@16.15.0)(supports-color@10.2.2)(ws@8.23.1)
@@ -14876,13 +14876,13 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       effect: 4.0.1
 
-  '@opencode/sdk@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)':
+  '@opencode/sdk@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)':
     dependencies:
       '@opencode/client': 2.0.27(effect@4.0.1)(solid-js@1.9.19)
-      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)
+      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)
       '@opencode/plugin': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)
       '@opencode/schema': 2.0.27
-      '@opencode/server': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
+      '@opencode/server': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
       '@opencode/util': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(supports-color@10.2.2)
       effect: 4.0.1
     transitivePeerDependencies:
@@ -14954,13 +14954,13 @@ snapshots:
       - ws
     optional: true
 
-  '@opencode/sdk@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)':
+  '@opencode/sdk@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)':
     dependencies:
       '@opencode/client': 2.0.27(effect@4.0.1)(solid-js@1.9.19)
-      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)
+      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)
       '@opencode/plugin': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)
       '@opencode/schema': 2.0.27
-      '@opencode/server': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
+      '@opencode/server': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
       '@opencode/util': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(supports-color@10.2.2)
       effect: 4.0.1
     transitivePeerDependencies:
@@ -15031,14 +15031,14 @@ snapshots:
       - web-tree-sitter
       - ws
 
-  '@opencode/server@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)':
+  '@opencode/server@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)':
     dependencies:
       '@effect/platform-node': 4.0.1(effect@4.0.1)(redis@6.3.1(@opentelemetry/api@1.10.0))
       '@effect/platform-node-shared': 4.0.1(effect@4.0.1)
-      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)
+      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)
       '@opencode/protocol': 2.0.27
       '@opencode/schema': 2.0.27
-      '@opencode/simulation': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)
+      '@opencode/simulation': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)
       '@opencode/util': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(supports-color@10.2.2)
       effect: 4.0.1
     transitivePeerDependencies:
@@ -15110,14 +15110,14 @@ snapshots:
       - ws
     optional: true
 
-  '@opencode/server@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)':
+  '@opencode/server@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)':
     dependencies:
       '@effect/platform-node': 4.0.1(effect@4.0.1)(redis@6.3.1(@opentelemetry/api@1.9.0))
       '@effect/platform-node-shared': 4.0.1(effect@4.0.1)
-      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)
+      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.23.1)
       '@opencode/protocol': 2.0.27
       '@opencode/schema': 2.0.27
-      '@opencode/simulation': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)
+      '@opencode/simulation': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)
       '@opencode/util': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(supports-color@10.2.2)
       effect: 4.0.1
     transitivePeerDependencies:
@@ -15188,10 +15188,10 @@ snapshots:
       - web-tree-sitter
       - ws
 
-  '@opencode/simulation@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)':
+  '@opencode/simulation@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)':
     dependencies:
       '@opencode/ai': 2.0.27(supports-color@10.2.2)
-      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.21.0)
+      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.21.0)
       '@opencode/plugin': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)
       '@opencode/protocol': 2.0.27
       '@opencode/util': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(supports-color@10.2.2)
@@ -15265,10 +15265,10 @@ snapshots:
       - web-tree-sitter
     optional: true
 
-  '@opencode/simulation@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)':
+  '@opencode/simulation@2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)':
     dependencies:
       '@opencode/ai': 2.0.27(supports-color@10.2.2)
-      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.21.0)
+      '@opencode/core': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(valibot@1.5.0(typescript@6.0.3))(ws@8.21.0)
       '@opencode/plugin': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)
       '@opencode/protocol': 2.0.27
       '@opencode/util': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(supports-color@10.2.2)
@@ -16680,14 +16680,14 @@ snapshots:
       '@sentry/replay': 10.76.2
       '@sentry/replay-canvas': 10.76.2
 
-  '@sentry/cloudflare@10.76.2(@cloudflare/workers-types@5.20260918.1)(wrangler@4.176.0(@types/node@26.6.12)(vitest@4.1.12))':
+  '@sentry/cloudflare@10.76.2(@cloudflare/workers-types@5.20261217.1)(wrangler@4.176.0(@types/node@26.6.12)(vitest@4.1.12))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@sentry/core': 10.76.2
       '@sentry/server-utils': 10.76.2
       magic-string: 0.30.21
     optionalDependencies:
-      '@cloudflare/workers-types': 5.20260918.1
+      '@cloudflare/workers-types': 5.20261217.1
       wrangler: 4.176.0(@types/node@26.6.12)(vitest@4.1.12)
 
   '@sentry/conventions@0.16.0': {}
@@ -17940,7 +17940,36 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  agents@0.33.0(1ecaf13c7bc8d3ab81603ec539e9ad1e):
+  agents@0.33.0(3485663cd3e2bfe0b5a9202e3e35d2af):
+    dependencies:
+      '@babel/plugin-proposal-decorators': 8.0.2(@babel/core@8.1.2)
+      '@cfworker/json-schema': 4.1.6
+      '@modelcontextprotocol/client': 2.4.0
+      '@opentelemetry/api': 1.10.0
+      '@rolldown/plugin-babel': 0.2.4(@babel/core@8.1.2)(@babel/runtime@7.29.14)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+      capnweb: 0.12.0
+      cron-schedule: 6.0.0
+      mimetext: 3.0.28
+      nanoid: 5.1.16
+      partysocket: 1.3.0(react@19.3.1)
+      postal-mime: 2.7.6
+      yaml: 2.9.1
+      zod: 4.6.7
+    optionalDependencies:
+      '@earendil-works/pi-ai': 1.5.0(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+      '@earendil-works/pi-durable': 1.5.0(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+      '@earendil-works/pi-schema': 1.5.0
+      '@opencode/plugin': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)
+      '@opencode/sdk': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
+      react: 19.3.1
+      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@babel/plugin-transform-runtime'
+      - '@babel/runtime'
+      - rolldown
+
+  agents@0.33.0(642fbf6cbf9a67b2edea7905db2fb582):
     dependencies:
       '@babel/plugin-proposal-decorators': 8.0.2(@babel/core@8.1.2)
       '@cfworker/json-schema': 4.1.6
@@ -17961,36 +17990,7 @@ snapshots:
       '@earendil-works/pi-durable': 1.5.0(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
       '@earendil-works/pi-schema': 1.5.0
       '@opencode/plugin': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)
-      '@opencode/sdk': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
-      react: 19.3.1
-      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
-    transitivePeerDependencies:
-      - '@babel/core'
-      - '@babel/plugin-transform-runtime'
-      - '@babel/runtime'
-      - rolldown
-
-  agents@0.33.0(642c560e95d70571a2940a50c3ca3d4d):
-    dependencies:
-      '@babel/plugin-proposal-decorators': 8.0.2(@babel/core@8.1.2)
-      '@cfworker/json-schema': 4.1.6
-      '@modelcontextprotocol/client': 2.4.0
-      '@opentelemetry/api': 1.10.0
-      '@rolldown/plugin-babel': 0.2.4(@babel/core@8.1.2)(@babel/runtime@7.29.14)(rolldown@1.5.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
-      capnweb: 0.12.0
-      cron-schedule: 6.0.0
-      mimetext: 3.0.28
-      nanoid: 5.1.16
-      partysocket: 1.3.0(react@19.3.1)
-      postal-mime: 2.7.6
-      yaml: 2.9.1
-      zod: 4.6.7
-    optionalDependencies:
-      '@earendil-works/pi-ai': 1.5.0(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
-      '@earendil-works/pi-durable': 1.5.0(@aws-sdk/credential-provider-node@3.972.97)(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(supports-color@10.2.2)(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
-      '@earendil-works/pi-schema': 1.5.0
-      '@opencode/plugin': 2.0.27(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)
-      '@opencode/sdk': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.9.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
+      '@opencode/sdk': 2.0.27(@aws-sdk/credential-provider-node@3.972.97)(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(@opentelemetry/semantic-conventions@1.45.0)(@opentui/core@0.5.17(typescript@6.0.3)(web-tree-sitter@0.25.10))(@smithy/signature-v4@5.7.5)(better-sqlite3@13.2.0)(graphql@16.15.0)(redis@6.3.1(@opentelemetry/api@1.10.0))(solid-js@1.9.19)(supports-color@10.2.2)(typescript@6.0.3)(valibot@1.5.0(typescript@6.0.3))(web-tree-sitter@0.25.10)(ws@8.23.1)
       react: 19.3.1
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
     transitivePeerDependencies:
@@ -18568,15 +18568,15 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0):
+  drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0):
     optionalDependencies:
-      '@cloudflare/workers-types': 5.20260918.1
+      '@cloudflare/workers-types': 5.20261217.1
       '@opentelemetry/api': 1.10.0
       better-sqlite3: 13.2.0
 
-  drizzle-orm@1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8):
+  drizzle-orm@1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.10.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8):
     optionalDependencies:
-      '@cloudflare/workers-types': 5.20260918.1
+      '@cloudflare/workers-types': 5.20261217.1
       '@opentelemetry/api': 1.10.0
       better-sqlite3: 13.2.0
       effect: 4.0.1
@@ -18584,9 +18584,9 @@ snapshots:
       zod: 4.1.8
     optional: true
 
-  drizzle-orm@1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20260918.1)(@opentelemetry/api@1.9.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8):
+  drizzle-orm@1.0.0-rc.5-169397b(@cloudflare/workers-types@5.20261217.1)(@opentelemetry/api@1.9.0)(better-sqlite3@13.2.0)(effect@4.0.1)(valibot@1.5.0(typescript@6.0.3))(zod@4.1.8):
     optionalDependencies:
-      '@cloudflare/workers-types': 5.20260918.1
+      '@cloudflare/workers-types': 5.20261217.1
       '@opentelemetry/api': 1.9.0
       better-sqlite3: 13.2.0
       effect: 4.0.1
