@@ -79,7 +79,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -122,7 +122,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -349,7 +349,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -357,7 +357,6 @@
       "defaults": {
         "name": "Qwen3.7 Plus",
         "description": "Multimodal Qwen workhorse for long-context agents, visual inputs, and coding",
-        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -368,7 +367,6 @@
             "text"
           ]
         },
-        "contextComplexity": 5,
         "reliability": 2,
         "releaseDate": "June 2, 2026",
         "reasoningConfig": {
@@ -382,7 +380,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     }

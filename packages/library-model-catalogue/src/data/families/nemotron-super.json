@@ -56,6 +56,7 @@
           "document",
           "tool_use"
         ],
+        "contextComplexity": 4,
         "reliability": 1,
         "supportsAttachments": true,
         "reasoningConfig": {
@@ -66,10 +67,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 14,
+          "intelligenceIndex": 13,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -86,14 +87,7 @@
             "text"
           ]
         },
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        }
+        "supportsAttachments": true
       }
     },
     "nemotron-3-super": {
@@ -129,7 +123,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -137,15 +131,13 @@
       "defaults": {
         "description": "Nemotron multimodal model for visual reasoning and agentic AI workflows",
         "contextWindow": 1048576,
-        "maxTokens": 8192,
-        "contextComplexity": 4,
         "reliability": 1,
         "supportsAttachments": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 14,
+          "intelligenceIndex": 13,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -160,11 +152,20 @@
         "reliability": 2,
         "knowledgeCutoffDate": "June 2025",
         "releaseDate": "March 11, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "none"
+        },
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     }

@@ -34,7 +34,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The openrouter/nex agi/nex n2 pro:free family includes models that produce text.",

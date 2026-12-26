@@ -33,7 +33,7 @@
       "intelligenceIndex": 3,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The north mini family includes models that produce text.",

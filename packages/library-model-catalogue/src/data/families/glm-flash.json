@@ -118,7 +118,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -146,10 +146,10 @@
         "reliability": 1,
         "releaseDate": "August 26, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 28,
+          "intelligenceIndex": 26,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -189,10 +189,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 28,
+          "intelligenceIndex": 26,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -234,10 +234,39 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 28,
+          "intelligenceIndex": 26,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "glm-5-3-flash-honey": {
+      "defaults": {
+        "name": "GLM-5.3-Flash Honey",
+        "description": "glm-5.3-flash with a built-in system prompt that asks for shorter code and prose. Same capabilities, context window and price per token as glm-5.3-flash, with fewer output tokens.",
+        "contextWindow": 1000000,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "August 26, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
         }
       }
     },
@@ -266,10 +295,10 @@
         "reliability": 1,
         "releaseDate": "August 26, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 28,
+          "intelligenceIndex": 26,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -304,6 +333,7 @@
         "openWeights": false,
         "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
         "contextWindow": 1048576,
+        "maxTokens": 943718,
         "modalities": {
           "input": [
             "text",
@@ -385,7 +415,7 @@
       "defaults": {
         "name": "Z.ai: GLM 5.3 FlashX",
         "description": "GLM-5.3-FlashX is the high-speed variant of Z.ai's GLM-5.3-Flash, a native multimodal model delivering inference speeds of up to 200 tokens/s. Built on the same hybrid sparse and linear attention architecture...",
-        "contextWindow": 1048576,
+        "contextWindow": 1000000,
         "modalities": {
           "input": [
             "text",
@@ -405,6 +435,7 @@
         "openWeights": false,
         "description": "This model always redirects to the latest model in the GLM Flash family.",
         "contextWindow": 1048576,
+        "maxTokens": 943718,
         "modalities": {
           "input": [
             "text",

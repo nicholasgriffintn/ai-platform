@@ -181,8 +181,7 @@
       },
       "unset": [
         "openWeights",
-        "supportsResponseFormat",
-        "artificialAnalysis"
+        "supportsResponseFormat"
       ]
     },
     "moonshotai/Kimi-K2-Instruct-0905": {
@@ -201,8 +200,7 @@
       },
       "unset": [
         "openWeights",
-        "supportsResponseFormat",
-        "artificialAnalysis"
+        "supportsResponseFormat"
       ]
     },
     "moonshotai/Kimi-K2-Thinking": {
@@ -633,6 +631,7 @@
       "model": "deepseek-flash/deepseek-v4-1-flash",
       "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash",
       "overrides": {
+        "maxTokens": 384000,
         "speed": 5,
         "isFeatured": true,
         "lastUpdated": "September 10, 2026",
@@ -714,7 +713,14 @@
         },
         "lastUpdated": "October 15, 2026",
         "costPer1kInputTokens": 0.00015,
-        "costPer1kOutputTokens": 0.0005
+        "costPer1kOutputTokens": 0.0005,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "moonshotai/Kimi-K3.1-Pro": {
@@ -832,9 +838,16 @@
       "model": "hy/hy4",
       "matchingModel": "tencent/Hy4",
       "overrides": {
+        "reliability": 1,
         "lastUpdated": "November 4, 2026",
         "costPer1kInputTokens": 0.000834,
-        "costPer1kOutputTokens": 0.002501
+        "costPer1kOutputTokens": 0.002501,
+        "artificialAnalysis": {
+          "intelligenceIndex": 32,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
       }
     },
     "thinkingmachines/Inkling-2-Small": {
@@ -843,16 +856,34 @@
       "overrides": {
         "lastUpdated": "November 12, 2026",
         "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.001,
+        "costPer1kOutputTokens": 0.001
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+      "overrides": {
+        "maxTokens": 384000,
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00048,
+        "costPer1kOutputTokens": 0.00192
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-spot",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00024,
         "reasoningConfig": {
           "supportedEffortLevels": [
-            "minimal",
+            "none",
             "low",
-            "medium",
             "high",
             "max"
           ],
-          "defaultEffort": "minimal"
+          "defaultEffort": "none"
         }
       }
     }

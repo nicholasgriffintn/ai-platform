@@ -49,10 +49,10 @@
         ],
         "releaseDate": "November 9, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 36,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -60,7 +60,6 @@
       "defaults": {
         "name": "Meta: Muse Ember 1.1",
         "description": "Muse Ember 1.1 is Meta's multimodal language model for conversational, reasoning, and agentic applications, succeeding Muse Ember 1.0. It supports text and image understanding, tool calling, structured outputs, and document input, with a 1,048,576-token context window and six reasoning levels from minimal to max. Implicit prompt caching supports reuse of shared input across requests.",
-        "maxTokens": 1048576,
         "modalities": {
           "input": [
             "text",
@@ -77,10 +76,10 @@
           "tool_use"
         ],
         "artificialAnalysis": {
-          "intelligenceIndex": 41,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -103,10 +102,10 @@
         ],
         "releaseDate": "November 9, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 36,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -134,10 +133,10 @@
         "name": "Muse Ember 1.1",
         "description": "Muse Ember 1.1 is Meta's efficient reasoning model for high-volume agent work: tool calls, coding subtasks, routing, extraction, and document and image understanding. It improves agentic task completion over Muse Ember 1.0.",
         "artificialAnalysis": {
-          "intelligenceIndex": 41,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -153,10 +152,10 @@
           "tool_use"
         ],
         "artificialAnalysis": {
-          "intelligenceIndex": 41,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     }

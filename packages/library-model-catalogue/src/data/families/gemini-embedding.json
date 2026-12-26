@@ -12,6 +12,14 @@
         "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
         "contextWindow": 2048,
         "maxTokens": 1,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "knowledgeCutoffDate": "May 2025",
         "releaseDate": "July 14, 2025",
         "supportsAttachments": false

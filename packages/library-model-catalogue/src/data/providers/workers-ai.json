@@ -425,11 +425,11 @@
         "replacementModel": "@cf/qwen/qwen3-embedding-0.6b"
       },
       "unset": [
-        "supportsToolCalls",
-        "supportsAttachments",
-        "supportsTemperature",
         "openWeights",
-        "supportsResponseFormat"
+        "supportsToolCalls",
+        "supportsResponseFormat",
+        "supportsAttachments",
+        "supportsTemperature"
       ]
     },
     "@cf/ai4bharat/indictrans2-en-indic-1B": {
@@ -776,7 +776,6 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1214",
       "matchingModel": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
       "overrides": {
-        "contextWindow": 1048576,
         "maxTokens": 384000,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.0003,

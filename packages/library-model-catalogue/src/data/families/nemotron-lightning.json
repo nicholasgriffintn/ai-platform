@@ -53,18 +53,17 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 6,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
     "nemotron-3-5-lightning-30b-a3b": {
       "defaults": {
         "name": "Nemotron 3.5 Lightning 30B A3B",
-        "description": "Fast NVIDIA Nemotron MoE for reliable agentic tasks across enterprise workloads",
-        "contextWindow": 1048576
+        "description": "Fast NVIDIA Nemotron MoE for reliable agentic tasks across enterprise workloads"
       }
     },
     "nemotron-3-5-lightning-30b-a3b-spot": {

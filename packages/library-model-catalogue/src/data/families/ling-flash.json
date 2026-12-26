@@ -12,7 +12,13 @@
     "contextComplexity": 4,
     "supportsToolCalls": true,
     "supportsAttachments": false,
-    "supportsTemperature": true
+    "supportsTemperature": true,
+    "artificialAnalysis": {
+      "intelligenceIndex": null,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5.1
+    }
   },
   "description": "The ling flash family includes models that produce text.",
   "models": {
@@ -20,26 +26,20 @@
       "defaults": {
         "name": "inclusionAI: Ling 3.0 Flash",
         "description": "*Ling-3.0-flash* is a *124B-parameter Mixture-of-Experts (MoE) model*, with approximately *5.1B parameters activated per token*. The model is designed with *token efficiency and production-scale agentic inference* as key priorities, enabling developers...",
-        "contextWindow": 262144,
-        "maxTokens": 32768,
+        "contextWindow": 256000,
+        "maxTokens": 32000,
         "strengths": [
           "tool_use"
         ],
         "reliability": 2,
         "releaseDate": "July 23, 2026",
-        "supportsResponseFormat": true,
+        "supportsResponseFormat": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
             "high"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -61,12 +61,6 @@
             "high"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -120,12 +114,6 @@
             "high"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -133,12 +121,11 @@
       "defaults": {
         "name": "inclusionAI: Ling 3.1 Flash (new)",
         "description": "Ling 3.1 Flash is a hybrid reasoning mixture-of-experts model from inclusionAI, with 25B active parameters out of 560B total.",
-        "contextWindow": 1048576,
-        "maxTokens": 262144,
+        "contextWindow": 262144,
+        "maxTokens": 32768,
         "strengths": [
           "tool_use"
         ],
-        "contextComplexity": 5,
         "reliability": 1,
         "releaseDate": "September 29, 2026",
         "supportsResponseFormat": true,
@@ -148,12 +135,6 @@
             "high"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 30,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -189,10 +170,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 33,
+          "intelligenceIndex": 30,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -213,12 +194,6 @@
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -239,12 +214,6 @@
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -294,12 +263,6 @@
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -311,13 +274,7 @@
           "tool_use"
         ],
         "reliability": 1,
-        "releaseDate": "September 29, 2026",
-        "artificialAnalysis": {
-          "intelligenceIndex": 30,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "September 29, 2026"
       }
     },
     "ling-3-2-flash": {
@@ -338,10 +295,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 33,
+          "intelligenceIndex": 30,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     }

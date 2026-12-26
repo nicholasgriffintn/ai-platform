@@ -12,8 +12,14 @@
     "reliability": 1,
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
-    "supportsAttachments": false,
-    "supportsTemperature": true
+    "supportsAttachments": true,
+    "supportsTemperature": true,
+    "artificialAnalysis": {
+      "intelligenceIndex": null,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5.1
+    }
   },
   "description": "The minimax m family includes models that produce text.",
   "models": {
@@ -46,18 +52,13 @@
         "contextComplexity": 4,
         "knowledgeCutoffDate": "November 2024",
         "releaseDate": "October 27, 2025",
+        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -69,40 +70,32 @@
         ],
         "contextComplexity": 4,
         "releaseDate": "December 23, 2025",
+        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
     "minimax-m2-5": {
       "defaults": {
+        "name": "MiniMax M2.5",
         "description": "Prior MiniMax coding model for agent workflows, office edits, and automation",
         "strengths": [
           "tool_use"
         ],
+        "contextComplexity": 4,
         "releaseDate": "February 12, 2026",
+        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -117,18 +110,13 @@
         "contextComplexity": 4,
         "reliability": 2,
         "releaseDate": "March 18, 2026",
+        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -154,19 +142,12 @@
         ],
         "contextComplexity": 5,
         "releaseDate": "June 1, 2026",
-        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 19,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -194,7 +175,6 @@
         ],
         "contextComplexity": 5,
         "releaseDate": "June 1, 2026",
-        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -204,20 +184,15 @@
             "max"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 19,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
     "minimax-m4": {
       "defaults": {
+        "name": "MiniMax-M4",
         "openWeights": false,
         "description": "MiniMax multimodal coding model for long-context reasoning and agent tasks",
-        "contextWindow": 1000000,
+        "contextWindow": 1048576,
         "maxTokens": 262144,
         "modalities": {
           "input": [
@@ -238,7 +213,6 @@
         "contextComplexity": 5,
         "reliability": 2,
         "releaseDate": "December 3, 2026",
-        "supportsAttachments": true,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -251,10 +225,10 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 47,
+          "intelligenceIndex": 43,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -277,7 +251,6 @@
         },
         "releaseDate": "December 14, 2026",
         "supportsResponseFormat": false,
-        "supportsAttachments": true,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -302,18 +275,13 @@
         ],
         "contextComplexity": 4,
         "releaseDate": "December 23, 2025",
+        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
             "high"
           ],
           "defaultEffort": "high"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -322,8 +290,8 @@
         "name": "MiniMax: MiniMax M4",
         "openWeights": false,
         "description": "MiniMax M4 is a flagship open-weight multimodal reasoning model from MiniMax, with 66B active / 2.74T total parameters. It is suited for demanding agentic workloads, including complex software engineering, long-horizon...",
-        "contextWindow": 1000000,
-        "maxTokens": 524288,
+        "contextWindow": 1048576,
+        "maxTokens": 262144,
         "modalities": {
           "input": [
             "text",
@@ -343,8 +311,6 @@
         "contextComplexity": 5,
         "reliability": 2,
         "releaseDate": "December 3, 2026",
-        "supportsResponseFormat": false,
-        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -356,10 +322,10 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 47,
+          "intelligenceIndex": 43,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     }

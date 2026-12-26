@@ -227,6 +227,7 @@
             "text"
           ]
         },
+        "knowledgeCutoffDate": "January 2025",
         "lastUpdated": "April 2, 2026",
         "costPer1kInputTokens": 0.00004,
         "costPer1kOutputTokens": 0.00008,

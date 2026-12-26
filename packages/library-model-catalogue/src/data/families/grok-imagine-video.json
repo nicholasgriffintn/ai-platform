@@ -85,7 +85,7 @@
             {
               "key": "image_to_videoElo",
               "label": "Image-to-video arena",
-              "value": 1042,
+              "value": 1040,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 13

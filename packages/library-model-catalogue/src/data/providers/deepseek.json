@@ -55,7 +55,8 @@
         "costPer1kReasoningTokens": 0.00028
       },
       "unset": [
-        "supportsResponseFormat"
+        "supportsResponseFormat",
+        "artificialAnalysis"
       ]
     },
     "deepseek-v4-pro": {
@@ -63,7 +64,6 @@
       "matchingModel": "deepseek-v4-pro",
       "overrides": {
         "description": "DeepSeek V4 Pro snapshot with million-token context and support for thinking and non-thinking modes",
-        "contextWindow": 1048576,
         "maxTokens": 393216,
         "isFree": true,
         "strengths": [
@@ -98,14 +98,7 @@
       "matchingModel": "deepseek-flash",
       "overrides": {
         "name": "DeepSeek V4.1 Flash",
-        "contextWindow": 1048576,
         "maxTokens": 393216,
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
-        "reliability": 2,
         "speed": 5,
         "isFeatured": true,
         "lastUpdated": "December 14, 2026",
@@ -113,10 +106,10 @@
         "costPer1kOutputTokens": 0.0006,
         "costPer1kReasoningTokens": 0.0006,
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 40,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     }

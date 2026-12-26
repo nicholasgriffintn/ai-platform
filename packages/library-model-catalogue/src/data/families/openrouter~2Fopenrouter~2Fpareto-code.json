@@ -12,10 +12,10 @@
       ]
     },
     "releaseDate": "April 21, 2026",
-    "supportsToolCalls": false,
-    "supportsResponseFormat": false,
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
     "supportsAttachments": false,
-    "supportsTemperature": false
+    "supportsTemperature": true
   },
   "description": "The openrouter/openrouter/pareto code family includes models that produce text.",
   "models": {

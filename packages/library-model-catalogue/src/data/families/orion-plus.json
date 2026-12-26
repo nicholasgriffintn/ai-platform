@@ -1,7 +1,6 @@
 {
   "defaults": {
     "openWeights": false,
-    "contextWindow": 262144,
     "maxTokens": 32768,
     "modalities": {
       "input": [
@@ -12,25 +11,43 @@
         "text"
       ]
     },
-    "releaseDate": "September 22, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": true,
-    "reasoningConfig": {
-      "supportedEffortLevels": [
-        "none",
-        "thinking"
-      ],
-      "defaultEffort": "none"
-    }
+    "supportsTemperature": true
   },
   "description": "The orion plus family includes models that produce text.",
   "models": {
     "orion-plus": {
       "defaults": {
         "name": "Orion Plus",
-        "description": "Substrate AI's efficient Orion chat and vision model for high-volume, latency-sensitive work: chat, classification and extraction"
+        "description": "Substrate AI's efficient Orion chat and vision model for high-volume, latency-sensitive work: chat, classification and extraction",
+        "contextWindow": 262144,
+        "releaseDate": "September 22, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "orion-plus-27-1": {
+      "defaults": {
+        "name": "Orion Plus 27.1",
+        "description": "Substrate AI's efficient Orion chat and vision model for high-volume work over long inputs: chat, classification and extraction, with a 1M-token context",
+        "contextWindow": 1048576,
+        "releaseDate": "December 9, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "xhigh"
+          ],
+          "defaultEffort": "none"
+        }
       }
     }
   }

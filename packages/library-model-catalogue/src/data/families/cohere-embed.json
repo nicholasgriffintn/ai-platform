@@ -1,5 +1,6 @@
 {
   "defaults": {
+    "openWeights": false,
     "contextWindow": 128000,
     "maxTokens": 1536,
     "releaseDate": "April 15, 2025",
@@ -11,7 +12,6 @@
     "embed-v4": {
       "defaults": {
         "name": "Embed v4",
-        "openWeights": true,
         "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
         "modalities": {
           "input": [
@@ -28,7 +28,6 @@
     "embed-v4-0": {
       "defaults": {
         "name": "Embed v4.0",
-        "openWeights": false,
         "description": "Multimodal embedding model for text, images, and mixed text-and-image documents",
         "modalities": {
           "input": [

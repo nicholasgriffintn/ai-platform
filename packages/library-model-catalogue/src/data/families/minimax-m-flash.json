@@ -37,10 +37,10 @@
       "defaultEffort": "low"
     },
     "artificialAnalysis": {
-      "intelligenceIndex": 29,
+      "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "Frontier multimodal coding model with 1M context window and tunable thinking depth",

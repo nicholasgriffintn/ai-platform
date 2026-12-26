@@ -121,7 +121,6 @@
         "name": "Qwen2.5-VL-72B-Instruct",
         "description": "Multimodal model for analyzing text, images, documents, and rich media",
         "contextWindow": 32768,
-        "maxTokens": 32768,
         "lastUpdated": "January 26, 2025",
         "costPer1kInputTokens": 0.00101,
         "costPer1kOutputTokens": 0.00101,
@@ -253,7 +252,7 @@
         "maxTokens": 16384,
         "releaseDate": "January 22, 2026",
         "lastUpdated": "January 22, 2026",
-        "costPer1kInputTokens": 0,
+        "costPer1kInputTokens": 0.00001,
         "costPer1kOutputTokens": 0,
         "supportsToolCalls": false
       },
@@ -271,7 +270,7 @@
         "maxTokens": 16384,
         "releaseDate": "January 22, 2026",
         "lastUpdated": "January 22, 2026",
-        "costPer1kInputTokens": 0,
+        "costPer1kInputTokens": 0.00012,
         "costPer1kOutputTokens": 0,
         "supportsToolCalls": false
       },
@@ -309,7 +308,6 @@
       "matchingModel": "deepseek-v4.1-flash-1017",
       "overrides": {
         "name": "DeepSeek-V4.1-Flash-1017",
-        "maxTokens": 262144,
         "modalities": {
           "input": [
             "text",
@@ -322,16 +320,7 @@
         "lastUpdated": "October 17, 2026",
         "costPer1kInputTokens": 0.00031,
         "costPer1kOutputTokens": 0.00125,
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "none"
-        }
+        "supportsAttachments": true
       }
     },
     "gemma-4-26b-a4b": {

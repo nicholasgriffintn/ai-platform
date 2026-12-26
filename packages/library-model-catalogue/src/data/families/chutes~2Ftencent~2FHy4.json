@@ -16,17 +16,17 @@
       "tool_use"
     ],
     "contextComplexity": 4,
-    "reliability": 2,
+    "reliability": 1,
     "releaseDate": "November 4, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
     "supportsTemperature": true,
     "artificialAnalysis": {
-      "intelligenceIndex": 35,
+      "intelligenceIndex": 32,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The chutes/tencent/Hy4 family includes models that produce text.",

@@ -274,6 +274,7 @@
       "model": "qwen-max/qwen3-7-max",
       "matchingModel": "qwen3.7-max",
       "overrides": {
+        "contextComplexity": 5,
         "speed": 4,
         "lastUpdated": "May 21, 2026",
         "costPer1kInputTokens": 0.0025,
@@ -292,12 +293,14 @@
       "model": "qwen-plus/qwen3-7-plus",
       "matchingModel": "qwen3.7-plus",
       "overrides": {
+        "maxTokens": 131072,
         "strengths": [
           "vision",
           "video",
           "tool_use",
           "document"
         ],
+        "contextComplexity": 5,
         "speed": 3,
         "lastUpdated": "June 4, 2026",
         "costPer1kInputTokens": 0.000276,
@@ -310,15 +313,7 @@
       "overrides": {
         "lastUpdated": "August 26, 2026",
         "costPer1kInputTokens": 0.000113,
-        "costPer1kOutputTokens": 0.000382,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "xhigh"
-          ],
-          "defaultEffort": "low"
-        }
+        "costPer1kOutputTokens": 0.000382
       }
     },
     "qwen3.8-max": {
@@ -413,6 +408,7 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1214",
       "matchingModel": "deepseek-v4.1-flash-1214",
       "overrides": {
+        "contextWindow": 1000000,
         "maxTokens": 393216,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.0003,
@@ -436,7 +432,6 @@
       "overrides": {
         "name": "GLM-5.3 Prime",
         "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
-        "releaseDate": "August 14, 2026",
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0.0028,
         "costPer1kOutputTokens": 0.0088,
@@ -704,6 +699,24 @@
         "costPer1kInputTokens": 0.0014,
         "costPer1kOutputTokens": 0.0044,
         "supportsAttachments": false
+      }
+    },
+    "mindlab/macaron-v1.1-venti-max": {
+      "model": "macaron-venti/macaron-v1-1-venti-max",
+      "matchingModel": "mindlab/macaron-v1.1-venti-max",
+      "overrides": {
+        "lastUpdated": "September 22, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02
+      }
+    },
+    "mindlab/macaron-v1.1-venti-ultra": {
+      "model": "macaron-venti/macaron-v1-1-venti-ultra",
+      "matchingModel": "mindlab/macaron-v1.1-venti-ultra",
+      "overrides": {
+        "lastUpdated": "September 22, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02
       }
     }
   }

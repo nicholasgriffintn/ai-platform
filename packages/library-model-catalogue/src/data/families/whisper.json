@@ -31,6 +31,7 @@
         "description": "Streaming speech-to-text model for low-latency transcript deltas from live audio",
         "contextWindow": 16000,
         "maxTokens": 2000,
+        "knowledgeCutoffDate": "September 30, 2024",
         "releaseDate": "May 7, 2026",
         "supportsAttachments": true,
         "supportsTemperature": false

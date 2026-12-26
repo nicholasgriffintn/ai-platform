@@ -1,0 +1,58 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 1048576,
+    "maxTokens": 262144,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "strengths": [
+      "vision",
+      "document",
+      "tool_use"
+    ],
+    "contextComplexity": 5,
+    "reliability": 2,
+    "releaseDate": "December 17, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low"
+    },
+    "artificialAnalysis": {
+      "intelligenceIndex": 37,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5.1
+    }
+  },
+  "description": "The mistral flash family includes models that produce text.",
+  "models": {
+    "mistral-5-flash": {
+      "defaults": {
+        "name": "Mistral 5 Flash",
+        "description": "Mistral's 422B-parameter (24B active) multimodal MoE reasoning model for agentic and coding work",
+        "supportsTemperature": true
+      }
+    },
+    "mistral-mistral-5-flash": {
+      "defaults": {
+        "name": "Mistral: Mistral 5 Flash",
+        "description": "Mistral 5 Flash aka NemoChonk is a frontier multimodal (text and image input) model from Mistral AI built for reasoning, coding, and agentic workloads. It offers a 1M-token context window...",
+        "supportsTemperature": false
+      }
+    }
+  }
+}

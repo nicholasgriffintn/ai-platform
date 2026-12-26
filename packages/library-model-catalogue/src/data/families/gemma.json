@@ -177,7 +177,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -209,7 +209,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -266,7 +266,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -298,7 +298,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -355,7 +355,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -387,7 +387,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -396,6 +396,7 @@
         "name": "Gemma 3 4B IT",
         "description": "Open multimodal Gemma instruction model for efficient text generation and image understanding",
         "contextWindow": 131072,
+        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -506,7 +507,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -529,6 +530,7 @@
         ],
         "contextComplexity": 4,
         "reliability": 1,
+        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
         "supportsAttachments": false,
         "reasoningConfig": {
@@ -539,10 +541,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 4,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -561,6 +563,7 @@
             "text"
           ]
         },
+        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -586,6 +589,7 @@
             "text"
           ]
         },
+        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -601,7 +605,7 @@
         "name": "Gemma 4 26B A4B  (TEE)",
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "contextWindow": 262144,
-        "maxTokens": 65536,
+        "maxTokens": 32768,
         "modalities": {
           "input": [
             "image",
@@ -620,6 +624,7 @@
         ],
         "contextComplexity": 4,
         "reliability": 1,
+        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -629,10 +634,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 4,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -708,8 +713,8 @@
       "defaults": {
         "name": "Gemma 4 31B (TEE)",
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
-        "contextWindow": 131072,
-        "maxTokens": 65536,
+        "contextWindow": 262144,
+        "maxTokens": 32768,
         "modalities": {
           "input": [
             "image",
@@ -738,10 +743,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 4,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -821,6 +826,7 @@
             "text"
           ]
         },
+        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -894,7 +900,7 @@
         "name": "Google: Gemma 4 26B A4B  (TEE)",
         "description": "Gemma 4 26B A4B IT is an instruction-tuned Mixture-of-Experts (MoE) model from Google DeepMind. Despite 25.2B total parameters, only 3.8B activate per token during inference — delivering near-31B quality at...",
         "contextWindow": 262144,
-        "maxTokens": 65536,
+        "maxTokens": 32768,
         "modalities": {
           "input": [
             "image",
@@ -905,6 +911,7 @@
             "text"
           ]
         },
+        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "April 2, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -919,8 +926,8 @@
       "defaults": {
         "name": "Google: Gemma 4 31B (TEE)",
         "description": "Gemma 4 31B Instruct is Google DeepMind's 30.7B dense multimodal model supporting text and image input with text output. Features a 256K token context window, configurable thinking/reasoning mode, native function...",
-        "contextWindow": 131072,
-        "maxTokens": 65536,
+        "contextWindow": 262144,
+        "maxTokens": 32768,
         "modalities": {
           "input": [
             "image",

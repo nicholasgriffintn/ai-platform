@@ -40,7 +40,7 @@
         {
           "key": "text_to_imageElo",
           "label": "Text-to-image arena",
-          "value": 1167,
+          "value": 1169,
           "min": 800,
           "max": 1400,
           "confidenceInterval95": 11

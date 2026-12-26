@@ -2,6 +2,7 @@
   "defaults": {
     "openWeights": true,
     "contextWindow": 262144,
+    "maxTokens": 32768,
     "modalities": {
       "input": [
         "text",
@@ -25,7 +26,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The qwen vl family includes models that produce text.",
@@ -45,7 +46,6 @@
       "defaults": {
         "name": "Qwen: Qwen3 VL 8B Instruct (retires Oct 9)",
         "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
-        "maxTokens": 32768,
         "modalities": {
           "input": [
             "image",
@@ -84,7 +84,6 @@
         "name": "Qwen3 VL 235B A22B",
         "description": "Qwen3 VL 235B A22B is a 235B-parameter MoE vision-language flagship model (≈22B active) designed for frontier-level multimodal understanding across text, images, documents, and long videos.",
         "contextWindow": 256000,
-        "maxTokens": 32768,
         "reliability": 1,
         "knowledgeCutoffDate": "March 31, 2025",
         "releaseDate": "September 23, 2025",
@@ -120,7 +119,6 @@
       "defaults": {
         "name": "Qwen3 VL 8B Instruct",
         "description": "Compact open vision-language model for image and video understanding, documents, and visual agents",
-        "maxTokens": 32768,
         "releaseDate": "October 15, 2025"
       }
     },

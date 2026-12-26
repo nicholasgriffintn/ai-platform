@@ -14,7 +14,7 @@
     "supportsToolCalls": true,
     "supportsResponseFormat": false,
     "supportsAttachments": true,
-    "supportsTemperature": true
+    "supportsTemperature": false
   },
   "models": {
     "MiniMax-M3": {
@@ -45,22 +45,23 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1214",
       "matchingModel": "DeepSeek-Flash",
       "overrides": {
+        "contextWindow": 1000000,
         "maxTokens": 393216,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.00015,
-        "costPer1kOutputTokens": 0.0006
+        "costPer1kOutputTokens": 0.0006,
+        "supportsTemperature": true
       }
     },
     "MiniMax-M4": {
       "model": "minimax-m/minimax-m4",
       "matchingModel": "MiniMax-M4",
       "overrides": {
-        "name": "MiniMax-M4",
         "description": "MiniMax flagship natively multimodal model for long-horizon coding and agentic tasks",
+        "contextWindow": 1000000,
         "lastUpdated": "December 3, 2026",
         "costPer1kInputTokens": 0.0008,
-        "costPer1kOutputTokens": 0.0031,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.0031
       }
     },
     "MiniMax-M4-Highspeed": {
@@ -69,11 +70,11 @@
       "overrides": {
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.0016,
-        "costPer1kOutputTokens": 0.0062,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.0062
       },
       "unset": [
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     }
   }
