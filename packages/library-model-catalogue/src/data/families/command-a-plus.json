@@ -36,7 +36,7 @@
       "intelligenceIndex": 6,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The command a plus family includes models that produce text.",

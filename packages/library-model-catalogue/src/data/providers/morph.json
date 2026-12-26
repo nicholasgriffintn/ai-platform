@@ -11,7 +11,6 @@
     },
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
-    "supportsAttachments": false,
     "supportsTemperature": true
   },
   "models": {
@@ -19,11 +18,23 @@
       "model": "auto/auto",
       "matchingModel": "auto",
       "overrides": {
+        "contextWindow": 32000,
+        "maxTokens": 32000,
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "speed": 4,
+        "releaseDate": "June 1, 2024",
         "lastUpdated": "June 1, 2024",
         "costPer1kInputTokens": 0.00085,
         "costPer1kOutputTokens": 0.00155,
         "supportsToolCalls": false,
+        "supportsAttachments": false,
         "supportsTemperature": false
       },
       "unset": [
@@ -80,7 +91,6 @@
         "lastUpdated": "September 10, 2026",
         "costPer1kInputTokens": 0.00012,
         "costPer1kOutputTokens": 0.0008,
-        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -180,7 +190,6 @@
         "lastUpdated": "August 26, 2026",
         "costPer1kInputTokens": 0.00018,
         "costPer1kOutputTokens": 0.0006,
-        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -200,7 +209,6 @@
         "lastUpdated": "July 16, 2026",
         "costPer1kInputTokens": 0.0025,
         "costPer1kOutputTokens": 0.014,
-        "supportsAttachments": true,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -220,7 +228,6 @@
         "lastUpdated": "July 16, 2026",
         "costPer1kInputTokens": 0.006,
         "costPer1kOutputTokens": 0.0225,
-        "supportsAttachments": true,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -230,10 +237,7 @@
           ],
           "defaultEffort": "none"
         }
-      },
-      "unset": [
-        "artificialAnalysis"
-      ]
+      }
     },
     "morph-kimik31": {
       "model": "kimi-pro/kimi-k3-1-pro",
@@ -243,7 +247,6 @@
         "lastUpdated": "October 23, 2026",
         "costPer1kInputTokens": 0.0025,
         "costPer1kOutputTokens": 0.014,
-        "supportsAttachments": true,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -297,8 +300,42 @@
         "contextComplexity": 5,
         "lastUpdated": "December 4, 2026",
         "costPer1kInputTokens": 0.00006,
-        "costPer1kOutputTokens": 0.00036,
-        "supportsAttachments": true
+        "costPer1kOutputTokens": 0.00036
+      }
+    },
+    "morph-glm54": {
+      "model": "glm/glm-5-4",
+      "matchingModel": "morph-glm54",
+      "overrides": {
+        "maxTokens": 1048576,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use",
+          "video"
+        ],
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0044,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
       }
     }
   }

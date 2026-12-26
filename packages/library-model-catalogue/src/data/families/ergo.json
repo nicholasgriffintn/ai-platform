@@ -47,10 +47,10 @@
         "reliability": 2,
         "supportsTemperature": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 38,
+          "intelligenceIndex": 35,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },

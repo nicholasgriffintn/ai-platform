@@ -1,0 +1,37 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 262144,
+    "maxTokens": 262144,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 18, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "none",
+        "thinking"
+      ],
+      "defaultEffort": "none"
+    }
+  },
+  "description": "The affine family includes models that produce text.",
+  "models": {
+    "sn120-i-9b-tee": {
+      "defaults": {
+        "name": "SN120 I 9B TEE",
+        "description": "Open-weight 9B reasoning model trained on Bittensor Subnet 120 for agentic coding, long context, and math"
+      }
+    }
+  }
+}

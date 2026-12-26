@@ -233,7 +233,8 @@
       },
       "unset": [
         "strengths",
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     },
     "green-r-raw": {
@@ -246,7 +247,8 @@
       },
       "unset": [
         "strengths",
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     },
     "green-s-pro": {
@@ -369,37 +371,6 @@
         "supportsResponseFormat"
       ]
     },
-    "minimax-m2.5": {
-      "model": "minimax-m/minimax-m2-5",
-      "matchingModel": "minimax-m2.5",
-      "overrides": {
-        "name": "MiniMax-M2.5",
-        "description": "MiniMax multimodal model for long-context coding, perception, and agent planning",
-        "contextWindow": 1048576,
-        "maxTokens": 524288,
-        "strengths": [
-          "tool_use",
-          "document"
-        ],
-        "contextComplexity": 5,
-        "speed": 3,
-        "releaseDate": "June 1, 2026",
-        "lastUpdated": "June 1, 2026",
-        "costPer1kInputTokens": 0.00049346,
-        "costPer1kOutputTokens": 0.0024673,
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
     "mistral-medium-3.5-128b": {
       "model": "mistral-medium/mistral-medium-3-5",
       "matchingModel": "mistral-medium-3.5-128b",
@@ -434,7 +405,6 @@
       "matchingModel": "qwen3-235b-a22b-instruct-2507",
       "overrides": {
         "description": "Qwen3 235B MoE instruct model for long-context multilingual chat and reasoning",
-        "maxTokens": 16384,
         "speed": 2,
         "knowledgeCutoffDate": "April 2025",
         "lastUpdated": "July 21, 2025",
@@ -507,6 +477,7 @@
       "matchingModel": "deepseek-v4.1-flash",
       "overrides": {
         "contextWindow": 1000000,
+        "maxTokens": 384000,
         "speed": 5,
         "isFeatured": true,
         "lastUpdated": "September 10, 2026",
@@ -541,7 +512,9 @@
             "minimal",
             "low",
             "medium",
-            "high"
+            "high",
+            "xhigh",
+            "max"
           ],
           "defaultEffort": "none"
         }
@@ -576,7 +549,9 @@
             "minimal",
             "low",
             "medium",
-            "high"
+            "high",
+            "xhigh",
+            "max"
           ],
           "defaultEffort": "none"
         }
@@ -669,8 +644,8 @@
           "tool_use"
         ],
         "lastUpdated": "October 23, 2026",
-        "costPer1kInputTokens": 0.003762,
-        "costPer1kOutputTokens": 0.01881,
+        "costPer1kInputTokens": 0.002312064,
+        "costPer1kOutputTokens": 0.01156032,
         "supportsAttachments": true,
         "supportsTemperature": false,
         "reasoningConfig": {
@@ -679,10 +654,73 @@
             "minimal",
             "low",
             "medium",
-            "high"
+            "high",
+            "xhigh",
+            "max"
           ],
           "defaultEffort": "none"
         }
+      }
+    },
+    "deepseek-v4.1-flash-1214-honey": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-honey",
+      "matchingModel": "deepseek-v4.1-flash-1214-honey",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.000363936,
+        "costPer1kOutputTokens": 0.001434336,
+        "supportsAttachments": true
+      }
+    },
+    "glm-5.3-flash-honey": {
+      "model": "glm-flash/glm-5-3-flash-honey",
+      "matchingModel": "glm-5.3-flash-honey",
+      "overrides": {
+        "lastUpdated": "August 26, 2026",
+        "costPer1kInputTokens": 0.000117744,
+        "costPer1kOutputTokens": 0.000470976,
+        "supportsAttachments": true
+      }
+    },
+    "glm-5.3-honey": {
+      "model": "glm/glm-5-3-honey",
+      "matchingModel": "glm-5.3-honey",
+      "overrides": {
+        "lastUpdated": "August 14, 2026",
+        "costPer1kInputTokens": 0.00117744,
+        "costPer1kOutputTokens": 0.00470976
+      }
+    },
+    "glm-5.4": {
+      "model": "glm/glm-5-4",
+      "matchingModel": "glm-5.4",
+      "overrides": {
+        "contextWindow": 1000000,
+        "maxTokens": 128000,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.0012834,
+        "costPer1kOutputTokens": 0.004224525,
+        "supportsAttachments": true
+      }
+    },
+    "kimi-k3.1-pro-honey": {
+      "model": "kimi-pro/kimi-k3-1-pro-honey",
+      "matchingModel": "kimi-k3.1-pro-honey",
+      "overrides": {
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0.002312064,
+        "costPer1kOutputTokens": 0.01156032,
+        "supportsAttachments": true,
+        "supportsTemperature": false
       }
     }
   }

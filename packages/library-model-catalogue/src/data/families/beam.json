@@ -51,10 +51,10 @@
           "defaultEffort": "minimal"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 18,
+          "intelligenceIndex": 15,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -68,10 +68,10 @@
         "contextComplexity": 5,
         "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 18,
+          "intelligenceIndex": 15,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -97,10 +97,10 @@
         "contextComplexity": 5,
         "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 18,
+          "intelligenceIndex": 15,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -115,6 +115,14 @@
       "defaults": {
         "name": "Reflection: Beam 1.0 501B A23B",
         "description": "Beam 1.0 is Reflection's open-weight reasoning model for coding and long-horizon agentic workflows. It uses a sparse mixture-of-experts architecture with 501B total and 23B active parameters per token, and a..."
+      }
+    },
+    "reflection-beam-1-0-contributor": {
+      "defaults": {
+        "name": "Reflection: Beam 1.0 Contributor",
+        "openWeights": false,
+        "description": "Beam 1.0 Contributor is Reflection's Beam reasoning model for coding and agentic workflows, offered free under contributor terms: Reflection may use prompts and outputs to improve its models.",
+        "releaseDate": "December 1, 2026"
       }
     },
     "reflection-beam-1-0-free": {

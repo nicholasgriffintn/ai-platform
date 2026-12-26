@@ -10,8 +10,7 @@
     },
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
-    "supportsAttachments": true,
-    "supportsTemperature": true
+    "supportsAttachments": true
   },
   "models": {
     "ghcopilot/openai/o4-mini": {
@@ -26,8 +25,7 @@
         "costPer1kInputTokens": 0.0011,
         "costPer1kOutputTokens": 0.0044,
         "supportsToolCalls": false,
-        "supportsAttachments": false,
-        "supportsTemperature": false
+        "supportsAttachments": false
       },
       "unset": [
         "supportsResponseFormat"
@@ -64,7 +62,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       },
       "unset": [
@@ -181,7 +179,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       },
       "unset": [
@@ -266,8 +264,7 @@
         "costPer1kInputTokens": 0.0011,
         "costPer1kOutputTokens": 0.0044,
         "supportsToolCalls": false,
-        "supportsAttachments": false,
-        "supportsTemperature": false
+        "supportsAttachments": false
       },
       "unset": [
         "supportsResponseFormat"
@@ -340,8 +337,7 @@
         "lastUpdated": "April 16, 2025",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.008,
-        "supportsParallelToolCalls": false,
-        "supportsTemperature": false
+        "supportsParallelToolCalls": false
       },
       "unset": [
         "supportsResponseFormat"
@@ -394,6 +390,7 @@
         "deprecated": true,
         "deprecationMessage": "Claude Opus 4.5 was retired on 1 September 2026. Use Claude Opus 5.5 instead.",
         "replacementModel": "claude-opus-5.5",
+        "knowledgeCutoffDate": "May 2025",
         "lastUpdated": "November 24, 2025",
         "costPer1kInputTokens": 0.005,
         "costPer1kOutputTokens": 0.025,
@@ -471,7 +468,9 @@
       },
       "unset": [
         "supportsResponseFormat",
-        "contextComplexity"
+        "contextComplexity",
+        "supportsTopP",
+        "reliability"
       ]
     },
     "ghcopilot/google/gemini-3-flash-preview": {
@@ -547,7 +546,6 @@
         "lastUpdated": "December 11, 2025",
         "costPer1kInputTokens": 0.00175,
         "costPer1kOutputTokens": 0.014,
-        "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -618,7 +616,8 @@
         }
       },
       "unset": [
-        "supportsResponseFormat"
+        "supportsResponseFormat",
+        "supportsTopP"
       ]
     },
     "gemini-3.1-pro-preview": {
@@ -669,6 +668,7 @@
         "lastUpdated": "February 5, 2026",
         "costPer1kInputTokens": 0.00175,
         "costPer1kOutputTokens": 0.014,
+        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -700,7 +700,6 @@
         "lastUpdated": "May 28, 2026",
         "costPer1kInputTokens": 0.005,
         "costPer1kOutputTokens": 0.025,
-        "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -737,7 +736,9 @@
       },
       "unset": [
         "supportsResponseFormat",
-        "contextComplexity"
+        "contextComplexity",
+        "supportsTopP",
+        "reliability"
       ]
     },
     "gpt-5.4-nano": {
@@ -769,8 +770,7 @@
         "replacementModel": "mai-code-1.1-flash",
         "lastUpdated": "August 7, 2025",
         "costPer1kInputTokens": 0.00025,
-        "costPer1kOutputTokens": 0.002,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.002
       }
     },
     "claude-sonnet-5": {
@@ -781,7 +781,6 @@
         "lastUpdated": "June 30, 2026",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.01,
-        "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -848,7 +847,6 @@
         "lastUpdated": "July 24, 2026",
         "costPer1kInputTokens": 0.005,
         "costPer1kOutputTokens": 0.025,
-        "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -888,8 +886,7 @@
       "overrides": {
         "lastUpdated": "August 11, 2026",
         "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.0012,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.0012
       }
     },
     "claude-fable-5.1": {
@@ -900,7 +897,6 @@
         "lastUpdated": "September 1, 2026",
         "costPer1kInputTokens": 0.01,
         "costPer1kOutputTokens": 0.05,
-        "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1"
       }
     },
@@ -911,8 +907,7 @@
         "speed": 2,
         "lastUpdated": "September 4, 2026",
         "costPer1kInputTokens": 0.01,
-        "costPer1kOutputTokens": 0.05,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.05
       }
     },
     "grok-4.7": {
@@ -935,7 +930,6 @@
         "lastUpdated": "September 22, 2026",
         "costPer1kInputTokens": 0.004,
         "costPer1kOutputTokens": 0.02,
-        "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1"
       }
     },
@@ -967,7 +961,6 @@
         "lastUpdated": "September 28, 2026",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.01,
-        "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1"
       }
     },
@@ -979,8 +972,7 @@
         "isFeatured": true,
         "lastUpdated": "September 29, 2026",
         "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.01,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.01
       }
     },
     "claude-haiku-5.5": {
@@ -992,7 +984,6 @@
         "lastUpdated": "October 7, 2026",
         "costPer1kInputTokens": 0.0001,
         "costPer1kOutputTokens": 0.0005,
-        "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1025,7 +1016,6 @@
         "lastUpdated": "November 9, 2026",
         "costPer1kInputTokens": 0.008,
         "costPer1kOutputTokens": 0.04,
-        "supportsTemperature": false,
         "apiBaseUrl": "https://api.githubcopilot.com/v1"
       }
     },
@@ -1052,8 +1042,7 @@
         "speed": 2,
         "lastUpdated": "November 10, 2026",
         "costPer1kInputTokens": 0.004,
-        "costPer1kOutputTokens": 0.02,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.02
       }
     },
     "gemini-4-hydrogen": {
@@ -1074,8 +1063,7 @@
         "speed": 4,
         "lastUpdated": "November 12, 2026",
         "costPer1kInputTokens": 0.0015,
-        "costPer1kOutputTokens": 0.0075,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.0075
       }
     },
     "gemini-4-neon": {
@@ -1101,8 +1089,7 @@
         "speed": 3,
         "lastUpdated": "November 18, 2026",
         "costPer1kInputTokens": 0.003,
-        "costPer1kOutputTokens": 0.015,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.015
       }
     },
     "gpt-6.2-astra": {
@@ -1112,8 +1099,7 @@
         "speed": 2,
         "lastUpdated": "November 17, 2026",
         "costPer1kInputTokens": 0.008,
-        "costPer1kOutputTokens": 0.04,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.04
       }
     },
     "gpt-6.2-sol": {
@@ -1123,8 +1109,7 @@
         "speed": 2,
         "lastUpdated": "November 17, 2026",
         "costPer1kInputTokens": 0.002,
-        "costPer1kOutputTokens": 0.01,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.01
       }
     },
     "mai-code-2": {
@@ -1132,9 +1117,8 @@
       "matchingModel": "mai-code-2",
       "overrides": {
         "lastUpdated": "November 17, 2026",
-        "costPer1kInputTokens": 0.0005,
-        "costPer1kOutputTokens": 0.0025,
-        "supportsTemperature": false
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.005
       }
     },
     "mai-code-2-flash": {
@@ -1142,9 +1126,8 @@
       "matchingModel": "mai-code-2-flash",
       "overrides": {
         "lastUpdated": "November 17, 2026",
-        "costPer1kInputTokens": 0.00005,
-        "costPer1kOutputTokens": 0.00025,
-        "supportsTemperature": false
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.0005
       }
     },
     "gpt-6.3-astra": {
@@ -1169,8 +1152,69 @@
         ],
         "lastUpdated": "December 11, 2026",
         "costPer1kInputTokens": 0.008,
-        "costPer1kOutputTokens": 0.04,
-        "supportsTemperature": false
+        "costPer1kOutputTokens": 0.04
+      }
+    },
+    "claude-opus-5.6": {
+      "model": "claude-opus/claude-opus-5-6",
+      "matchingModel": "claude-opus-5.6",
+      "overrides": {
+        "lastUpdated": "December 21, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "apiBaseUrl": "https://api.githubcopilot.com/v1"
+      }
+    },
+    "claude-sonnet-5.6": {
+      "model": "claude-sonnet/claude-sonnet-5-6",
+      "matchingModel": "claude-sonnet-5.6",
+      "overrides": {
+        "lastUpdated": "December 21, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01,
+        "apiBaseUrl": "https://api.githubcopilot.com/v1"
+      }
+    },
+    "gemini-helium": {
+      "model": "gemini/gemini-helium",
+      "matchingModel": "gemini-helium",
+      "overrides": {
+        "description": "Google's fast, efficient Gemini model for high-volume workloads, parallel subagents and everyday coding, with five thinking levels and a 1M-token context window",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075
+      }
+    },
+    "kimi-k3.1-pro": {
+      "model": "kimi-pro/kimi-k3-1-pro",
+      "matchingModel": "kimi-k3.1-pro",
+      "overrides": {
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
       }
     }
   }

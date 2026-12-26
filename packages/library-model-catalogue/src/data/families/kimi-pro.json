@@ -3,15 +3,6 @@
     "openWeights": true,
     "contextWindow": 1048576,
     "maxTokens": 1048576,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
     "releaseDate": "October 23, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
@@ -24,6 +15,15 @@
       "defaults": {
         "name": "FW-Kimi-K3.1-Pro",
         "description": "Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -39,6 +39,15 @@
       "defaults": {
         "name": "Kimi K3.1 Pro",
         "description": "Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "strengths": [
           "vision",
           "video",
@@ -48,10 +57,10 @@
         "contextComplexity": 5,
         "reliability": 2,
         "artificialAnalysis": {
-          "intelligenceIndex": 47,
+          "intelligenceIndex": 43,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -89,10 +98,34 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 47,
+          "intelligenceIndex": 43,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "kimi-k3-1-pro-fast": {
+      "defaults": {
+        "name": "Kimi K3.1 Pro Fast",
+        "description": "Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
         }
       }
     },
@@ -124,6 +157,15 @@
       "defaults": {
         "name": "Kimi K3.1 Pro Highspeed (Global)",
         "description": "Faster-serving Kimi K3.1 Pro with a 1M-token context window and always-on reasoning",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -141,6 +183,15 @@
       "defaults": {
         "name": "Kimi K3.1 Pro Highspeed (India)",
         "description": "Faster-serving Kimi K3.1 Pro with a 1M-token context window and always-on reasoning",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -160,10 +211,46 @@
         "description": "Faster-serving Kimi K3.1 Pro with a 1M-token context window and always-on reasoning"
       }
     },
+    "kimi-k3-1-pro-honey": {
+      "defaults": {
+        "name": "Kimi K3.1 Pro Honey",
+        "description": "kimi-k3.1-pro with a built-in system prompt that asks for shorter code and prose. Same capabilities, context window and price per token as kimi-k3.1-pro, with fewer output tokens.",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "kimi-k3-1-pro-prime": {
       "defaults": {
         "name": "Kimi K3.1 Pro Prime",
         "description": "Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -175,10 +262,33 @@
         }
       }
     },
+    "kimi-k3-1-pro-tee": {
+      "defaults": {
+        "description": "Kimi multimodal agent model for visual understanding, coding, and planning",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "kimi-latest-kimi-k3-1-pro": {
       "defaults": {
         "name": "Kimi Latest",
         "description": "Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -195,7 +305,7 @@
         "name": "Kimi Pro Latest",
         "openWeights": false,
         "description": "Kimi multimodal agent model for visual understanding, coding, and planning",
-        "maxTokens": 693000,
+        "maxTokens": 943718,
         "modalities": {
           "input": [
             "text",
@@ -223,8 +333,7 @@
       "defaults": {
         "name": "MoonshotAI: Kimi K3.1 Pro",
         "description": "Kimi K3.1 Pro is Moonshot AI's flagship open-weight multimodal reasoning model and a post-trained successor to Kimi K3, with a 1M-token context window. It is built for long-horizon coding, 3D...",
-        "contextWindow": 770000,
-        "maxTokens": 770000,
+        "maxTokens": 1048575,
         "modalities": {
           "input": [
             "text",
@@ -241,7 +350,7 @@
           "document",
           "tool_use"
         ],
-        "contextComplexity": 4,
+        "contextComplexity": 5,
         "reliability": 2,
         "supportsTemperature": true,
         "reasoningConfig": {
@@ -254,10 +363,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 47,
+          "intelligenceIndex": 43,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -265,6 +374,15 @@
       "defaults": {
         "name": "MoonshotAI: Kimi K3.1 Pro Highspeed",
         "description": "Kimi K3.1 Pro Highspeed is the high-speed variant of Moonshot AI’s frontier Kimi K3.1 Pro model for complex reasoning, coding, and agentic workflows, with vision, tool use, structured outputs, and long-context support.",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -276,13 +394,37 @@
         }
       }
     },
+    "moonshotai-kimi-k3-1-pro-tee": {
+      "defaults": {
+        "name": "MoonshotAI: Kimi K3.1 Pro (TEE)",
+        "description": "Kimi K3.1 Pro is Moonshot AI's flagship open-weight multimodal reasoning model and a post-trained successor to Kimi K3, with a 1M-token context window. It is built for long-horizon coding, 3D...",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "moonshotai-kimi-pro-latest": {
       "defaults": {
         "name": "MoonshotAI: Kimi Pro Latest",
         "openWeights": false,
         "description": "This model always redirects to the latest model in the Kimi Pro family. This alias currently points to MoonshotAI: Kimi K3.1 Pro (`moonshotai/kimi-k3.1-pro`).",
-        "contextWindow": 770000,
-        "maxTokens": 693000,
+        "maxTokens": 1048575,
         "modalities": {
           "input": [
             "text",

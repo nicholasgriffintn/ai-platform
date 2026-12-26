@@ -74,6 +74,7 @@
         "lastUpdated": "January 15, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
+        "supportsAttachments": false,
         "supportsTemperature": false,
         "apiBaseUrl": "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.2-klein-4b"
       }
@@ -95,6 +96,7 @@
       "matchingModel": "deepseek-ai/deepseek-v4.1-flash",
       "overrides": {
         "contextWindow": 1000000,
+        "maxTokens": 384000,
         "speed": 5,
         "lastUpdated": "September 10, 2026",
         "costPer1kInputTokens": 0,
@@ -381,7 +383,8 @@
       "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
       "matchingModel": "nvidia/nemotron-3.5-lightning-30b-a3b",
       "overrides": {
-        "contextWindow": 262144,
+        "contextWindow": 1048576,
+        "maxTokens": 1048576,
         "lastUpdated": "August 11, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
@@ -492,7 +495,6 @@
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
         "supportsToolCalls": true,
-        "supportsResponseFormat": false,
         "supportsAttachments": false
       }
     },
@@ -589,7 +591,7 @@
       "overrides": {
         "status": "beta",
         "contextWindow": 1048576,
-        "maxTokens": 8192,
+        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -603,7 +605,15 @@
         "lastUpdated": "October 15, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
-        "supportsToolCalls": true
+        "supportsToolCalls": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "stepfun-ai/step-5-preview": {

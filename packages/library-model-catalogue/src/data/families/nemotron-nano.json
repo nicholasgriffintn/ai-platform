@@ -18,7 +18,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The nemotron nano family includes models that produce text.",
@@ -274,7 +274,9 @@
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
-            "thinking"
+            "low",
+            "medium",
+            "high"
           ],
           "defaultEffort": "none"
         }

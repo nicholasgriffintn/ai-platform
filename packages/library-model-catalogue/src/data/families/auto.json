@@ -20,25 +20,12 @@
       "defaults": {
         "name": "Auto",
         "description": "Automatic model router for matching prompts to suitable backends and budgets",
-        "contextWindow": 32000,
-        "maxTokens": 32000,
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "strengths": [
           "coding"
         ],
         "contextComplexity": 3,
         "reliability": 3,
         "knowledgeCutoffDate": "June 2024",
-        "releaseDate": "June 1, 2024",
-        "supportsToolCalls": false,
-        "supportsAttachments": false,
         "supportsTemperature": false
       }
     },

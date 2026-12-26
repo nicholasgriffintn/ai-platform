@@ -13,6 +13,7 @@
     },
     "releaseDate": "October 15, 2026",
     "supportsToolCalls": true,
+    "supportsResponseFormat": true,
     "supportsAttachments": false,
     "supportsTemperature": true
   },

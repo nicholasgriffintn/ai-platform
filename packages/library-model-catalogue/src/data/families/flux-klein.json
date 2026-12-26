@@ -82,7 +82,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1038,
+              "value": 1037,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11

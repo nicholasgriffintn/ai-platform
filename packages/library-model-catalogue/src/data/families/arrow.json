@@ -4,6 +4,7 @@
     "contextWindow": 131072,
     "supportsToolCalls": true,
     "supportsAttachments": true,
+    "supportsTemperature": true,
     "reasoningConfig": {
       "supportedEffortLevels": [
         "low",
@@ -19,7 +20,8 @@
     "arrow-2": {
       "defaults": {
         "name": "Arrow 2",
-        "description": "Fast SVG generation model for creation, vectorization, editing, and animation",
+        "description": "SVG generation model with agentic refinement and tool calling.",
+        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -30,7 +32,8 @@
             "image"
           ]
         },
-        "releaseDate": "September 16, 2026"
+        "releaseDate": "September 16, 2026",
+        "supportsResponseFormat": false
       }
     },
     "arrow-2-5": {
@@ -47,8 +50,7 @@
             "text"
           ]
         },
-        "releaseDate": "December 15, 2026",
-        "supportsTemperature": true
+        "releaseDate": "December 15, 2026"
       }
     },
     "arrow-2-5-telos": {
@@ -65,14 +67,14 @@
             "text"
           ]
         },
-        "releaseDate": "December 15, 2026",
-        "supportsTemperature": true
+        "releaseDate": "December 15, 2026"
       }
     },
     "arrow-2-telos": {
       "defaults": {
         "name": "Arrow 2 Telos",
-        "description": "High-fidelity SVG generation model for complex vector work and long-context refinement",
+        "description": "Higher-refinement Arrow 2 variant combining Arrow's speed with frontier-model reasoning.",
+        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -83,7 +85,8 @@
             "image"
           ]
         },
-        "releaseDate": "September 16, 2026"
+        "releaseDate": "September 16, 2026",
+        "supportsResponseFormat": false
       }
     }
   }

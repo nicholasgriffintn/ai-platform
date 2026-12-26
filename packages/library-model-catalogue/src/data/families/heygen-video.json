@@ -32,10 +32,10 @@
         {
           "key": "text_to_videoElo",
           "label": "Text-to-video arena",
-          "value": 1142,
+          "value": 1141,
           "min": 800,
           "max": 1400,
-          "confidenceInterval95": 13
+          "confidenceInterval95": 12
         }
       ]
     }

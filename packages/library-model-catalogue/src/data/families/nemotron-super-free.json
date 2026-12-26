@@ -5,7 +5,6 @@
     "releaseDate": "October 15, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
-    "supportsAttachments": true,
     "supportsTemperature": true
   },
   "description": "The nemotron super free family includes models that produce text.",
@@ -30,6 +29,7 @@
             "text"
           ]
         },
+        "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",

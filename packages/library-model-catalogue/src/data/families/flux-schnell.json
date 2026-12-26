@@ -31,10 +31,10 @@
         {
           "key": "text_to_imageElo",
           "label": "Text-to-image arena",
-          "value": 740,
+          "value": 743,
           "min": 800,
           "max": 1400,
-          "confidenceInterval95": 18
+          "confidenceInterval95": 17
         }
       ]
     }

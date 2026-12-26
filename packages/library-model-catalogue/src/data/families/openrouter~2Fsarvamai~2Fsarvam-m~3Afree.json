@@ -24,7 +24,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The openrouter/sarvamai/sarvam m:free family includes models that produce text.",

@@ -2,7 +2,6 @@
   "defaults": {
     "openWeights": false,
     "contextWindow": 1048576,
-    "maxTokens": 131000,
     "modalities": {
       "input": [
         "text",
@@ -30,7 +29,16 @@
     "ultramarine-1-flash": {
       "defaults": {
         "name": "Ultramarine 1 Flash",
-        "description": "Paper Instruments' agentic model for professional knowledge work, RL-trained on GLM-5.3 Flash"
+        "description": "Paper Instruments' agentic model for professional knowledge work, RL-trained on GLM-5.3 Flash",
+        "maxTokens": 131000,
+        "supportsResponseFormat": true
+      }
+    },
+    "ultramarine-1-flash-legacy-us-id": {
+      "defaults": {
+        "name": "Ultramarine 1 Flash",
+        "description": "Paper Instruments' agentic model for professional knowledge work, RL-trained on GLM-5.3 Flash",
+        "maxTokens": 131072
       }
     }
   }

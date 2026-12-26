@@ -1,8 +1,8 @@
 {
   "defaults": {
     "openWeights": false,
-    "contextWindow": 15000,
-    "maxTokens": 15000,
+    "contextWindow": 60000,
+    "maxTokens": 0,
     "modalities": {
       "input": [
         "text"

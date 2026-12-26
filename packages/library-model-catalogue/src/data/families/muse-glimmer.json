@@ -1,19 +1,6 @@
 {
   "defaults": {
     "openWeights": true,
-    "contextWindow": 131072,
-    "maxTokens": 131072,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
-    "knowledgeCutoffDate": "January 4, 2026",
-    "releaseDate": "August 10, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
@@ -30,10 +17,41 @@
   },
   "description": "The muse glimmer family includes models that produce text.",
   "models": {
+    "muse-glimmer-1-5": {
+      "defaults": {
+        "name": "Muse Glimmer 1.5",
+        "description": "Muse Glimmer 1.5 is a 30-billion-parameter dense open-weight multimodal model from Meta Superintelligence Labs, distilled from Muse Wonder for local agentic and coding workflows with a 1M-token context window.",
+        "contextWindow": 1048576,
+        "maxTokens": 1048576,
+        "contextComplexity": 5,
+        "reliability": 1,
+        "knowledgeCutoffDate": "February 28, 2026",
+        "releaseDate": "December 18, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": 31,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
     "muse-glimmer-30b": {
       "defaults": {
         "name": "Muse Glimmer 30B",
-        "description": "Muse Glimmer is a 30-billion-parameter open-weight multimodal model from Meta Superintelligence Labs, distilled from Muse Spark for always-on local agents, tool use, coding, and image understanding."
+        "description": "Muse Glimmer is a 30-billion-parameter open-weight multimodal model from Meta Superintelligence Labs, distilled from Muse Spark for always-on local agents, tool use, coding, and image understanding.",
+        "contextWindow": 131072,
+        "maxTokens": 131072,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "January 4, 2026",
+        "releaseDate": "August 10, 2026"
       }
     }
   }

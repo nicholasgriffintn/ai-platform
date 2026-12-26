@@ -2,6 +2,7 @@
   "defaults": {
     "openWeights": false,
     "contextWindow": 1048576,
+    "maxTokens": 131072,
     "modalities": {
       "input": [
         "text",
@@ -13,8 +14,21 @@
     },
     "releaseDate": "October 28, 2026",
     "supportsToolCalls": true,
+    "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": true
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "none"
+    }
   },
   "description": "The particle family includes models that produce text.",
   "models": {
@@ -34,24 +48,22 @@
         }
       }
     },
+    "particle-1-free": {
+      "defaults": {
+        "name": "Particle-1 (free)",
+        "description": "Multimodal reasoning model for visual analysis, planning, and tool use"
+      }
+    },
     "particle-ai-particle-1": {
       "defaults": {
         "name": "Particle AI: Particle-1",
-        "description": "Particle-1 is a token-efficient agentic coding model from Particle AI, post-trained on DeepSeek V4.1 Flash. It is suited for software engineering work such as terminal workflows, codebase changes, and data...",
-        "maxTokens": 131072,
-        "supportsResponseFormat": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "none"
-        }
+        "description": "Particle-1 is a token-efficient agentic coding model from Particle AI, post-trained on DeepSeek V4.1 Flash. It is suited for software engineering work such as terminal workflows, codebase changes, and data..."
+      }
+    },
+    "particle-ai-particle-1-free": {
+      "defaults": {
+        "name": "Particle AI: Particle-1 (free)",
+        "description": "Particle-1 is a token-efficient agentic coding model from Particle AI, post-trained on DeepSeek V4.1 Flash. It is suited for software engineering work such as terminal workflows, codebase changes, and data..."
       }
     }
   }

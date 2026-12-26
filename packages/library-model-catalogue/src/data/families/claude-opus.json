@@ -23,11 +23,44 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The claude opus family includes models that produce text.",
   "models": {
+    "anthropic-claude-opus-5-6-new": {
+      "defaults": {
+        "name": "Anthropic: Claude Opus 5.6 (new)",
+        "description": "Claude Opus 5.6 is Anthropic's flagship model for demanding reasoning, coding, and long-horizon agentic work, succeeding Claude Opus 5.5 at the same price. Anthropic reports a large jump in coding,...",
+        "strengths": [
+          "general_knowledge",
+          "analysis",
+          "reasoning",
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 4,
+        "knowledgeCutoffDate": "October 2026",
+        "releaseDate": "December 21, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 65,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
     "anthropic-claude-opus-latest": {
       "defaults": {
         "name": "Anthropic: Claude Opus Latest",
@@ -123,7 +156,6 @@
         ],
         "contextComplexity": 4,
         "reliability": 1,
-        "knowledgeCutoffDate": "May 2025",
         "releaseDate": "November 24, 2025",
         "supportsTemperature": true
       }
@@ -649,13 +681,7 @@
         ],
         "reliability": 2,
         "knowledgeCutoffDate": "May 2026",
-        "releaseDate": "July 24, 2026",
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "July 24, 2026"
       }
     },
     "claude-opus-5-5": {
@@ -682,10 +708,10 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 59,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -712,10 +738,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 59,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -743,10 +769,10 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 59,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -763,16 +789,15 @@
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 22, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 59,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
     "claude-opus-5-5-fast": {
       "defaults": {
-        "name": "Claude Opus 5.5 (Fast)",
         "description": "Claude model for long-running agentic coding and knowledge work",
         "strengths": [
           "vision",
@@ -781,24 +806,7 @@
         ],
         "reliability": 3,
         "knowledgeCutoffDate": "June 2026",
-        "releaseDate": "September 22, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "low",
-          "thinkingApi": "adaptive"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 59,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "September 22, 2026"
       }
     },
     "claude-opus-5-5-global": {
@@ -825,10 +833,10 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 59,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -856,10 +864,10 @@
           "thinkingApi": "adaptive"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 59,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -876,10 +884,142 @@
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 22, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 59,
+          "intelligenceIndex": 55,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-opus-5-6": {
+      "defaults": {
+        "name": "Claude Opus 5.6",
+        "description": "Claude model for long-running agentic coding and knowledge work",
+        "strengths": [
+          "general_knowledge",
+          "analysis",
+          "reasoning",
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 4,
+        "knowledgeCutoffDate": "October 2026",
+        "releaseDate": "December 21, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 65,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-opus-5-6-eu": {
+      "defaults": {
+        "name": "Claude Opus 5.6 (EU)",
+        "description": "Claude model for long-running agentic coding and knowledge work",
+        "strengths": [
+          "general_knowledge",
+          "analysis",
+          "reasoning",
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 4,
+        "knowledgeCutoffDate": "October 2026",
+        "releaseDate": "December 21, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 65,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-opus-5-6-global": {
+      "defaults": {
+        "name": "Claude Opus 5.6 (Global)",
+        "description": "Claude model for long-running agentic coding and knowledge work",
+        "strengths": [
+          "general_knowledge",
+          "analysis",
+          "reasoning",
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 4,
+        "knowledgeCutoffDate": "October 2026",
+        "releaseDate": "December 21, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 65,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-opus-5-6-us": {
+      "defaults": {
+        "name": "Claude Opus 5.6 (US)",
+        "description": "Claude model for long-running agentic coding and knowledge work",
+        "strengths": [
+          "general_knowledge",
+          "analysis",
+          "reasoning",
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 4,
+        "knowledgeCutoffDate": "October 2026",
+        "releaseDate": "December 21, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 65,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -904,12 +1044,6 @@
             "max"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -936,12 +1070,6 @@
           ],
           "defaultEffort": "low",
           "thinkingApi": "adaptive"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -957,13 +1085,7 @@
         ],
         "reliability": 2,
         "knowledgeCutoffDate": "May 2026",
-        "releaseDate": "July 24, 2026",
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "July 24, 2026"
       }
     },
     "claude-opus-5-fast": {
@@ -978,13 +1100,7 @@
         ],
         "reliability": 2,
         "knowledgeCutoffDate": "May 2026",
-        "releaseDate": "July 24, 2026",
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "July 24, 2026"
       }
     },
     "claude-opus-5-global": {
@@ -1010,12 +1126,6 @@
           ],
           "defaultEffort": "low",
           "thinkingApi": "adaptive"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -1043,12 +1153,6 @@
           ],
           "defaultEffort": "low",
           "thinkingApi": "adaptive"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -1075,12 +1179,6 @@
           ],
           "defaultEffort": "low",
           "thinkingApi": "adaptive"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -1096,13 +1194,7 @@
         ],
         "reliability": 2,
         "knowledgeCutoffDate": "May 2026",
-        "releaseDate": "July 24, 2026",
-        "artificialAnalysis": {
-          "intelligenceIndex": 44,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "July 24, 2026"
       }
     },
     "claude-opus-latest": {

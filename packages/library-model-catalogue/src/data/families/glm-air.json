@@ -2,7 +2,6 @@
   "defaults": {
     "openWeights": true,
     "contextWindow": 131072,
-    "maxTokens": 98304,
     "modalities": {
       "input": [
         "text"
@@ -32,7 +31,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The glm air family includes models that produce text.",
