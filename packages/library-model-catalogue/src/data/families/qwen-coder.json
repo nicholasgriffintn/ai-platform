@@ -41,6 +41,13 @@
         "releaseDate": "July 22, 2025"
       }
     },
+    "qwen-qwen3-coder-next-tee": {
+      "defaults": {
+        "name": "Qwen: Qwen3 Coder Next (TEE)",
+        "description": "Qwen3-Coder-Next is an open-weight causal language model optimized for coding agents and local development workflows. It uses a sparse MoE design with 80B total parameters and only 3B activated per...",
+        "releaseDate": "February 3, 2026"
+      }
+    },
     "qwen2-5-coder-32b-instruct": {
       "defaults": {
         "description": "Qwen coding model for software agents, repository edits, and code reasoning",
@@ -55,7 +62,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -72,7 +79,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -100,7 +107,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -108,7 +115,6 @@
       "defaults": {
         "name": "Qwen3 Coder 480B A35B Instruct Turbo",
         "description": "Qwen coding model for software agents, repository edits, and code reasoning",
-        "maxTokens": 66536,
         "strengths": [
           "coding",
           "analysis",
@@ -142,8 +148,14 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
+      }
+    },
+    "qwen3-coder-next-tee": {
+      "defaults": {
+        "description": "Qwen coding model for software agents, repository edits, and code reasoning",
+        "releaseDate": "February 3, 2026"
       }
     }
   }

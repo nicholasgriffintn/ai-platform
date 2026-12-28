@@ -47,6 +47,7 @@
       "matchingModel": "claude-opus-4-5",
       "overrides": {
         "speed": 2,
+        "knowledgeCutoffDate": "May 2025",
         "lastUpdated": "November 24, 2025",
         "costPer1kInputTokens": 0.005,
         "costPer1kOutputTokens": 0.025,
@@ -161,13 +162,15 @@
         }
       },
       "unset": [
-        "supportsResponseFormat"
+        "supportsResponseFormat",
+        "supportsTopP"
       ]
     },
     "gemini-3.5-flash": {
       "model": "gemini-flash/gemini-3-5-flash",
       "matchingModel": "gemini-3.5-flash",
       "overrides": {
+        "maxTokens": 65536,
         "speed": 4,
         "lastUpdated": "May 19, 2026",
         "costPer1kInputTokens": 0.0015,
@@ -466,11 +469,9 @@
       "model": "minimax-m/minimax-m2-5",
       "matchingModel": "minimax-m2.5",
       "overrides": {
-        "name": "MiniMax M2.5",
         "description": "MiniMax model for chat, coding, office work, and agentic tasks",
         "contextWindow": 204800,
         "maxTokens": 131072,
-        "contextComplexity": 4,
         "speed": 3,
         "knowledgeCutoffDate": "January 2025",
         "lastUpdated": "February 12, 2026",
@@ -691,6 +692,7 @@
       "matchingModel": "gemini-3.5-flash-lite",
       "overrides": {
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
+        "maxTokens": 65536,
         "speed": 4,
         "lastUpdated": "July 21, 2026",
         "costPer1kInputTokens": 0.0003,
@@ -702,6 +704,7 @@
       "model": "gemini-flash/gemini-3-6-flash",
       "matchingModel": "gemini-3.6-flash",
       "overrides": {
+        "maxTokens": 65536,
         "speed": 4,
         "lastUpdated": "July 21, 2026",
         "costPer1kInputTokens": 0.00075,
@@ -798,6 +801,7 @@
       "model": "gemini-flash/gemini-3-7-flash",
       "matchingModel": "gemini-3.7-flash",
       "overrides": {
+        "maxTokens": 65536,
         "speed": 4,
         "lastUpdated": "August 13, 2026",
         "costPer1kInputTokens": 0.00075,
@@ -855,6 +859,7 @@
       "matchingModel": "gemini-3.8-flash",
       "overrides": {
         "description": "Google's most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows",
+        "maxTokens": 65536,
         "speed": 3,
         "lastUpdated": "September 2, 2026",
         "costPer1kInputTokens": 0.00075,
@@ -970,22 +975,17 @@
       "matchingModel": "deepseek-v4.1-flash",
       "overrides": {
         "name": "DeepSeek V4.1 Flash",
+        "contextWindow": 1000000,
         "maxTokens": 384000,
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
-        "reliability": 2,
         "speed": 5,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.00012,
         "costPer1kOutputTokens": 0.00048,
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 40,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -996,15 +996,7 @@
         "lastUpdated": "August 26, 2026",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.00047,
-        "apiBaseUrl": "https://opencode.ai/inference/anthropic/v1",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "xhigh"
-          ],
-          "defaultEffort": "low"
-        }
+        "apiBaseUrl": "https://opencode.ai/inference/anthropic/v1"
       }
     },
     "mimo-v2.6-flash-free": {
@@ -1206,6 +1198,7 @@
         "lastUpdated": "October 15, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
+        "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -1316,22 +1309,12 @@
       }
     },
     "hy4-flash-free": {
-      "model": "hy-flash-free/hy4-flash-free",
+      "model": "hy-flash-free/hy4-1-flash-free",
       "matchingModel": "hy4-flash-free",
       "overrides": {
         "lastUpdated": "November 16, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0
-      }
-    },
-    "tidepool-alpha-free": {
-      "model": "opencode/tidepool-alpha-free/tidepool-alpha-free",
-      "matchingModel": "tidepool-alpha-free",
-      "overrides": {
-        "lastUpdated": "November 18, 2026",
-        "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0,
-        "supportsAttachments": false
       }
     },
     "amazon-ergo-1.0": {
@@ -1346,7 +1329,7 @@
       }
     },
     "deepseek-v4.1-flash-fast": {
-      "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
+      "model": "deepseek-flash-fast/deepseek-v4-1-flash-1214-fast",
       "matchingModel": "deepseek-v4.1-flash-fast",
       "overrides": {
         "lastUpdated": "December 15, 2026",
@@ -1355,12 +1338,9 @@
       }
     },
     "deepseek-v4.1-flash-ultra-fast": {
-      "model": "deepseek-flash/deepseek-v4-1-flash-1214-ultra-fast",
+      "model": "deepseek-flash-ultra-fast/deepseek-v4-1-flash-1214-ultra-fast",
       "matchingModel": "deepseek-v4.1-flash-ultra-fast",
       "overrides": {
-        "name": "DeepSeek V4.1 Flash 1214 Ultra Fast",
-        "contextWindow": 1000000,
-        "releaseDate": "December 7, 2026",
         "lastUpdated": "December 7, 2026",
         "costPer1kInputTokens": 0.0012,
         "costPer1kOutputTokens": 0.0048
@@ -1380,6 +1360,17 @@
       "model": "gpt-astra/gpt-6-3-astra",
       "matchingModel": "gpt-6.3-astra",
       "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "pdf",
+            "audio"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "lastUpdated": "December 11, 2026",
         "costPer1kInputTokens": 0.008,
         "costPer1kOutputTokens": 0.04,
@@ -1418,7 +1409,6 @@
       "model": "muse-ember-free/muse-ember-1-1-free",
       "matchingModel": "muse-ember-1.1-free",
       "overrides": {
-        "releaseDate": "December 8, 2026",
         "lastUpdated": "December 8, 2026",
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0
@@ -1442,15 +1432,167 @@
         }
       }
     },
-    "subq-savant-1.4-free": {
-      "model": "subq-savant/subq-savant-1-4-free",
-      "matchingModel": "subq-savant-1.4-free",
+    "claude-opus-5-6": {
+      "model": "claude-opus/claude-opus-5-6",
+      "matchingModel": "claude-opus-5-6",
+      "overrides": {
+        "lastUpdated": "December 21, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "supportsTemperature": false,
+        "apiBaseUrl": "https://opencode.ai/inference/anthropic/v1"
+      }
+    },
+    "claude-sonnet-5-6": {
+      "model": "claude-sonnet/claude-sonnet-5-6",
+      "matchingModel": "claude-sonnet-5-6",
+      "overrides": {
+        "lastUpdated": "December 21, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01,
+        "supportsTemperature": false,
+        "apiBaseUrl": "https://opencode.ai/inference/anthropic/v1"
+      }
+    },
+    "gemini-helium": {
+      "model": "gemini/gemini-helium",
+      "matchingModel": "gemini-helium",
+      "overrides": {
+        "description": "Google's fast, efficient Gemini model for high-volume workloads, parallel subagents and everyday coding, with five thinking levels and a 1M-token context window",
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
+        "supportsTemperature": false,
+        "apiBaseUrl": "https://opencode.ai/inference/google/v1beta"
+      }
+    },
+    "glm-5.3-fast": {
+      "model": "glm/glm-5-3-fast",
+      "matchingModel": "glm-5.3-fast",
+      "overrides": {
+        "name": "GLM-5.3 Fast",
+        "contextWindow": 1000000,
+        "releaseDate": "December 19, 2026",
+        "lastUpdated": "December 19, 2026",
+        "costPer1kInputTokens": 0.0028,
+        "costPer1kOutputTokens": 0.0088,
+        "supportsAttachments": false
+      }
+    },
+    "hy4": {
+      "model": "hy/hy4",
+      "matchingModel": "hy4",
+      "overrides": {
+        "reliability": 2,
+        "lastUpdated": "November 4, 2026",
+        "costPer1kInputTokens": 0.000834,
+        "costPer1kOutputTokens": 0.002501,
+        "artificialAnalysis": {
+          "intelligenceIndex": 35,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "kimi-k3.1-pro-fast": {
+      "model": "kimi-pro/kimi-k3-1-pro-fast",
+      "matchingModel": "kimi-k3.1-pro-fast",
+      "overrides": {
+        "releaseDate": "December 19, 2026",
+        "lastUpdated": "December 19, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "supportsTemperature": false
+      }
+    },
+    "minimax-m3.1-flash": {
+      "model": "minimax-m-flash/minimax-m3-1-flash",
+      "matchingModel": "minimax-m3.1-flash",
+      "overrides": {
+        "name": "MiniMax M3.1 Flash",
+        "contextWindow": 1000000,
+        "lastUpdated": "October 19, 2026",
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.0006
+      }
+    },
+    "muse-ember-1.1": {
+      "model": "muse-ember/muse-ember-1-1",
+      "matchingModel": "muse-ember-1.1",
+      "overrides": {
+        "maxTokens": 270000,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "video",
+          "tool_use"
+        ],
+        "releaseDate": "December 18, 2026",
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.00035
+      }
+    },
+    "nemotron-3.5-super-vl": {
+      "model": "nemotron-super/nemotron-3-5-super-vl",
+      "matchingModel": "nemotron-3.5-super-vl",
+      "overrides": {
+        "description": "NVIDIA vision-language reasoning model for text, image, and video understanding and agentic tool use",
+        "contextWindow": 262144,
+        "maxTokens": 262144,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "October 15, 2026",
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.0005
+      }
+    },
+    "subq-savant-1.4": {
+      "model": "subq-savant/subq-savant-1-4",
+      "matchingModel": "subq-savant-1.4",
       "overrides": {
         "status": "beta",
-        "releaseDate": "December 4, 2026",
-        "lastUpdated": "December 4, 2026",
-        "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0,
+        "releaseDate": "December 25, 2026",
+        "lastUpdated": "December 25, 2026",
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.0005,
+        "supportsTemperature": false
+      },
+      "unset": [
+        "artificialAnalysis",
+        "strengths",
+        "reliability"
+      ]
+    },
+    "subq-savant-1.5": {
+      "model": "subq-savant/subq-savant-1-5",
+      "matchingModel": "subq-savant-1.5",
+      "overrides": {
+        "status": "beta",
+        "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input",
+        "releaseDate": "December 25, 2026",
+        "lastUpdated": "December 25, 2026",
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.0005,
         "supportsTemperature": false
       }
     }

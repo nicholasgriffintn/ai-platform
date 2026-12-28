@@ -20,13 +20,7 @@
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": true,
-    "artificialAnalysis": {
-      "intelligenceIndex": null,
-      "codingIndex": null,
-      "agenticIndex": null,
-      "intelligenceIndexVersion": 5
-    }
+    "supportsTemperature": true
   },
   "description": "The qwen vl family includes models that produce text.",
   "models": {
@@ -39,6 +33,20 @@
         "knowledgeCutoffDate": "April 2024",
         "releaseDate": "January 26, 2025",
         "supportsToolCalls": false
+      }
+    },
+    "qwen-qwen3-vl-30b-a3b-instruct-tee": {
+      "defaults": {
+        "name": "Qwen: Qwen3 VL 30B A3B Instruct (TEE)",
+        "description": "Qwen3-VL-30B-A3B-Instruct is a multimodal model that unifies strong text generation with visual understanding for images and videos. Its Instruct variant optimizes instruction-following for general multimodal tasks. It excels in perception...",
+        "maxTokens": 16384,
+        "releaseDate": "October 4, 2025",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
       }
     },
     "qwen-qwen3-vl-8b-instruct": {
@@ -56,7 +64,13 @@
           ]
         },
         "reliability": 1,
-        "releaseDate": "October 15, 2025"
+        "releaseDate": "October 15, 2025",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
       }
     },
     "qwen-vl-ocr": {
@@ -95,6 +109,12 @@
             "thinking"
           ],
           "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -102,17 +122,38 @@
       "defaults": {
         "name": "Qwen3 VL 235B A22B Instruct",
         "description": "Qwen vision-language instruct model for visual reasoning, documents, and agent tasks",
+        "maxTokens": 32768,
         "reliability": 1,
         "knowledgeCutoffDate": "March 31, 2025",
-        "releaseDate": "September 23, 2025"
+        "releaseDate": "September 23, 2025",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
       }
     },
     "qwen3-vl-30b-a3b-instruct": {
       "defaults": {
         "name": "Qwen3 VL 30B A3B Instruct",
         "description": "Open vision-language MoE model for image and video understanding, documents, and visual agents",
+        "maxTokens": 32768,
         "reliability": 1,
         "knowledgeCutoffDate": "March 31, 2025",
+        "releaseDate": "October 4, 2025",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "qwen3-vl-30b-a3b-instruct-tee": {
+      "defaults": {
+        "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
+        "maxTokens": 16384,
         "releaseDate": "October 4, 2025"
       }
     },
@@ -121,7 +162,13 @@
         "name": "Qwen3 VL 8B Instruct",
         "description": "Compact open vision-language model for image and video understanding, documents, and visual agents",
         "maxTokens": 32768,
-        "releaseDate": "October 15, 2025"
+        "releaseDate": "October 15, 2025",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
       }
     },
     "qwen3-vl-instruct": {

@@ -146,7 +146,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1198,
+              "value": 1200,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -179,7 +179,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1212,
+              "value": 1214,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 10
@@ -203,7 +203,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1227,
+              "value": 1229,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 10
@@ -238,7 +238,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1228,
+              "value": 1229,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -273,7 +273,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1264,
+              "value": 1265,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 13

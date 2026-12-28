@@ -9,8 +9,6 @@
         "text"
       ]
     },
-    "contextComplexity": 4,
-    "reliability": 2,
     "supportsToolCalls": true,
     "supportsAttachments": false,
     "supportsTemperature": true,
@@ -32,6 +30,8 @@
         "strengths": [
           "tool_use"
         ],
+        "contextComplexity": 4,
+        "reliability": 2,
         "releaseDate": "July 6, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -45,7 +45,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -69,15 +69,10 @@
           "document",
           "tool_use"
         ],
+        "contextComplexity": 4,
         "releaseDate": "November 4, 2026",
         "supportsResponseFormat": true,
-        "supportsAttachments": true,
-        "artificialAnalysis": {
-          "intelligenceIndex": 35,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "supportsAttachments": true
       }
     },
     "hy4-preview": {
@@ -93,6 +88,7 @@
     "tencent-hy4": {
       "defaults": {
         "description": "Tencent Hy reasoning model for coding, instruction following, and agent tasks",
+        "contextWindow": 1048576,
         "modalities": {
           "input": [
             "text",
@@ -107,13 +103,14 @@
           "document",
           "tool_use"
         ],
+        "reliability": 1,
         "releaseDate": "November 4, 2026",
         "supportsAttachments": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 35,
+          "intelligenceIndex": 32,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },

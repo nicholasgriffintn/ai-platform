@@ -34,10 +34,10 @@
         "contextComplexity": 5,
         "reliability": 1,
         "artificialAnalysis": {
-          "intelligenceIndex": 13,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },

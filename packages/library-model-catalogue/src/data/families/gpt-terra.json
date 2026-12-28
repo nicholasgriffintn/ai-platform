@@ -20,10 +20,10 @@
       "coding"
     ],
     "contextComplexity": 5,
+    "knowledgeCutoffDate": "June 1, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": true,
     "reasoningConfig": {
       "supportedEffortLevels": [
         "none",
@@ -45,11 +45,12 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -60,6 +61,7 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -71,10 +73,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -85,11 +87,12 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -100,11 +103,12 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -115,11 +119,12 @@
         "reliability": 1,
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -140,10 +145,10 @@
         "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "July 9, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -151,14 +156,14 @@
       "defaults": {
         "name": "GPT-6.1 Terra",
         "description": "Fast, efficient model for visual reasoning, precise computer use, and clear, natural writing.",
-        "reliability": 3,
-        "knowledgeCutoffDate": "June 1, 2026",
+        "reliability": 2,
         "releaseDate": "October 26, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 51,
+          "intelligenceIndex": 47,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -166,9 +171,9 @@
       "defaults": {
         "name": "GPT-6.1 Terra (EU)",
         "description": "Fast, efficient model for visual reasoning, precise computer use, and clear, natural writing.",
-        "reliability": 3,
-        "knowledgeCutoffDate": "June 1, 2026",
+        "reliability": 2,
         "releaseDate": "October 26, 2026",
+        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -180,10 +185,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 51,
+          "intelligenceIndex": 47,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -191,14 +196,14 @@
       "defaults": {
         "name": "GPT-6.1 Terra (Fast)",
         "description": "Compact GPT model for low-latency assistance and high-volume workloads",
-        "reliability": 3,
-        "knowledgeCutoffDate": "June 1, 2026",
+        "reliability": 2,
         "releaseDate": "October 26, 2026",
+        "supportsTemperature": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 51,
+          "intelligenceIndex": 47,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -215,14 +220,14 @@
             "text"
           ]
         },
-        "reliability": 3,
-        "knowledgeCutoffDate": "June 1, 2026",
+        "reliability": 2,
         "releaseDate": "October 26, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
-          "intelligenceIndex": 51,
+          "intelligenceIndex": 47,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -230,8 +235,8 @@
       "defaults": {
         "name": "GPT-6.1 Terra Healthcare",
         "description": "GPT-6.1 Terra paired with a harness tailored to clinical questions; its web search uses a dedicated index of medical sources.",
-        "knowledgeCutoffDate": "June 1, 2026",
-        "releaseDate": "December 11, 2026"
+        "releaseDate": "December 11, 2026",
+        "supportsTemperature": true
       }
     },
     "gpt-6-1-terra-pro": {
@@ -248,7 +253,6 @@
             "text"
           ]
         },
-        "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
         "supportsTemperature": false,
         "reasoningConfig": {
@@ -267,14 +271,13 @@
       "defaults": {
         "name": "GPT-6.1 Terra (US)",
         "description": "Fast, efficient model for visual reasoning, precise computer use, and clear, natural writing.",
-        "reliability": 3,
-        "knowledgeCutoffDate": "June 1, 2026",
+        "reliability": 2,
         "releaseDate": "October 26, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 51,
+          "intelligenceIndex": 47,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -292,7 +295,6 @@
             "text"
           ]
         },
-        "knowledgeCutoffDate": "February 16, 2026",
         "releaseDate": "September 11, 2026",
         "supportsTemperature": false
       }
@@ -310,15 +312,14 @@
       "defaults": {
         "name": "OpenAI: GPT-6.1 Terra",
         "description": "GPT-6.1 Terra is the mid-tier model in OpenAI's GPT-6.1 series, built for fast, capable computer use at a lower price than GPT-6.1 Sol. It reads what is on screen, takes...",
-        "reliability": 3,
-        "knowledgeCutoffDate": "June 1, 2026",
+        "reliability": 2,
         "releaseDate": "October 26, 2026",
         "supportsTemperature": false,
         "artificialAnalysis": {
-          "intelligenceIndex": 51,
+          "intelligenceIndex": 47,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -326,8 +327,8 @@
       "defaults": {
         "name": "OpenAI: GPT-6.1 Terra (Fast)",
         "description": "GPT-6.1 Terra is OpenAI’s model for visual reasoning, precise computer use, and natural writing. It accepts text and images and generates text, with configurable reasoning effort, structured outputs, tool calling through the Responses API, and implicit and explicit prompt caching.",
-        "knowledgeCutoffDate": "June 1, 2026",
-        "releaseDate": "October 26, 2026"
+        "releaseDate": "October 26, 2026",
+        "supportsTemperature": true
       }
     },
     "openai-gpt-6-1-terra-pro": {
@@ -344,7 +345,6 @@
             "text"
           ]
         },
-        "knowledgeCutoffDate": "June 1, 2026",
         "releaseDate": "October 26, 2026",
         "supportsTemperature": false,
         "reasoningConfig": {

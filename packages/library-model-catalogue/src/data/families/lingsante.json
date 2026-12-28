@@ -3,15 +3,6 @@
     "openWeights": true,
     "contextWindow": 131072,
     "maxTokens": 32768,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
     "releaseDate": "November 19, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
@@ -24,6 +15,15 @@
       "defaults": {
         "name": "inclusionAI: LingSante 3.1 Air VL",
         "description": "LingSante 3.1 Air VL is inclusionAI's medical vision-language model, a 124B total / 5.5B active MoE. It takes text and up to 16 images (scans, skin and meal photos, lab...",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",

@@ -53,6 +53,7 @@
       "matchingModel": "sakana-namazu",
       "overrides": {
         "description": "Japanese-specialized reasoning model based on Kimi K2.6 and tuned for Japanese language, culture, and business workflows",
+        "contextWindow": 262144,
         "isFeatured": true,
         "lastUpdated": "August 3, 2026",
         "costPer1kInputTokens": 0.00095,

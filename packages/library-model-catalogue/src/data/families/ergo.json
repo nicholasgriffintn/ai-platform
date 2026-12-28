@@ -11,7 +11,7 @@
         "text"
       ]
     },
-    "knowledgeCutoffDate": "May 2026",
+    "knowledgeCutoffDate": "June 2026",
     "releaseDate": "December 1, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
@@ -47,10 +47,10 @@
         "reliability": 2,
         "supportsTemperature": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 38,
+          "intelligenceIndex": 35,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },

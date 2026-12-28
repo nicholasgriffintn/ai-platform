@@ -11,7 +11,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The gemini flash family includes models that produce audio, image, text.",
@@ -51,7 +51,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 986,
+              "value": 987,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -131,7 +131,6 @@
       "defaults": {
         "name": "Gemini 3.5 Flash",
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -210,7 +209,6 @@
       "defaults": {
         "name": "Gemini 3.6 Flash",
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -249,7 +247,6 @@
       "defaults": {
         "name": "Gemini 3.7 Flash",
         "description": "High-efficiency Gemini model for agentic workflows, coding, and multimodal reasoning",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -327,7 +324,6 @@
       "defaults": {
         "name": "Gemini 3.8 Flash",
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -349,6 +345,7 @@
           "coding"
         ],
         "reliability": 1,
+        "knowledgeCutoffDate": "March 2026",
         "releaseDate": "September 2, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -357,12 +354,6 @@
             "high"
           ],
           "defaultEffort": "low"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 31,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -392,6 +383,7 @@
           "coding"
         ],
         "reliability": 1,
+        "knowledgeCutoffDate": "March 2026",
         "releaseDate": "September 2, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -402,12 +394,6 @@
             "max"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 31,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -494,7 +480,7 @@
       "defaults": {
         "name": "Google: Gemini Flash Latest",
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-        "maxTokens": 943718,
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -511,6 +497,7 @@
         "releaseDate": "April 27, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
+            "minimal",
             "low",
             "medium",
             "high",

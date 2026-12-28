@@ -193,10 +193,7 @@
           ],
           "defaultEffort": "low"
         }
-      },
-      "unset": [
-        "artificialAnalysis"
-      ]
+      }
     }
   }
 }

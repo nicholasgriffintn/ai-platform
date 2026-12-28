@@ -27,7 +27,7 @@
   },
   "description": "The hy flash free family includes models that produce text.",
   "models": {
-    "hy4-flash-free": {
+    "hy4-1-flash-free": {
       "defaults": {
         "name": "Hy4 flash Free",
         "description": "Tencent's lower-cost Hy4 tier for everyday agent and productivity tasks, with image understanding and a 1M-token context window."

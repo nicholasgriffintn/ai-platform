@@ -28,12 +28,6 @@
         "max"
       ],
       "defaultEffort": "none"
-    },
-    "artificialAnalysis": {
-      "intelligenceIndex": null,
-      "codingIndex": null,
-      "agenticIndex": null,
-      "intelligenceIndexVersion": 5
     }
   },
   "description": "The solar mini family includes models that produce text.",
@@ -52,7 +46,13 @@
         ],
         "contextComplexity": 2,
         "knowledgeCutoffDate": "September 2024",
-        "releaseDate": "June 12, 2024"
+        "releaseDate": "June 12, 2024",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
       }
     },
     "solar-mini-4": {
@@ -60,7 +60,13 @@
         "name": "Solar Mini 4",
         "description": "Efficient model for low-latency assistance, extraction, and routine automation",
         "knowledgeCutoffDate": "February 2026",
-        "releaseDate": "September 22, 2026"
+        "releaseDate": "September 22, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
       }
     },
     "solar-mini-4-5": {
@@ -73,10 +79,10 @@
         "knowledgeCutoffDate": "August 2026",
         "releaseDate": "December 3, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 24,
+          "intelligenceIndex": 23,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -88,7 +94,13 @@
           "tool_use"
         ],
         "knowledgeCutoffDate": "February 2026",
-        "releaseDate": "September 22, 2026"
+        "releaseDate": "September 22, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
       }
     },
     "upstage-solar-mini-4-5": {
@@ -101,10 +113,10 @@
         "knowledgeCutoffDate": "August 2026",
         "releaseDate": "December 3, 2026",
         "artificialAnalysis": {
-          "intelligenceIndex": 24,
+          "intelligenceIndex": 23,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -123,6 +135,12 @@
             "high"
           ],
           "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     }

@@ -1,8 +1,6 @@
 {
   "defaults": {
     "openWeights": false,
-    "contextWindow": 202752,
-    "maxTokens": 131072,
     "contextComplexity": 4,
     "reliability": 1,
     "releaseDate": "April 2, 2026",
@@ -13,7 +11,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The glmv turbo family groups related models and their shared configuration.",

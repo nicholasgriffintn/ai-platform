@@ -1,0 +1,62 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 1048576,
+    "maxTokens": 1048576,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "video"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "strengths": [
+      "vision",
+      "video",
+      "document",
+      "tool_use"
+    ],
+    "contextComplexity": 5,
+    "reliability": 2,
+    "releaseDate": "December 22, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "low"
+    },
+    "artificialAnalysis": {
+      "intelligenceIndex": 44,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5.1
+    }
+  },
+  "description": "The kimi flash family includes models that produce text.",
+  "models": {
+    "kimi-k3-2-flash": {
+      "defaults": {
+        "name": "Kimi K3.2 Flash",
+        "description": "Kimi multimodal agent model for visual understanding, coding, and planning",
+        "supportsTemperature": false
+      }
+    },
+    "moonshotai-kimi-k3-2-flash-new": {
+      "defaults": {
+        "name": "MoonshotAI: Kimi K3.2 Flash (new)",
+        "description": "Kimi K3.2 Flash is a fast, cost-efficient multimodal reasoning model from Moonshot AI, and the first Flash tier in the Kimi family. It is suited for high-volume and latency-sensitive work...",
+        "supportsTemperature": true
+      }
+    }
+  }
+}

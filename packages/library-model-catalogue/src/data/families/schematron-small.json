@@ -22,7 +22,7 @@
       "defaults": {
         "name": "Inference.net: Schematron V2 Small",
         "description": "Schematron V2 Small is a 3B-parameter HTML-to-JSON extraction model from Inference.net. It prioritizes extraction quality for complex schemas and long pages. Extraction instructions must be supplied through a JSON schema...",
-        "maxTokens": 8192
+        "maxTokens": 4096
       }
     },
     "schematron-v2-small": {

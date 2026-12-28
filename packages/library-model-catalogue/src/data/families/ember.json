@@ -23,7 +23,7 @@
     "ember-1": {
       "defaults": {
         "name": "Ember-1",
-        "description": "Multimodal reasoning model for visual analysis, planning, and tool use"
+        "description": "Specialized model from Fireworks built on Kimi K3, producing shorter reasoning traces with approximately 40% fewer tokens while maintaining comparable quality"
       }
     },
     "ember-1-spot": {

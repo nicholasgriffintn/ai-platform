@@ -19,10 +19,19 @@
       "tool_use"
     ],
     "contextComplexity": 4,
+    "knowledgeCutoffDate": "January 2025",
     "releaseDate": "September 15, 2026",
     "supportsToolCalls": true,
     "supportsAttachments": true,
-    "supportsTemperature": true
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultEffort": "low"
+    }
   },
   "description": "The gemini live family includes models that produce audio, text.",
   "models": {
@@ -42,7 +51,6 @@
             "audio"
           ]
         },
-        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "March 26, 2026",
         "supportsResponseFormat": false,
         "reasoningConfig": {

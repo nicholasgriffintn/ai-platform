@@ -95,7 +95,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -115,7 +115,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -144,7 +144,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -203,7 +203,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -231,7 +231,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -252,7 +252,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -307,7 +307,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -342,7 +342,6 @@
     },
     "glm-4-7": {
       "defaults": {
-        "name": "GLM 4.7",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
         "contextWindow": 202752,
         "strengths": [
@@ -363,7 +362,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -383,7 +382,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -424,8 +423,6 @@
       "defaults": {
         "name": "GLM 5",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
-        "contextWindow": 202752,
-        "maxTokens": 131072,
         "strengths": [
           "tool_use"
         ],
@@ -443,7 +440,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -451,8 +448,6 @@
       "defaults": {
         "name": "GLM-5.1",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
-        "contextWindow": 202752,
-        "maxTokens": 131072,
         "strengths": [
           "tool_use"
         ],
@@ -470,7 +465,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -500,7 +495,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -551,7 +546,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -661,7 +656,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -817,10 +812,10 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -846,10 +841,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -876,10 +871,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -908,10 +903,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -919,8 +914,7 @@
       "defaults": {
         "name": "GLM 5.3 Fast",
         "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
-        "contextWindow": 1048576,
-        "maxTokens": 262144,
+        "maxTokens": 131072,
         "releaseDate": "August 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -970,49 +964,41 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
-    "glm-5-3-global": {
+    "glm-5-3-honey": {
       "defaults": {
-        "name": "GLM-5.3 (Global)",
-        "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
+        "name": "GLM-5.3 Honey",
+        "description": "glm-5.3 with a built-in system prompt that asks for shorter code and prose. Same capabilities, context window and price per token as glm-5.3, with fewer output tokens.",
         "contextWindow": 1000000,
-        "maxTokens": 128000,
-        "strengths": [
-          "tool_use",
-          "coding"
-        ],
-        "contextComplexity": 5,
-        "reliability": 1,
+        "maxTokens": 131072,
         "releaseDate": "August 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
+            "none",
+            "minimal",
             "low",
             "medium",
             "high",
             "xhigh",
             "max"
           ],
-          "defaultEffort": "low"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 32,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "defaultEffort": "none"
         }
       }
     },
     "glm-5-3-prime": {
       "defaults": {
+        "name": "GLM 5.3 Prime",
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
         "contextWindow": 1000000,
         "maxTokens": 131072,
+        "releaseDate": "August 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -1020,6 +1006,34 @@
             "max"
           ],
           "defaultEffort": "low"
+        }
+      }
+    },
+    "glm-5-3-tee": {
+      "defaults": {
+        "name": "GLM 5.3 (TEE)",
+        "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
+        "contextWindow": 1048576,
+        "maxTokens": 131072,
+        "strengths": [
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "releaseDate": "August 14, 2026",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -1027,6 +1041,8 @@
       "defaults": {
         "name": "GLM-5.3 (US)",
         "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
+        "contextWindow": 1048576,
+        "maxTokens": 943718,
         "strengths": [
           "tool_use",
           "coding"
@@ -1034,18 +1050,27 @@
         "contextComplexity": 5,
         "reliability": 1,
         "releaseDate": "August 14, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
     "glm-5-4": {
       "defaults": {
         "name": "GLM-5.4",
-        "openWeights": false,
         "description": "Multimodal GLM flagship model for coding, agents, and complex project delivery",
         "contextWindow": 1048576,
         "maxTokens": 131072,
@@ -1067,17 +1092,16 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 42,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
     "glm-5-4-eu": {
       "defaults": {
         "name": "GLM-5.4 (EU)",
-        "openWeights": false,
         "description": "Multimodal GLM flagship model for coding, agents, and complex project delivery",
         "contextWindow": 1000000,
         "maxTokens": 128000,
@@ -1113,17 +1137,16 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 42,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
     "glm-5-4-global": {
       "defaults": {
         "name": "GLM-5.4 (Global)",
-        "openWeights": false,
         "description": "Multimodal GLM flagship model for coding, agents, and complex project delivery",
         "contextWindow": 1000000,
         "maxTokens": 131072,
@@ -1156,17 +1179,16 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 42,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
     "glm-5-4-us": {
       "defaults": {
         "name": "GLM-5.4 (US)",
-        "openWeights": false,
         "description": "Multimodal GLM flagship model for coding, agents, and complex project delivery",
         "contextWindow": 1000000,
         "maxTokens": 131072,
@@ -1199,10 +1221,10 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 42,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -1243,7 +1265,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -1283,7 +1305,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -1401,10 +1423,27 @@
         }
       }
     },
+    "z-ai-glm-5-3-tee": {
+      "defaults": {
+        "name": "Z.ai: GLM 5.3 (TEE)",
+        "description": "GLM-5.3 is a large-scale reasoning model from Z.ai, built for complex software engineering and long-horizon agent tasks. It supports text input and output with a 1M-token context window, and improves...",
+        "contextWindow": 1048576,
+        "maxTokens": 131072,
+        "releaseDate": "August 14, 2026",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
     "z-ai-glm-5-4": {
       "defaults": {
         "name": "Z.ai: GLM 5.4",
-        "openWeights": false,
         "description": "GLM-5.4 is Z.ai's first flagship model with native vision capabilities, featuring Z.ai's first Loop Transformer architecture with enhanced reasoning and generalized coding capabilities.",
         "contextWindow": 1048576,
         "maxTokens": 131072,
@@ -1437,10 +1476,10 @@
           "defaultEffort": "low"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 42,
+          "intelligenceIndex": 37,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },

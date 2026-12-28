@@ -1,7 +1,6 @@
 {
   "defaults": {
     "openWeights": true,
-    "contextWindow": 1048576,
     "maxTokens": 262144,
     "modalities": {
       "input": [
@@ -25,11 +24,21 @@
     "supportsResponseFormat": true,
     "supportsAttachments": true,
     "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "minimal"
+    },
     "artificialAnalysis": {
-      "intelligenceIndex": 31,
+      "intelligenceIndex": 28,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The inkling small family includes models that produce text.",
@@ -37,33 +46,31 @@
     "inkling-2-small": {
       "defaults": {
         "name": "Inkling 2 Small",
-        "description": "Multimodal MoE reasoning model (594B total, 17B active) for agentic coding, vision, and knowledge work"
+        "description": "Multimodal MoE reasoning model (594B total, 17B active) for agentic coding, vision, and knowledge work",
+        "contextWindow": 1048576
+      }
+    },
+    "inkling-2-small-tee": {
+      "defaults": {
+        "name": "Inkling 2 Small (TEE)",
+        "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
+        "contextWindow": 524288,
+        "contextComplexity": 4,
+        "supportsTemperature": false
       }
     },
     "inkling-small": {
       "defaults": {
         "name": "Inkling Small",
         "description": "Multimodal MoE reasoning model (276B total, 12B active) for text, image, and audio",
-        "contextWindow": 524288,
         "contextComplexity": 4,
         "knowledgeCutoffDate": "April 2026",
         "releaseDate": "July 30, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "none"
-        },
         "artificialAnalysis": {
-          "intelligenceIndex": 13,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -71,15 +78,20 @@
       "defaults": {
         "name": "Thinking Machines: Inkling 2 Small",
         "description": "Inkling 2 Small is an open-weight multimodal mixture-of-experts reasoning model from Thinking Machines Lab, with 17B active parameters out of 594B total. It is the first model in the second...",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "minimal"
+        "contextWindow": 1048576
+      }
+    },
+    "thinking-machines-inkling-2-small-tee": {
+      "defaults": {
+        "name": "Thinking Machines: Inkling 2 Small (TEE)",
+        "description": "Inkling 2 Small is an open-weight multimodal mixture-of-experts reasoning model from Thinking Machines Lab, with 17B active parameters out of 594B total. It is the first model in the second...",
+        "contextWindow": 524288,
+        "supportsTemperature": false,
+        "artificialAnalysis": {
+          "intelligenceIndex": 31,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     }

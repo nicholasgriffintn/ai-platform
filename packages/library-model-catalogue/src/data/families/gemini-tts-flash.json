@@ -1,6 +1,7 @@
 {
   "defaults": {
     "openWeights": false,
+    "contextWindow": 8192,
     "maxTokens": 16384,
     "modalities": {
       "input": [
@@ -11,12 +12,20 @@
       ]
     },
     "contextComplexity": 2,
+    "knowledgeCutoffDate": "January 2025",
     "supportsToolCalls": false,
-    "supportsAttachments": false,
-    "supportsTemperature": false
+    "supportsAttachments": false
   },
   "description": "The gemini tts flash family includes models that produce audio.",
   "models": {
+    "gemini-2-5-flash-preview-tts": {
+      "defaults": {
+        "name": "Gemini 2.5 Flash Preview TTS",
+        "description": "Speech generation model for controllable voice, narration, and audio delivery",
+        "releaseDate": "May 20, 2025",
+        "supportsTemperature": true
+      }
+    },
     "gemini-2-5-flash-tts": {
       "defaults": {
         "name": "Gemini 2.5 Flash TTS",
@@ -26,8 +35,8 @@
           "audio"
         ],
         "reliability": 3,
-        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "September 30, 2025",
+        "supportsTemperature": false,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -37,7 +46,7 @@
             {
               "key": "text_to_speechElo",
               "label": "Text-to-speech arena",
-              "value": 1076,
+              "value": 1077,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -46,17 +55,25 @@
         }
       }
     },
+    "gemini-3-1-flash-tts-preview": {
+      "defaults": {
+        "name": "Gemini 3.1 Flash TTS Preview",
+        "description": "Low-latency speech generation with steerable prompts and expressive audio tags",
+        "releaseDate": "April 15, 2026",
+        "supportsTemperature": true
+      }
+    },
     "gemini-3-8-flash-tts": {
       "defaults": {
         "name": "Gemini 3.8 Flash TTS",
         "description": "Flagship text-to-speech model for expressive, studio-grade voices and long-form multi-speaker audio",
-        "contextWindow": 8192,
         "strengths": [
           "audio",
           "creative"
         ],
         "reliability": 5,
         "releaseDate": "September 22, 2026",
+        "supportsTemperature": false,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -66,10 +83,10 @@
             {
               "key": "text_to_speechElo",
               "label": "Text-to-speech arena",
-              "value": 1286,
+              "value": 1288,
               "min": 800,
               "max": 1400,
-              "confidenceInterval95": 12
+              "confidenceInterval95": 11
             }
           ]
         }

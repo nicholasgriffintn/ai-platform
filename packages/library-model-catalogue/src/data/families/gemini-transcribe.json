@@ -9,6 +9,7 @@
         "text"
       ]
     },
+    "knowledgeCutoffDate": "January 2025",
     "releaseDate": "August 26, 2026",
     "supportsToolCalls": false,
     "supportsAttachments": true,
@@ -38,7 +39,7 @@
             {
               "key": "aaWerIndex",
               "label": "Word Error Rate",
-              "value": 0.026,
+              "value": 0.0254,
               "min": 0,
               "max": 1,
               "lowerIsBetter": true

@@ -1,8 +1,6 @@
 {
   "defaults": {
     "openWeights": false,
-    "contextWindow": 128000,
-    "maxTokens": 4000,
     "modalities": {
       "input": [
         "text"
@@ -11,7 +9,6 @@
         "text"
       ]
     },
-    "releaseDate": "May 29, 2024",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": false,
@@ -19,6 +16,16 @@
   },
   "description": "Mistral coding model for code completion, generation, and developer workflows",
   "models": {
+    "codestral-25-01": {
+      "defaults": {
+        "name": "Codestral 25.01",
+        "description": "Mistral coding model for code completion, generation, and developer workflows",
+        "contextWindow": 256000,
+        "maxTokens": 256000,
+        "knowledgeCutoffDate": "March 2024",
+        "releaseDate": "January 1, 2025"
+      }
+    },
     "codestral-25-08": {
       "defaults": {
         "name": "Codestral 2508",
@@ -34,13 +41,19 @@
         "name": "Codestral",
         "openWeights": true,
         "description": "Mistral code model for completions, refactors, and developer IDE workflows",
-        "knowledgeCutoffDate": "October 2024"
+        "contextWindow": 128000,
+        "maxTokens": 4000,
+        "knowledgeCutoffDate": "October 2024",
+        "releaseDate": "May 29, 2024"
       }
     },
     "mistral-mistral-codestral": {
       "defaults": {
         "name": "Mistral: Mistral Codestral",
-        "description": "Mistral's cutting-edge language model for coding released end of July 2025, Codestral specializes in low-latency, high-frequency tasks such as fill-in-the-middle (FIM), code correction and test generation."
+        "description": "Mistral's cutting-edge language model for coding released end of July 2025, Codestral specializes in low-latency, high-frequency tasks such as fill-in-the-middle (FIM), code correction and test generation.",
+        "contextWindow": 128000,
+        "maxTokens": 4000,
+        "releaseDate": "May 29, 2024"
       }
     }
   }

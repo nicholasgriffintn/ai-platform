@@ -19,24 +19,18 @@
     "hy-mt2-1-8b": {
       "defaults": {
         "description": "Tencent Hy 1.8B dense fast-thinking translation model covering 33 languages, with support for translation instructions",
-        "contextWindow": 8192,
-        "maxTokens": 4096,
         "supportsResponseFormat": false
       }
     },
     "hy-mt2-30b-a3b": {
       "defaults": {
         "description": "Tencent Hy 30B-total, 3B-active mixture-of-experts fast-thinking translation model covering 33 languages, with support for translation instructions",
-        "contextWindow": 8192,
-        "maxTokens": 4096,
         "supportsResponseFormat": true
       }
     },
     "hy-mt2-7b": {
       "defaults": {
         "description": "Tencent Hy 7B dense fast-thinking translation model covering 33 languages, with support for translation instructions",
-        "contextWindow": 8192,
-        "maxTokens": 4096,
         "supportsResponseFormat": true
       }
     },

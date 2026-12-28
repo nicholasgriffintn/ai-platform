@@ -12,13 +12,14 @@
     },
     "contextComplexity": 3,
     "reliability": 1,
+    "supportsToolCalls": false,
     "supportsAttachments": true,
     "supportsTemperature": true,
     "artificialAnalysis": {
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The sonar family includes models that produce text.",
@@ -27,22 +28,20 @@
       "defaults": {
         "name": "Perplexity: Sonar",
         "description": "Sonar search model for current answers, retrieval, and citation-backed chat",
-        "contextWindow": 127072,
-        "maxTokens": 114364,
+        "contextWindow": 127000,
+        "maxTokens": 8000,
         "strengths": [
           "vision",
           "document"
         ],
         "releaseDate": "January 27, 2025",
-        "supportsToolCalls": false,
         "supportsResponseFormat": false
       }
     },
     "sonar": {
       "defaults": {
         "name": "Sonar",
-        "description": "Sonar search model for current answers, retrieval, and citation-backed chat",
-        "supportsToolCalls": true
+        "description": "Sonar search model for current answers, retrieval, and citation-backed chat"
       }
     }
   }

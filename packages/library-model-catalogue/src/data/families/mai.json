@@ -65,7 +65,7 @@
             {
               "key": "aaWerIndex",
               "label": "Word Error Rate",
-              "value": 0.0238,
+              "value": 0.0229,
               "min": 0,
               "max": 1,
               "lowerIsBetter": true
