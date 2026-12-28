@@ -1,0 +1,40 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 1000000,
+    "maxTokens": 384000,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "contextComplexity": 5,
+    "knowledgeCutoffDate": "May 2025",
+    "releaseDate": "December 7, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "low",
+        "high",
+        "max"
+      ],
+      "defaultEffort": "low"
+    }
+  },
+  "description": "The deepseek flash ultra fast family includes models that produce text.",
+  "models": {
+    "deepseek-v4-1-flash-1214-ultra-fast": {
+      "defaults": {
+        "name": "DeepSeek V4.1 Flash 1214 Ultra Fast",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building"
+      }
+    }
+  }
+}

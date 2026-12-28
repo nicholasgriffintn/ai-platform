@@ -87,7 +87,10 @@
         "supportsUrlContext": true,
         "supportsCodeExecution": true,
         "supportsWebFetch": true
-      }
+      },
+      "unset": [
+        "artificialAnalysis"
+      ]
     },
     "gemini-1.5-flash": {
       "model": "gemini/gemini-1-5-flash",
@@ -320,8 +323,8 @@
         "isFree": true,
         "releaseDate": "September 2, 2026",
         "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375,
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
         "supportsSearchGrounding": true,
         "supportsUrlContext": true,
         "supportsCodeExecution": true,
@@ -579,15 +582,12 @@
         "costPer1kInputTokens": 0,
         "costPer1kOutputTokens": 0,
         "artificialAnalysis": {
-          "intelligenceIndex": 4,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
-      },
-      "unset": [
-        "knowledgeCutoffDate"
-      ]
+      }
     },
     "gemini-3-pro-image-preview": {
       "model": "gemini-pro/nano-banana-pro",
@@ -667,6 +667,7 @@
       "matchingModel": "gemini-3.5-flash-lite",
       "overrides": {
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
+        "maxTokens": 65536,
         "strengths": [
           "vision",
           "document",
@@ -692,6 +693,7 @@
       "model": "gemini-flash/gemini-3-6-flash",
       "matchingModel": "gemini-3.6-flash",
       "overrides": {
+        "maxTokens": 65536,
         "strengths": [
           "vision",
           "document",
@@ -704,8 +706,8 @@
         ],
         "speed": 4,
         "lastUpdated": "July 21, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375,
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
         "supportsSearchGrounding": true,
         "supportsUrlContext": true,
         "supportsCodeExecution": true,
@@ -801,10 +803,10 @@
           "tool_use",
           "image"
         ],
-        "contextComplexity": 3,
         "lastUpdated": "June 30, 2026",
         "costPer1kInputTokens": 0.00025,
         "costPer1kOutputTokens": 0.0015,
+        "supportsToolCalls": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "minimal",
@@ -985,11 +987,12 @@
       "matchingModel": "gemini-3.8-flash",
       "overrides": {
         "description": "Google's most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows",
+        "maxTokens": 65536,
         "speed": 3,
         "isFeatured": true,
         "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075
       }
     },
     "gemini-pro-latest": {
@@ -1074,7 +1077,6 @@
       "matchingModel": "gemini-4-carbon",
       "overrides": {
         "description": "Google's most capable reasoning model for complex software engineering, deep math and science, high factual accuracy, and long-horizon autonomous agents",
-        "maxTokens": 32768,
         "speed": 2,
         "lastUpdated": "November 10, 2026",
         "costPer1kInputTokens": 0.004,
@@ -1101,6 +1103,83 @@
         "lastUpdated": "November 18, 2026",
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015
+      }
+    },
+    "gemini-2.5-flash-preview-tts": {
+      "model": "gemini-tts-flash/gemini-2-5-flash-preview-tts",
+      "matchingModel": "gemini-2.5-flash-preview-tts",
+      "overrides": {
+        "status": "beta",
+        "lastUpdated": "May 20, 2025",
+        "costPer1kInputTokens": 0.0005,
+        "costPer1kOutputTokens": 0.01,
+        "supportsToolCalls": false,
+        "supportsAttachments": false
+      }
+    },
+    "gemini-2.5-pro-preview-tts": {
+      "model": "gemini-tts-pro/gemini-2-5-pro-preview-tts",
+      "matchingModel": "gemini-2.5-pro-preview-tts",
+      "overrides": {
+        "status": "beta",
+        "lastUpdated": "May 20, 2025",
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.02,
+        "supportsToolCalls": false,
+        "supportsAttachments": false
+      }
+    },
+    "gemini-3.1-flash-lite": {
+      "model": "gemini-flash-lite/gemini-3-1-flash-lite",
+      "matchingModel": "gemini-3.1-flash-lite",
+      "overrides": {
+        "maxTokens": 65536,
+        "lastUpdated": "May 7, 2026",
+        "costPer1kInputTokens": 0.00025,
+        "costPer1kOutputTokens": 0.0015,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "minimal"
+        }
+      }
+    },
+    "gemini-3.1-flash-tts-preview": {
+      "model": "gemini-tts-flash/gemini-3-1-flash-tts-preview",
+      "matchingModel": "gemini-3.1-flash-tts-preview",
+      "overrides": {
+        "status": "beta",
+        "lastUpdated": "April 15, 2026",
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.02,
+        "supportsToolCalls": false,
+        "supportsAttachments": false
+      }
+    },
+    "gemini-embedding-001": {
+      "model": "gemini-embedding/gemini-embedding-001",
+      "matchingModel": "gemini-embedding-001",
+      "overrides": {
+        "lastUpdated": "July 14, 2025",
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0,
+        "supportsToolCalls": false,
+        "supportsAttachments": false,
+        "supportsTemperature": false
+      }
+    },
+    "gemini-helium": {
+      "model": "gemini/gemini-helium",
+      "matchingModel": "gemini-helium",
+      "overrides": {
+        "description": "Google's fast, efficient Gemini model for high-volume workloads, parallel subagents and everyday coding, with five thinking levels and a 1M-token context window",
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075
       }
     }
   }

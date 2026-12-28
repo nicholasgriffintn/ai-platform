@@ -84,7 +84,6 @@
       "overrides": {
         "name": "deepseek-v4-pro",
         "description": "Flagship DeepSeek model for coding, reasoning, and agentic work",
-        "contextWindow": 1048576,
         "maxTokens": 65536,
         "contextComplexity": 4,
         "speed": 3,
@@ -116,6 +115,8 @@
       "matchingModel": "glm-5.1",
       "overrides": {
         "name": "glm-5.1",
+        "contextWindow": 202752,
+        "maxTokens": 131072,
         "speed": 3,
         "deprecated": true,
         "deprecationMessage": "glm-5.1 is no longer offered by Ollama Cloud.",
@@ -378,7 +379,6 @@
       "matchingModel": "nemotron-3-ultra",
       "overrides": {
         "name": "nemotron-3-ultra",
-        "maxTokens": 128000,
         "lastUpdated": "June 4, 2026",
         "costPer1kInputTokens": 0.0001,
         "costPer1kOutputTokens": 0.003,
@@ -423,6 +423,7 @@
       "model": "deepseek-flash/deepseek-v4-1-flash",
       "matchingModel": "deepseek-v4.1-flash",
       "overrides": {
+        "maxTokens": 384000,
         "speed": 5,
         "isFeatured": true,
         "lastUpdated": "September 10, 2026",
@@ -637,10 +638,25 @@
       },
       "unset": [
         "contextComplexity",
-        "reliability",
-        "artificialAnalysis",
         "strengths"
       ]
+    },
+    "nemotron-3.5-super": {
+      "model": "nemotron-super/nemotron-3-5-super-vl-120b-a12b",
+      "matchingModel": "nemotron-3.5-super",
+      "overrides": {
+        "contextWindow": 262144,
+        "maxTokens": 8192,
+        "lastUpdated": "October 15, 2026",
+        "costPer1kInputTokens": 0.00019,
+        "costPer1kOutputTokens": 0.00063,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "medium"
+          ],
+          "defaultEffort": "medium"
+        }
+      }
     }
   }
 }

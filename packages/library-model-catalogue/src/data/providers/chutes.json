@@ -117,8 +117,7 @@
       },
       "unset": [
         "openWeights",
-        "supportsResponseFormat",
-        "artificialAnalysis"
+        "supportsResponseFormat"
       ]
     },
     "Qwen/Qwen3-30B-A3B": {
@@ -263,7 +262,8 @@
         "costPer1kOutputTokens": 0.00215
       },
       "unset": [
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     },
     "deepseek-ai/DeepSeek-R1-TEE": {
@@ -348,11 +348,11 @@
       "model": "deepseek/deepseek-v3-2-tee",
       "matchingModel": "deepseek-ai/DeepSeek-V3.2-TEE",
       "overrides": {
-        "deprecated": true,
-        "deprecationMessage": "DeepSeek V3.2 TEE is no longer offered by Chutes.",
+        "name": "DeepSeek V3.2 TEE",
+        "description": "Hybrid-reasoning DeepSeek model with thinking and non-thinking modes, sparse attention, and tool-use",
         "lastUpdated": "December 1, 2025",
-        "costPer1kInputTokens": 0.001,
-        "costPer1kOutputTokens": 0.001
+        "costPer1kInputTokens": 0.00142,
+        "costPer1kOutputTokens": 0.0047
       }
     },
     "MiniMaxAI/MiniMax-M2.1-TEE": {
@@ -404,8 +404,7 @@
         "costPer1kOutputTokens": 0.0019
       },
       "unset": [
-        "openWeights",
-        "artificialAnalysis"
+        "openWeights"
       ]
     },
     "moonshotai/Kimi-K2-Thinking-TEE": {
@@ -419,8 +418,7 @@
         "costPer1kOutputTokens": 0.00175
       },
       "unset": [
-        "openWeights",
-        "artificialAnalysis"
+        "openWeights"
       ]
     },
     "moonshotai/Kimi-K2.5-TEE": {
@@ -510,16 +508,16 @@
       "model": "gpt-oss/gpt-oss-120b-tee",
       "matchingModel": "openai/gpt-oss-120b-TEE",
       "overrides": {
-        "deprecated": true,
-        "deprecationMessage": "gpt oss 120b TEE is no longer offered by Chutes.",
-        "lastUpdated": "April 25, 2026",
-        "costPer1kInputTokens": 0.00009,
-        "costPer1kOutputTokens": 0.00036
+        "name": "gpt oss 120b TEE",
+        "description": "Open GPT reasoning model for self-hosted agents and controllable deployments",
+        "lastUpdated": "August 5, 2025",
+        "costPer1kInputTokens": 0.00012,
+        "costPer1kOutputTokens": 0.0005
       },
       "unset": [
         "strengths",
-        "knowledgeCutoffDate",
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     },
     "openai/gpt-oss-20b": {
@@ -1009,8 +1007,8 @@
       "matchingModel": "google/gemma-4-31B-turbo-TEE",
       "overrides": {
         "lastUpdated": "April 2, 2026",
-        "costPer1kInputTokens": 0.00012,
-        "costPer1kOutputTokens": 0.00037,
+        "costPer1kInputTokens": 0.000095,
+        "costPer1kOutputTokens": 0.00029,
         "supportsAttachments": true
       }
     },
@@ -1049,15 +1047,18 @@
       }
     },
     "Qwen/Qwen3-Coder-Next-TEE": {
-      "model": "qwen/qwen3-coder-next-tee",
+      "model": "qwen-coder/qwen3-coder-next-tee",
       "matchingModel": "Qwen/Qwen3-Coder-Next-TEE",
       "overrides": {
-        "deprecated": true,
-        "deprecationMessage": "Qwen3 Coder Next TEE is no longer offered by Chutes.",
-        "lastUpdated": "April 25, 2026",
-        "costPer1kInputTokens": 0.00012,
-        "costPer1kOutputTokens": 0.00075
-      }
+        "name": "Qwen3 Coder Next TEE",
+        "description": "Open-weight Qwen coding model for agents, repository edits, and multi-turn tool use",
+        "lastUpdated": "February 3, 2026",
+        "costPer1kInputTokens": 0.00011,
+        "costPer1kOutputTokens": 0.0008
+      },
+      "unset": [
+        "knowledgeCutoffDate"
+      ]
     },
     "Qwen/Qwen3.5-397B-A17B-TEE": {
       "model": "qwen/qwen3-5-397b-a17b-tee",
@@ -1086,8 +1087,8 @@
           ]
         },
         "lastUpdated": "April 22, 2026",
-        "costPer1kInputTokens": 0.000249,
-        "costPer1kOutputTokens": 0.00243,
+        "costPer1kInputTokens": 0.00031,
+        "costPer1kOutputTokens": 0.00304,
         "supportsAttachments": true
       }
     },
@@ -1163,8 +1164,8 @@
         "name": "GLM 5.1 TEE",
         "description": "Strong GLM coding model for agentic engineering, terminals, and repository generation",
         "lastUpdated": "April 7, 2026",
-        "costPer1kInputTokens": 0.00094,
-        "costPer1kOutputTokens": 0.00295
+        "costPer1kInputTokens": 0.00195,
+        "costPer1kOutputTokens": 0.0062
       }
     },
     "Qwen/Qwen3-235B-A22B-Thinking-2507-TEE": {
@@ -1182,6 +1183,7 @@
       "model": "mistral-nemo/mistral-nemo-instruct-2407-tee",
       "matchingModel": "unsloth/Mistral-Nemo-Instruct-2407-TEE",
       "overrides": {
+        "maxTokens": 131072,
         "deprecated": true,
         "deprecationMessage": "Mistral Nemo Instruct 2407 TEE is no longer offered by Chutes.",
         "lastUpdated": "July 18, 2024",
@@ -1198,8 +1200,8 @@
       "matchingModel": "zai-org/GLM-5.2-TEE",
       "overrides": {
         "lastUpdated": "June 16, 2026",
-        "costPer1kInputTokens": 0.00125,
-        "costPer1kOutputTokens": 0.00395
+        "costPer1kInputTokens": 0.00135,
+        "costPer1kOutputTokens": 0.00425
       }
     },
     "Nemotron-3-Nano-Omni-30B-TEE": {
@@ -1223,13 +1225,10 @@
       "overrides": {
         "isFeatured": true,
         "lastUpdated": "July 16, 2026",
-        "costPer1kInputTokens": 0.00185,
-        "costPer1kOutputTokens": 0.0095,
+        "costPer1kInputTokens": 0.0023,
+        "costPer1kOutputTokens": 0.012,
         "supportsAttachments": true
-      },
-      "unset": [
-        "artificialAnalysis"
-      ]
+      }
     },
     "deepseek-ai/DeepSeek-V4-Flash-0731-TEE": {
       "model": "deepseek-flash/deepseek-v4-flash-0731-tee",
@@ -1251,6 +1250,7 @@
       "overrides": {
         "name": "Qwen3.8 27B TEE",
         "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1262,8 +1262,8 @@
         },
         "isFeatured": true,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.00006,
-        "costPer1kOutputTokens": 0.00125,
+        "costPer1kInputTokens": 0.000075,
+        "costPer1kOutputTokens": 0.00156,
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1271,30 +1271,6 @@
             "thinking"
           ],
           "defaultEffort": "none"
-        }
-      }
-    },
-    "deepseek-ai/DeepSeek-V4-Pro-0813": {
-      "model": "deepseek-pro/deepseek-v4-pro-0813",
-      "matchingModel": "deepseek-ai/DeepSeek-V4-Pro-0813",
-      "overrides": {
-        "contextWindow": 1000000,
-        "maxTokens": 393216,
-        "strengths": [
-          "coding",
-          "tool_use"
-        ],
-        "speed": 3,
-        "lastUpdated": "August 22, 2026",
-        "costPer1kInputTokens": 0.00085,
-        "costPer1kOutputTokens": 0.00265,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
         }
       }
     },
@@ -1319,27 +1295,6 @@
       "unset": [
         "reasoningConfig"
       ]
-    },
-    "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
-      "model": "deepseek-flash/deepseek-v4-1-flash-1017",
-      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
-      "overrides": {
-        "contextWindow": 1000000,
-        "maxTokens": 393216,
-        "speed": 4,
-        "lastUpdated": "October 17, 2026",
-        "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.0012,
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
-      }
     },
     "moonshotai/Kimi-K2.7-Code": {
       "model": "kimi-code/kimi-k2-7-code",
@@ -1432,8 +1387,8 @@
           ]
         },
         "lastUpdated": "February 23, 2026",
-        "costPer1kInputTokens": 0.00018,
-        "costPer1kOutputTokens": 0.0015,
+        "costPer1kInputTokens": 0.000225,
+        "costPer1kOutputTokens": 0.00188,
         "supportsAttachments": true
       }
     },
@@ -1442,8 +1397,8 @@
       "matchingModel": "Amazon-FMR/Ergo-TEE",
       "overrides": {
         "lastUpdated": "December 1, 2026",
-        "costPer1kInputTokens": 0.00085,
-        "costPer1kOutputTokens": 0.00265
+        "costPer1kInputTokens": 0.0016,
+        "costPer1kOutputTokens": 0.00505
       }
     },
     "coder3101/gemma-4-31B-it-heretic-TEE": {
@@ -1460,6 +1415,8 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1017-uncensored-tee",
       "matchingModel": "dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE",
       "overrides": {
+        "deprecated": true,
+        "deprecationMessage": "DeepSeek V4.1 Flash 1017 UNCENSORED TEE is no longer offered by Chutes.",
         "lastUpdated": "October 17, 2026",
         "costPer1kInputTokens": 0.00035,
         "costPer1kOutputTokens": 0.0014,
@@ -1471,18 +1428,29 @@
       "matchingModel": "dealignai/GLM-5.3-Flash-UNCENSORED-TEE",
       "overrides": {
         "lastUpdated": "August 26, 2026",
-        "costPer1kInputTokens": 0.000165,
-        "costPer1kOutputTokens": 0.00055
+        "costPer1kInputTokens": 0.0007,
+        "costPer1kOutputTokens": 0.0024
       }
     },
     "deepseek-ai/DeepSeek-V4.1-Flash-1214-TEE": {
       "model": "deepseek-flash/deepseek-v4-1-flash-1214-tee",
       "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-TEE",
       "overrides": {
+        "name": "DeepSeek V4.1 Flash 1214 TEE",
+        "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
+        "maxTokens": 393216,
         "lastUpdated": "December 14, 2026",
-        "costPer1kInputTokens": 0.00035,
-        "costPer1kOutputTokens": 0.0014,
-        "supportsAttachments": true
+        "costPer1kInputTokens": 0.00065,
+        "costPer1kOutputTokens": 0.00335,
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
       }
     },
     "google/gemma-4-26B-A4B-it-TEE": {
@@ -1490,8 +1458,8 @@
       "matchingModel": "google/gemma-4-26B-A4B-it-TEE",
       "overrides": {
         "lastUpdated": "April 2, 2026",
-        "costPer1kInputTokens": 0.000032,
-        "costPer1kOutputTokens": 0.000117,
+        "costPer1kInputTokens": 0.00004,
+        "costPer1kOutputTokens": 0.000146,
         "supportsAttachments": true
       }
     },
@@ -1500,8 +1468,8 @@
       "matchingModel": "orcarouter/Qwen3.8-27B-Uncensored-TEE",
       "overrides": {
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.00006,
-        "costPer1kOutputTokens": 0.0015,
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.002,
         "supportsAttachments": true
       }
     },
@@ -1511,6 +1479,7 @@
       "overrides": {
         "name": "Qwen4 35B A3B TEE",
         "description": "Qwen 4 small MoE (35B total, 3B active) with vision, tool calling and reasoning",
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -1521,8 +1490,8 @@
           ]
         },
         "lastUpdated": "December 4, 2026",
-        "costPer1kInputTokens": 0.000029,
-        "costPer1kOutputTokens": 0.000175,
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00037,
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1559,8 +1528,8 @@
         "name": "Inkling 2 Mini TEE",
         "description": "Looped MoE reasoning model (26.4B total, 5.4B active with looping) for agentic coding, vision, and knowledge work",
         "lastUpdated": "November 20, 2026",
-        "costPer1kInputTokens": 0.0000241,
-        "costPer1kOutputTokens": 0.0000965,
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.00024,
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1573,6 +1542,212 @@
           ],
           "defaultEffort": "minimal"
         }
+      }
+    },
+    "dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED-TEE": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-uncensored-tee",
+      "matchingModel": "dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED-TEE",
+      "overrides": {
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.00055,
+        "costPer1kOutputTokens": 0.0014,
+        "supportsAttachments": true
+      }
+    },
+    "deepseek-ai/DeepSeek-V4-Flash-0731": {
+      "model": "deepseek-flash/deepseek-v4-flash-0731",
+      "matchingModel": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "overrides": {
+        "contextWindow": 1000000,
+        "maxTokens": 393216,
+        "lastUpdated": "July 31, 2026",
+        "costPer1kInputTokens": 0.000411,
+        "costPer1kOutputTokens": 0.001232,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "deepseek-ai/DeepSeek-V4-Pro": {
+      "model": "deepseek-pro/deepseek-v4-pro",
+      "matchingModel": "deepseek-ai/DeepSeek-V4-Pro",
+      "overrides": {
+        "contextWindow": 1000000,
+        "maxTokens": 393216,
+        "lastUpdated": "April 24, 2026",
+        "costPer1kInputTokens": 0.0016,
+        "costPer1kOutputTokens": 0.0032,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "high",
+            "max"
+          ],
+          "defaultEffort": "high"
+        }
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash": {
+      "model": "deepseek-flash/deepseek-v4-1-flash",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "overrides": {
+        "contextWindow": 1000000,
+        "maxTokens": 393216,
+        "lastUpdated": "September 10, 2026",
+        "costPer1kInputTokens": 0.0002,
+        "costPer1kOutputTokens": 0.0008,
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "meta/Muse-Glimmer-1.5-30B-TEE": {
+      "model": "muse-glimmer/muse-glimmer-1-5-30b-tee",
+      "matchingModel": "meta/Muse-Glimmer-1.5-30B-TEE",
+      "overrides": {
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0012,
+        "supportsAttachments": true
+      }
+    },
+    "mistralai/Mistral-Nemo-Instruct-2407-TEE": {
+      "model": "mistral-nemo/mistral-nemo-instruct-2407-tee",
+      "matchingModel": "mistralai/Mistral-Nemo-Instruct-2407-TEE",
+      "overrides": {
+        "maxTokens": 65536,
+        "lastUpdated": "July 18, 2024",
+        "costPer1kInputTokens": 0.00003,
+        "costPer1kOutputTokens": 0.00003
+      }
+    },
+    "moonshotai/Kimi-K3.1-Pro-TEE": {
+      "model": "kimi-pro/kimi-k3-1-pro-tee",
+      "matchingModel": "moonshotai/Kimi-K3.1-Pro-TEE",
+      "overrides": {
+        "name": "Kimi K3.1 Pro TEE",
+        "description": "Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "October 23, 2026",
+        "costPer1kInputTokens": 0.0027,
+        "costPer1kOutputTokens": 0.0135,
+        "supportsAttachments": true
+      }
+    },
+    "Qwen/Qwen3-30B-A3B-Instruct-2507-TEE": {
+      "model": "qwen/qwen3-30b-a3b-instruct-2507-tee",
+      "matchingModel": "Qwen/Qwen3-30B-A3B-Instruct-2507-TEE",
+      "overrides": {
+        "name": "Qwen3 30B A3B Instruct 2507 TEE",
+        "description": "Updated compact Qwen3 MoE instruct model for multilingual chat, coding, and tool use",
+        "lastUpdated": "July 28, 2025",
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.00032
+      }
+    },
+    "Qwen/Qwen3-VL-30B-A3B-Instruct-TEE": {
+      "model": "qwen-vl/qwen3-vl-30b-a3b-instruct-tee",
+      "matchingModel": "Qwen/Qwen3-VL-30B-A3B-Instruct-TEE",
+      "overrides": {
+        "name": "Qwen3 VL 30B A3B Instruct TEE",
+        "description": "Open vision-language MoE model for image and video understanding, documents, and visual agents",
+        "lastUpdated": "October 4, 2025",
+        "costPer1kInputTokens": 0.00017,
+        "costPer1kOutputTokens": 0.00065,
+        "supportsAttachments": true,
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
+      }
+    },
+    "Qwen/Qwen3.8-Flash": {
+      "model": "qwen-flash/qwen3-8-flash",
+      "matchingModel": "Qwen/Qwen3.8-Flash",
+      "overrides": {
+        "lastUpdated": "August 26, 2026",
+        "costPer1kInputTokens": 0.000142,
+        "costPer1kOutputTokens": 0.000446,
+        "supportsAttachments": true
+      }
+    },
+    "sn120/SN120-I-9B-TEE": {
+      "model": "affine/sn120-i-9b-tee",
+      "matchingModel": "sn120/SN120-I-9B-TEE",
+      "overrides": {
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.0000306,
+        "costPer1kOutputTokens": 0.0001223,
+        "supportsAttachments": true
+      }
+    },
+    "tencent/Hy4.1-Flash-TEE": {
+      "model": "hy-flash/hy4-1-flash-tee",
+      "matchingModel": "tencent/Hy4.1-Flash-TEE",
+      "overrides": {
+        "name": "Hy4.1 Flash TEE",
+        "description": "Tencent's updated 220B-parameter (12B active) multimodal MoE model in the Hy flash line, with scaled-up post-training for knowledge work, frontend development, and computer use, image understanding, and a 1M-token context window.",
+        "lastUpdated": "December 24, 2026",
+        "costPer1kInputTokens": 0.0006,
+        "costPer1kOutputTokens": 0.0024,
+        "supportsAttachments": true
+      }
+    },
+    "zai-org/GLM-5.3-Prime": {
+      "model": "glm/glm-5-3-prime",
+      "matchingModel": "zai-org/GLM-5.3-Prime",
+      "overrides": {
+        "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
+        "contextWindow": 1048576,
+        "lastUpdated": "August 14, 2026",
+        "costPer1kInputTokens": 0.001867,
+        "costPer1kOutputTokens": 0.005867
+      }
+    },
+    "zai-org/GLM-5.4": {
+      "model": "glm/glm-5-4",
+      "matchingModel": "zai-org/GLM-5.4",
+      "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use",
+          "video"
+        ],
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.001307,
+        "costPer1kOutputTokens": 0.004107,
+        "supportsAttachments": true
       }
     }
   }

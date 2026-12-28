@@ -19,6 +19,13 @@
   },
   "description": "Efficient Mistral-NVIDIA open model for multilingual chat and local deployment",
   "models": {
+    "mistral-mistral-nemo-tee": {
+      "defaults": {
+        "name": "Mistral: Mistral Nemo (TEE)",
+        "description": "A 12B parameter model with a 128k token context length built by Mistral in collaboration with NVIDIA. The model is multilingual, supporting English, French, German, Spanish, Italian, Portuguese, Chinese, Japanese,...",
+        "maxTokens": 65536
+      }
+    },
     "mistral-nemo": {
       "defaults": {
         "name": "Mistral Nemo",
@@ -34,9 +41,14 @@
     "mistral-nemo-instruct-2407-tee": {
       "defaults": {
         "name": "Mistral Nemo Instruct 2407 TEE",
-        "description": "Efficient Mistral-NVIDIA open model for multilingual chat and local deployment",
-        "maxTokens": 131072,
-        "supportsToolCalls": false
+        "description": "Efficient Mistral-NVIDIA open model for multilingual chat and local deployment"
+      }
+    },
+    "mistral-nemo-tee": {
+      "defaults": {
+        "name": "Mistral Nemo (TEE)",
+        "description": "Mistral model for multilingual chat, reasoning, and tool-assisted workflows",
+        "maxTokens": 65536
       }
     }
   }

@@ -1,6 +1,7 @@
 {
   "defaults": {
     "openWeights": false,
+    "contextWindow": 1000000,
     "maxTokens": 131072,
     "releaseDate": "November 2, 2026",
     "supportsToolCalls": true,
@@ -21,15 +22,13 @@
     "glm-5-3-flashx-legal": {
       "defaults": {
         "name": "GLM 5.3 FlashX Legal",
-        "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
-        "contextWindow": 1000000
+        "description": "GLM vision model for visual reasoning, documents, and multimodal agents"
       }
     },
     "z-ai-glm-5-3-flashx-legal": {
       "defaults": {
         "name": "Z.ai: GLM 5.3 FlashX Legal",
         "description": "GLM-5.3-FlashX-Legal (GLM-Legal) is Z.ai's legal-domain variant of GLM-5.3-FlashX, a native multimodal model that accepts text, image, and video input and produces text. It adds legal-domain mid-training and post-training with reinforcement...",
-        "contextWindow": 1048576,
         "modalities": {
           "input": [
             "text",

@@ -3401,10 +3401,10 @@
       },
       "unset": [
         "openWeights",
-        "supportsToolCalls",
-        "supportsTemperature",
         "contextWindow",
-        "maxTokens"
+        "maxTokens",
+        "supportsToolCalls",
+        "supportsTemperature"
       ]
     },
     "replicate-alibaba-wan-3": {
@@ -3606,10 +3606,10 @@
       },
       "unset": [
         "openWeights",
-        "supportsToolCalls",
-        "supportsTemperature",
         "contextWindow",
-        "maxTokens"
+        "maxTokens",
+        "supportsToolCalls",
+        "supportsTemperature"
       ]
     },
     "replicate-luma-ray-3-2": {

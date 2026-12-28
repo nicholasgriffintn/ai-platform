@@ -29,10 +29,10 @@
       "defaultEffort": "none"
     },
     "artificialAnalysis": {
-      "intelligenceIndex": 11,
+      "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The openrouter/kt/midm k 3.0 pro family includes models that produce text.",

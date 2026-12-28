@@ -149,6 +149,7 @@
       "model": "nemotron-lightning/nemotron-3-5-lightning-30b-a3b",
       "matchingModel": "nvidia/Nemotron-3_5-Lightning",
       "overrides": {
+        "contextWindow": 1048576,
         "maxTokens": 1048576,
         "strengths": [
           "tool_use"
@@ -167,10 +168,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 6,
+          "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -443,10 +444,10 @@
           "defaultEffort": "none"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 14,
+          "intelligenceIndex": 13,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -475,10 +476,10 @@
           "defaultEffort": "minimal"
         },
         "artificialAnalysis": {
-          "intelligenceIndex": 18,
+          "intelligenceIndex": 15,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -518,20 +519,10 @@
       "model": "deepseek-pro/deepseek-v4-pro-0813",
       "matchingModel": "deepseek-ai/DeepSeek-V4-Pro-0813",
       "overrides": {
-        "contextWindow": 1048576,
         "speed": 3,
         "lastUpdated": "August 22, 2026",
         "costPer1kInputTokens": 0.00132,
-        "costPer1kOutputTokens": 0.00396,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "none"
-        }
+        "costPer1kOutputTokens": 0.00396
       }
     },
     "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
@@ -552,16 +543,7 @@
         "lastUpdated": "October 17, 2026",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0012,
-        "supportsAttachments": true,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "none"
-        }
+        "supportsAttachments": true
       }
     },
     "moonshotai/Kimi-K3.1-Pro": {
@@ -626,10 +608,10 @@
         "costPer1kOutputTokens": 0.0024,
         "supportsAttachments": true,
         "artificialAnalysis": {
-          "intelligenceIndex": 32,
+          "intelligenceIndex": 31,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },

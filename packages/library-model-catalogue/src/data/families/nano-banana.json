@@ -3,6 +3,7 @@
     "openWeights": false,
     "contextWindow": 131072,
     "contextComplexity": 3,
+    "knowledgeCutoffDate": "March 2026",
     "supportsToolCalls": false,
     "supportsAttachments": true,
     "supportsTemperature": true
@@ -130,7 +131,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 986,
+              "value": 987,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -162,7 +163,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1145,
+              "value": 1146,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 10
@@ -185,7 +186,6 @@
           "creative"
         ],
         "reliability": 4,
-        "knowledgeCutoffDate": "January 2025",
         "releaseDate": "October 6, 2026",
         "supportsToolCalls": true,
         "supportsResponseFormat": true,
@@ -198,7 +198,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1171,
+              "value": 1169,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -304,7 +304,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 1212,
+              "value": 1214,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 13
@@ -345,7 +345,7 @@
             {
               "key": "text_to_imageElo",
               "label": "Text-to-image arena",
-              "value": 986,
+              "value": 987,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11

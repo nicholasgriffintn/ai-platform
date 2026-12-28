@@ -17,7 +17,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
@@ -26,7 +26,8 @@
       "defaults": {
         "name": "GLM-4.5V",
         "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
-        "maxTokens": 16384,
+        "contextWindow": 66000,
+        "maxTokens": 16000,
         "modalities": {
           "input": [
             "text",

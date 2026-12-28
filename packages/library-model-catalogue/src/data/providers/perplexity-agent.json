@@ -156,6 +156,7 @@
       "model": "gemini-flash/gemini-3-6-flash",
       "matchingModel": "google/gemini-3.6-flash",
       "overrides": {
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -176,6 +177,7 @@
       "model": "gemini-flash/gemini-3-7-flash",
       "matchingModel": "google/gemini-3.7-flash",
       "overrides": {
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -196,6 +198,7 @@
       "matchingModel": "google/gemini-3.8-flash",
       "overrides": {
         "description": "Google's most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows",
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -207,7 +210,6 @@
           ]
         },
         "speed": 3,
-        "knowledgeCutoffDate": "January 2025",
         "lastUpdated": "September 2, 2026",
         "costPer1kInputTokens": 0.00075,
         "costPer1kOutputTokens": 0.00375
@@ -569,6 +571,7 @@
       "matchingModel": "google/gemini-3.5-flash-lite",
       "overrides": {
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
+        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",

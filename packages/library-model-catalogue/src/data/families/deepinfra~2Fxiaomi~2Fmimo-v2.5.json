@@ -38,7 +38,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The deepinfra/xiaomi/mimo v2.5 family includes models that produce text.",

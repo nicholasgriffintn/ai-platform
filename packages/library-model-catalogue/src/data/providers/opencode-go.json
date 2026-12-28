@@ -25,7 +25,6 @@
       "overrides": {
         "description": "Official DeepSeek V4 Flash release with enhanced agentic capabilities and integrated DSpark speculative decoding",
         "contextWindow": 1000000,
-        "maxTokens": 384000,
         "speed": 4,
         "releaseDate": "July 31, 2026",
         "lastUpdated": "July 31, 2026",
@@ -70,6 +69,7 @@
       "model": "glm/glm-5-1",
       "matchingModel": "glm-5.1",
       "overrides": {
+        "contextWindow": 202752,
         "maxTokens": 32768,
         "speed": 3,
         "knowledgeCutoffDate": "April 2025",
@@ -269,22 +269,12 @@
         "apiBaseUrl"
       ]
     },
-    "muse-spark-1.2-contributor": {
-      "model": "muse-spark/muse-spark-1-2-contributor",
-      "matchingModel": "muse-spark-1.2-contributor",
-      "overrides": {
-        "description": "Muse Spark 1.2 is a coding-focused update to Muse Spark 1.1 with improvements in code generation, complex debugging, codebase understanding, and end-to-end developer workflows.",
-        "releaseDate": "August 5, 2026",
-        "lastUpdated": "August 5, 2026",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0.0002
-      }
-    },
     "deepseek-v4-flash-vision-exp": {
       "model": "deepseek-flash/deepseek-v4-flash-vision-exp",
       "matchingModel": "deepseek-v4-flash-vision-exp",
       "overrides": {
         "contextWindow": 1000000,
+        "maxTokens": 384000,
         "lastUpdated": "September 1, 2026",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.0006,
@@ -353,35 +343,7 @@
         "lastUpdated": "August 26, 2026",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.00047,
-        "apiBaseUrl": "https://opencode.ai/inference/go/anthropic/v1",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "medium",
-            "xhigh"
-          ],
-          "defaultEffort": "low"
-        }
-      }
-    },
-    "muse-spark-1.3-contributor": {
-      "model": "muse-spark/muse-spark-1-3-contributor",
-      "matchingModel": "muse-spark-1.3-contributor",
-      "overrides": {
-        "description": "Muse Spark 1.3 is a multimodal reasoning model from Meta for coding and agentic workflows.",
-        "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.0001,
-        "costPer1kOutputTokens": 0.0002,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ],
-          "defaultEffort": "minimal"
-        }
+        "apiBaseUrl": "https://opencode.ai/inference/go/anthropic/v1"
       }
     },
     "deepseek-v4.1-flash": {
@@ -389,22 +351,17 @@
       "matchingModel": "deepseek-v4.1-flash",
       "overrides": {
         "name": "DeepSeek V4.1 Flash",
+        "contextWindow": 1000000,
         "maxTokens": 384000,
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
-        "reliability": 2,
         "speed": 5,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0.0006,
         "artificialAnalysis": {
-          "intelligenceIndex": null,
+          "intelligenceIndex": 40,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -598,8 +555,6 @@
       },
       "unset": [
         "contextComplexity",
-        "reliability",
-        "artificialAnalysis",
         "strengths"
       ]
     },
@@ -642,7 +597,7 @@
       }
     },
     "deepseek-v4.1-flash-fast": {
-      "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
+      "model": "deepseek-flash-fast/deepseek-v4-1-flash-1214-fast",
       "matchingModel": "deepseek-v4.1-flash-fast",
       "overrides": {
         "lastUpdated": "December 15, 2026",
@@ -672,9 +627,11 @@
       }
     },
     "hy4-flash": {
-      "model": "hy-flash/hy4-flash",
+      "model": "hy-flash/hy4-1-flash",
       "matchingModel": "hy4-flash",
       "overrides": {
+        "name": "Hy4 flash",
+        "description": "Tencent's lower-cost Hy4 tier for everyday agent and productivity tasks, with image understanding and a 1M-token context window.",
         "releaseDate": "November 30, 2026",
         "lastUpdated": "November 30, 2026",
         "costPer1kInputTokens": 0.00007,
@@ -708,20 +665,11 @@
       "overrides": {
         "name": "MiniMax M4",
         "description": "MiniMax flagship natively multimodal model for long-horizon coding and agentic tasks",
+        "contextWindow": 1000000,
         "lastUpdated": "December 3, 2026",
         "costPer1kInputTokens": 0.0008,
         "costPer1kOutputTokens": 0.0031,
         "supportsTemperature": false
-      }
-    },
-    "muse-ember-1.1-free": {
-      "model": "muse-ember-free/muse-ember-1-1-free",
-      "matchingModel": "muse-ember-1.1-free",
-      "overrides": {
-        "releaseDate": "December 9, 2026",
-        "lastUpdated": "December 9, 2026",
-        "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0
       }
     },
     "step-5": {
@@ -752,15 +700,104 @@
         "costPer1kOutputTokens": 0.0027
       }
     },
-    "subq-savant-1.4-free": {
-      "model": "subq-savant/subq-savant-1-4-free",
-      "matchingModel": "subq-savant-1.4-free",
+    "glm-5.3-fast": {
+      "model": "glm/glm-5-3-fast",
+      "matchingModel": "glm-5.3-fast",
+      "overrides": {
+        "name": "GLM-5.3 Fast",
+        "contextWindow": 1000000,
+        "releaseDate": "December 20, 2026",
+        "lastUpdated": "December 20, 2026",
+        "costPer1kInputTokens": 0.0028,
+        "costPer1kOutputTokens": 0.0088,
+        "supportsAttachments": false
+      }
+    },
+    "kimi-k3.1-pro-fast": {
+      "model": "kimi-pro/kimi-k3-1-pro-fast",
+      "matchingModel": "kimi-k3.1-pro-fast",
+      "overrides": {
+        "releaseDate": "December 20, 2026",
+        "lastUpdated": "December 20, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "supportsTemperature": false
+      }
+    },
+    "kimi-k3.2-flash": {
+      "model": "kimi-flash/kimi-k3-2-flash",
+      "matchingModel": "kimi-k3.2-flash",
+      "overrides": {
+        "description": "Smaller, faster multimodal Kimi model with a 1M-token context window and always-on reasoning for everyday coding, research, and agentic tasks",
+        "lastUpdated": "December 22, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0012,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
+        }
+      }
+    },
+    "muse-ember-1.1": {
+      "model": "muse-ember/muse-ember-1-1",
+      "matchingModel": "muse-ember-1.1",
+      "overrides": {
+        "maxTokens": 270000,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video",
+            "pdf"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "video",
+          "tool_use"
+        ],
+        "releaseDate": "December 16, 2026",
+        "lastUpdated": "December 16, 2026",
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.00035
+      }
+    },
+    "subq-savant-1.4": {
+      "model": "subq-savant/subq-savant-1-4",
+      "matchingModel": "subq-savant-1.4",
       "overrides": {
         "status": "beta",
-        "releaseDate": "December 6, 2026",
-        "lastUpdated": "December 6, 2026",
-        "costPer1kInputTokens": 0,
-        "costPer1kOutputTokens": 0,
+        "releaseDate": "December 22, 2026",
+        "lastUpdated": "December 22, 2026",
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.0005,
+        "supportsTemperature": false
+      },
+      "unset": [
+        "artificialAnalysis",
+        "strengths",
+        "reliability"
+      ]
+    },
+    "subq-savant-1.5": {
+      "model": "subq-savant/subq-savant-1-5",
+      "matchingModel": "subq-savant-1.5",
+      "overrides": {
+        "status": "beta",
+        "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input",
+        "releaseDate": "December 22, 2026",
+        "lastUpdated": "December 22, 2026",
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.0005,
         "supportsTemperature": false
       }
     }

@@ -3,15 +3,6 @@
     "openWeights": true,
     "contextWindow": 1048576,
     "maxTokens": 131072,
-    "modalities": {
-      "input": [
-        "text",
-        "image"
-      ],
-      "output": [
-        "text"
-      ]
-    },
     "releaseDate": "September 22, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
@@ -33,7 +24,16 @@
     "macaron-v1-1-coding-venti": {
       "defaults": {
         "name": "Macaron V1.1 Coding Venti",
-        "description": "GLM-5.3-based Mixture-of-LoRA model with specialists for chat, personal agents, coding, and generative UI"
+        "description": "GLM-5.3-based Mixture-of-LoRA model with specialists for chat, personal agents, coding, and generative UI",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        }
       }
     },
     "macaron-v1-1-venti": {
@@ -51,10 +51,51 @@
         "supportsAttachments": false
       }
     },
+    "macaron-v1-1-venti-max": {
+      "defaults": {
+        "name": "Macaron V1.1 Venti Max",
+        "description": "GLM-5.3-based Mixture-of-LoRA model with specialists for chat, personal agents, coding, and generative UI",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        }
+      }
+    },
     "macaron-v1-1-venti-pro": {
       "defaults": {
         "name": "Macaron V1.1 Venti Pro",
-        "description": "GLM-5.3-based Mixture-of-LoRA model with specialists for chat, personal agents, coding, and generative UI"
+        "description": "GLM-5.3-based Mixture-of-LoRA model with specialists for chat, personal agents, coding, and generative UI",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        }
+      }
+    },
+    "macaron-v1-1-venti-ultra": {
+      "defaults": {
+        "name": "Macaron V1.1 Venti Ultra",
+        "description": "GLM-5.3-based Mixture-of-LoRA model with specialists for chat, personal agents, coding, and generative UI",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        }
       }
     }
   }

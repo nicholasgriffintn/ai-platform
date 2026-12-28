@@ -145,18 +145,6 @@
       "matchingModel": "gemini-3.1-flash-lite",
       "overrides": {
         "maxTokens": 65536,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "speed": 4,
         "isFeatured": true,
         "lastUpdated": "May 7, 2026",
@@ -199,6 +187,7 @@
       "model": "gemini-flash/gemini-3-5-flash",
       "matchingModel": "gemini-3.5-flash",
       "overrides": {
+        "maxTokens": 65536,
         "speed": 4,
         "isFeatured": true,
         "lastUpdated": "May 19, 2026",
@@ -211,6 +200,7 @@
       "matchingModel": "gemini-3.5-flash-lite",
       "overrides": {
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
+        "maxTokens": 65536,
         "speed": 4,
         "lastUpdated": "July 21, 2026",
         "costPer1kInputTokens": 0.0003,
@@ -221,14 +211,6 @@
       "model": "gemini-embedding/gemini-embedding-001",
       "matchingModel": "gemini-embedding-001",
       "overrides": {
-        "modalities": {
-          "input": [
-            "text"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "lastUpdated": "July 14, 2025",
         "costPer1kInputTokens": 0.00015,
         "costPer1kOutputTokens": 0,
@@ -280,26 +262,15 @@
       "model": "gemini-flash-lite/gemini-flash-lite-latest",
       "matchingModel": "gemini-flash-lite-latest",
       "overrides": {
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "lastUpdated": "July 21, 2026",
         "costPer1kInputTokens": 0.00025,
         "costPer1kOutputTokens": 0.0015
       },
       "unset": [
         "contextComplexity",
-        "supportsResponseFormat",
         "reliability",
+        "supportsResponseFormat",
+        "artificialAnalysis",
         "strengths"
       ]
     },
@@ -308,11 +279,12 @@
       "matchingModel": "gemini-3.8-flash",
       "overrides": {
         "description": "Google's most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows",
+        "maxTokens": 65536,
         "speed": 3,
         "isFeatured": true,
         "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075
       }
     },
     "gemini-3.1-flash-lite-image": {
@@ -336,10 +308,10 @@
           "tool_use",
           "image"
         ],
-        "contextComplexity": 3,
         "lastUpdated": "June 30, 2026",
         "costPer1kInputTokens": 0.00025,
         "costPer1kOutputTokens": 0.0015,
+        "supportsToolCalls": false,
         "supportsResponseFormat": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -436,6 +408,16 @@
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015,
         "supportsTemperature": false
+      }
+    },
+    "gemini-3.7-flash": {
+      "model": "gemini-flash/gemini-3-7-flash",
+      "matchingModel": "gemini-3.7-flash",
+      "overrides": {
+        "maxTokens": 65536,
+        "lastUpdated": "August 13, 2026",
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075
       }
     }
   }

@@ -20,6 +20,12 @@
         "thinking"
       ],
       "defaultEffort": "none"
+    },
+    "artificialAnalysis": {
+      "intelligenceIndex": null,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The deepseek thinking family includes models that produce text.",
@@ -62,12 +68,6 @@
             "high"
           ],
           "defaultEffort": "low"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -92,13 +92,7 @@
         ],
         "contextComplexity": 4,
         "knowledgeCutoffDate": "October 2024",
-        "releaseDate": "December 29, 2025",
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "December 29, 2025"
       }
     },
     "deepseek-reasoner": {
@@ -139,12 +133,6 @@
             "max"
           ],
           "defaultEffort": "high"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 21,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -158,13 +146,7 @@
         "knowledgeCutoffDate": "July 31, 2024",
         "releaseDate": "January 23, 2025",
         "supportsToolCalls": false,
-        "supportsResponseFormat": false,
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "supportsResponseFormat": false
       }
     }
   }

@@ -1,6 +1,7 @@
 {
   "defaults": {
     "openWeights": true,
+    "contextWindow": 1048576,
     "modalities": {
       "input": [
         "text"
@@ -18,7 +19,13 @@
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": false,
-    "supportsTemperature": true
+    "supportsTemperature": true,
+    "artificialAnalysis": {
+      "intelligenceIndex": null,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5.1
+    }
   },
   "description": "The deepseek pro family includes models that produce text.",
   "models": {
@@ -27,13 +34,7 @@
         "name": "DeepSeek V4 Pro",
         "description": "Open MoE flagship with million-token context for coding and long agent runs",
         "knowledgeCutoffDate": "May 2025",
-        "releaseDate": "April 24, 2026",
-        "artificialAnalysis": {
-          "intelligenceIndex": 23,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "April 24, 2026"
       }
     },
     "deepseek-v4-pro-0813": {
@@ -42,11 +43,14 @@
         "description": "DeepSeek V4 Pro snapshot with million-token context and support for thinking and non-thinking modes",
         "maxTokens": 384000,
         "releaseDate": "August 13, 2026",
-        "artificialAnalysis": {
-          "intelligenceIndex": 21,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
         }
       }
     },
@@ -54,7 +58,6 @@
       "defaults": {
         "name": "DeepSeek V4 Pro 0813 (EU)",
         "description": "DeepSeek V4 Pro snapshot with million-token context and support for thinking and non-thinking modes",
-        "contextWindow": 1048576,
         "maxTokens": 1048576,
         "releaseDate": "August 13, 2026",
         "reasoningConfig": {
@@ -66,12 +69,6 @@
             "max"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 21,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -79,7 +76,6 @@
       "defaults": {
         "name": "DeepSeek V4 Pro (EU)",
         "description": "Open MoE flagship with million-token context for coding and long agent runs",
-        "contextWindow": 1048576,
         "maxTokens": 1048576,
         "knowledgeCutoffDate": "May 2025",
         "releaseDate": "April 24, 2026",
@@ -92,12 +88,6 @@
             "max"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 23,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     }

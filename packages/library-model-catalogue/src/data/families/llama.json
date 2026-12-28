@@ -103,7 +103,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -189,7 +189,6 @@
       "defaults": {
         "description": "Compact open Llama model for lightweight chat, drafting, and self-hosting",
         "contextWindow": 131072,
-        "maxTokens": 4096,
         "knowledgeCutoffDate": "December 2023",
         "releaseDate": "July 23, 2024",
         "supportsResponseFormat": true
@@ -242,7 +241,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -474,7 +473,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -565,7 +564,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -635,7 +634,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -690,7 +689,7 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -944,7 +943,40 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "meta-llama-4-maverick-17b-instruct": {
+      "defaults": {
+        "name": "Meta: Llama 4 Maverick 17B Instruct",
+        "openWeights": false,
+        "description": "As a general purpose LLM, Llama 4 Maverick contains 17 billion active parameters, 128 experts, and 400 billion total parameters, offering high quality at a lower price compared to Llama 3.3 70B.",
+        "contextWindow": 128000,
+        "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 3,
+        "releaseDate": "April 5, 2025",
+        "supportsResponseFormat": false,
+        "supportsAttachments": true,
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
         }
       }
     },
@@ -952,8 +984,8 @@
       "defaults": {
         "name": "Meta: Llama 4 Scout",
         "description": "Open multimodal Llama model for long-context analysis and efficient agents",
-        "contextWindow": 327680,
-        "maxTokens": 16384,
+        "contextWindow": 1310720,
+        "maxTokens": 8192,
         "modalities": {
           "input": [
             "text",
@@ -978,7 +1010,40 @@
           "intelligenceIndex": null,
           "codingIndex": null,
           "agenticIndex": null,
-          "intelligenceIndexVersion": 5
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "meta-llama-4-scout-17b-instruct": {
+      "defaults": {
+        "name": "Meta: Llama 4 Scout 17B Instruct",
+        "openWeights": false,
+        "description": "Llama 4 Scout is the best multimodal model in the world in its class and is more powerful than our Llama 3 models, while fitting in a single H100 GPU. Additionally, Llama 4 Scout supports an industry-leading context window of up to 10M tokens.",
+        "contextWindow": 131072,
+        "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 3,
+        "releaseDate": "April 5, 2025",
+        "supportsResponseFormat": true,
+        "supportsAttachments": true,
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
         }
       }
     },

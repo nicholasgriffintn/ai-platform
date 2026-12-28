@@ -26,7 +26,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The gpt mini family includes models that produce text.",
@@ -171,7 +171,16 @@
         },
         "knowledgeCutoffDate": "May 31, 2024",
         "releaseDate": "August 7, 2025",
-        "supportsTemperature": false
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "minimal"
+        }
       }
     },
     "gpt-5-mini-eu": {
@@ -262,7 +271,13 @@
         "contextWindow": 1047576,
         "maxTokens": 32768,
         "knowledgeCutoffDate": "June 2024",
-        "releaseDate": "April 14, 2025"
+        "releaseDate": "April 14, 2025",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
       }
     },
     "openai-gpt-4o-mini-fast": {
@@ -272,7 +287,13 @@
         "contextWindow": 128000,
         "maxTokens": 16384,
         "knowledgeCutoffDate": "October 2023",
-        "releaseDate": "July 18, 2024"
+        "releaseDate": "July 18, 2024",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
+        }
       }
     },
     "openai-gpt-5-4-mini-fast": {
@@ -292,6 +313,12 @@
             "xhigh"
           ],
           "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -312,6 +339,12 @@
             "high"
           ],
           "defaultEffort": "minimal"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5
         }
       }
     },

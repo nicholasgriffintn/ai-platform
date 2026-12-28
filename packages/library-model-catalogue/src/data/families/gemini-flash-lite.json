@@ -3,6 +3,18 @@
     "openWeights": false,
     "contextWindow": 1048576,
     "maxTokens": 65535,
+    "modalities": {
+      "input": [
+        "text",
+        "image",
+        "video",
+        "audio",
+        "pdf"
+      ],
+      "output": [
+        "text"
+      ]
+    },
     "strengths": [
       "vision",
       "document",
@@ -16,7 +28,13 @@
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
-    "supportsTemperature": true
+    "supportsTemperature": true,
+    "artificialAnalysis": {
+      "intelligenceIndex": null,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5.1
+    }
   },
   "description": "The gemini flash lite family includes models that produce image, text.",
   "models": {
@@ -54,7 +72,7 @@
             {
               "key": "text_to_speechElo",
               "label": "Text-to-speech arena",
-              "value": 1087,
+              "value": 1088,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -107,7 +125,7 @@
             {
               "key": "text_to_speechElo",
               "label": "Text-to-speech arena",
-              "value": 1087,
+              "value": 1088,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -140,12 +158,6 @@
             "thinking"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": null,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -153,31 +165,13 @@
       "defaults": {
         "name": "Gemini 3.1 Flash Lite",
         "description": "Low-latency Gemini model for high-volume multimodal and agent workloads",
-        "releaseDate": "May 7, 2026",
-        "artificialAnalysis": {
-          "intelligenceIndex": 6,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
-        }
+        "releaseDate": "May 7, 2026"
       }
     },
     "gemini-3-1-flash-lite-eu": {
       "defaults": {
         "name": "Gemini 3.1 Flash Lite (EU)",
         "description": "Low-latency Gemini model for high-volume multimodal and agent workloads",
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "releaseDate": "May 7, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -188,12 +182,6 @@
             "max"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 6,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -202,18 +190,6 @@
         "name": "Gemini 3.1 Flash Lite Preview",
         "description": "Low-latency Gemini model for high-volume multimodal and agent workloads",
         "maxTokens": 65536,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "releaseDate": "March 3, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -224,12 +200,6 @@
             "high"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 6,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -237,19 +207,6 @@
       "defaults": {
         "name": "Gemini 3.5 Flash Lite",
         "description": "Low-latency Gemini model for high-volume multimodal and agent workloads",
-        "maxTokens": 65536,
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "knowledgeCutoffDate": "March 2026",
         "releaseDate": "July 21, 2026",
         "reasoningConfig": {
@@ -260,12 +217,6 @@
             "high"
           ],
           "defaultEffort": "minimal"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 12,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },
@@ -273,18 +224,6 @@
       "defaults": {
         "name": "Gemini 3.5 Flash Lite (EU)",
         "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "knowledgeCutoffDate": "March 2026",
         "releaseDate": "July 21, 2026",
         "reasoningConfig": {
@@ -296,12 +235,6 @@
             "max"
           ],
           "defaultEffort": "none"
-        },
-        "artificialAnalysis": {
-          "intelligenceIndex": 12,
-          "codingIndex": null,
-          "agenticIndex": null,
-          "intelligenceIndexVersion": 5
         }
       }
     },

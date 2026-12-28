@@ -13,9 +13,16 @@
         "text"
       ]
     },
+    "strengths": [
+      "vision",
+      "document",
+      "tool_use"
+    ],
+    "reliability": 2,
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": true,
+    "supportsTemperature": false,
     "reasoningConfig": {
       "supportedEffortLevels": [
         "low",
@@ -23,6 +30,12 @@
         "max"
       ],
       "defaultEffort": "low"
+    },
+    "artificialAnalysis": {
+      "intelligenceIndex": 38,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input",
@@ -30,15 +43,34 @@
     "subq-savant-1-4": {
       "defaults": {
         "name": "SubQ Savant 1.4",
-        "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input",
-        "releaseDate": "December 2, 2026"
+        "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input"
       }
     },
-    "subq-savant-1-4-free": {
+    "subq-savant-1-5": {
       "defaults": {
-        "name": "SubQ Savant 1.4 Free",
-        "description": "Subquadratic's long-context reasoning model that reads up to 4M tokens in one request, with tool calling, structured outputs, and image and PDF input",
-        "supportsTemperature": false
+        "name": "SubQ Savant 1.5",
+        "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
+        "contextComplexity": 5
+      }
+    },
+    "subquadratic-subq-savant-1-5-new": {
+      "defaults": {
+        "name": "Subquadratic: SubQ Savant 1.5 (new)",
+        "description": "SubQ Savant 1.5 is Subquadratic's long-context reasoning model. It reads up to 4,194,304 tokens in one request, always reasons before it answers, and supports tool calling, JSON schema structured outputs, and image input.",
+        "maxTokens": 32768,
+        "contextComplexity": 4,
+        "releaseDate": "December 21, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "minimal"
+        }
       }
     }
   }

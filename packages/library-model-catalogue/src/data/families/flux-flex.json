@@ -34,7 +34,7 @@
           "value": 1024,
           "min": 800,
           "max": 1400,
-          "confidenceInterval95": 11
+          "confidenceInterval95": 10
         }
       ]
     }

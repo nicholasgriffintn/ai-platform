@@ -36,7 +36,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The huggingface/stepfun ai/Step 3.7 Flash family includes models that produce text.",

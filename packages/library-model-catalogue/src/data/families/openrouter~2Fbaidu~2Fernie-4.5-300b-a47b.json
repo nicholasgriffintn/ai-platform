@@ -22,7 +22,7 @@
       "intelligenceIndex": null,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The openrouter/baidu/ernie 4.5 300b a47b family includes models that produce text.",

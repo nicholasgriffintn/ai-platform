@@ -41,10 +41,10 @@
       "defaultEffort": "minimal"
     },
     "artificialAnalysis": {
-      "intelligenceIndex": 44,
+      "intelligenceIndex": 40,
       "codingIndex": null,
       "agenticIndex": null,
-      "intelligenceIndexVersion": 5
+      "intelligenceIndexVersion": 5.1
     }
   },
   "description": "The muse wonder family includes models that produce text.",
