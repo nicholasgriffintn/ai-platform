@@ -31,7 +31,7 @@ export class ReplicateProvider extends BaseProvider {
   }
 
   protected validateParams(params: ChatCompletionParameters): void {
-    super.validateParams(params);
+    void super.validateParams(params);
     this.validateAiGatewayToken(params);
 
     const hasContent = Boolean(params.messages?.at(-1)?.content);

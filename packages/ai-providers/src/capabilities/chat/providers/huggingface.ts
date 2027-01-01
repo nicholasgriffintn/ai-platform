@@ -39,7 +39,7 @@ export class HuggingFaceProvider extends BaseProvider {
   }
 
   protected validateParams(params: ChatCompletionParameters): void {
-    super.validateParams(params);
+    void super.validateParams(params);
     this.validateAiGatewayToken(params);
   }
 

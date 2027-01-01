@@ -16,7 +16,7 @@ export class InceptionProvider extends BaseProvider {
   }
 
   protected validateParams(params: ChatCompletionParameters): void {
-    super.validateParams(params);
+    void super.validateParams(params);
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {

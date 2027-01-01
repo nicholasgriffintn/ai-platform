@@ -5,6 +5,7 @@ import type { AIProvider } from "../capabilities/chat/providers/base.js";
 import { BedrockMantleProvider } from "../capabilities/chat/providers/bedrock-mantle.js";
 import { BedrockProvider } from "../capabilities/chat/providers/bedrock.js";
 import { CertesiaProvider } from "../capabilities/chat/providers/certesia.js";
+import { CloudflareAiGatewayProvider } from "../capabilities/chat/providers/cloudflare-ai-gateway.js";
 import { CohereProvider } from "../capabilities/chat/providers/cohere.js";
 import { CompatibleChatProvider } from "../capabilities/chat/providers/compatible.js";
 import { ElevenLabsProvider } from "../capabilities/chat/providers/elevenlabs.js";
@@ -183,6 +184,11 @@ export function chatProviders(runtime: ProviderRuntime): AiProviderRegistration<
       name: "sap-ai-core",
       create: () => new SapAiCoreProvider(runtime),
       metadata: { vendor: "SAP", categories: ["chat"], tags: ["multi-provider"] },
+    },
+    {
+      name: "cloudflare-ai-gateway",
+      create: () => new CloudflareAiGatewayProvider(runtime),
+      metadata: { vendor: "Cloudflare", categories: ["chat"], tags: ["multi-provider"] },
     },
   ];
 }

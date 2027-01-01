@@ -61,7 +61,7 @@ export class OpenAIProvider extends BaseProvider {
   }
 
   protected validateParams(params: ChatCompletionParameters): void {
-    super.validateParams(params);
+    void super.validateParams(params);
     this.validateAiGatewayToken(params);
   }
 

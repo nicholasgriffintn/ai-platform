@@ -71,6 +71,55 @@ export function parseAwsCredentials(credentialString: string): {
   return { accessKey, secretKey };
 }
 
+const STORED_PROVIDER_CONFIGURATION_MARKER = "polychat_provider_configuration";
+
+export function serializeStoredProviderConfiguration(values: Record<string, string>): string {
+  return JSON.stringify({ [STORED_PROVIDER_CONFIGURATION_MARKER]: 1, values });
+}
+
+export function parseStoredProviderConfiguration(raw: string): Record<string, string> | null {
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+
+  if (!isRecord(parsed) || parsed[STORED_PROVIDER_CONFIGURATION_MARKER] !== 1) {
+    return null;
+  }
+
+  const values = parsed.values;
+
+  if (!isRecord(values)) {
+    return null;
+  }
+
+  return Object.fromEntries(
+    Object.entries(values).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
+export function requireStoredConfigurationValue(
+  configuration: Record<string, string>,
+  key: string,
+  provider: string,
+): string {
+  const value = configuration[key];
+
+  if (typeof value !== "string" || !value.trim()) {
+    throw new AssistantError(
+      `Missing ${key} in the stored configuration for ${provider}`,
+      ErrorType.CONFIGURATION_ERROR,
+    );
+  }
+
+  return value;
+}
+
 export async function safeParseJSON<T = any>(response: Response, context: string): Promise<T> {
   try {
     return (await response.json()) as T;

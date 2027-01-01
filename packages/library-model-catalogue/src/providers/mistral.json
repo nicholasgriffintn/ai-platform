@@ -33,7 +33,7 @@
         "supportsComputerUse": true,
         "reasoningConfig": {
           "supportedEffortLevels": ["low", "medium", "high"],
-          "defaultEffort": "medium"
+          "defaultEffort": "high"
         },
         "hostedToolCosts": {
           "web_search": 0.01,
@@ -48,7 +48,7 @@
         "supportsSearchGrounding": true,
         "supportsWebFetch": true,
         "reasoningConfig": {
-          "supportedEffortLevels": ["none", "low", "medium", "high"],
+          "supportedEffortLevels": ["none", "high"],
           "defaultEffort": "none"
         }
       }
@@ -60,8 +60,8 @@
         "supportsToolCalls": true,
         "supportsPromptCaching": true,
         "reasoningConfig": {
-          "supportedEffortLevels": ["none", "low", "medium", "high"],
-          "defaultEffort": "none"
+          "supportedEffortLevels": ["low", "high", "max"],
+          "defaultEffort": "high"
         }
       }
     },
@@ -136,7 +136,7 @@
       "openWeights": true,
       "reasoningConfig": {
         "supportedEffortLevels": ["low", "medium", "high"],
-        "defaultEffort": "medium"
+        "defaultEffort": "high"
       },
       "hostedToolCosts": {
         "web_search": 0.01,
@@ -166,7 +166,7 @@
       "lastUpdated": "March 16, 2026",
       "openWeights": true,
       "reasoningConfig": {
-        "supportedEffortLevels": ["none", "low", "medium", "high"],
+        "supportedEffortLevels": ["none", "high"],
         "defaultEffort": "none"
       },
       "matchingModel": "mistral-small-2603",
@@ -192,8 +192,8 @@
       "openWeights": true,
       "isBeta": true,
       "reasoningConfig": {
-        "supportedEffortLevels": ["none", "low", "medium", "high"],
-        "defaultEffort": "none"
+        "supportedEffortLevels": ["low", "high", "max"],
+        "defaultEffort": "high"
       },
       "matchingModel": "mistral-5-nano",
       "family": "mistral"
@@ -219,8 +219,8 @@
       "openWeights": true,
       "isBeta": true,
       "reasoningConfig": {
-        "supportedEffortLevels": ["none", "low", "medium", "high"],
-        "defaultEffort": "none"
+        "supportedEffortLevels": ["low", "high", "max"],
+        "defaultEffort": "high"
       },
       "matchingModel": "mistral-5-flash",
       "family": "mistral"

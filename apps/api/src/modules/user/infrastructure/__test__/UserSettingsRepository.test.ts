@@ -66,22 +66,42 @@ describe("UserSettingsRepository", () => {
       PRIVATE_KEY: bufferToBase64(serverKey),
     } as IEnv);
 
-    vi.spyOn(repo as any, "executeRun").mockImplementation(async (_query, values) => {
-      storedApiKey = Array.isArray(values) ? String(values[0]) : "";
+    let selectCount = 0;
 
-      return { success: true } as any;
-    });
+    (repo as any).database = {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            get: async () => {
+              selectCount += 1;
 
-    vi.spyOn(repo as any, "runQuery")
-      .mockResolvedValueOnce({ id: "provider-settings-row-id" })
-      .mockResolvedValueOnce({ public_key: JSON.stringify(publicKey) });
+              if (selectCount === 1) {
+                return { id: "provider-settings-row-id", api_key: null };
+              }
+
+              if (selectCount === 2) {
+                return { public_key: JSON.stringify(publicKey) };
+              }
+
+              if (selectCount === 3) {
+                return { private_key: encryptedPrivateKey };
+              }
+
+              return { api_key: storedApiKey };
+            },
+          }),
+        }),
+      }),
+      update: () => ({
+        set: (values: { encrypted_value: string }) => {
+          storedApiKey = values.encrypted_value;
+
+          return { where: async () => ({ success: true }) };
+        },
+      }),
+    };
 
     await repo.storeProviderApiKey(42, "cortecs", OVER_RSA_OAEP_LIMIT_PROVIDER_KEY);
-
-    vi.mocked((repo as any).runQuery).mockReset();
-    vi.spyOn(repo as any, "runQuery")
-      .mockResolvedValueOnce({ private_key: encryptedPrivateKey })
-      .mockResolvedValueOnce({ api_key: storedApiKey });
 
     await expect(repo.getProviderApiKey(42, "cortecs")).resolves.toBe(
       OVER_RSA_OAEP_LIMIT_PROVIDER_KEY,

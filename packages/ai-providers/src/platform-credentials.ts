@@ -71,6 +71,9 @@ export const PROVIDER_PLATFORM_ENV_KEYS: Record<string, PlatformEnvKeyGroups> = 
   jev: single("TYPESAFE_API_KEY"),
   workers: EMPTY_GROUPS,
   "workers-ai": EMPTY_GROUPS,
+  "cloudflare-ai-gateway": [
+    ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_GATEWAY_ID"],
+  ],
   databricks: [["DATABRICKS_HOST", "DATABRICKS_TOKEN"]],
   gitlab: single("GITLAB_TOKEN"),
   "sap-ai-core": [["AICORE_SERVICE_KEY", "AICORE_DEPLOYMENT_ID"]],

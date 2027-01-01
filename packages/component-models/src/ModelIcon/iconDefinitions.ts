@@ -217,4 +217,5 @@ export const PROVIDER_ICONS: Record<string, string> = {
   watsonx: "watsonx",
   "sap-ai-core": "sap-ai-core",
   "atomic-chat": "atomic-chat",
+  "cloudflare-ai-gateway": "cloudflare",
 };

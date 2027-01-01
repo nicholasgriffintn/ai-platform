@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://developers.cloudflare.com/ai-gateway/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://developers.cloudflare.com/ai-gateway/"
+    }
+  }
+}

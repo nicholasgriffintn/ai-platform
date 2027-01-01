@@ -3,6 +3,7 @@ import { capitaliseFirst, titleCaseSlug } from "@ngriffin_uk/polychat-utility-co
 const UPPERCASE_MODEL_SEGMENTS = new Set(["gpt", "glm", "oss", "tts", "ai", "o", "qvq", "mai"]);
 
 const PROVIDER_LABELS: Readonly<Record<string, string>> = {
+  "cloudflare-ai-gateway": "Cloudflare AI Gateway",
   deepseek: "DeepSeek",
   deepinfra: "DeepInfra",
   digitalocean: "DigitalOcean",

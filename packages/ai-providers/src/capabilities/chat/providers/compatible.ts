@@ -47,7 +47,7 @@ export class CompatibleChatProvider extends BaseProvider {
   }
 
   protected validateParams(params: ChatCompletionParameters): void {
-    super.validateParams(params);
+    void super.validateParams(params);
 
     if ("gateway" in this.definition.endpoint) {
       this.validateAiGatewayToken(params);
@@ -65,11 +65,21 @@ export class CompatibleChatProvider extends BaseProvider {
     const baseUrl =
       typeof configuredUrl === "string" && configuredUrl ? configuredUrl : endpoint.url;
 
-    return `${interpolateEndpointEnv(baseUrl, params.env, this.name)}/chat/completions`;
+    let env = params.env;
+
+    if (baseUrl.includes("${")) {
+      const { configuration } = await this.resolveStoredCredential(params);
+
+      if (configuration) {
+        env = { ...params.env, ...configuration };
+      }
+    }
+
+    return `${interpolateEndpointEnv(baseUrl, env, this.name)}/chat/completions`;
   }
 
   protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
+    const apiKey = await this.getConfiguredApiKey(params);
     const { apiKeyHeader, endpoint } = this.definition;
 
     if (!("gateway" in endpoint)) {

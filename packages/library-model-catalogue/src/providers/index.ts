@@ -11,6 +11,7 @@ import boundless from "./boundless.json" with { type: "json" };
 import cartesia from "./cartesia.json" with { type: "json" };
 import cerebras from "./cerebras.json" with { type: "json" };
 import chutes from "./chutes.json" with { type: "json" };
+import cloudflareAiGateway from "./cloudflare-ai-gateway.json" with { type: "json" };
 import cohere from "./cohere.json" with { type: "json" };
 import cortecs from "./cortecs.json" with { type: "json" };
 import crusoe from "./crusoe.json" with { type: "json" };
@@ -179,4 +180,5 @@ export const providerDefinitions: ProviderDefinitions = z
     gitlab,
     watsonx,
     "sap-ai-core": sapAiCore,
+    "cloudflare-ai-gateway": cloudflareAiGateway,
   });

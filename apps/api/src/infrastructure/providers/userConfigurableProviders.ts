@@ -1,3 +1,5 @@
+import { formatProviderLabel } from "@ngriffin_uk/polychat-schemas";
+
 import {
   listChatProviders,
   listConfigurableChatProviders,
@@ -12,24 +14,86 @@ import {
   listConfigurableMessagingProviders,
 } from "~/infrastructure/providers/capabilities/messaging";
 
+export interface ProviderConfigurationField {
+  key: string;
+  label: string;
+  type: "text" | "password";
+  required?: boolean;
+  placeholder?: string;
+  description?: string;
+}
+
 export interface UserConfigurableProvider {
   id: string;
   name: string;
   type: "chat" | "messaging" | "decision" | "embedding";
   description?: string;
-  configurationFields?: Array<{
-    key: string;
-    label: string;
-    type: "text" | "password";
-    required?: boolean;
-    placeholder?: string;
-    description?: string;
-  }>;
+  configurationFields?: ProviderConfigurationField[];
 }
 
 function isChatProviderId(providerId: string): boolean {
   return listChatProviders().includes(providerId);
 }
+
+const CHAT_PROVIDER_CONFIGURATION_FIELDS: Record<string, ProviderConfigurationField[]> = {
+  databricks: [
+    {
+      key: "DATABRICKS_HOST",
+      label: "Workspace URL",
+      type: "text",
+      required: true,
+      placeholder: "https://your-workspace.cloud.databricks.com",
+    },
+    { key: "DATABRICKS_TOKEN", label: "Access token", type: "password", required: true },
+  ],
+  "snowflake-cortex": [
+    {
+      key: "SNOWFLAKE_ACCOUNT",
+      label: "Account identifier",
+      type: "text",
+      required: true,
+      placeholder: "myorg-myaccount",
+    },
+    {
+      key: "SNOWFLAKE_CORTEX_PAT",
+      label: "Programmatic access token",
+      type: "password",
+      required: true,
+    },
+  ],
+  watsonx: [
+    { key: "WATSONX_AI_APIKEY", label: "IBM Cloud API key", type: "password", required: true },
+    { key: "WATSONX_AI_PROJECT_ID", label: "Project ID", type: "text", required: true },
+    { key: "WATSONX_REGION", label: "Region", type: "text", placeholder: "us-south" },
+  ],
+  "sap-ai-core": [
+    {
+      key: "AICORE_SERVICE_KEY",
+      label: "Service key (JSON)",
+      type: "password",
+      required: true,
+      description: "The service key JSON from your SAP AI Core instance.",
+    },
+    { key: "AICORE_DEPLOYMENT_ID", label: "Deployment ID", type: "text", required: true },
+    {
+      key: "AICORE_RESOURCE_GROUP",
+      label: "Resource group",
+      type: "text",
+      placeholder: "default",
+    },
+  ],
+  "cloudflare-ai-gateway": [
+    { key: "CLOUDFLARE_ACCOUNT_ID", label: "Account ID", type: "text", required: true },
+    { key: "CLOUDFLARE_GATEWAY_ID", label: "Gateway ID", type: "text", required: true },
+    {
+      key: "CLOUDFLARE_API_TOKEN",
+      label: "Gateway token",
+      type: "password",
+      required: true,
+      description: "A token created in the AI Gateway dashboard.",
+    },
+  ],
+};
 
 export function listConfigurableUserProviderIds(): string[] {
   return Array.from(
@@ -82,7 +146,8 @@ export function getUserConfigurableProviderMetadata(providerId: string): UserCon
 
   return {
     id: providerId,
-    name: providerId,
+    name: formatProviderLabel(providerId),
     type: "chat",
+    configurationFields: CHAT_PROVIDER_CONFIGURATION_FIELDS[providerId],
   };
 }

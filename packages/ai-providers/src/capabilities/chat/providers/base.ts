@@ -24,6 +24,8 @@ import {
   validateAiGatewayToken,
   buildAiGatewayHeaders,
   buildMetricsSettings,
+  parseStoredProviderConfiguration,
+  requireStoredConfigurationValue,
 } from "../../../utils/helpers.js";
 import { resolvePrivateAssetUrls } from "../../../utils/privateAssets.js";
 
@@ -121,7 +123,37 @@ export abstract class BaseProvider implements AIProvider {
     });
   }
 
-  protected validateParams(params: ChatCompletionParameters): void {
+  private storedCredentialCache = new WeakMap<
+    ChatCompletionParameters,
+    Promise<{ rawKey: string; configuration: Record<string, string> | null }>
+  >();
+
+  protected resolveStoredCredential(params: ChatCompletionParameters): Promise<{
+    rawKey: string;
+    configuration: Record<string, string> | null;
+  }> {
+    let cached = this.storedCredentialCache.get(params);
+
+    if (!cached) {
+      cached = this.getApiKey(params, params.context?.user?.id).then((rawKey) => ({
+        rawKey,
+        configuration: parseStoredProviderConfiguration(rawKey),
+      }));
+      this.storedCredentialCache.set(params, cached);
+    }
+
+    return cached;
+  }
+
+  protected async getConfiguredApiKey(params: ChatCompletionParameters): Promise<string> {
+    const { rawKey, configuration } = await this.resolveStoredCredential(params);
+
+    return configuration
+      ? requireStoredConfigurationValue(configuration, this.getProviderKeyName(), this.name)
+      : rawKey;
+  }
+
+  protected validateParams(params: ChatCompletionParameters): void | Promise<void> {
     if (!params.model && !params.version) {
       throw new AssistantError("Missing model or version", ErrorType.PARAMS_ERROR);
     }
@@ -208,7 +240,7 @@ export abstract class BaseProvider implements AIProvider {
   }
 
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const model = params.model;
 

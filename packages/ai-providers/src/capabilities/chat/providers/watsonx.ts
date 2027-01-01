@@ -32,19 +32,27 @@ export class WatsonxProvider extends BaseProvider {
     return "WATSONX_AI_APIKEY";
   }
 
-  protected validateParams(params: ChatCompletionParameters): void {
-    super.validateParams(params);
-    this.getProjectId(params);
+  protected async validateParams(params: ChatCompletionParameters): Promise<void> {
+    void super.validateParams(params);
+    const { configuration } = await this.resolveStoredCredential(params);
+
+    this.getProjectId(params, configuration);
   }
 
-  private getRegion(params: ChatCompletionParameters): string {
-    const region = params.env.WATSONX_REGION;
+  private getRegion(
+    params: ChatCompletionParameters,
+    configuration: Record<string, string> | null,
+  ): string {
+    const region = configuration?.WATSONX_REGION ?? params.env.WATSONX_REGION;
 
     return typeof region === "string" && region ? region : DEFAULT_REGION;
   }
 
-  private getProjectId(params: ChatCompletionParameters): string {
-    const projectId = params.env.WATSONX_AI_PROJECT_ID;
+  private getProjectId(
+    params: ChatCompletionParameters,
+    configuration: Record<string, string> | null,
+  ): string {
+    const projectId = configuration?.WATSONX_AI_PROJECT_ID ?? params.env.WATSONX_AI_PROJECT_ID;
 
     if (typeof projectId !== "string" || !projectId) {
       throw new AssistantError(
@@ -57,7 +65,7 @@ export class WatsonxProvider extends BaseProvider {
   }
 
   private async getIamToken(params: ChatCompletionParameters): Promise<string> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
+    const apiKey = await this.getConfiguredApiKey(params);
     const cached = iamTokenCache.get(apiKey);
     const now = Date.now();
 
@@ -112,7 +120,9 @@ export class WatsonxProvider extends BaseProvider {
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
-    return `https://${this.getRegion(params)}.ml.cloud.ibm.com/ml/v1/text/chat?version=${API_VERSION}`;
+    const { configuration } = await this.resolveStoredCredential(params);
+
+    return `https://${this.getRegion(params, configuration)}.ml.cloud.ibm.com/ml/v1/text/chat?version=${API_VERSION}`;
   }
 
   protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
@@ -129,6 +139,7 @@ export class WatsonxProvider extends BaseProvider {
     storageService?: ProviderStorage | null,
     assetsUrl?: string,
   ): Promise<Record<string, any>> {
+    const { configuration } = await this.resolveStoredCredential(params);
     const {
       model,
       version: _version,
@@ -138,7 +149,7 @@ export class WatsonxProvider extends BaseProvider {
     return {
       ...rest,
       model_id: model,
-      project_id: this.getProjectId(params),
+      project_id: this.getProjectId(params, configuration),
     };
   }
 }

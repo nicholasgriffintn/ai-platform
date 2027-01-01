@@ -1,3 +1,7 @@
+import {
+  parseStoredProviderConfiguration,
+  serializeStoredProviderConfiguration,
+} from "@ngriffin_uk/polychat-ai-providers";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import type { ProviderSetting } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
@@ -76,7 +80,46 @@ export async function storeProviderApiKey(
   await repo.createUserSettings(id);
   await repo.createUserProviderSettings(id, [providerId]);
 
-  await repo.storeProviderApiKey(id, providerId, apiKey, secretKey, configuration);
+  const metadata = getUserConfigurableProviderMetadata(providerId);
+  let storedCredential = apiKey;
+  let storedSecretKey = secretKey;
+  let storedConfiguration = configuration;
+
+  if (metadata.type === "chat" && metadata.configurationFields?.length && configuration) {
+    const existing = parseStoredProviderConfiguration(
+      (await repo.getProviderApiKey(id, providerId)) ?? "",
+    );
+    const values: Record<string, string> = {};
+
+    for (const field of metadata.configurationFields) {
+      const submitted = configuration[field.key];
+      const value = typeof submitted === "string" ? submitted.trim() : "";
+      const merged = value || existing?.[field.key] || "";
+
+      if (field.required && !merged) {
+        throw new AssistantError(
+          `Missing required ${field.label} for ${providerId}`,
+          ErrorType.PARAMS_ERROR,
+        );
+      }
+
+      if (merged) {
+        values[field.key] = merged;
+      }
+    }
+
+    storedCredential = serializeStoredProviderConfiguration(values);
+    storedSecretKey = undefined;
+    storedConfiguration = undefined;
+  }
+
+  await repo.storeProviderApiKey(
+    id,
+    providerId,
+    storedCredential,
+    storedSecretKey,
+    storedConfiguration,
+  );
   await repo.setProviderQuota(id, providerId, null);
   await invalidateUserModelCache(context, id, "store-provider-api-key", providerId);
 
@@ -113,19 +156,43 @@ export async function getUserProviderSettings(
   const settings = await repo.getUserProviderSettings(id);
   const configurableProviderIds = new Set(listConfigurableUserProviderIds());
 
-  return settings
-    .filter((setting) => configurableProviderIds.has(setting.provider_id))
-    .map((setting) => {
-      const metadata = getUserConfigurableProviderMetadata(setting.provider_id);
+  return Promise.all(
+    settings
+      .filter((setting) => configurableProviderIds.has(setting.provider_id))
+      .map(async (setting) => {
+        const metadata = getUserConfigurableProviderMetadata(setting.provider_id);
+        let configurationValues = setting.configurationValues;
 
-      return {
-        ...setting,
-        type: metadata.type,
-        name: metadata.name,
-        description: metadata.description,
-        configurationFields: metadata.configurationFields,
-      };
-    });
+        if (
+          metadata.type === "chat" &&
+          metadata.configurationFields?.length &&
+          setting.hasApiKey &&
+          !configurationValues
+        ) {
+          const stored = parseStoredProviderConfiguration(
+            (await repo.getProviderApiKey(id, setting.provider_id)) ?? "",
+          );
+
+          if (stored) {
+            configurationValues = Object.fromEntries(
+              metadata.configurationFields
+                .filter((field) => field.type === "text")
+                .map((field) => [field.key, stored[field.key] ?? ""])
+                .filter(([, value]) => value),
+            );
+          }
+        }
+
+        return {
+          ...setting,
+          type: metadata.type,
+          name: metadata.name,
+          description: metadata.description,
+          configurationFields: metadata.configurationFields,
+          configurationValues,
+        };
+      }),
+  );
 }
 
 export async function getUserProviderSyncStatus(context: ServiceContext, userId?: number) {
