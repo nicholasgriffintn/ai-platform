@@ -1,3 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 apps/api/migrations/meta/*_snapshot.json linguist-generated=true
+packages/library-client/src/generated/api.ts linguist-generated=true
+apps/mobile/ios/PolychatAPI/Sources/PolychatAPI/Generated/*.swift linguist-generated=true

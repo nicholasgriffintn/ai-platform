@@ -115,8 +115,8 @@ struct TVHomeView: View {
             }
         }
 
-        if let interests = edition.interests, !interests.isEmpty {
-            Text("Built around \(interests.map(\.topic).joined(separator: " · "))")
+        if !edition.interests.isEmpty {
+            Text("Built around \(edition.interests.map(\.topic).joined(separator: " · "))")
                 .font(.callout)
                 .foregroundStyle(Color.polychat.textMuted)
         }

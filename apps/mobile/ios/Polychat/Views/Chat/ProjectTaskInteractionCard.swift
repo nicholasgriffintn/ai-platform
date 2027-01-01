@@ -46,10 +46,10 @@ struct ProjectTaskInteractionCard: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: control.interaction.type == "approval" ? "checkmark.shield" : "questionmark.circle")
+            Image(systemName: control.interaction._type == "approval" ? "checkmark.shield" : "questionmark.circle")
                 .foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 3) {
-                Text(control.interaction.type == "approval" ? "Approval needed" : "The agent needs your input")
+                Text(control.interaction._type == "approval" ? "Approval needed" : "The agent needs your input")
                     .font(.headline)
                 Text(control.task.objective)
                     .font(.caption)
@@ -120,7 +120,7 @@ struct ProjectTaskInteractionCard: View {
                     .accessibilityHint("Resubmits this exact task decision")
             }
         case .idle:
-            if control.interaction.type == "question" {
+            if control.interaction._type == "question" {
                 questionForm
             } else {
                 approvalForm
@@ -251,7 +251,7 @@ struct ProjectTaskInteractionCard: View {
     }
 
     private func retrySubmission() {
-        if control.interaction.type == "question" {
+        if control.interaction._type == "question" {
             guard hasEveryAnswer else {
                 return
             }

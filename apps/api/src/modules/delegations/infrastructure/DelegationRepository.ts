@@ -141,7 +141,8 @@ export class DelegationRepository extends BaseRepository<Pick<IEnv, "DB">> {
       .update(delegation)
       .set({
         state: "running",
-        updated_at: sql`CASE WHEN ${delegation.state} = 'queued' THEN CURRENT_TIMESTAMP ELSE ${delegation.updated_at} END`,
+        updated_at: sql`CASE WHEN ${delegation.state} = 'queued' THEN CURRENT_TIMESTAMP
+          ELSE ${delegation.updated_at} END`,
       })
       .where(and(eq(delegation.id, id), inArray(delegation.state, ["queued", "running"])))
       .returning()

@@ -6,14 +6,43 @@ import type {
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  or,
+  sql,
+  notInArray,
+  type SQL,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 
 import { KVCache } from "~/infrastructure/cache";
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { resourceScope, outputColumns } from "~/infrastructure/database/resource-storage";
 import {
-  outputResourceSql,
-  outputResourceColumns,
-  resourceScope,
-} from "~/infrastructure/database/resource-storage";
+  conversation,
+  project,
+  resource,
+  resourceGrant,
+  resourceLink,
+  resourceRevision,
+  workspaceAuditRecord,
+} from "~/infrastructure/database/schema";
+import {
+  keepValue,
+  requiredColumn,
+  typedColumn,
+  isInList,
+  precedes,
+} from "~/infrastructure/database/sql";
 import { isOutputDeletionPending } from "~/modules/outputs/application/deletion";
 import {
   addOutputProvenanceSources,
@@ -24,6 +53,26 @@ import { publishResourceEvent } from "~/modules/sync/application/resource-events
 import type { IEnv } from "~/types";
 
 import { publishOutputChanged } from "../application/sync-events";
+
+const parent = alias(resource, "parent");
+
+const outputShareColumns = {
+  ...getTableColumns(resourceGrant),
+  output_id: requiredColumn(resourceGrant.output_id),
+  token_hash: requiredColumn(resourceGrant.token_hash),
+  permission: requiredColumn(resourceGrant.permission),
+  created_by_user_id: requiredColumn(resourceGrant.created_by_user_id),
+};
+
+const outputRevisionColumns = {
+  ...getTableColumns(resourceRevision),
+  output_id: requiredColumn(resourceRevision.output_id),
+  title: requiredColumn(resourceRevision.title),
+  status: requiredColumn(resourceRevision.status),
+  sensitivity: requiredColumn(resourceRevision.sensitivity),
+  created_by_user_id: requiredColumn(resourceRevision.created_by_user_id),
+  content: typedColumn<OutputRevisionRecord["content"]>(resourceRevision.content),
+};
 
 export interface OutputRecord {
   id: string;
@@ -44,7 +93,7 @@ export interface OutputRecord {
   filename: string | null;
   byte_size: number | null;
   revision: number;
-  provenance_json?: unknown;
+  provenance_json?: string | null;
   revision_created_by_user_id?: number | null;
   revision_created_at?: string | null;
   revision_operation?: OutputRevisionOperation | null;
@@ -134,6 +183,35 @@ interface OutputListOptions {
 
 const OUTPUT_CACHE_TTL = 900;
 
+const isOutput = eq(resource.resource_type, "output");
+const isOutputRevision = eq(resourceRevision.resource_type, "output");
+const provenanceRunId = sql`json_extract(${resource.provenance_json}, '$.run.id')`;
+
+function isPersonalTo(userId: number): SQL | undefined {
+  return and(eq(resource.created_by_user_id, userId), isNull(resource.project_id));
+}
+
+function isInGroup(
+  groupId: string,
+  options: { capabilityId?: string; kind?: string },
+): SQL | undefined {
+  return and(
+    eq(resource.group_id, groupId),
+    options.capabilityId === undefined
+      ? undefined
+      : eq(resource.capability_id, options.capabilityId),
+    options.kind === undefined ? undefined : eq(resource.kind, options.kind),
+  );
+}
+
+function withoutPendingDeletions(outputs: OutputRecord[]): OutputRecord[] {
+  return outputs.filter((output) => !isOutputDeletionPending(output));
+}
+
+function serialiseContent(content: unknown): string {
+  return typeof content === "string" ? content : JSON.stringify(content);
+}
+
 export class OutputRepository extends BaseRepository {
   private cache: KVCache | null = null;
 
@@ -144,83 +222,51 @@ export class OutputRepository extends BaseRepository {
     }
   }
 
+  private prepareAudit(audit: OutputAuditRecord) {
+    return this.database.insert(workspaceAuditRecord).values({
+      id: generateId(),
+      workspace_id: audit.workspaceId,
+      actor_user_id: audit.actorUserId,
+      action: audit.action,
+      target_type: "output",
+      target_id: audit.outputId,
+      metadata: audit.metadata,
+    });
+  }
+
   async createOutput(input: CreateOutputRecord, audit?: OutputAuditRecord): Promise<OutputRecord> {
     const id = input.id ?? generateId();
     const provenance =
       input.provenance ?? createOutputProvenance({ origin: "unknown", completeness: "partial" });
     const revisionCreatedAt = new Date().toISOString();
-    const insert = this.buildInsertQuery(
-      "resource",
-      {
-        resource_type: "output",
-        id,
-        created_by_user_id: input.createdByUserId,
-        ...resourceScope(input.createdByUserId, input.projectId),
-        conversation_id: input.conversationId ?? null,
-        parent_output_id: input.parentOutputId ?? null,
-        capability_id: input.capabilityId,
-        group_id: input.groupId ?? null,
-        collection_id: input.collectionId ?? null,
-        kind: input.kind,
-        title: input.title,
-        status: input.status ?? "ready",
-        sensitivity: input.sensitivity ?? (input.projectId ? "internal" : "personal"),
-        content: input.content ?? {},
-        storage_key: input.storageKey ?? null,
-        mime_type: input.mimeType ?? null,
-        filename: input.filename ?? null,
-        byte_size: input.byteSize ?? null,
-        provenance_json: provenance,
-        revision_created_by_user_id: input.createdByUserId,
-        revision_created_at: revisionCreatedAt,
-        revision_operation: "created",
-        restored_from_revision: null,
-      },
-      { jsonFields: ["content", "provenance_json"], returning: outputResourceColumns },
-    );
 
-    if (!insert) {
-      throw new AssistantError("Failed to build output insert query", ErrorType.INTERNAL_ERROR);
-    }
+    const insert = this.database.insert(resource).values({
+      resource_type: "output",
+      id,
+      created_by_user_id: input.createdByUserId,
+      ...resourceScope(input.createdByUserId, input.projectId),
+      conversation_id: input.conversationId ?? null,
+      parent_output_id: input.parentOutputId ?? null,
+      capability_id: input.capabilityId,
+      group_id: input.groupId ?? null,
+      collection_id: input.collectionId ?? null,
+      kind: input.kind,
+      title: input.title,
+      status: input.status ?? "ready",
+      sensitivity: input.sensitivity ?? (input.projectId ? "internal" : "personal"),
+      content: serialiseContent(input.content ?? {}),
+      storage_key: input.storageKey ?? null,
+      mime_type: input.mimeType ?? null,
+      filename: input.filename ?? null,
+      byte_size: input.byteSize ?? null,
+      provenance_json: provenance,
+      revision_created_by_user_id: input.createdByUserId,
+      revision_created_at: revisionCreatedAt,
+      revision_operation: "created",
+      restored_from_revision: null,
+    });
 
-    if (audit) {
-      if (!this.env.DB) {
-        throw new AssistantError("Database is not configured", ErrorType.CONFIGURATION_ERROR);
-      }
-
-      const auditInsert = this.buildInsertQuery(
-        "workspace_audit_record",
-        {
-          id: generateId(),
-          workspace_id: audit.workspaceId,
-          actor_user_id: audit.actorUserId,
-          action: audit.action,
-          target_type: "output",
-          target_id: audit.outputId,
-          metadata: audit.metadata,
-        },
-        { jsonFields: ["metadata"] },
-      );
-
-      if (!auditInsert) {
-        throw new AssistantError("Failed to build output audit query", ErrorType.INTERNAL_ERROR);
-      }
-
-      const results = await this.env.DB.batch([
-        this.env.DB.prepare(insert.query).bind(...insert.values),
-        this.env.DB.prepare(auditInsert.query).bind(...auditInsert.values),
-      ]);
-
-      if (!results.every((result) => result.success)) {
-        throw new AssistantError("Failed to create output", ErrorType.DATABASE_ERROR);
-      }
-    } else {
-      const output = await this.runQuery<OutputRecord>(insert.query, insert.values, true);
-
-      if (!output) {
-        throw new AssistantError("Failed to create output", ErrorType.DATABASE_ERROR);
-      }
-    }
+    await (audit ? this.database.batch([insert, this.prepareAudit(audit)]) : insert);
 
     await this.cache?.delete(KVCache.createKey("output", id));
     const output = await this.getOutput(id);
@@ -238,12 +284,12 @@ export class OutputRepository extends BaseRepository {
     const cacheKey = KVCache.createKey("output", outputId);
 
     if (this.cache) {
-      return this.cache.cacheQuery(cacheKey, () => this.selectOne({ id: outputId }), {
+      return this.cache.cacheQuery(cacheKey, () => this.selectOne(eq(resource.id, outputId)), {
         ttl: OUTPUT_CACHE_TTL,
       });
     }
 
-    return this.selectOne({ id: outputId });
+    return this.selectOne(eq(resource.id, outputId));
   }
 
   async getOutput(outputId: string): Promise<OutputRecord | null> {
@@ -259,34 +305,31 @@ export class OutputRepository extends BaseRepository {
       return [];
     }
 
-    const outputs = await this.runQuery<OutputRecord>(
-      `SELECT * FROM ${outputResourceSql} output
-       WHERE id IN (${ids.map(() => "?").join(", ")})
-       ORDER BY created_at ASC, id ASC`,
-      ids,
-    );
+    const outputs = await this.database
+      .select(outputColumns)
+      .from(resource)
+      .where(and(isOutput, inArray(resource.id, ids)))
+      .orderBy(asc(resource.created_at), asc(resource.id));
 
-    return outputs.filter((output) => !isOutputDeletionPending(output));
+    return withoutPendingDeletions(outputs);
   }
 
   async getPersonalOutput(userId: number, outputId: string): Promise<OutputRecord | null> {
-    const output = await this.selectOne({
-      id: outputId,
-      created_by_user_id: userId,
-      project_id: null,
-    });
+    const output = await this.selectOne(and(eq(resource.id, outputId), isPersonalTo(userId)));
 
     return output && !isOutputDeletionPending(output) ? output : null;
   }
 
   async getProjectOutput(projectId: string, outputId: string): Promise<OutputRecord | null> {
-    const output = await this.selectOne({ id: outputId, project_id: projectId });
+    const output = await this.selectOne(
+      and(eq(resource.id, outputId), eq(resource.project_id, projectId)),
+    );
 
     return output && !isOutputDeletionPending(output) ? output : null;
   }
 
   async getOutputByGroupId(groupId: string): Promise<OutputRecord | null> {
-    const output = await this.selectOne({ group_id: groupId });
+    const output = await this.selectOne(eq(resource.group_id, groupId));
 
     return output && !isOutputDeletionPending(output) ? output : null;
   }
@@ -296,12 +339,7 @@ export class OutputRepository extends BaseRepository {
     groupId: string,
     kind?: string,
   ): Promise<OutputRecord | null> {
-    const output = await this.selectOne({
-      created_by_user_id: userId,
-      project_id: null,
-      group_id: groupId,
-      kind,
-    });
+    const output = await this.selectOne(and(isPersonalTo(userId), isInGroup(groupId, { kind })));
 
     return output && !isOutputDeletionPending(output) ? output : null;
   }
@@ -310,41 +348,53 @@ export class OutputRepository extends BaseRepository {
     capabilityId: string,
     groupId: string,
   ): Promise<OutputRecord | null> {
-    const output = await this.selectOne({ capability_id: capabilityId, group_id: groupId });
+    const output = await this.selectOne(isInGroup(groupId, { capabilityId }));
 
     return output && !isOutputDeletionPending(output) ? output : null;
   }
 
   async listOutputDescendants(parentOutputId: string): Promise<OutputRecord[]> {
-    return this.runQuery<OutputRecord>(
-      `WITH RECURSIVE descendants AS (
-         SELECT * FROM ${outputResourceSql} output WHERE parent_output_id = ?
-         UNION ALL
-         SELECT child.*
-         FROM ${outputResourceSql} child
-         INNER JOIN descendants parent ON child.parent_output_id = parent.id
-       )
-       SELECT * FROM descendants`,
-      [parentOutputId],
-      false,
-    );
+    const descendants = sql`(
+      WITH RECURSIVE descendants(id) AS (
+        SELECT id FROM resource WHERE resource_type = 'output' AND parent_output_id = ${parentOutputId}
+        UNION ALL
+        SELECT child.id FROM resource child
+        INNER JOIN descendants ON child.parent_output_id = descendants.id
+        WHERE child.resource_type = 'output'
+      )
+      SELECT id FROM descendants
+    ) descendants`;
+
+    return this.database
+      .select(outputColumns)
+      .from(descendants)
+      .innerJoin(resource, and(isOutput, eq(resource.id, sql`descendants.id`)));
   }
 
   async listWorkspaceOutputRoots(workspaceId: string): Promise<OutputRecord[]> {
-    return this.runQuery<OutputRecord>(
-      `SELECT child.*
-       FROM ${outputResourceSql} child
-       INNER JOIN project ON project.id = child.project_id
-       WHERE project.workspace_id = ?
-         AND NOT EXISTS (
-           SELECT 1 FROM ${outputResourceSql} parent
-           WHERE parent.id = child.parent_output_id
-             AND parent.project_id = child.project_id
-         )
-       ORDER BY child.created_at ASC`,
-      [workspaceId],
-      false,
-    );
+    return this.database
+      .select(outputColumns)
+      .from(resource)
+      .innerJoin(project, eq(project.id, resource.project_id))
+      .where(
+        and(
+          isOutput,
+          eq(project.workspace_id, workspaceId),
+          notExists(
+            this.database
+              .select({ found: sql`1` })
+              .from(parent)
+              .where(
+                and(
+                  eq(parent.resource_type, "output"),
+                  eq(parent.id, resource.parent_output_id),
+                  eq(parent.project_id, resource.project_id),
+                ),
+              ),
+          ),
+        ),
+      )
+      .orderBy(asc(resource.created_at));
   }
 
   async listPersonalOutputs(
@@ -352,7 +402,7 @@ export class OutputRepository extends BaseRepository {
     capabilityId?: string,
     options: OutputListOptions = {},
   ): Promise<OutputRecord[]> {
-    return this.listScopedOutputs("created_by_user_id", userId, capabilityId, options, true);
+    return this.listScopedOutputs(isPersonalTo(userId), capabilityId, options);
   }
 
   async listPersonalOutputGroups(
@@ -361,18 +411,23 @@ export class OutputRepository extends BaseRepository {
     kind: string,
     limit: number,
   ): Promise<OutputGroupSummary[]> {
-    return this.runQuery<OutputGroupSummary>(
-      `SELECT id, group_id FROM ${outputResourceSql} output
-       WHERE created_by_user_id = ?
-         AND project_id IS NULL
-         AND capability_id = ?
-         AND kind = ?
-         AND group_id IS NOT NULL
-         AND NOT (json_valid(content) AND coalesce(json_extract(content, '$.deletionPending'), 0) = 1)
-       ORDER BY datetime(created_at) DESC, id DESC
-       LIMIT ?`,
-      [userId, capabilityId, kind, limit],
-    );
+    return this.database
+      .select({ id: resource.id, group_id: requiredColumn(resource.group_id) })
+      .from(resource)
+      .where(
+        and(
+          isOutput,
+          eq(resource.created_by_user_id, userId),
+          isNull(resource.project_id),
+          eq(resource.capability_id, capabilityId),
+          eq(resource.kind, kind),
+          isNotNull(resource.group_id),
+          sql`NOT (json_valid(${resource.content}) AND coalesce(json_extract(${resource.content},
+            '$.deletionPending'), 0) = 1)`,
+        ),
+      )
+      .orderBy(desc(sql`datetime(${resource.created_at})`), desc(resource.id))
+      .limit(limit);
   }
 
   async listProjectOutputs(
@@ -380,7 +435,7 @@ export class OutputRepository extends BaseRepository {
     capabilityId?: string,
     options: OutputListOptions = {},
   ): Promise<OutputRecord[]> {
-    return this.listScopedOutputs("project_id", projectId, capabilityId, options, false);
+    return this.listScopedOutputs(eq(resource.project_id, projectId), capabilityId, options);
   }
 
   async listProjectOutputsForRuns(
@@ -393,15 +448,13 @@ export class OutputRepository extends BaseRepository {
       return [];
     }
 
-    const placeholders = uniqueRunIds.map(() => "?").join(", ");
-
-    return this.runQuery<OutputRecord>(
-      `SELECT * FROM ${outputResourceSql} output
-       WHERE project_id = ?
-         AND json_extract(provenance_json, '$.run.id') IN (${placeholders})
-       ORDER BY created_at ASC`,
-      [projectId, ...uniqueRunIds],
-    );
+    return this.database
+      .select(outputColumns)
+      .from(resource)
+      .where(
+        and(isOutput, eq(resource.project_id, projectId), isInList(provenanceRunId, uniqueRunIds)),
+      )
+      .orderBy(asc(resource.created_at));
   }
 
   async listProjectOutputsForTaskRuns(
@@ -414,65 +467,81 @@ export class OutputRepository extends BaseRepository {
 
     const runIds = [...new Set(runs.map((run) => run.id))];
     const conversationIds = [...new Set(runs.map((run) => run.conversationId))];
-    const outputs = await this.runQuery<OutputRecord>(
-      `SELECT * FROM ${outputResourceSql} output
-       WHERE project_id = ?
-         AND (
-           conversation_id IN (${conversationIds.map(() => "?").join(", ")})
-           OR json_extract(provenance_json, '$.run.id') IN (${runIds.map(() => "?").join(", ")})
-         )
-       ORDER BY created_at ASC, id ASC`,
-      [projectId, ...conversationIds, ...runIds],
-    );
+    const outputs = await this.database
+      .select(outputColumns)
+      .from(resource)
+      .where(
+        and(
+          isOutput,
+          eq(resource.project_id, projectId),
+          or(inArray(resource.conversation_id, conversationIds), isInList(provenanceRunId, runIds)),
+        ),
+      )
+      .orderBy(asc(resource.created_at), asc(resource.id));
 
-    return outputs.filter((output) => !isOutputDeletionPending(output));
+    return withoutPendingDeletions(outputs);
   }
 
   async listOutputsForRun(runId: string): Promise<OutputRecord[]> {
-    const outputs = await this.runQuery<OutputRecord>(
-      `SELECT * FROM ${outputResourceSql} output
-       WHERE json_extract(provenance_json, '$.run.id') = ?
-       ORDER BY created_at ASC, id ASC`,
-      [runId],
-    );
+    const outputs = await this.database
+      .select(outputColumns)
+      .from(resource)
+      .where(and(isOutput, eq(provenanceRunId, runId)))
+      .orderBy(asc(resource.created_at), asc(resource.id));
 
-    return outputs.filter((output) => !isOutputDeletionPending(output));
+    return withoutPendingDeletions(outputs);
   }
 
   async listCollectionOutputs(collectionId: string): Promise<OutputRecord[]> {
-    const outputs = await this.runQuery<OutputRecord>(
-      `SELECT * FROM ${outputResourceSql} output
-       WHERE output.collection_id = ?
-          OR output.conversation_id IN (SELECT id FROM conversation WHERE group_id = ?)
-       ORDER BY datetime(created_at) DESC, id DESC LIMIT 200`,
-      [collectionId, collectionId],
-    );
+    const outputs = await this.database
+      .select(outputColumns)
+      .from(resource)
+      .where(
+        and(
+          isOutput,
+          or(
+            eq(resource.collection_id, collectionId),
+            inArray(
+              resource.conversation_id,
+              this.database
+                .select({ id: conversation.id })
+                .from(conversation)
+                .where(eq(conversation.group_id, collectionId)),
+            ),
+          ),
+        ),
+      )
+      .orderBy(desc(sql`datetime(${resource.created_at})`), desc(resource.id))
+      .limit(200);
 
-    return outputs.filter((output) => !isOutputDeletionPending(output));
+    return withoutPendingDeletions(outputs);
   }
 
   async listLinkedOutputs(collectionId: string): Promise<OutputRecord[]> {
-    const outputs = await this.runQuery<OutputRecord>(
-      `SELECT output.* FROM ${outputResourceSql} output
-       JOIN resource_link link ON link.kind = 'output_collection' AND link.output_id = output.id
-       WHERE link.collection_id = ?
-       ORDER BY output.created_at DESC, output.id DESC`,
-      [collectionId],
-    );
+    const outputs = await this.database
+      .select(outputColumns)
+      .from(resource)
+      .innerJoin(
+        resourceLink,
+        and(eq(resourceLink.kind, "output_collection"), eq(resourceLink.output_id, resource.id)),
+      )
+      .where(and(isOutput, eq(resourceLink.collection_id, collectionId)))
+      .orderBy(desc(resource.created_at), desc(resource.id));
 
-    return outputs.filter((output) => !isOutputDeletionPending(output));
+    return withoutPendingDeletions(outputs);
   }
 
   async linkOutputs(collectionId: string, outputIds: string[]): Promise<number> {
-    if (!this.env.DB || outputIds.length === 0) {
+    if (outputIds.length === 0) {
       return 0;
     }
 
-    const results = await this.env.DB.batch(
+    const results = await this.executeStatements(
       outputIds.map((outputId) =>
-        this.env.DB.prepare(
-          "INSERT OR IGNORE INTO resource_link (kind, collection_id, output_id) VALUES ('output_collection', ?, ?)",
-        ).bind(collectionId, outputId),
+        this.database
+          .insert(resourceLink)
+          .values({ kind: "output_collection", collection_id: collectionId, output_id: outputId })
+          .onConflictDoNothing(),
       ),
     );
 
@@ -480,56 +549,39 @@ export class OutputRepository extends BaseRepository {
   }
 
   private async listScopedOutputs(
-    scopeField: "created_by_user_id" | "project_id",
-    scopeValue: number | string,
+    scope: SQL | undefined,
     capabilityId: string | undefined,
     options: OutputListOptions,
-    personal: boolean,
   ): Promise<OutputRecord[]> {
-    const conditions = [`${scopeField} = ?`];
-    const values: unknown[] = [scopeValue];
+    const createdAt = sql`datetime(${resource.created_at})`;
+    const outputs = await this.database
+      .select(outputColumns)
+      .from(resource)
+      .where(
+        and(
+          isOutput,
+          scope,
+          capabilityId ? eq(resource.capability_id, capabilityId) : undefined,
+          options.kind ? eq(resource.kind, options.kind) : undefined,
+          options.ungrouped ? isNull(resource.group_id) : undefined,
+          options.excludeCapabilityIds?.length
+            ? notInArray(resource.capability_id, [...options.excludeCapabilityIds])
+            : undefined,
+          options.after
+            ? precedes(
+                [createdAt, resource.id],
+                sql`${this.database
+                  .select({ createdAt, id: resource.id })
+                  .from(resource)
+                  .where(and(isOutput, eq(resource.id, options.after)))}`,
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(createdAt), desc(resource.id))
+      .limit(options.limit ?? 100);
 
-    if (personal) {
-      conditions.push("project_id IS NULL");
-    }
-
-    if (capabilityId) {
-      conditions.push("capability_id = ?");
-      values.push(capabilityId);
-    }
-
-    if (options.kind) {
-      conditions.push("kind = ?");
-      values.push(options.kind);
-    }
-
-    if (options.ungrouped) {
-      conditions.push("group_id IS NULL");
-    }
-
-    if (options.excludeCapabilityIds?.length) {
-      conditions.push(
-        `capability_id NOT IN (${options.excludeCapabilityIds.map(() => "?").join(", ")})`,
-      );
-      values.push(...options.excludeCapabilityIds);
-    }
-
-    if (options.after) {
-      conditions.push(
-        `(datetime(created_at), id) < (SELECT datetime(created_at), id FROM ${outputResourceSql} anchor WHERE anchor.id = ?)`,
-      );
-      values.push(options.after);
-    }
-
-    values.push(options.limit ?? 100);
-
-    const outputs = await this.runQuery<OutputRecord>(
-      `SELECT * FROM ${outputResourceSql} output WHERE ${conditions.join(" AND ")} ORDER BY datetime(created_at) DESC, id DESC LIMIT ?`,
-      values,
-      false,
-    );
-
-    return outputs.filter((output) => !isOutputDeletionPending(output));
+    return withoutPendingDeletions(outputs);
   }
 
   async listPersonalOutputGroup(
@@ -538,15 +590,11 @@ export class OutputRepository extends BaseRepository {
     groupId: string,
     kind?: string,
   ): Promise<OutputRecord[]> {
-    const outputs = await this.selectMany({
-      created_by_user_id: userId,
-      project_id: null,
-      capability_id: capabilityId,
-      group_id: groupId,
-      kind,
-    });
+    const outputs = await this.selectMany(
+      and(isPersonalTo(userId), isInGroup(groupId, { capabilityId, kind })),
+    );
 
-    return outputs.filter((output) => !isOutputDeletionPending(output));
+    return withoutPendingDeletions(outputs);
   }
 
   async listProjectOutputGroup(
@@ -555,14 +603,11 @@ export class OutputRepository extends BaseRepository {
     groupId: string,
     kind?: string,
   ): Promise<OutputRecord[]> {
-    const outputs = await this.selectMany({
-      project_id: projectId,
-      capability_id: capabilityId,
-      group_id: groupId,
-      kind,
-    });
+    const outputs = await this.selectMany(
+      and(eq(resource.project_id, projectId), isInGroup(groupId, { capabilityId, kind })),
+    );
 
-    return outputs.filter((output) => !isOutputDeletionPending(output));
+    return withoutPendingDeletions(outputs);
   }
 
   async updateOutput(
@@ -570,7 +615,7 @@ export class OutputRepository extends BaseRepository {
     input: UpdateOutputRecord,
     audit?: OutputAuditRecord,
   ): Promise<OutputRecord> {
-    const existing = await this.selectOne({ id: outputId });
+    const existing = await this.selectOne(eq(resource.id, outputId));
 
     if (!existing) {
       throw new AssistantError("Output not found", ErrorType.NOT_FOUND, 404);
@@ -581,104 +626,92 @@ export class OutputRepository extends BaseRepository {
     }
 
     const nextRevision = existing.revision + 1;
-    const update = this.buildUpdateQuery(
-      "resource",
-      {
+
+    const revisionInsert = this.database
+      .insert(resourceRevision)
+      .values({
+        resource_type: "output",
+        output_id: outputId,
+        revision: existing.revision,
+        title: existing.title,
+        status: existing.status,
+        sensitivity: existing.sensitivity,
+        content: sql`${existing.content}`,
+        provenance_json: sql`${existing.provenance_json ?? null}`,
+        created_by_user_id: existing.revision_created_by_user_id ?? existing.created_by_user_id,
+        created_at: existing.revision_created_at ?? existing.updated_at ?? existing.created_at,
+        operation: existing.revision_operation ?? (existing.revision === 1 ? "created" : "updated"),
+        restored_from_revision: existing.restored_from_revision ?? null,
+      })
+      .onConflictDoNothing();
+    const updateStatement = this.database
+      .update(resource)
+      .set({
         title: input.title,
         status: input.status,
         sensitivity: input.sensitivity,
-        content: input.content,
+        content: input.content === undefined ? undefined : serialiseContent(input.content),
         revision: nextRevision,
         revision_created_by_user_id: input.updatedByUserId,
         revision_created_at: new Date().toISOString(),
         revision_operation: input.operation ?? "updated",
         restored_from_revision: input.restoredFromRevision ?? null,
-      },
-      [
-        "title",
-        "status",
-        "sensitivity",
-        "content",
-        "revision",
-        "revision_created_by_user_id",
-        "revision_created_at",
-        "revision_operation",
-        "restored_from_revision",
-      ],
-      `resource_type = 'output' AND id = ? AND revision = ? AND
-       ((project_id IS NULL AND created_by_user_id = ?) OR EXISTS
-         (SELECT 1 FROM project JOIN resource_grant workspace_member ON workspace_member.kind = 'membership' AND workspace_member.workspace_id = project.workspace_id
-          WHERE project.id = resource.project_id AND workspace_member.user_id = ?
-            AND (resource.created_by_user_id = ? OR workspace_member.role IN ('owner', 'admin'))))`,
-      [
-        outputId,
-        input.expectedRevision,
-        input.updatedByUserId,
-        input.updatedByUserId,
-        input.updatedByUserId,
-      ],
-      { jsonFields: ["content"] },
-    );
-
-    if (!update || !this.env.DB) {
-      throw new AssistantError("Failed to build output update query", ErrorType.INTERNAL_ERROR);
-    }
-
-    const revisionInsert = this.env.DB.prepare(
-      `INSERT OR IGNORE INTO resource_revision
-			 (resource_type, output_id, revision, title, status, sensitivity, content, provenance_json,
-			  created_by_user_id, created_at, operation, restored_from_revision)
-			 VALUES ('output', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(
-      outputId,
-      existing.revision,
-      existing.title,
-      existing.status,
-      existing.sensitivity,
-      existing.content,
-      existing.provenance_json == null
-        ? null
-        : typeof existing.provenance_json === "string"
-          ? existing.provenance_json
-          : JSON.stringify(existing.provenance_json),
-      existing.revision_created_by_user_id ?? existing.created_by_user_id,
-      existing.revision_created_at ?? existing.updated_at ?? existing.created_at,
-      existing.revision_operation ?? (existing.revision === 1 ? "created" : "updated"),
-      existing.restored_from_revision ?? null,
-    );
-    const updateStatement = this.env.DB.prepare(update.query).bind(...update.values);
-    const keepRevision = input.keepRevision ?? true;
-    const statements = keepRevision ? [revisionInsert, updateStatement] : [updateStatement];
-
-    if (audit) {
-      statements.push(
-        this.env.DB.prepare(
-          `INSERT INTO workspace_audit_record
-         (id, workspace_id, actor_user_id, action, target_type, target_id, metadata)
-         SELECT ?, ?, ?, ?, 'output', ?, ? WHERE changes() = 1`,
-        ).bind(
-          generateId(),
-          audit.workspaceId,
-          audit.actorUserId,
-          audit.action,
-          audit.outputId,
-          JSON.stringify(audit.metadata),
+      })
+      .where(
+        and(
+          isOutput,
+          eq(resource.id, outputId),
+          eq(resource.revision, input.expectedRevision),
+          or(
+            and(
+              isNull(resource.project_id),
+              eq(resource.created_by_user_id, input.updatedByUserId),
+            ),
+            exists(
+              this.database
+                .select({ found: sql`1` })
+                .from(project)
+                .innerJoin(
+                  resourceGrant,
+                  and(
+                    eq(resourceGrant.kind, "membership"),
+                    eq(resourceGrant.workspace_id, project.workspace_id),
+                  ),
+                )
+                .where(
+                  and(
+                    eq(project.id, resource.project_id),
+                    eq(resourceGrant.user_id, input.updatedByUserId),
+                    or(
+                      eq(resource.created_by_user_id, input.updatedByUserId),
+                      inArray(resourceGrant.role, ["owner", "admin"]),
+                    ),
+                  ),
+                ),
+            ),
+          ),
         ),
       );
-    }
+    const keepRevision = input.keepRevision ?? true;
+    const auditStatement = audit
+      ? this.database.run(sql`INSERT INTO workspace_audit_record
+          (id, workspace_id, actor_user_id, action, target_type, target_id, metadata)
+        SELECT ${generateId()}, ${audit.workspaceId}, ${audit.actorUserId}, ${audit.action}, 'output',
+          ${audit.outputId}, ${JSON.stringify(audit.metadata)}
+        WHERE changes() = 1`)
+      : null;
+    const results = await this.executeStatements([
+      ...(keepRevision ? [revisionInsert] : []),
+      updateStatement,
+      ...(auditStatement ? [auditStatement] : []),
+    ]);
 
-    const results = await this.env.DB.batch(statements);
-
-    if (!results.every((result) => result.success)) {
-      throw new AssistantError("Failed to update output", ErrorType.DATABASE_ERROR);
-    }
-
-    if ((results[keepRevision ? 1 : 0]?.meta?.changes ?? 0) < 1) {
+    if ((results[keepRevision ? 1 : 0]?.meta.changes ?? 0) < 1) {
       throw new AssistantError("Output has changed", ErrorType.CONFLICT_ERROR, 409);
     }
 
     await this.cache?.delete(KVCache.createKey("output", outputId));
-    const updated = await this.selectOne({ id: outputId });
+    const updated = await this.selectOne(eq(resource.id, outputId));
 
     if (!updated || updated.revision !== nextRevision) {
       throw new AssistantError("Output update conflicted", ErrorType.CONFLICT_ERROR, 409);
@@ -693,21 +726,28 @@ export class OutputRepository extends BaseRepository {
     outputId: string,
     file: { storageKey: string; mimeType: string; filename: string; byteSize: number },
   ): Promise<void> {
-    await this.executeRun(
-      `UPDATE resource SET storage_key = ?, mime_type = ?, filename = ?, byte_size = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE resource_type = 'output' AND id = ?`,
-      [file.storageKey, file.mimeType, file.filename, file.byteSize, outputId],
-    );
+    await this.database
+      .update(resource)
+      .set({
+        storage_key: file.storageKey,
+        mime_type: file.mimeType,
+        filename: file.filename,
+        byte_size: file.byteSize,
+      })
+      .where(and(isOutput, eq(resource.id, outputId)));
     await this.cache?.delete(KVCache.createKey("output", outputId));
   }
 
   async readViewerState(outputId: string, userId: number): Promise<string | null> {
-    const row = await this.runQuery<{ state: string | null }>(
-      `SELECT json_extract(metadata, '$.viewerState."' || ? || '"') AS state
-       FROM resource WHERE resource_type = 'output' AND id = ?`,
-      [String(userId), outputId],
-      true,
-    );
+    const row = await this.database
+      .select({
+        state: sql<
+          string | null
+        >`json_extract(${resource.metadata}, '$.viewerState."' || ${String(userId)} || '"')`,
+      })
+      .from(resource)
+      .where(and(isOutput, eq(resource.id, outputId)))
+      .get();
 
     return row?.state ?? null;
   }
@@ -717,22 +757,20 @@ export class OutputRepository extends BaseRepository {
     userId: number,
     state: Record<string, unknown>,
   ): Promise<void> {
-    await this.executeRun(
-      `UPDATE resource
-       SET metadata = json_set(COALESCE(metadata, '{}'), '$.viewerState."' || ? || '"', json(?))
-       WHERE resource_type = 'output' AND id = ?`,
-      [String(userId), JSON.stringify(state), outputId],
-    );
+    await this.database
+      .update(resource)
+      .set({
+        metadata: sql`json_set(COALESCE(${resource.metadata}, '{}'),
+          '$.viewerState."' || ${String(userId)} || '"', json(${JSON.stringify(state)}))`,
+        updated_at: keepValue(resource.updated_at),
+      })
+      .where(and(isOutput, eq(resource.id, outputId)));
   }
 
   async deleteOutput(outputId: string): Promise<void> {
     const output = await this.getOutputIncludingDeleting(outputId);
-    const { query, values } = this.buildDeleteQuery("resource", {
-      resource_type: "output",
-      id: outputId,
-    });
 
-    await this.executeRun(query, values);
+    await this.database.delete(resource).where(and(isOutput, eq(resource.id, outputId)));
     await this.cache?.delete(KVCache.createKey("output", outputId));
 
     if (output) {
@@ -746,43 +784,12 @@ export class OutputRepository extends BaseRepository {
     }
 
     const outputs = await this.getOutputsByIds(outputIds);
-    const placeholders = outputIds.map(() => "?").join(", ");
-    const deleteQuery = `DELETE FROM resource WHERE resource_type = 'output' AND id IN (${placeholders})`;
 
-    if (audit) {
-      if (!this.env.DB) {
-        throw new AssistantError("Database is not configured", ErrorType.CONFIGURATION_ERROR);
-      }
+    const deletion = this.database
+      .delete(resource)
+      .where(and(isOutput, inArray(resource.id, outputIds)));
 
-      const auditInsert = this.buildInsertQuery(
-        "workspace_audit_record",
-        {
-          id: generateId(),
-          workspace_id: audit.workspaceId,
-          actor_user_id: audit.actorUserId,
-          action: audit.action,
-          target_type: "output",
-          target_id: audit.outputId,
-          metadata: audit.metadata,
-        },
-        { jsonFields: ["metadata"] },
-      );
-
-      if (!auditInsert) {
-        throw new AssistantError("Failed to build output audit query", ErrorType.INTERNAL_ERROR);
-      }
-
-      const results = await this.env.DB.batch([
-        this.env.DB.prepare(deleteQuery).bind(...outputIds),
-        this.env.DB.prepare(auditInsert.query).bind(...auditInsert.values),
-      ]);
-
-      if (!results.every((result) => result.success)) {
-        throw new AssistantError("Failed to delete outputs", ErrorType.DATABASE_ERROR);
-      }
-    } else {
-      await this.executeRun(deleteQuery, outputIds);
-    }
+    await (audit ? this.database.batch([deletion, this.prepareAudit(audit)]) : deletion);
 
     const { cache } = this;
 
@@ -801,16 +808,9 @@ export class OutputRepository extends BaseRepository {
     groupId: string,
     kind?: string,
   ): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("resource", {
-      resource_type: "output",
-      created_by_user_id: userId,
-      project_id: null,
-      capability_id: capabilityId,
-      group_id: groupId,
-      kind,
-    });
-
-    await this.executeRun(query, values);
+    await this.database
+      .delete(resource)
+      .where(and(isOutput, isPersonalTo(userId), isInGroup(groupId, { capabilityId, kind })));
     await publishResourceEvent({ env: this.env }, { kind: "personal", userId }, "output.changed");
   }
 
@@ -820,20 +820,20 @@ export class OutputRepository extends BaseRepository {
     groupId: string,
     kind?: string,
   ): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("resource", {
-      resource_type: "output",
-      project_id: projectId,
-      capability_id: capabilityId,
-      group_id: groupId,
-      kind,
-    });
-
-    await this.executeRun(query, values);
+    await this.database
+      .delete(resource)
+      .where(
+        and(
+          isOutput,
+          eq(resource.project_id, projectId),
+          isInGroup(groupId, { capabilityId, kind }),
+        ),
+      );
     await publishResourceEvent({ env: this.env }, { kind: "project", projectId }, "output.changed");
   }
 
   async attachSources(outputId: string, sourceIds: string[]): Promise<void> {
-    if (!this.env.DB || sourceIds.length === 0) {
+    if (sourceIds.length === 0) {
       return;
     }
 
@@ -849,20 +849,18 @@ export class OutputRepository extends BaseRepository {
     );
     const statements = [
       ...sourceIds.map((sourceId) =>
-        this.env.DB.prepare(
-          "INSERT OR IGNORE INTO resource_link (kind, output_id, source_id) VALUES ('output_source', ?, ?)",
-        ).bind(outputId, sourceId),
+        this.database
+          .insert(resourceLink)
+          .values({ kind: "output_source", output_id: outputId, source_id: sourceId })
+          .onConflictDoNothing(),
       ),
-      this.env.DB.prepare(
-        "UPDATE resource SET provenance_json = ? WHERE resource_type = 'output' AND id = ?",
-      ).bind(JSON.stringify(provenance), outputId),
+      this.database
+        .update(resource)
+        .set({ provenance_json: provenance, updated_at: keepValue(resource.updated_at) })
+        .where(and(isOutput, eq(resource.id, outputId))),
     ];
-    const results = await this.env.DB.batch(statements);
 
-    if (!results.every((result) => result.success)) {
-      throw new AssistantError("Failed to attach output sources", ErrorType.DATABASE_ERROR);
-    }
-
+    await this.executeStatements(statements);
     await this.cache?.delete(KVCache.createKey("output", outputId));
   }
 
@@ -873,25 +871,20 @@ export class OutputRepository extends BaseRepository {
     createdByUserId: number;
     expiresAt?: string | null;
   }): Promise<OutputShareRecord> {
-    const insert = this.buildInsertQuery(
-      "resource_grant",
-      {
-        kind: "output",
-        id: input.id,
-        output_id: input.outputId,
-        token_hash: input.tokenHash,
-        permission: "view",
-        created_by_user_id: input.createdByUserId,
-        expires_at: input.expiresAt ?? null,
-      },
-      { returning: "*" },
-    );
-
-    if (!insert) {
-      throw new AssistantError("Failed to create share", ErrorType.INTERNAL_ERROR);
-    }
-
-    const share = await this.runQuery<OutputShareRecord>(insert.query, insert.values, true);
+    const share =
+      (await this.database
+        .insert(resourceGrant)
+        .values({
+          kind: "output",
+          id: input.id,
+          output_id: input.outputId,
+          token_hash: input.tokenHash,
+          permission: "view",
+          created_by_user_id: input.createdByUserId,
+          expires_at: input.expiresAt ?? null,
+        })
+        .returning(outputShareColumns)
+        .get()) ?? null;
 
     if (!share) {
       throw new AssistantError("Failed to create share", ErrorType.DATABASE_ERROR);
@@ -901,78 +894,85 @@ export class OutputRepository extends BaseRepository {
   }
 
   async getShareByTokenHash(tokenHash: string): Promise<OutputShareRecord | null> {
-    const { query, values } = this.buildSelectQuery("resource_grant", {
-      kind: "output",
-      token_hash: tokenHash,
-    });
-
-    return this.runQuery<OutputShareRecord>(query, values, true);
+    return (
+      (await this.database
+        .select(outputShareColumns)
+        .from(resourceGrant)
+        .where(and(eq(resourceGrant.kind, "output"), eq(resourceGrant.token_hash, tokenHash)))
+        .get()) ?? null
+    );
   }
 
   async listShares(outputId: string): Promise<OutputShareRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "resource_grant",
-      { kind: "output", output_id: outputId },
-      { orderBy: "created_at DESC" },
-    );
-
-    return this.runQuery<OutputShareRecord>(query, values);
+    return this.database
+      .select(outputShareColumns)
+      .from(resourceGrant)
+      .where(and(eq(resourceGrant.kind, "output"), eq(resourceGrant.output_id, outputId)))
+      .orderBy(desc(resourceGrant.created_at));
   }
 
   async revokeShare(outputId: string, shareId: string): Promise<void> {
-    await this.executeRun(
-      "UPDATE resource_grant SET revoked_at = ? WHERE kind = 'output' AND id = ? AND output_id = ? AND revoked_at IS NULL",
-      [new Date().toISOString(), shareId, outputId],
-    );
+    await this.database
+      .update(resourceGrant)
+      .set({
+        revoked_at: new Date().toISOString(),
+        updated_at: keepValue(resourceGrant.updated_at),
+      })
+      .where(
+        and(
+          eq(resourceGrant.kind, "output"),
+          eq(resourceGrant.id, shareId),
+          eq(resourceGrant.output_id, outputId),
+          isNull(resourceGrant.revoked_at),
+        ),
+      );
   }
 
   async deleteRevisions(outputId: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM resource_revision WHERE resource_type = 'output' AND output_id = ?",
-      [outputId],
-    );
+    await this.database
+      .delete(resourceRevision)
+      .where(and(isOutputRevision, eq(resourceRevision.output_id, outputId)));
   }
 
   async listRevisions(outputId: string): Promise<OutputRevisionRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "resource_revision",
-      { resource_type: "output", output_id: outputId },
-      { orderBy: "revision DESC" },
-    );
-
-    return this.runQuery<OutputRevisionRecord>(query, values);
+    return this.database
+      .select(outputRevisionColumns)
+      .from(resourceRevision)
+      .where(and(isOutputRevision, eq(resourceRevision.output_id, outputId)))
+      .orderBy(desc(resourceRevision.revision));
   }
 
   async getRevision(outputId: string, revision: number): Promise<OutputRevisionRecord | null> {
-    const { query, values } = this.buildSelectQuery("resource_revision", {
-      resource_type: "output",
-      output_id: outputId,
-      revision,
-    });
-
-    return this.runQuery<OutputRevisionRecord>(query, values, true);
+    return (
+      (await this.database
+        .select(outputRevisionColumns)
+        .from(resourceRevision)
+        .where(
+          and(
+            isOutputRevision,
+            eq(resourceRevision.output_id, outputId),
+            eq(resourceRevision.revision, revision),
+          ),
+        )
+        .get()) ?? null
+    );
   }
 
-  private async selectOne(conditions: Record<string, unknown>): Promise<OutputRecord | null> {
-    const { query, values } = this.buildSelectQuery(
-      "resource",
-      { ...conditions, resource_type: "output" },
-      { columns: outputResourceColumns.split(", ") },
-    );
+  private async selectOne(condition: SQL | undefined): Promise<OutputRecord | null> {
+    const output = await this.database
+      .select(outputColumns)
+      .from(resource)
+      .where(and(isOutput, condition))
+      .get();
 
-    return this.runQuery<OutputRecord>(query, values, true);
+    return output ?? null;
   }
 
-  private async selectMany(conditions: Record<string, unknown>): Promise<OutputRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "resource",
-      { ...conditions, resource_type: "output" },
-      {
-        columns: outputResourceColumns.split(", "),
-        orderBy: "updated_at DESC, created_at DESC",
-      },
-    );
-
-    return this.runQuery<OutputRecord>(query, values);
+  private selectMany(condition: SQL | undefined): Promise<OutputRecord[]> {
+    return this.database
+      .select(outputColumns)
+      .from(resource)
+      .where(and(isOutput, condition))
+      .orderBy(desc(resource.updated_at), desc(resource.created_at));
   }
 }

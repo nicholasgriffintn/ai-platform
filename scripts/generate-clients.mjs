@@ -10,7 +10,6 @@ const checkOnly = process.argv.includes("--check");
 const generateIos = process.argv.includes("--ios");
 const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "polychat-clients-"));
 
-const committedDocument = "packages/schemas/generated/openapi.json";
 const iosPackage = "apps/mobile/ios/PolychatAPI";
 const swiftOutput = `${iosPackage}/Sources/PolychatAPI/Generated`;
 
@@ -18,23 +17,25 @@ function run(command, args) {
   execFileSync(command, args, { cwd: repoRoot, stdio: ["ignore", "inherit", "inherit"] });
 }
 
-function generateWeb() {
+function exportDocument() {
   const document = path.join(workspace, "openapi.json");
-  const types = path.join(workspace, "api.ts");
 
   run(process.execPath, ["apps/api/scripts/export-openapi.mjs", document]);
-  run(process.execPath, ["packages/library-client/scripts/generate-api.mjs", document, types]);
 
-  return [
-    [document, committedDocument],
-    [types, "packages/library-client/src/generated/api.ts"],
-  ];
+  return document;
 }
 
-function generateSwift() {
-  const document = path.join(workspace, "openapi-ios.json");
-  const source = JSON.parse(fs.readFileSync(path.join(repoRoot, committedDocument), "utf8"));
+function generateWeb(document) {
+  const types = path.join(workspace, "api.ts");
 
+  run(process.execPath, ["packages/library-client/scripts/generate-api.mjs", document, types]);
+
+  return [[types, "packages/library-client/src/generated/api.ts"]];
+}
+
+function generateSwift(sourceDocument) {
+  const document = path.join(workspace, "openapi-ios.json");
+  const source = JSON.parse(fs.readFileSync(sourceDocument, "utf8"));
   const { operations } = JSON.parse(
     fs.readFileSync(path.join(repoRoot, iosPackage, "operations.json"), "utf8"),
   );
@@ -64,7 +65,8 @@ function readIfPresent(file) {
 }
 
 try {
-  const outputs = generateIos ? generateSwift() : generateWeb();
+  const document = exportDocument();
+  const outputs = generateIos ? generateSwift(document) : generateWeb(document);
   const stale = outputs.filter(
     ([generated, committed]) =>
       fs.readFileSync(generated, "utf8") !== readIfPresent(path.join(repoRoot, committed)),

@@ -277,7 +277,8 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
     await this.database
       .update(user)
       .set({
-        task_notification_preferences: sql`json_patch(COALESCE(${user.task_notification_preferences}, '{}'), json(${JSON.stringify({ ...updates, updated_at: new Date().toISOString() })}))`,
+        task_notification_preferences: sql`json_patch(COALESCE(${user.task_notification_preferences},
+          '{}'), json(${JSON.stringify({ ...updates, updated_at: new Date().toISOString() })}))`,
         updated_at: keepValue(user.updated_at),
       })
       .where(eq(user.id, userId));
@@ -496,7 +497,7 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
               eq(notificationEndpoint.user_id, userId),
               eq(notificationEndpoint.state, "registered"),
               sql`COALESCE(json_extract(${user.task_notification_preferences}, '$.enabled'), 1) = 1`,
-              sql`COALESCE(json_extract(${user.task_notification_preferences}, '$.0'), 1) = 1`,
+              sql`COALESCE(json_extract(${user.task_notification_preferences}, ${`$.${category}`}), 1) = 1`,
             ),
           );
 

@@ -37,10 +37,10 @@ export function updateWorkspace(
   });
 }
 
-export function deleteWorkspace(workspaceId: string): Promise<void> {
-  return requestApi("delete", "/workspaces/{workspace_id}", {
+export async function deleteWorkspace(workspaceId: string): Promise<void> {
+  await requestApi("delete", "/workspaces/{workspace_id}", {
     path: { workspace_id: workspaceId },
-  }).then(() => undefined);
+  });
 }
 
 export function createProject(
@@ -64,10 +64,8 @@ export function updateProject(
   });
 }
 
-export function archiveProject(projectId: string): Promise<void> {
-  return requestApi("delete", "/projects/{project_id}", { path: { project_id: projectId } }).then(
-    () => undefined,
-  );
+export async function archiveProject(projectId: string): Promise<void> {
+  await requestApi("delete", "/projects/{project_id}", { path: { project_id: projectId } });
 }
 
 export function updateProjectEnvironmentCache(
@@ -91,13 +89,13 @@ export function inviteWorkspaceMember(
   });
 }
 
-export function revokeWorkspaceInvitation(
+export async function revokeWorkspaceInvitation(
   workspaceId: string,
   invitationId: string,
 ): Promise<void> {
-  return requestApi("delete", "/workspaces/{workspace_id}/invitations/{invitation_id}", {
+  await requestApi("delete", "/workspaces/{workspace_id}/invitations/{invitation_id}", {
     path: { workspace_id: workspaceId, invitation_id: invitationId },
-  }).then(() => undefined);
+  });
 }
 
 export function acceptWorkspaceInvitation(token: string): Promise<WorkspaceDetail> {

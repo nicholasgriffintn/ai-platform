@@ -77,7 +77,7 @@ protocol TaskNotificationsAPIClient {
     func updateTaskNotificationPreferences(
         _ request: UpdateTaskNotificationPreferencesRequest
     ) async throws -> TaskNotificationSettings
-    func updateTaskInbox(itemIds: [String], action: String) async throws -> TaskInboxMutationResponse
+    func updateTaskInbox(itemIds: [String], action: TaskInboxAction) async throws -> TaskInboxMutationResponse
 }
 
 protocol OutputRevisionsAPIClient {

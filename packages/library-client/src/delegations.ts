@@ -20,8 +20,8 @@ export function listConversationHandles(): Promise<ConversationHandle[]> {
   return listApiItems("/conversations/handles");
 }
 
-export function revokeConversationHandle(handleId: string): Promise<void> {
-  return requestApi("delete", "/conversations/handles/{handle_id}", {
+export async function revokeConversationHandle(handleId: string): Promise<void> {
+  await requestApi("delete", "/conversations/handles/{handle_id}", {
     path: { handle_id: handleId },
-  }).then(() => undefined);
+  });
 }

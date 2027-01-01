@@ -11,15 +11,60 @@ import {
   type PermissionMode,
   toListPage,
 } from "@ngriffin_uk/polychat-schemas";
-import { compareNaturalText, sortCopy } from "@ngriffin_uk/polychat-utility-core";
+import { compareNaturalText, sortCopy, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { escapeSqlLikePattern } from "@ngriffin_uk/polychat-utility-server/sql";
+import {
+  type SQL,
+  and,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notExists,
+  or,
+  sql,
+  not,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { collectionReference } from "~/infrastructure/database/resource-storage";
+import {
+  conversation as conversationTable,
+  message,
+  project,
+  resourceCollection,
+  resourceGrant,
+  teammateContext,
+  trainingExamples,
+  userResourceState,
+  workspace,
+  conversationRun,
+  teammateGroupMember,
+} from "~/infrastructure/database/schema";
+import {
+  currentTimestamp,
+  keepValue,
+  precedes,
+  storedColumns,
+} from "~/infrastructure/database/sql";
 import {
   forgetConversationReads,
   readConversationOnce,
 } from "~/modules/conversations/infrastructure/conversation-read-window";
+import {
+  isSnoozed,
+  nextResponseArrived,
+} from "~/modules/conversations/infrastructure/conversation-snooze";
 import { publishUserEvent } from "~/modules/sync/application/conversation-events";
+
+const related = alias(conversationTable, "related");
+const cursor = alias(conversationTable, "cursor");
+const cursorState = alias(userResourceState, "cursor_state");
+const parent = alias(conversationTable, "parent");
 
 export type { ConversationArchiveFilter, ConversationSortBy } from "@ngriffin_uk/polychat-schemas";
 
@@ -34,6 +79,30 @@ export interface ListUserConversationsOptions extends PersonalConversationFilter
   limit?: number;
   after?: string;
   sortBy?: ConversationSortBy;
+}
+
+const conversationColumns = storedColumns(conversationTable);
+
+export type ConversationChanges = Partial<
+  Pick<
+    typeof conversationTable.$inferInsert,
+    | "title"
+    | "is_archived"
+    | "last_message_id"
+    | "last_message_at"
+    | "message_count"
+    | "is_public"
+    | "share_id"
+    | "shared_through"
+    | "model_id"
+    | "model_tier"
+    | "permission_mode"
+    | "brief_document_id"
+  >
+>;
+
+function ownPersonalConversation(userId: number): SQL | undefined {
+  return and(eq(conversationTable.user_id, userId), isNull(conversationTable.project_id));
 }
 
 function conversationRowId(row: Record<string, unknown>): string {
@@ -79,24 +148,22 @@ export interface GlobalConversationSearchRow {
 }
 
 export class ConversationRepository extends BaseRepository {
-  protected override async executeRun(query: string, params: any[] = []): Promise<D1Result> {
-    const result = await super.executeRun(query, params);
-
-    forgetConversationReads();
-
-    return result;
-  }
-
   public async markUnreadForUser(conversationId: string, userId: number): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO user_resource_state (resource_type, conversation_id, user_id, is_unread, updated_at)
-       VALUES ('conversation', ?, ?, 1, CURRENT_TIMESTAMP)
-       ON CONFLICT(conversation_id, user_id) WHERE conversation_id IS NOT NULL DO UPDATE SET
-         is_unread = 1,
-         revision = revision + 1,
-         updated_at = CURRENT_TIMESTAMP`,
-      [conversationId, userId],
-    );
+    await this.database
+      .insert(userResourceState)
+      .values({
+        resource_type: "conversation",
+        conversation_id: conversationId,
+        user_id: userId,
+        is_unread: true,
+        updated_at: currentTimestamp,
+      })
+      .onConflictDoUpdate({
+        target: [userResourceState.conversation_id, userResourceState.user_id],
+        targetWhere: sql`conversation_id IS NOT NULL`,
+        set: { is_unread: true, revision: sql`${userResourceState.revision} + 1` },
+      });
+    forgetConversationReads();
     publishUserEvent({ env: this.env }, userId, "conversation.unread_changed", { conversationId });
   }
 
@@ -115,47 +182,28 @@ export class ConversationRepository extends BaseRepository {
     const permissionMode = options.permission_mode ?? "auto_accept_edits";
     const subject = options.subject ?? null;
 
-    const result = await this.runQuery<Record<string, unknown>>(
-      `INSERT INTO conversation (
-         id, 
-         user_id, 
-         type,
-         title, 
-         parent_conversation_id,
-		 parent_message_id,
-		 project_id,
-         model_id,
-         model_tier,
-         permission_mode,
-         subject_type,
-         subject_id,
-         group_id,
-         group_assigned_by_user_id,
-         group_assigned_at,
-         created_at, 
-         updated_at
-       )
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE datetime('now') END, datetime('now'), datetime('now'))
-       RETURNING *`,
-      [
-        conversationId,
-        userId,
-        type,
-        title ?? null,
-        parentConversationId ?? null,
-        parentMessageId ?? null,
-        projectId ?? null,
-        modelId,
-        modelTier,
-        permissionMode,
-        subject?.type ?? null,
-        subject?.id ?? null,
-        options.group_id ?? null,
-        options.group_id ? userId : null,
-        options.group_id ?? null,
-      ],
-      true,
-    );
+    const result =
+      (await this.database
+        .insert(conversationTable)
+        .values({
+          id: conversationId,
+          user_id: userId,
+          type,
+          title: title ?? null,
+          parent_conversation_id: parentConversationId ?? null,
+          parent_message_id: parentMessageId ?? null,
+          project_id: projectId ?? null,
+          model_id: modelId,
+          model_tier: modelTier,
+          permission_mode: permissionMode,
+          subject_type: subject?.type ?? null,
+          subject_id: subject?.id ?? null,
+          group_id: options.group_id ?? null,
+          group_assigned_by_user_id: options.group_id ? userId : null,
+          group_assigned_at: options.group_id ? currentTimestamp : null,
+        })
+        .returning(conversationColumns)
+        .get()) ?? null;
 
     forgetConversationReads();
 
@@ -167,17 +215,22 @@ export class ConversationRepository extends BaseRepository {
     subject: ConversationSubject,
     limit: number,
   ): Promise<ListPage<Record<string, unknown>>> {
-    const rows = await this.runQuery<Record<string, unknown>>(
-      `SELECT c.*
-       FROM conversation c
-       WHERE c.user_id = ?
-         AND c.subject_type = ?
-         AND c.subject_id = ?
-         AND COALESCE(c.is_archived, 0) = 0
-       ORDER BY COALESCE(c.updated_at, c.created_at) DESC, c.id DESC
-       LIMIT ?`,
-      [userId, subject.type, subject.id, limit + 1],
-    );
+    const rows = await this.database
+      .select(conversationColumns)
+      .from(conversationTable)
+      .where(
+        and(
+          eq(conversationTable.user_id, userId),
+          eq(conversationTable.subject_type, subject.type),
+          eq(conversationTable.subject_id, subject.id),
+          sql`COALESCE(${conversationTable.is_archived}, 0) = 0`,
+        ),
+      )
+      .orderBy(
+        desc(sql`COALESCE(${conversationTable.updated_at}, ${conversationTable.created_at})`),
+        desc(conversationTable.id),
+      )
+      .limit(limit + 1);
 
     return toListPage(rows, limit, conversationRowId);
   }
@@ -191,36 +244,51 @@ export class ConversationRepository extends BaseRepository {
   }
 
   private async loadConversation(conversationId: string): Promise<Record<string, unknown> | null> {
-    const conversation = await this.runQuery<Record<string, unknown>>(
-      `SELECT c.*,
-         COALESCE(c.model_id, (
-           SELECT message.model
-           FROM message
-           WHERE message.conversation_id = c.id
-             AND message.role = 'assistant'
-             AND message.model IS NOT NULL
-           ORDER BY message.created_at DESC, message.id DESC
-           LIMIT 1
-         )) AS model_id,
-         (EXISTS (
-           SELECT 1 FROM conversation related
-           WHERE related.id = c.parent_conversation_id
-             AND related.id != c.id
-             AND +related.project_id IS c.project_id
-             AND (c.project_id IS NOT NULL OR related.user_id = c.user_id)
-         ) OR EXISTS (
-           SELECT 1 FROM conversation related
-           WHERE related.parent_conversation_id = c.id
-             AND related.id != c.id
-             AND +related.project_id IS c.project_id
-             AND (c.project_id IS NOT NULL OR related.user_id = c.user_id)
-         )) AS has_threads
-       FROM conversation c WHERE c.id = ?`,
-      [conversationId],
-      true,
-    );
+    const conversation = await this.database
+      .select({
+        ...conversationColumns,
+        model_id: this.effectiveModelId(),
+        has_threads: sql<number>`(${this.isThreadOf(eq(related.id, conversationTable.parent_conversation_id))} OR ${this.isThreadOf(eq(related.parent_conversation_id, conversationTable.id))})`,
+      })
+      .from(conversationTable)
+      .where(eq(conversationTable.id, conversationId))
+      .get();
 
     return conversation ? { ...conversation, has_threads: conversation.has_threads === 1 } : null;
+  }
+
+  private effectiveModelId(): SQL<string | null> {
+    return sql`COALESCE(${conversationTable.model_id}, ${this.database
+      .select({ model: message.model })
+      .from(message)
+      .where(
+        and(
+          eq(message.conversation_id, conversationTable.id),
+          eq(message.role, "assistant"),
+          isNotNull(message.model),
+        ),
+      )
+      .orderBy(desc(message.created_at), desc(message.id))
+      .limit(1)})`;
+  }
+
+  private isThreadOf(relation: SQL): SQL {
+    return exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(related)
+        .where(
+          and(
+            relation,
+            ne(related.id, conversationTable.id),
+            sql`+${related.project_id} IS ${conversationTable.project_id}`,
+            or(
+              isNotNull(conversationTable.project_id),
+              eq(related.user_id, conversationTable.user_id),
+            ),
+          ),
+        ),
+    );
   }
 
   public async listConversationThreads(
@@ -229,173 +297,165 @@ export class ConversationRepository extends BaseRepository {
     projectId: string | null,
     limit: number,
   ): Promise<Array<Omit<ConversationThread, "is_archived"> & { is_archived: number }>> {
-    return this.runQuery(
-      `WITH RECURSIVE scoped AS (
+    return this.database.all(sql`WITH RECURSIVE scoped AS (
          SELECT id, parent_conversation_id FROM conversation
-         WHERE +project_id IS ? AND (? IS NOT NULL OR user_id = ?)
-           AND type IN (${LISTED_CONVERSATION_TYPES.map(() => "?").join(", ")})
+         WHERE +project_id IS ${projectId} AND (${projectId} IS NOT NULL OR user_id = ${userId})
+           AND type IN ${LISTED_CONVERSATION_TYPES}
            AND NOT EXISTS (
              SELECT 1 FROM teammate_context tc
-             WHERE tc.home_conversation_id = conversation.id AND tc.actor_user_id != ?
+             WHERE tc.home_conversation_id = conversation.id AND tc.actor_user_id != ${userId}
            )
        ), family(id, parent_conversation_id) AS (
-         SELECT id, parent_conversation_id FROM scoped WHERE id = ?
+         SELECT id, parent_conversation_id FROM scoped WHERE id = ${conversationId}
          UNION
          SELECT c.id, c.parent_conversation_id FROM scoped c JOIN family f ON c.id = f.parent_conversation_id
          UNION
          SELECT c.id, c.parent_conversation_id FROM scoped c JOIN family f ON c.parent_conversation_id = f.id
-         LIMIT ?
+         LIMIT ${limit}
        )
        SELECT c.id, c.title, c.parent_conversation_id, c.created_at, c.is_archived
        FROM conversation c JOIN family f ON c.id = f.id
-       ORDER BY c.created_at ASC, c.id ASC`,
-      [projectId, projectId, userId, ...LISTED_CONVERSATION_TYPES, userId, conversationId, limit],
-    );
+       ORDER BY c.created_at ASC, c.id ASC`);
   }
 
   public async getConversationByShareId(shareId: string): Promise<Record<string, unknown> | null> {
-    const { query, values } = this.buildSelectQuery("conversation", {
-      share_id: shareId,
-    });
-
-    return this.runQuery<Record<string, unknown>>(query, values, true);
+    return (
+      (await this.database
+        .select(conversationColumns)
+        .from(conversationTable)
+        .where(eq(conversationTable.share_id, shareId))
+        .get()) ?? null
+    );
   }
 
-  private teammateThreadExclusions(alias: "c" | "conversation"): string[] {
-    return [
-      `NOT EXISTS (SELECT 1 FROM teammate_context tc WHERE tc.home_conversation_id = ${alias}.id)`,
-      `NOT EXISTS (SELECT 1 FROM teammate_group_member m WHERE m.conversation_id = ${alias}.id)`,
-      `NOT (
-        EXISTS (
-          SELECT 1 FROM conversation_run routine
-          WHERE routine.conversation_id = ${alias}.id
-            AND json_extract(routine.resolved_configuration_json, '$.invocation.source') = 'routine'
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM conversation_run engaged
-          WHERE engaged.conversation_id = ${alias}.id
-            AND (
-              engaged.trigger = 'user'
-              OR engaged.status IN ('awaiting_input', 'awaiting_approval', 'awaiting_takeover')
-            )
-        )
-      )`,
-    ];
+  private isNotTeammateThread(): SQL | undefined {
+    const engagedRun = or(
+      eq(conversationRun.trigger, "user"),
+      inArray(conversationRun.status, ["awaiting_input", "awaiting_approval", "awaiting_takeover"]),
+    );
+    const runWhere = (condition: SQL | undefined) =>
+      this.database
+        .select({ found: sql`1` })
+        .from(conversationRun)
+        .where(and(eq(conversationRun.conversation_id, conversationTable.id), condition));
+
+    return and(
+      notExists(
+        this.database
+          .select({ found: sql`1` })
+          .from(teammateContext)
+          .where(eq(teammateContext.home_conversation_id, conversationTable.id)),
+      ),
+      notExists(
+        this.database
+          .select({ found: sql`1` })
+          .from(teammateGroupMember)
+          .where(eq(teammateGroupMember.conversation_id, conversationTable.id)),
+      ),
+      or(
+        notExists(
+          runWhere(
+            sql`json_extract(${conversationRun.resolved_configuration_json}, '$.invocation.source') = 'routine'`,
+          ),
+        ),
+        exists(runWhere(engagedRun)),
+      ),
+    );
   }
 
-  private personalListFilter(
+  private matchesFilter(
     userId: number,
-    options: PersonalConversationFilter,
-  ): { whereClause: string; values: unknown[] } {
-    const { archiveFilter = "active", query, updatedAfter, teammateThreads = "include" } = options;
-    const whereClauses = [
-      "c.user_id = ?",
-      "c.project_id IS NULL",
-      `c.type IN (${LISTED_CONVERSATION_TYPES.map(() => "?").join(", ")})`,
-      `NOT (
-        COALESCE(datetime(state.snoozed_until) > datetime('now'), 0)
-        OR (
-          state.snoozed_next_response_at IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM message response
-            WHERE response.conversation_id = c.id
-              AND response.role = 'assistant'
-              AND julianday(response.created_at) > julianday(state.snoozed_next_response_at)
-          )
-        )
-      )`,
-    ];
-    const values: unknown[] = [userId, ...LISTED_CONVERSATION_TYPES];
-
-    if (teammateThreads === "exclude") {
-      whereClauses.push(...this.teammateThreadExclusions("c"));
-    }
-
-    if (archiveFilter === "active") {
-      whereClauses.push("c.is_archived = 0");
-    } else if (archiveFilter === "archived") {
-      whereClauses.push("c.is_archived = 1");
-    }
-
-    if (updatedAfter) {
-      whereClauses.push(
-        "datetime(COALESCE(c.updated_at, c.last_message_at, c.created_at)) >= datetime(?)",
-      );
-      values.push(updatedAfter);
-    }
-
+    options: Omit<PersonalConversationFilter, "archiveFilter">,
+  ): SQL | undefined {
+    const { query, updatedAfter, teammateThreads = "include" } = options;
     const trimmedQuery = query?.trim();
 
-    if (trimmedQuery) {
-      whereClauses.push("c.title LIKE ? ESCAPE '\\'");
-      values.push(`%${escapeSqlLikePattern(trimmedQuery)}%`);
-    }
-
-    return { whereClause: whereClauses.join(" AND "), values };
+    return and(
+      ownPersonalConversation(userId),
+      inArray(conversationTable.type, LISTED_CONVERSATION_TYPES),
+      teammateThreads === "exclude" ? this.isNotTeammateThread() : undefined,
+      updatedAfter
+        ? sql`datetime(COALESCE(${conversationTable.updated_at},
+          ${conversationTable.last_message_at},
+          ${conversationTable.created_at})) >= datetime(${updatedAfter})`
+        : undefined,
+      trimmedQuery
+        ? sql`${conversationTable.title} LIKE ${`%${escapeSqlLikePattern(trimmedQuery)}%`} ESCAPE '\\'`
+        : undefined,
+    );
   }
 
   public async listUserConversations(
     userId: number,
     options: ListUserConversationsOptions = {},
   ): Promise<ListPage<Record<string, unknown>>> {
-    const { limit = 25, after, sortBy = "updated" } = options;
-    const { whereClause, values } = this.personalListFilter(userId, options);
-    const sortColumn =
-      sortBy === "created" ? "c.created_at" : "COALESCE(c.updated_at, c.created_at)";
-    const cursorColumn =
-      sortBy === "created" ? "cursor.created_at" : "COALESCE(cursor.updated_at, cursor.created_at)";
-    const keyset =
-      after && sortBy !== "title"
-        ? `AND (COALESCE(state.is_pinned, 0), ${sortColumn}, c.id) < (
-            SELECT COALESCE(cursor_state.is_pinned, 0), ${cursorColumn}, cursor.id
-            FROM conversation cursor
-            LEFT JOIN user_resource_state cursor_state
-              ON cursor_state.conversation_id = cursor.id AND cursor_state.user_id = ?
-            WHERE cursor.id = ?
-          )`
-        : "";
-    const keysetValues = keyset ? [userId, after] : [];
-    const pageClause = sortBy === "title" ? "" : "LIMIT ?";
-    const pageValues = sortBy === "title" ? [] : [limit + 1];
-    const rows = await this.runQuery<Record<string, unknown>>(
-      `SELECT c.*,
-          COALESCE(c.model_id, (
-            SELECT message.model
-            FROM message
-            WHERE message.conversation_id = c.id
-              AND message.role = 'assistant'
-              AND message.model IS NOT NULL
-            ORDER BY message.created_at DESC, message.id DESC
-            LIMIT 1
-          )) AS model_id,
-          COALESCE(state.is_pinned, 0) AS is_pinned,
-          COALESCE(state.is_unread, 0) AS is_unread,
-          state.snoozed_until,
-          state.snoozed_next_response_at,
-          EXISTS (
-            SELECT 1 FROM message response
-            WHERE response.conversation_id = c.id
-              AND response.role = 'assistant'
-              AND state.snoozed_next_response_at IS NOT NULL
-              AND julianday(response.created_at) > julianday(state.snoozed_next_response_at)
-          ) AS next_response_arrived,
-          (
-            SELECT json_object(
-              'id', grp.id,
-              'name', grp.title,
-              'scope', json_object('kind', 'personal')
-            )
-            FROM resource_collection grp
-            WHERE grp.collection_type = 'conversation' AND grp.id = c.group_id AND grp.owner_user_id = c.user_id
-          ) AS "group"
-        FROM conversation c
-        LEFT JOIN user_resource_state state
-          ON state.conversation_id = c.id AND state.user_id = ?
-        WHERE ${whereClause} ${keyset}
-        ORDER BY COALESCE(state.is_pinned, 0) DESC, ${sortColumn} DESC, c.id DESC
-        ${pageClause}`,
-      [userId, ...values, ...keysetValues, ...pageValues],
-    );
+    const { limit = 25, after, sortBy = "updated", archiveFilter = "active" } = options;
+    const isPinned = sql<number>`COALESCE(${userResourceState.is_pinned}, 0)`;
+    const sortKey = (table: typeof conversationTable | typeof cursor) =>
+      sortBy === "created"
+        ? sql`${table.created_at}`
+        : sql`COALESCE(${table.updated_at}, ${table.created_at})`;
+    const cursorPosition = this.database
+      .select({
+        isPinned: sql`COALESCE(${cursorState.is_pinned}, 0)`,
+        sortKey: sortKey(cursor),
+        id: cursor.id,
+      })
+      .from(cursor)
+      .leftJoin(
+        cursorState,
+        and(eq(cursorState.conversation_id, cursor.id), eq(cursorState.user_id, userId)),
+      )
+      .where(eq(cursor.id, after ?? ""));
+    const conversations = this.database
+      .select({
+        ...conversationColumns,
+        model_id: this.effectiveModelId(),
+        is_pinned: isPinned,
+        is_unread: sql<number>`COALESCE(${userResourceState.is_unread}, 0)`,
+        snoozed_until: userResourceState.snoozed_until,
+        snoozed_next_response_at: userResourceState.snoozed_next_response_at,
+        next_response_arrived: nextResponseArrived(this.database),
+        group: sql<string | null>`${this.database
+          .select({
+            reference: collectionReference,
+          })
+          .from(resourceCollection)
+          .where(
+            and(
+              eq(resourceCollection.collection_type, "conversation"),
+              eq(resourceCollection.id, conversationTable.group_id),
+              eq(resourceCollection.owner_user_id, conversationTable.user_id),
+            ),
+          )}`,
+      })
+      .from(conversationTable)
+      .leftJoin(
+        userResourceState,
+        and(
+          eq(userResourceState.conversation_id, conversationTable.id),
+          eq(userResourceState.user_id, userId),
+        ),
+      )
+      .where(
+        and(
+          this.matchesFilter(userId, options),
+          not(isSnoozed(this.database)),
+          archiveFilter === "all"
+            ? undefined
+            : eq(conversationTable.is_archived, archiveFilter === "archived"),
+          after && sortBy !== "title"
+            ? precedes(
+                [isPinned, sortKey(conversationTable), conversationTable.id],
+                sql`${cursorPosition}`,
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(isPinned), desc(sortKey(conversationTable)), desc(conversationTable.id));
+    const rows: Record<string, unknown>[] = await (sortBy === "title"
+      ? conversations
+      : conversations.limit(limit + 1));
 
     if (sortBy !== "title") {
       return toListPage(rows, limit, conversationRowId);
@@ -422,135 +482,74 @@ export class ConversationRepository extends BaseRepository {
     userId: number,
     options: SetConversationsArchivedOptions,
   ): Promise<number> {
-    const { archived, query, updatedAfter, teammateThreads = "include" } = options;
-    const whereClauses = [
-      "user_id = ?",
-      "project_id IS NULL",
-      `type IN (${LISTED_CONVERSATION_TYPES.map(() => "?").join(", ")})`,
-      "is_archived = ?",
-    ];
-    const values: unknown[] = [
-      archived ? 1 : 0,
-      userId,
-      ...LISTED_CONVERSATION_TYPES,
-      archived ? 0 : 1,
-    ];
+    const { archived, ...filter } = options;
+    const result = await this.database
+      .update(conversationTable)
+      .set({ is_archived: archived })
+      .where(and(this.matchesFilter(userId, filter), eq(conversationTable.is_archived, !archived)));
 
-    if (teammateThreads === "exclude") {
-      whereClauses.push(...this.teammateThreadExclusions("conversation"));
-    }
+    forgetConversationReads();
 
-    const trimmedQuery = query?.trim();
-
-    if (trimmedQuery) {
-      whereClauses.push("title LIKE ? ESCAPE '\\'");
-      values.push(`%${escapeSqlLikePattern(trimmedQuery)}%`);
-    }
-
-    if (updatedAfter) {
-      whereClauses.push(
-        "datetime(COALESCE(updated_at, last_message_at, created_at)) >= datetime(?)",
-      );
-      values.push(updatedAfter);
-    }
-
-    const result = await this.executeRun(
-      `UPDATE conversation
-		 SET is_archived = ?, updated_at = datetime('now')
-		 WHERE ${whereClauses.join(" AND ")}`,
-      values,
-    );
-
-    return result?.meta?.changes ?? 0;
+    return result.meta.changes;
   }
 
   public async updateConversation(
     conversationId: string,
-    updates: Record<string, unknown>,
+    changes: ConversationChanges,
   ): Promise<D1Result | null> {
-    const allowedFields = [
-      "title",
-      "is_archived",
-      "last_message_id",
-      "last_message_at",
-      "message_count",
-      "is_public",
-      "share_id",
-      "shared_through",
-      "model_id",
-      "model_tier",
-      "permission_mode",
-      "brief_document_id",
-    ];
-
-    const result = this.buildUpdateQuery("conversation", updates, allowedFields, "id = ?", [
-      conversationId,
-    ]);
-
-    if (!result) {
+    if (!hasDefinedValue(changes)) {
       return null;
     }
 
-    return this.executeRun(result.query, result.values);
+    const result = await this.database
+      .update(conversationTable)
+      .set(changes)
+      .where(eq(conversationTable.id, conversationId));
+
+    forgetConversationReads();
+
+    return result;
   }
 
   public async assignBriefDocument(conversationId: string, documentId: string): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE conversation
-       SET brief_document_id = ?, updated_at = datetime('now')
-       WHERE id = ? AND brief_document_id IS NULL`,
-      [documentId, conversationId],
-    );
+    const result = await this.database
+      .update(conversationTable)
+      .set({ brief_document_id: documentId })
+      .where(
+        and(eq(conversationTable.id, conversationId), isNull(conversationTable.brief_document_id)),
+      );
 
-    return Boolean(result.meta?.changes);
+    forgetConversationReads();
+
+    return result.meta.changes > 0;
   }
 
   public async deleteConversation(conversationId: string): Promise<void> {
-    const deleteMessages = this.buildDeleteQuery("message", {
-      conversation_id: conversationId,
-    });
-
-    if (deleteMessages.query) {
-      await this.executeRun(deleteMessages.query, deleteMessages.values);
-    }
-
-    const deleteConversation = this.buildDeleteQuery("conversation", {
-      id: conversationId,
-    });
-
-    if (deleteConversation.query) {
-      await this.executeRun(deleteConversation.query, deleteConversation.values);
-    }
+    await this.database.delete(message).where(eq(message.conversation_id, conversationId));
+    await this.database.delete(conversationTable).where(eq(conversationTable.id, conversationId));
+    forgetConversationReads();
   }
 
   public async deleteAllPersonalConversations(userId: number): Promise<void> {
-    const personalConversationIds =
-      "SELECT id FROM conversation WHERE user_id = ? AND project_id IS NULL";
-    const database = this.env.DB;
+    const ownConversations = this.database
+      .select({ id: conversationTable.id })
+      .from(conversationTable)
+      .where(ownPersonalConversation(userId));
 
-    await database.batch([
-      database
-        .prepare(
-          `UPDATE conversation
-					 SET parent_conversation_id = NULL, parent_message_id = NULL
-					 WHERE parent_conversation_id IN (${personalConversationIds})`,
-        )
-        .bind(userId),
-      database
-        .prepare(
-          `DELETE FROM training_examples
-					 WHERE conversation_id IN (${personalConversationIds})`,
-        )
-        .bind(userId),
-      database
-        .prepare(
-          `DELETE FROM message
-					 WHERE conversation_id IN (${personalConversationIds})`,
-        )
-        .bind(userId),
-      database
-        .prepare("DELETE FROM conversation WHERE user_id = ? AND project_id IS NULL")
-        .bind(userId),
+    await this.database.batch([
+      this.database
+        .update(conversationTable)
+        .set({
+          parent_conversation_id: null,
+          parent_message_id: null,
+          updated_at: keepValue(conversationTable.updated_at),
+        })
+        .where(inArray(conversationTable.parent_conversation_id, ownConversations)),
+      this.database
+        .delete(trainingExamples)
+        .where(inArray(trainingExamples.conversation_id, ownConversations)),
+      this.database.delete(message).where(inArray(message.conversation_id, ownConversations)),
+      this.database.delete(conversationTable).where(ownPersonalConversation(userId)),
     ]);
 
     forgetConversationReads();
@@ -564,85 +563,114 @@ export class ConversationRepository extends BaseRepository {
     const trimmedQuery = query.trim();
     const searchTerm = `%${escapeSqlLikePattern(trimmedQuery)}%`;
 
-    return this.runQuery<GlobalConversationSearchRow>(
-      `SELECT c.id, c.title, c.updated_at, c.project_id, c.type,
-			        c.parent_conversation_id, parent.title AS parent_title,
-			        p.name AS project_name, w.id AS workspace_id, w.name AS workspace_name,
-              COALESCE(state.is_pinned, 0) AS is_pinned,
-              COALESCE(state.is_unread, 0) AS is_unread,
-              state.snoozed_until,
-              state.snoozed_next_response_at,
-              EXISTS (
-                SELECT 1 FROM message response
-                WHERE response.conversation_id = c.id
-                  AND response.role = 'assistant'
-                  AND state.snoozed_next_response_at IS NOT NULL
-                  AND julianday(response.created_at) > julianday(state.snoozed_next_response_at)
-              ) AS next_response_arrived,
-              (
-                SELECT json_object(
-                  'id', grp.id,
-                  'name', grp.title,
-                  'scope', CASE
-                    WHEN grp.project_id IS NOT NULL
-                    THEN json_object('kind', 'project', 'projectId', grp.project_id)
-                    ELSE json_object('kind', 'personal')
-                  END
-                )
-                FROM resource_collection grp
-            WHERE grp.collection_type = 'conversation' AND grp.id = c.group_id
-                  AND (grp.project_id = c.project_id OR grp.owner_user_id = ?)
-              ) AS "group"
-			 FROM conversation c
-			 LEFT JOIN project p ON p.id = c.project_id AND p.archived_at IS NULL
-			 LEFT JOIN workspace w ON w.id = p.workspace_id
-			 LEFT JOIN conversation parent ON parent.id = c.parent_conversation_id
-			 LEFT JOIN user_resource_state state
-         ON state.conversation_id = c.id AND state.user_id = ?
-			 WHERE c.is_archived = 0
-			   AND c.type IN (${SEARCHABLE_CONVERSATION_TYPES.map(() => "?").join(", ")})
-			   AND (
-			     (c.project_id IS NULL AND c.user_id = ?)
-			     OR (
-			       c.project_id IS NOT NULL
-			       AND p.id IS NOT NULL
-			       AND EXISTS (
-			         SELECT 1 FROM resource_grant wm
-			         WHERE wm.kind = 'membership' AND wm.workspace_id = p.workspace_id AND wm.user_id = ?
-			       )
-			     )
-			   )
-         AND NOT EXISTS (
-           SELECT 1 FROM teammate_context tc
-           WHERE tc.home_conversation_id = c.id AND tc.actor_user_id != ?
-         )
-			   AND (
-           ? = ''
-           OR c.title LIKE ? ESCAPE '\\'
-           OR EXISTS (
-             SELECT 1
-             FROM resource_collection grp
-            WHERE grp.collection_type = 'conversation' AND grp.id = c.group_id
-               AND (grp.project_id = c.project_id OR grp.owner_user_id = ?)
-               AND grp.title LIKE ? ESCAPE '\\'
-           )
-         )
-			 ORDER BY COALESCE(state.is_pinned, 0) DESC,
-         COALESCE(c.updated_at, c.created_at) DESC, c.id DESC
-			 LIMIT ?`,
-      [
-        userId,
-        userId,
-        ...SEARCHABLE_CONVERSATION_TYPES,
-        userId,
-        userId,
-        userId,
-        trimmedQuery,
-        searchTerm,
-        userId,
-        searchTerm,
-        limit,
-      ],
-    );
+    return this.database
+      .select({
+        id: conversationTable.id,
+        title: conversationTable.title,
+        updated_at: conversationTable.updated_at,
+        project_id: conversationTable.project_id,
+        type: conversationTable.type,
+        parent_conversation_id: conversationTable.parent_conversation_id,
+        parent_title: parent.title,
+        project_name: project.name,
+        workspace_id: workspace.id,
+        workspace_name: workspace.name,
+        is_pinned: sql<number>`COALESCE(${userResourceState.is_pinned}, 0)`,
+        is_unread: sql<number>`COALESCE(${userResourceState.is_unread}, 0)`,
+        snoozed_until: userResourceState.snoozed_until,
+        snoozed_next_response_at: userResourceState.snoozed_next_response_at,
+        next_response_arrived: nextResponseArrived(this.database),
+        group: sql<GlobalConversationSearchRow["group"]>`${this.database
+          .select({
+            reference: collectionReference,
+          })
+          .from(resourceCollection)
+          .where(
+            and(
+              eq(resourceCollection.collection_type, "conversation"),
+              eq(resourceCollection.id, conversationTable.group_id),
+              or(
+                eq(resourceCollection.project_id, conversationTable.project_id),
+                eq(resourceCollection.owner_user_id, userId),
+              ),
+            ),
+          )}`,
+      })
+      .from(conversationTable)
+      .leftJoin(
+        project,
+        and(eq(project.id, conversationTable.project_id), isNull(project.archived_at)),
+      )
+      .leftJoin(workspace, eq(workspace.id, project.workspace_id))
+      .leftJoin(parent, eq(parent.id, conversationTable.parent_conversation_id))
+      .leftJoin(
+        userResourceState,
+        and(
+          eq(userResourceState.conversation_id, conversationTable.id),
+          eq(userResourceState.user_id, userId),
+        ),
+      )
+      .where(
+        and(
+          eq(conversationTable.is_archived, false),
+          inArray(conversationTable.type, SEARCHABLE_CONVERSATION_TYPES),
+          or(
+            and(isNull(conversationTable.project_id), eq(conversationTable.user_id, userId)),
+            and(
+              isNotNull(conversationTable.project_id),
+              isNotNull(project.id),
+              exists(
+                this.database
+                  .select({ found: sql`1` })
+                  .from(resourceGrant)
+                  .where(
+                    and(
+                      eq(resourceGrant.kind, "membership"),
+                      eq(resourceGrant.workspace_id, project.workspace_id),
+                      eq(resourceGrant.user_id, userId),
+                    ),
+                  ),
+              ),
+            ),
+          ),
+          notExists(
+            this.database
+              .select({ found: sql`1` })
+              .from(teammateContext)
+              .where(
+                and(
+                  eq(teammateContext.home_conversation_id, conversationTable.id),
+                  ne(teammateContext.actor_user_id, userId),
+                ),
+              ),
+          ),
+          or(
+            sql`${trimmedQuery} = ''`,
+            sql`${conversationTable.title} LIKE ${searchTerm} ESCAPE '\\'`,
+            exists(
+              this.database
+                .select({ found: sql`1` })
+                .from(resourceCollection)
+                .where(
+                  and(
+                    eq(resourceCollection.collection_type, "conversation"),
+                    eq(resourceCollection.id, conversationTable.group_id),
+                    or(
+                      eq(resourceCollection.project_id, conversationTable.project_id),
+                      eq(resourceCollection.owner_user_id, userId),
+                    ),
+                    sql`${resourceCollection.title} LIKE ${searchTerm} ESCAPE '\\'`,
+                  ),
+                ),
+            ),
+          ),
+        ),
+      )
+      .orderBy(
+        desc(sql`COALESCE(${userResourceState.is_pinned}, 0)`),
+        desc(sql`COALESCE(${conversationTable.updated_at}, ${conversationTable.created_at})`),
+        desc(conversationTable.id),
+      )
+      .limit(limit);
   }
 }

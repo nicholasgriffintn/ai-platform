@@ -77,7 +77,8 @@ function candidatesQuery(userId: number) {
     FROM project_task pt
     JOIN project p ON p.id = pt.project_id AND p.archived_at IS NULL
     JOIN workspace w ON w.id = pt.workspace_id
-    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = pt.workspace_id AND viewer.user_id = ${userId}
+    JOIN resource_grant viewer ON viewer.kind = 'membership'
+      AND viewer.workspace_id = pt.workspace_id AND viewer.user_id = ${userId}
     LEFT JOIN user_resource_state org
       ON org.conversation_id = pt.conversation_id AND org.user_id = ${userId}
     JOIN user owner ON owner.id = COALESCE(pt.runner_identity_user_id, pt.assignee_user_id, pt.created_by_user_id)
@@ -135,7 +136,8 @@ function candidatesQuery(userId: number) {
     FROM activity_record ar
     JOIN project p ON p.id = ar.project_id AND p.archived_at IS NULL
     JOIN workspace w ON w.id = p.workspace_id
-    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
+    JOIN resource_grant viewer ON viewer.kind = 'membership'
+      AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
     LEFT JOIN user_resource_state org
       ON org.conversation_id = ar.conversation_id AND org.user_id = ${userId}
     JOIN user owner ON owner.id = ar.created_by_user_id
@@ -192,7 +194,8 @@ function candidatesQuery(userId: number) {
     JOIN conversation parent ON parent.id = d.parent_conversation_id AND parent.project_id IS NOT NULL
     JOIN project p ON p.id = parent.project_id AND p.archived_at IS NULL
     JOIN workspace w ON w.id = p.workspace_id
-    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
+    JOIN resource_grant viewer ON viewer.kind = 'membership'
+      AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
     LEFT JOIN user_resource_state org
       ON org.conversation_id = d.parent_conversation_id AND org.user_id = ${userId}
     JOIN user owner ON owner.id = parent.user_id
@@ -232,7 +235,8 @@ function candidatesQuery(userId: number) {
       AND tc.scope_type = 'project'
     JOIN project p ON p.id = tc.scope_id AND p.archived_at IS NULL
     JOIN workspace w ON w.id = p.workspace_id
-    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
+    JOIN resource_grant viewer ON viewer.kind = 'membership'
+      AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
     LEFT JOIN user_resource_state org
       ON org.conversation_id = tc.home_conversation_id AND org.user_id = ${userId}
     JOIN user owner ON owner.id = tc.actor_user_id

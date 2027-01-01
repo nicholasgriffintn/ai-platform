@@ -73,7 +73,7 @@ async function createProjects(
     await context.repositories.get(WorkspaceRepository).updateProject(createdProject.id, {
       task_prefix: project.taskPrefix,
       initiative_id: project.initiative ? (initiativeIds.get(project.initiative) ?? null) : null,
-      ...(project.standup ? { standup: JSON.stringify(project.standup) } : {}),
+      ...(project.standup ? { standup: project.standup } : {}),
     });
     ids.set(project.key, createdProject.id);
   }

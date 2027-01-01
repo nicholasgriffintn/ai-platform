@@ -51,13 +51,13 @@ export const jwtTokenResponseSchema = z.object({
   token_type: z.literal("Bearer").meta({ example: "Bearer" }),
 });
 
-export type User = z.infer<typeof userSchema>;
-export type Session = z.infer<typeof sessionSchema>;
-export type JwtTokenResponse = z.infer<typeof jwtTokenResponseSchema>;
-
 export const authFlowResultSchema = z.looseObject({
   status: z.string(),
   message: z.string().optional(),
   provider: z.string().optional(),
   url: z.string().optional(),
 });
+
+export type User = z.infer<typeof userSchema>;
+export type Session = z.infer<typeof sessionSchema>;
+export type JwtTokenResponse = z.infer<typeof jwtTokenResponseSchema>;

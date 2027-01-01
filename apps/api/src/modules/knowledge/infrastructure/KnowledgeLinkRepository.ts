@@ -1,8 +1,19 @@
 import type { KnowledgeRelation, KnowledgeRelationKind } from "@ngriffin_uk/polychat-schemas";
+import { and, eq, inArray, ne, notInArray, sql, desc, isNull, or } from "drizzle-orm";
+import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import { sourceResourceSql } from "~/infrastructure/database/resource-storage";
-import { sourceVisibilitySql } from "~/modules/sources/infrastructure/source-visibility";
+import { resource, resourceCollection, resourceLink } from "~/infrastructure/database/schema";
+import {
+  currentTimestamp,
+  isInList,
+  requiredColumn,
+  typedColumn,
+} from "~/infrastructure/database/sql";
+import { sourceIsVisible } from "~/modules/sources/infrastructure/source-visibility";
+
+const origin = alias(resource, "origin");
+const related = alias(resource, "related");
 
 export type ClassificationCollectionKind = "topic" | "entity";
 
@@ -24,18 +35,13 @@ export interface SourceCollectionMembership {
   kind: string;
 }
 
-function ownerClause(
+function inScope(
+  table: { project_id: SQLiteColumn; created_by_user_id: SQLiteColumn },
   scope: KnowledgeLinkScope,
-  alias?: string,
-): { sql: string; values: unknown[] } {
-  const column = (name: string) => (alias ? `${alias}.${name}` : name);
-
+) {
   return scope.projectId
-    ? { sql: `${column("project_id")} = ?`, values: [scope.projectId] }
-    : {
-        sql: `${column("project_id")} IS NULL AND ${column("created_by_user_id")} = ?`,
-        values: [scope.userId],
-      };
+    ? eq(table.project_id, scope.projectId)
+    : and(isNull(table.project_id), eq(table.created_by_user_id, scope.userId));
 }
 
 export class KnowledgeLinkRepository extends BaseRepository {
@@ -47,20 +53,20 @@ export class KnowledgeLinkRepository extends BaseRepository {
       return;
     }
 
-    await this.env.DB.batch(
+    await this.executeStatements(
       collections.map((collection) =>
-        this.env.DB.prepare(
-          `INSERT OR IGNORE INTO resource_collection
-             (id, collection_type, created_by_user_id, project_id, title, description, kind)
-           VALUES (?, 'source', ?, ?, ?, ?, ?)`,
-        ).bind(
-          collection.id,
-          scope.userId,
-          scope.projectId,
-          collection.title,
-          collection.description,
-          collection.kind,
-        ),
+        this.database
+          .insert(resourceCollection)
+          .values({
+            id: collection.id,
+            collection_type: "source",
+            created_by_user_id: scope.userId,
+            project_id: scope.projectId,
+            title: collection.title,
+            description: collection.description,
+            kind: collection.kind,
+          })
+          .onConflictDoNothing(),
       ),
     );
   }
@@ -69,46 +75,66 @@ export class KnowledgeLinkRepository extends BaseRepository {
     scope: KnowledgeLinkScope,
     kind: ClassificationCollectionKind,
   ): Promise<{ title: string }[]> {
-    const owner = ownerClause(scope);
-
-    return this.runQuery<{ title: string }>(
-      `SELECT title FROM resource_collection
-       WHERE collection_type = 'source' AND kind = ? AND ${owner.sql}
-       ORDER BY updated_at DESC LIMIT 200`,
-      [kind, ...owner.values],
-    );
+    return this.database
+      .select({ title: resourceCollection.title })
+      .from(resourceCollection)
+      .where(
+        and(
+          eq(resourceCollection.collection_type, "source"),
+          eq(resourceCollection.kind, kind),
+          inScope(resourceCollection, scope),
+        ),
+      )
+      .orderBy(desc(resourceCollection.updated_at))
+      .limit(200);
   }
 
   async replaceClassificationLinks(
     sourceId: string,
     collectionIds: readonly string[],
   ): Promise<void> {
-    await this.env.DB.batch([
-      this.env.DB.prepare(
-        `DELETE FROM resource_link WHERE kind = 'source_collection' AND source_id = ?
-           AND collection_id IN (SELECT id FROM resource_collection WHERE kind IN ('topic', 'entity'))
-           AND collection_id NOT IN (SELECT value FROM json_each(?))`,
-      ).bind(sourceId, JSON.stringify(collectionIds)),
-      ...collectionIds.map((collectionId) =>
-        this.env.DB.prepare(
-          "INSERT OR IGNORE INTO resource_link (kind, collection_id, source_id) VALUES ('source_collection', ?, ?)",
-        ).bind(collectionId, sourceId),
+    await this.executeStatements([
+      this.database.delete(resourceLink).where(
+        and(
+          eq(resourceLink.kind, "source_collection"),
+          eq(resourceLink.source_id, sourceId),
+          inArray(
+            resourceLink.collection_id,
+            this.database
+              .select({ id: resourceCollection.id })
+              .from(resourceCollection)
+              .where(inArray(resourceCollection.kind, ["topic", "entity"])),
+          ),
+          notInArray(
+            resourceLink.collection_id,
+            sql`(SELECT value FROM json_each(${JSON.stringify(collectionIds)}))`,
+          ),
+        ),
       ),
-      this.env.DB.prepare(
-        `UPDATE resource_collection SET updated_at = CURRENT_TIMESTAMP
-         WHERE id IN (SELECT value FROM json_each(?))`,
-      ).bind(JSON.stringify(collectionIds)),
+      ...collectionIds.map((collectionId) =>
+        this.database
+          .insert(resourceLink)
+          .values({ kind: "source_collection", collection_id: collectionId, source_id: sourceId })
+          .onConflictDoNothing(),
+      ),
+      this.database
+        .update(resourceCollection)
+        .set({ updated_at: currentTimestamp })
+        .where(isInList(resourceCollection.id, collectionIds)),
     ]);
   }
 
   listSourceCollections(sourceId: string): Promise<SourceCollectionMembership[]> {
-    return this.runQuery<SourceCollectionMembership>(
-      `SELECT c.id, c.title, c.kind FROM resource_link l
-       JOIN resource_collection c ON c.id = l.collection_id
-       WHERE l.kind = 'source_collection' AND l.source_id = ?
-       ORDER BY c.kind, c.title`,
-      [sourceId],
-    );
+    return this.database
+      .select({
+        id: resourceCollection.id,
+        title: resourceCollection.title,
+        kind: resourceCollection.kind,
+      })
+      .from(resourceLink)
+      .innerJoin(resourceCollection, eq(resourceCollection.id, resourceLink.collection_id))
+      .where(and(eq(resourceLink.kind, "source_collection"), eq(resourceLink.source_id, sourceId)))
+      .orderBy(resourceCollection.kind, resourceCollection.title);
   }
 
   findByContentHash(
@@ -116,13 +142,18 @@ export class KnowledgeLinkRepository extends BaseRepository {
     contentHash: string,
     excludeId: string,
   ): Promise<{ id: string }[]> {
-    return this.runQuery<{ id: string }>(
-      `SELECT id FROM resource
-       WHERE resource_type = 'source' AND scope_id = ?
-         AND json_extract(metadata, '$.enrichments.relate.contentHash') = ? AND id != ?
-       LIMIT 20`,
-      [scope.projectId ?? String(scope.userId), contentHash, excludeId],
-    );
+    return this.database
+      .select({ id: resource.id })
+      .from(resource)
+      .where(
+        and(
+          eq(resource.resource_type, "source"),
+          eq(resource.scope_id, scope.projectId ?? String(scope.userId)),
+          sql`json_extract(${resource.metadata}, '$.enrichments.relate.contentHash') = ${contentHash}`,
+          ne(resource.id, excludeId),
+        ),
+      )
+      .limit(20);
   }
 
   existingInScope(scope: KnowledgeLinkScope, ids: readonly string[]): Promise<{ id: string }[]> {
@@ -130,43 +161,71 @@ export class KnowledgeLinkRepository extends BaseRepository {
       return Promise.resolve([]);
     }
 
-    const owner = ownerClause(scope, "s");
-
-    return this.runQuery<{ id: string }>(
-      `SELECT s.id FROM ${sourceResourceSql} s
-       WHERE s.id IN (SELECT value FROM json_each(?)) AND ${owner.sql} AND ${sourceVisibilitySql("s")}`,
-      [JSON.stringify(ids), ...owner.values],
-    );
+    return this.database
+      .select({ id: resource.id })
+      .from(resource)
+      .where(
+        and(
+          eq(resource.resource_type, "source"),
+          isInList(resource.id, ids),
+          inScope(resource, scope),
+          sourceIsVisible(resource),
+        ),
+      );
   }
 
   async replaceRelations(
     sourceId: string,
     relations: readonly { relatedSourceId: string; relation: KnowledgeRelationKind }[],
   ): Promise<void> {
-    await this.env.DB.batch([
-      this.env.DB.prepare(
-        "DELETE FROM resource_link WHERE kind = 'source_relation' AND source_id = ?",
-      ).bind(sourceId),
-      ...relations.map((relation) =>
-        this.env.DB.prepare(
-          `INSERT OR IGNORE INTO resource_link (kind, source_id, related_source_id, relation)
-           VALUES ('source_relation', ?, ?, ?)`,
-        ).bind(sourceId, relation.relatedSourceId, relation.relation),
-      ),
+    await this.executeStatements([
+      this.database
+        .delete(resourceLink)
+        .where(and(eq(resourceLink.kind, "source_relation"), eq(resourceLink.source_id, sourceId))),
+      ...relations
+        .filter((relation) => relation.relatedSourceId !== sourceId)
+        .map((relation) =>
+          this.database
+            .insert(resourceLink)
+            .values({
+              kind: "source_relation",
+              source_id: sourceId,
+              related_source_id: relation.relatedSourceId,
+              relation: relation.relation,
+            })
+            .onConflictDoNothing(),
+        ),
     ]);
   }
 
   listRelations(sourceId: string): Promise<KnowledgeRelation[]> {
-    return this.runQuery<KnowledgeRelation>(
-      `SELECT l.source_id AS sourceId, l.related_source_id AS relatedSourceId, l.relation,
-         CASE WHEN l.source_id = ? THEN related.title ELSE origin.title END AS title
-       FROM resource_link l
-       JOIN ${sourceResourceSql} origin ON origin.id = l.source_id
-       JOIN ${sourceResourceSql} related ON related.id = l.related_source_id
-       WHERE l.kind = 'source_relation' AND (l.source_id = ? OR l.related_source_id = ?)
-         AND ${sourceVisibilitySql("origin")} AND ${sourceVisibilitySql("related")}
-       ORDER BY l.created_at DESC LIMIT 50`,
-      [sourceId, sourceId, sourceId],
-    );
+    return this.database
+      .select({
+        sourceId: requiredColumn(resourceLink.source_id),
+        relatedSourceId: requiredColumn(resourceLink.related_source_id),
+        relation: typedColumn<KnowledgeRelation["relation"]>(resourceLink.relation),
+        title: sql<
+          KnowledgeRelation["title"]
+        >`CASE WHEN ${resourceLink.source_id} = ${sourceId} THEN ${related.title} ELSE ${origin.title} END`,
+      })
+      .from(resourceLink)
+      .innerJoin(
+        origin,
+        and(eq(origin.resource_type, "source"), eq(origin.id, resourceLink.source_id)),
+      )
+      .innerJoin(
+        related,
+        and(eq(related.resource_type, "source"), eq(related.id, resourceLink.related_source_id)),
+      )
+      .where(
+        and(
+          eq(resourceLink.kind, "source_relation"),
+          or(eq(resourceLink.source_id, sourceId), eq(resourceLink.related_source_id, sourceId)),
+          sourceIsVisible(origin),
+          sourceIsVisible(related),
+        ),
+      )
+      .orderBy(desc(resourceLink.created_at))
+      .limit(50);
   }
 }

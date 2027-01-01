@@ -8,6 +8,7 @@ import {
   MODEL_ASSET_KINDS,
   MODEL_ASSET_SOURCES,
   MODEL_PROVIDER_IDS,
+  TASK_TYPES,
 } from "@ngriffin_uk/polychat-schemas";
 import type {
   DocumentAnchor,
@@ -2514,13 +2515,13 @@ export interface SharedTeammate {
   description: string;
   avatar_url: string | null;
   category: string | null;
-  tags: unknown;
+  tags: string | null;
   is_featured: boolean | null;
   is_public: boolean | null;
   usage_count: number | null;
   rating_count: number | null;
   rating_average: string | null;
-  template_data: unknown;
+  template_data: string;
   created_at: string;
   updated_at: string | null;
 }
@@ -2707,45 +2708,7 @@ export const tasks = sqliteTable(
   {
     id: text().primaryKey(),
     task_type: text({
-      enum: [
-        "memory_synthesis",
-        "memory_reflection",
-        "research_polling",
-        "async_message_polling",
-        "source_generation_polling",
-        "source_media_transcription",
-        "source_podcast_generation",
-        "training_quality_scoring",
-        "recipe_execution",
-        "sandbox_run_dispatch",
-        "artificial_analysis_ingest",
-        "artificial_analysis_scoring",
-        "inbound_message",
-        "project_task_run",
-        "ocr_batch_polling",
-        "usage_rollup",
-        "realtime_reconciliation",
-        "infra_reconciliation",
-        "stripe_usage_sync",
-        "task_notification_delivery",
-        "delegation_run",
-        "delegation_wake",
-        "delegation_message",
-        "delegation_expiry",
-        "teammate_run_reconciliation",
-        "queued_chat_message",
-        "teammate_context_cleanup",
-        "model_registry_inspect",
-        "model_registry_eval",
-        "model_dataset_process",
-        "model_training_sync",
-        "model_deployment_sync",
-        "model_upload_finalise",
-        "model_platform_reconcile",
-        "benchmark_run",
-        "notebook_job",
-        "discover_job",
-      ],
+      enum: TASK_TYPES,
     }).notNull(),
     status: text({
       enum: ["pending", "queued", "running", "suspended", "completed", "failed", "cancelled"],

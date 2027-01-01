@@ -253,7 +253,8 @@ export class CapabilityConfigurationRepository extends BaseRepository {
         targetWhere: sql`kind = 'capability'`,
         set: {
           payload: excluded(scopedConfiguration.payload),
-          configuration_id: sql`COALESCE(${scopedConfiguration.configuration_id}, ${excluded(scopedConfiguration.configuration_id)})`,
+          configuration_id: sql`COALESCE(${scopedConfiguration.configuration_id},
+            ${excluded(scopedConfiguration.configuration_id)})`,
         },
       })
       .returning(capabilityConfigurationColumns)

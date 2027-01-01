@@ -120,12 +120,12 @@ struct ViewPresentationTests {
         #expect(formatted.contains("<analysis>Do not touch this</analysis>"))
     }
 
-    @Test func discoverPanelStepsThroughMediaThenCardsAndSkipsStories() throws {
-        let cards = try JSONDecoder().decode([DiscoverCard].self, from: Data("""
-        [{"id":"r1","kind":"read","topic":"AI","title":"Read","reason":"r"},
-         {"id":"s1","kind":"wind_down","topic":"Sleep","title":"Story","reason":"r"},
-         {"id":"t1","kind":"topic","topic":"AI","title":"Topic","reason":"r"}]
-        """.utf8))
+    @Test func discoverPanelStepsThroughMediaThenCardsAndSkipsStories() {
+        let cards = [
+            makeDiscoverCard(id: "r1", kind: "read", topic: "AI", title: "Read"),
+            makeDiscoverCard(id: "s1", kind: "wind_down", topic: "Sleep", title: "Story"),
+            makeDiscoverCard(id: "t1", kind: "topic", topic: "AI", title: "Topic")
+        ]
         let items = DiscoverItem.ordered(media: [.perch], cards: cards)
 
         #expect(items.map(\.id) == ["media:perch", "card:t1", "card:r1"])
@@ -135,15 +135,29 @@ struct ViewPresentationTests {
         #expect(DiscoverItem.position(of: items[1], in: items) == "2 of 3")
     }
 
-    @Test func discoverCardLinksNameTheOutletAndOnlyOpenWebAddresses() throws {
-        let cards = try JSONDecoder().decode([DiscoverCard].self, from: Data("""
-        [{"id":"r1","kind":"read","title":"Read","reason":"r","url":"https://example.com/a",
-          "source":"Hacker News, 1,204 points","discussionUrl":"https://news.ycombinator.com/item?id=1",
-          "alsoIn":[{"source":"Lobsters, 12 upvotes","url":"https://lobste.rs/s/1"},
-                    {"source":"Bad","url":"javascript:alert(1)"}]},
-         {"id":"r2","kind":"read","title":"Plain","reason":"r","url":"https://example.com/b",
-          "source":"The 100 points","discussionUrl":"file:///etc/passwd"}]
-        """.utf8))
+    @Test func discoverCardLinksNameTheOutletAndOnlyOpenWebAddresses() {
+        let cards = [
+            makeDiscoverCard(
+                id: "r1",
+                kind: "read",
+                title: "Read",
+                url: "https://example.com/a",
+                source: "Hacker News, 1,204 points",
+                discussionUrl: "https://news.ycombinator.com/item?id=1",
+                alsoIn: [
+                    .init(source: "Lobsters, 12 upvotes", url: "https://lobste.rs/s/1"),
+                    .init(source: "Bad", url: "javascript:alert(1)")
+                ]
+            ),
+            makeDiscoverCard(
+                id: "r2",
+                kind: "read",
+                title: "Plain",
+                url: "https://example.com/b",
+                source: "The 100 points",
+                discussionUrl: "file:///etc/passwd"
+            )
+        ]
 
         #expect(cards[0].linkLabel == "Open on Hacker News")
         #expect(cards[0].discussionURL?.host == "news.ycombinator.com")
@@ -153,23 +167,15 @@ struct ViewPresentationTests {
         #expect(cards[1].otherOutlets.isEmpty)
     }
 
-    @Test func discoverEpisodeTileReportsPartialAndFinishedChaptersLikeTheWeb() throws {
-        let edition = try JSONDecoder().decode(DiscoverEdition.self, from: Data("""
-        {"id":"e1","date":"2026-10-24","greeting":"Evening","brief":[],"cards":[],"feedback":{},
-         "episodeId":"ep1","edition":"evening"}
-        """.utf8))
-        func episode(_ statuses: [String]) throws -> DiscoverEpisode {
-            let chapters = statuses.map { status in
-                #"{"title":"c","status":"\#(status)","timings":[{"start":0,"end":90}],"scenes":[{"title":"s","shots":[{"image":true}]}]}"#
-            }.joined(separator: ",")
-            return try JSONDecoder().decode(DiscoverEpisode.self, from: Data("""
-            {"id":"ep1","title":"Debate","recap":"","topic":"Debate","part":2,"parts":5,"chapters":[\(chapters)]}
-            """.utf8))
+    @Test func discoverEpisodeTileReportsPartialAndFinishedChaptersLikeTheWeb() {
+        let edition = makeDiscoverEdition(id: "e1", episodeId: "ep1")
+        func episode(_ statuses: [String]) -> DiscoverEpisode {
+            makeDiscoverEpisode(part: 2, chapters: statuses.map { makeDiscoverChapter(status: $0, seconds: 90) })
         }
 
-        let partial = DiscoverMediaPresentation.episode(edition: edition, episode: try episode(["ready", "rendering"]))
-        let finished = DiscoverMediaPresentation.episode(edition: edition, episode: try episode(["ready", "ready"]))
-        let recording = DiscoverMediaPresentation.episode(edition: edition, episode: try episode(["rendering"]))
+        let partial = DiscoverMediaPresentation.episode(edition: edition, episode: episode(["ready", "rendering"]))
+        let finished = DiscoverMediaPresentation.episode(edition: edition, episode: episode(["ready", "ready"]))
+        let recording = DiscoverMediaPresentation.episode(edition: edition, episode: episode(["rendering"]))
 
         #expect(partial.status == "Part 2 of 5 · 1 of 2 chapters")
         #expect(partial.isReady)
@@ -179,17 +185,11 @@ struct ViewPresentationTests {
         #expect(finished.coverKey == "episode:ep1:0:0:0")
     }
 
-    @Test func episodeWatchedFractionCountsEarlierChapters() throws {
-        let episode = try JSONDecoder().decode(DiscoverEpisode.self, from: Data("""
-        {"id":"ep1","title":"Debate","recap":"","topic":"Debate","part":1,"parts":5,
-         "progress":{"furthest":0.25,"resume":{"chapter":1,"seconds":30}},
-         "chapters":[
-           {"title":"a","status":"ready","timings":[{"start":0,"end":60}],"scenes":[]},
-           {"title":"b","status":"ready","timings":[{"start":0,"end":60}],"scenes":[]}
-         ]}
-        """.utf8))
+    @Test func episodeWatchedFractionCountsEarlierChapters() {
+        let episode = makeDiscoverEpisode(
+            chapters: [makeDiscoverChapter(seconds: 60), makeDiscoverChapter(seconds: 60)]
+        )
 
-        #expect(episode.progress?.resume == DiscoverEpisode.Resume(chapter: 1, seconds: 30))
         #expect(episode.watchedFraction(chapter: 1, seconds: 30) == 0.75)
         #expect(episode.watchedFraction(chapter: 1, seconds: 600) == 1)
     }

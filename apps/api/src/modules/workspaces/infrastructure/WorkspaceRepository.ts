@@ -10,18 +10,160 @@ import type {
   ProjectCodingEnvironment,
   WorkspaceRole,
 } from "@ngriffin_uk/polychat-schemas";
-import { deriveTaskPrefix } from "@ngriffin_uk/polychat-utility-core";
+import { deriveTaskPrefix, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { escapeSqlLikePattern } from "@ngriffin_uk/polychat-utility-server/sql";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  not,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 
-import { WORKSPACE_INVITATION_COLUMNS } from "~/infrastructure/database/accessStorage";
+import { workspaceInvitationColumns } from "~/infrastructure/database/accessStorage";
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { collectionReference } from "~/infrastructure/database/resource-storage";
+import {
+  conversation,
+  message,
+  project,
+  resource,
+  resourceCollection,
+  resourceGrant,
+  scopedConfiguration,
+  taskExecutions,
+  tasks,
+  teammateContext,
+  teammates,
+  template,
+  trainingExamples,
+  usageEvent,
+  user,
+  userResourceState,
+  workspace,
+} from "~/infrastructure/database/schema";
+import {
+  currentTimestamp,
+  excluded,
+  keepValue,
+  requiredColumn,
+  typedColumn,
+} from "~/infrastructure/database/sql";
+import {
+  isSnoozed,
+  nextResponseArrived,
+} from "~/modules/conversations/infrastructure/conversation-snooze";
 import { workspaceAudience } from "~/modules/sync/application/audience";
 import {
   publishProjectEvent,
   publishUserEvent,
   publishWorkspaceEvent,
 } from "~/modules/sync/application/conversation-events";
+
+const members = alias(resourceGrant, "members");
+
+const workspaceSummaryColumns = {
+  ...getTableColumns(workspace),
+  setup_plan: typedColumn<WorkspaceSummaryRow["setup_plan"]>(workspace.setup_plan),
+  lead_routines: typedColumn<WorkspaceSummaryRow["lead_routines"]>(workspace.lead_routines),
+  system_models: typedColumn<WorkspaceSummaryRow["system_models"]>(workspace.system_models),
+};
+
+const projectColumns = {
+  ...getTableColumns(project),
+  coding_enabled: typedColumn<ProjectRow["coding_enabled"]>(project.coding_enabled),
+  coding_should_commit: typedColumn<ProjectRow["coding_should_commit"]>(
+    project.coding_should_commit,
+  ),
+  coding_delivery_policy: typedColumn<ProjectRow["coding_delivery_policy"]>(
+    project.coding_delivery_policy,
+  ),
+  coding_environment_setup: typedColumn<ProjectRow["coding_environment_setup"]>(
+    project.coding_environment_setup,
+  ),
+  coding_environment_cache: typedColumn<ProjectRow["coding_environment_cache"]>(
+    project.coding_environment_cache,
+  ),
+  flow: typedColumn<ProjectRow["flow"]>(project.flow),
+  standup: typedColumn<ProjectRow["standup"]>(project.standup),
+};
+
+const workspaceColumns = {
+  ...getTableColumns(workspace),
+  setup_plan: typedColumn<WorkspaceRow["setup_plan"]>(workspace.setup_plan),
+  lead_routines: typedColumn<WorkspaceRow["lead_routines"]>(workspace.lead_routines),
+  system_models: typedColumn<WorkspaceRow["system_models"]>(workspace.system_models),
+};
+
+export type WorkspaceChanges = Partial<
+  Omit<
+    typeof workspace.$inferInsert,
+    | "id"
+    | "model_permissions"
+    | "model_permissions_updated_by"
+    | "created_by"
+    | "created_at"
+    | "updated_at"
+  >
+>;
+
+export type ProjectChanges = Partial<
+  Omit<
+    typeof project.$inferInsert,
+    "id" | "workspace_id" | "task_sequence" | "created_by" | "created_at" | "updated_at"
+  >
+>;
+
+interface NewProject {
+  id: string;
+  workspaceId: string;
+  name: string;
+  description: string;
+  instructions: string;
+  colour: string;
+  defaultModelTier?: ModelTier | null;
+  codingEnvironment?: ProjectCodingEnvironment | null;
+  createdBy: number;
+  taskPrefix?: string;
+}
+
+function projectValues(params: NewProject): typeof project.$inferInsert {
+  const coding = params.codingEnvironment;
+
+  return {
+    id: params.id,
+    workspace_id: params.workspaceId,
+    name: params.name,
+    description: params.description,
+    instructions: params.instructions,
+    colour: params.colour,
+    coding_enabled: Boolean(coding),
+    coding_installation_id: coding?.installationId ?? null,
+    coding_repository: coding?.repository ?? null,
+    coding_execution_provider: coding?.executionProvider ?? "polychat",
+    coding_should_commit: coding ? sandboxDeliveryPolicyCreatesCommit(coding.deliveryPolicy) : true,
+    coding_delivery_policy: coding?.deliveryPolicy ?? null,
+    coding_environment_setup: coding?.environmentSetup ?? null,
+    coding_environment_cache: null,
+    coding_cache_generation: 0,
+    coding_timeout_seconds: coding?.timeoutSeconds ?? 900,
+    coding_inspection_window_seconds: coding?.inspectionWindowSeconds ?? 0,
+    created_by: params.createdBy,
+    default_model_tier: params.defaultModelTier ?? null,
+    task_prefix: params.taskPrefix ?? deriveTaskPrefix(params.name),
+  };
+}
 
 const WORKSPACE_INBOX_FIELDS = [
   "name",
@@ -30,7 +172,7 @@ const WORKSPACE_INBOX_FIELDS = [
   "setup_task_id",
   "setup_plan",
   "system_models",
-];
+] as const;
 
 export interface WorkspaceRow {
   id: string;
@@ -160,6 +302,16 @@ export interface ProjectConversationRow {
   group: string | null;
 }
 
+function environmentCacheValue(path: "$.status" | "$.cacheKey" | "$.backup.id"): SQL {
+  const cache = project.coding_environment_cache;
+
+  return sql`json_extract(CASE WHEN json_valid(${cache}) THEN ${cache} ELSE '{}' END, ${path})`;
+}
+
+function keepWhileAttached(column: SQLiteColumn): SQL {
+  return sql`CASE WHEN ${scopedConfiguration.attached} = 1 THEN ${column} ELSE ${excluded(column)} END`;
+}
+
 export class WorkspaceRepository extends BaseRepository {
   async createWorkspace(params: {
     id: string;
@@ -168,25 +320,20 @@ export class WorkspaceRepository extends BaseRepository {
     colour: string;
     userId: number;
   }): Promise<void> {
-    const database = this.env.DB;
-
-    if (!database) {
-      return;
-    }
-
-    await database.batch([
-      database
-        .prepare(
-          `INSERT INTO workspace (id, name, description, colour, created_by)
-					 VALUES (?, ?, ?, ?, ?)`,
-        )
-        .bind(params.id, params.name, params.description, params.colour, params.userId),
-      database
-        .prepare(
-          `INSERT INTO resource_grant (kind, workspace_id, user_id, role)
-					 VALUES ('membership', ?, ?, 'owner')`,
-        )
-        .bind(params.id, params.userId),
+    await this.database.batch([
+      this.database.insert(workspace).values({
+        id: params.id,
+        name: params.name,
+        description: params.description,
+        colour: params.colour,
+        created_by: params.userId,
+      }),
+      this.database.insert(resourceGrant).values({
+        kind: "membership",
+        workspace_id: params.id,
+        user_id: params.userId,
+        role: "owner",
+      }),
     ]);
     publishUserEvent({ env: this.env }, params.userId, "attention.changed", {
       workspaceId: params.id,
@@ -194,18 +341,29 @@ export class WorkspaceRepository extends BaseRepository {
   }
 
   async listWorkspaces(userId: number): Promise<WorkspaceSummaryRow[]> {
-    return this.runQuery<WorkspaceSummaryRow>(
-      `SELECT w.*, wm.role,
-				COUNT(DISTINCT members.user_id) AS member_count,
-				COUNT(DISTINCT p.id) AS project_count
-			 FROM workspace w
-			 JOIN resource_grant wm ON wm.kind = 'membership' AND wm.workspace_id = w.id AND wm.user_id = ?
-			 LEFT JOIN resource_grant members ON members.kind = 'membership' AND members.workspace_id = w.id
-			 LEFT JOIN project p ON p.workspace_id = w.id AND p.archived_at IS NULL
-			 GROUP BY w.id, wm.role
-			 ORDER BY w.updated_at DESC, w.created_at DESC`,
-      [userId],
-    );
+    return this.database
+      .select({
+        ...workspaceSummaryColumns,
+        role: requiredColumn(resourceGrant.role),
+        member_count: sql<WorkspaceSummaryRow["member_count"]>`COUNT(DISTINCT ${members.user_id})`,
+        project_count: sql<WorkspaceSummaryRow["project_count"]>`COUNT(DISTINCT ${project.id})`,
+      })
+      .from(workspace)
+      .innerJoin(
+        resourceGrant,
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, workspace.id),
+          eq(resourceGrant.user_id, userId),
+        ),
+      )
+      .leftJoin(
+        members,
+        and(eq(members.kind, "membership"), eq(members.workspace_id, workspace.id)),
+      )
+      .leftJoin(project, and(eq(project.workspace_id, workspace.id), isNull(project.archived_at)))
+      .groupBy(workspace.id, resourceGrant.role)
+      .orderBy(desc(workspace.updated_at), desc(workspace.created_at));
   }
 
   async searchWorkspaces(
@@ -216,15 +374,34 @@ export class WorkspaceRepository extends BaseRepository {
     const trimmedQuery = query.trim();
     const searchTerm = `%${escapeSqlLikePattern(trimmedQuery)}%`;
 
-    return this.runQuery<GlobalWorkspaceSearchRow>(
-      `SELECT w.id, w.name, w.description, w.updated_at
-			 FROM workspace w
-			 JOIN resource_grant wm ON wm.kind = 'membership' AND wm.workspace_id = w.id AND wm.user_id = ?
-			 WHERE (? = '' OR w.name LIKE ? ESCAPE '\\' OR w.description LIKE ? ESCAPE '\\')
-			 ORDER BY COALESCE(w.updated_at, w.created_at) DESC, w.id DESC
-			 LIMIT ?`,
-      [userId, trimmedQuery, searchTerm, searchTerm, limit],
-    );
+    return this.database
+      .select({
+        id: workspace.id,
+        name: workspace.name,
+        description: workspace.description,
+        updated_at: workspace.updated_at,
+      })
+      .from(workspace)
+      .innerJoin(
+        resourceGrant,
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, workspace.id),
+          eq(resourceGrant.user_id, userId),
+        ),
+      )
+      .where(
+        or(
+          sql`${trimmedQuery} = ''`,
+          sql`${workspace.name} LIKE ${searchTerm} ESCAPE '\\'`,
+          sql`${workspace.description} LIKE ${searchTerm} ESCAPE '\\'`,
+        ),
+      )
+      .orderBy(
+        desc(sql`COALESCE(${workspace.updated_at}, ${workspace.created_at})`),
+        desc(workspace.id),
+      )
+      .limit(limit);
   }
 
   async searchProjects(
@@ -235,48 +412,80 @@ export class WorkspaceRepository extends BaseRepository {
     const trimmedQuery = query.trim();
     const searchTerm = `%${escapeSqlLikePattern(trimmedQuery)}%`;
 
-    return this.runQuery<GlobalProjectSearchRow>(
-      `SELECT p.id, p.workspace_id, w.name AS workspace_name,
-			        p.name, p.description, p.updated_at
-			 FROM project p
-			 JOIN workspace w ON w.id = p.workspace_id
-			 JOIN resource_grant wm ON wm.kind = 'membership' AND wm.workspace_id = w.id AND wm.user_id = ?
-			 WHERE p.archived_at IS NULL
-			   AND (? = '' OR p.name LIKE ? ESCAPE '\\' OR p.description LIKE ? ESCAPE '\\')
-			 ORDER BY COALESCE(p.updated_at, p.created_at) DESC, p.id DESC
-			 LIMIT ?`,
-      [userId, trimmedQuery, searchTerm, searchTerm, limit],
-    );
+    return this.database
+      .select({
+        id: project.id,
+        workspace_id: project.workspace_id,
+        workspace_name: workspace.name,
+        name: project.name,
+        description: project.description,
+        updated_at: project.updated_at,
+      })
+      .from(project)
+      .innerJoin(workspace, eq(workspace.id, project.workspace_id))
+      .innerJoin(
+        resourceGrant,
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, workspace.id),
+          eq(resourceGrant.user_id, userId),
+        ),
+      )
+      .where(
+        and(
+          isNull(project.archived_at),
+          or(
+            sql`${trimmedQuery} = ''`,
+            sql`${project.name} LIKE ${searchTerm} ESCAPE '\\'`,
+            sql`${project.description} LIKE ${searchTerm} ESCAPE '\\'`,
+          ),
+        ),
+      )
+      .orderBy(desc(sql`COALESCE(${project.updated_at}, ${project.created_at})`), desc(project.id))
+      .limit(limit);
   }
 
   async listProjectsWithStandup(): Promise<ProjectRow[]> {
-    return this.runQuery<ProjectRow>(
-      `SELECT p.*, 0 AS conversation_count, 0 AS capability_count
-       FROM project p
-       WHERE p.archived_at IS NULL AND p.standup IS NOT NULL
-         AND json_extract(p.standup, '$.enabled') = 1`,
-      [],
-    );
+    return this.database
+      .select({
+        ...projectColumns,
+        conversation_count: sql<number>`0`,
+        capability_count: sql<number>`0`,
+      })
+      .from(project)
+      .where(
+        and(
+          isNull(project.archived_at),
+          isNotNull(project.standup),
+          sql`json_extract(${project.standup}, '$.enabled') = 1`,
+        ),
+      );
   }
 
   async listWorkspacesWithLead(): Promise<WorkspaceRow[]> {
-    return this.runQuery<WorkspaceRow>(
-      `SELECT * FROM workspace
-       WHERE lead_teammate_id IS NOT NULL AND setup_project_id IS NOT NULL`,
-      [],
-    );
+    return this.database
+      .select(workspaceColumns)
+      .from(workspace)
+      .where(and(isNotNull(workspace.lead_teammate_id), isNotNull(workspace.setup_project_id)));
   }
 
   async getWorkspace(workspaceId: string): Promise<WorkspaceRow | null> {
-    return this.runQuery<WorkspaceRow>("SELECT * FROM workspace WHERE id = ?", [workspaceId], true);
+    return (
+      (await this.database
+        .select(workspaceColumns)
+        .from(workspace)
+        .where(eq(workspace.id, workspaceId))
+        .get()) ?? null
+    );
   }
 
   async findConversationWorkspaceId(conversationId: string): Promise<string | null> {
-    const row = await this.runQuery<{ workspace_id: string }>(
-      `SELECT p.workspace_id FROM conversation c JOIN project p ON p.id = c.project_id WHERE c.id = ?`,
-      [conversationId],
-      true,
-    );
+    const row = await this.database
+      .select({ workspace_id: project.workspace_id })
+      .from(conversation)
+      .innerJoin(project, eq(project.id, conversation.project_id))
+      .where(eq(conversation.id, conversationId))
+      .get();
 
     return row?.workspace_id ?? null;
   }
@@ -285,22 +494,42 @@ export class WorkspaceRepository extends BaseRepository {
     workspaceId: string,
     userId: number,
   ): Promise<{ role: WorkspaceRole } | null> {
-    return this.runQuery<{ role: WorkspaceRole }>(
-      "SELECT role FROM resource_grant WHERE kind = 'membership' AND workspace_id = ? AND user_id = ?",
-      [workspaceId, userId],
-      true,
+    return (
+      (await this.database
+        .select({ role: requiredColumn(resourceGrant.role) })
+        .from(resourceGrant)
+        .where(
+          and(
+            eq(resourceGrant.kind, "membership"),
+            eq(resourceGrant.workspace_id, workspaceId),
+            eq(resourceGrant.user_id, userId),
+          ),
+        )
+        .get()) ?? null
     );
   }
 
   async listMembers(workspaceId: string): Promise<WorkspaceMemberRow[]> {
-    return this.runQuery<WorkspaceMemberRow>(
-      `SELECT u.id AS user_id, u.name, u.email, u.avatar_url, wm.role, wm.created_at AS joined_at
-			 FROM resource_grant wm
-			 JOIN user u ON wm.kind = 'membership' AND u.id = wm.user_id
-			 WHERE wm.workspace_id = ?
-			 ORDER BY CASE wm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.name, u.email`,
-      [workspaceId],
-    );
+    return this.database
+      .select({
+        user_id: user.id,
+        name: user.name,
+        email: user.email,
+        avatar_url: user.avatar_url,
+        role: requiredColumn(resourceGrant.role),
+        joined_at: resourceGrant.created_at,
+      })
+      .from(resourceGrant)
+      .innerJoin(
+        user,
+        and(eq(resourceGrant.kind, "membership"), eq(user.id, resourceGrant.user_id)),
+      )
+      .where(eq(resourceGrant.workspace_id, workspaceId))
+      .orderBy(
+        sql`CASE ${resourceGrant.role} WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END`,
+        user.name,
+        user.email,
+      );
   }
 
   async updateMemberRole(
@@ -308,18 +537,29 @@ export class WorkspaceRepository extends BaseRepository {
     userId: number,
     role: Exclude<WorkspaceRole, "owner">,
   ): Promise<void> {
-    await this.executeRun(
-      "UPDATE resource_grant SET role = ? WHERE kind = 'membership' AND workspace_id = ? AND user_id = ?",
-      [role, workspaceId, userId],
-    );
+    await this.database
+      .update(resourceGrant)
+      .set({ role, updated_at: keepValue(resourceGrant.updated_at) })
+      .where(
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, workspaceId),
+          eq(resourceGrant.user_id, userId),
+        ),
+      );
     await this.publishAttentionChanged(workspaceId);
   }
 
   async removeMember(workspaceId: string, userId: number): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM resource_grant WHERE kind = 'membership' AND workspace_id = ? AND user_id = ?",
-      [workspaceId, userId],
-    );
+    await this.database
+      .delete(resourceGrant)
+      .where(
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, workspaceId),
+          eq(resourceGrant.user_id, userId),
+        ),
+      );
     publishUserEvent({ env: this.env }, userId, "attention.changed", { workspaceId });
     await this.publishAttentionChanged(workspaceId);
   }
@@ -329,23 +569,39 @@ export class WorkspaceRepository extends BaseRepository {
     currentOwnerUserId: number,
     newOwnerUserId: number,
   ): Promise<void> {
-    const result = await this.executeRun(
-      `UPDATE resource_grant
-			 SET role = CASE WHEN user_id = ? THEN 'admin' ELSE 'owner' END
-			 WHERE kind = 'membership' AND workspace_id = ? AND user_id IN (?, ?)
-			 AND (SELECT role FROM resource_grant WHERE kind = 'membership' AND workspace_id = ? AND user_id = ?) = 'owner'
-			 AND (SELECT role FROM resource_grant WHERE kind = 'membership' AND workspace_id = ? AND user_id = ?) IN ('admin', 'member')`,
-      [
-        currentOwnerUserId,
-        workspaceId,
-        currentOwnerUserId,
-        newOwnerUserId,
-        workspaceId,
-        currentOwnerUserId,
-        workspaceId,
-        newOwnerUserId,
-      ],
-    );
+    const result = await this.database
+      .update(resourceGrant)
+      .set({
+        role: sql`CASE WHEN ${resourceGrant.user_id} = ${currentOwnerUserId} THEN 'admin' ELSE 'owner' END`,
+        updated_at: keepValue(resourceGrant.updated_at),
+      })
+      .where(
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, workspaceId),
+          inArray(resourceGrant.user_id, [currentOwnerUserId, newOwnerUserId]),
+          sql`${this.database
+            .select({ role: resourceGrant.role })
+            .from(resourceGrant)
+            .where(
+              and(
+                eq(resourceGrant.kind, "membership"),
+                eq(resourceGrant.workspace_id, workspaceId),
+                eq(resourceGrant.user_id, currentOwnerUserId),
+              ),
+            )} = 'owner'`,
+          sql`${this.database
+            .select({ role: resourceGrant.role })
+            .from(resourceGrant)
+            .where(
+              and(
+                eq(resourceGrant.kind, "membership"),
+                eq(resourceGrant.workspace_id, workspaceId),
+                eq(resourceGrant.user_id, newOwnerUserId),
+              ),
+            )} IN ('admin', 'member')`,
+        ),
+      );
 
     if (result.meta.changes !== 2) {
       throw new AssistantError(
@@ -358,29 +614,9 @@ export class WorkspaceRepository extends BaseRepository {
     await this.publishAttentionChanged(workspaceId);
   }
 
-  async updateWorkspace(workspaceId: string, updates: Record<string, unknown>): Promise<void> {
-    const result = this.buildUpdateQuery(
-      "workspace",
-      updates,
-      [
-        "name",
-        "description",
-        "colour",
-        "mission",
-        "monthly_credit_cap_micros",
-        "lead_teammate_id",
-        "setup_project_id",
-        "setup_task_id",
-        "setup_plan",
-        "lead_routines",
-        "system_models",
-      ],
-      "id = ?",
-      [workspaceId],
-    );
-
-    if (result) {
-      await this.executeRun(result.query, result.values);
+  async updateWorkspace(workspaceId: string, updates: WorkspaceChanges): Promise<void> {
+    if (hasDefinedValue(updates)) {
+      await this.database.update(workspace).set(updates).where(eq(workspace.id, workspaceId));
     }
 
     if (WORKSPACE_INBOX_FIELDS.some((field) => updates[field] !== undefined)) {
@@ -389,79 +625,94 @@ export class WorkspaceRepository extends BaseRepository {
   }
 
   async deleteWorkspace(workspaceId: string): Promise<void> {
-    const database = this.env.DB;
-
-    if (!database) {
-      throw new AssistantError("Database not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    const members = this.env.USER_SYNC_COORDINATOR
+    const audience = this.env.USER_SYNC_COORDINATOR
       ? await workspaceAudience(this.env, workspaceId)
       : [];
 
-    const projectIds = "SELECT id FROM project WHERE workspace_id = ?";
-    const conversationIds = `SELECT id FROM conversation WHERE project_id IN (${projectIds})`;
-    const taskIds = `SELECT id FROM tasks WHERE project_id IN (${projectIds})`;
+    const projectIds = this.database
+      .select({ id: project.id })
+      .from(project)
+      .where(eq(project.workspace_id, workspaceId));
+    const conversationIds = this.database
+      .select({ id: conversation.id })
+      .from(conversation)
+      .where(inArray(conversation.project_id, projectIds));
 
-    await database.batch([
-      database
-        .prepare(
-          `UPDATE resource
-           SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-           WHERE resource_type = 'memory' AND deleted_at IS NULL AND (
-             (scope_type = 'project' AND scope_id IN (${projectIds}))
-             OR id IN (
-               SELECT memory_document_id FROM teammate_context
-               WHERE scope_type = 'project' AND scope_id IN (${projectIds})
-             )
-           )`,
-        )
-        .bind(workspaceId, workspaceId),
-      database
-        .prepare(
-          `DELETE FROM scoped_configuration
-					 WHERE kind = 'capability' AND project_id IN (${projectIds})`,
-        )
-        .bind(workspaceId),
-      database
-        .prepare(
-          `UPDATE usage_event
-					 SET workspace_id = NULL, project_id = NULL
-					 WHERE workspace_id = ?`,
-        )
-        .bind(workspaceId),
-      database
-        .prepare(
-          `UPDATE conversation
-					 SET parent_conversation_id = NULL, parent_message_id = NULL
-					 WHERE parent_conversation_id IN (${conversationIds})`,
-        )
-        .bind(workspaceId),
-      database
-        .prepare(`DELETE FROM training_examples WHERE conversation_id IN (${conversationIds})`)
-        .bind(workspaceId),
-      database
-        .prepare(`DELETE FROM message WHERE conversation_id IN (${conversationIds})`)
-        .bind(workspaceId),
-      database
-        .prepare(`DELETE FROM conversation WHERE project_id IN (${projectIds})`)
-        .bind(workspaceId),
-      database
-        .prepare(`DELETE FROM task_executions WHERE task_id IN (${taskIds})`)
-        .bind(workspaceId),
-      database.prepare(`DELETE FROM tasks WHERE project_id IN (${projectIds})`).bind(workspaceId),
-      database
-        .prepare(`DELETE FROM template WHERE project_id IN (${projectIds})`)
-        .bind(workspaceId),
-      database
-        .prepare(
-          "DELETE FROM teammates WHERE owner_scope_type = 'workspace' AND owner_scope_id = ?",
-        )
-        .bind(workspaceId),
-      database.prepare("DELETE FROM workspace WHERE id = ?").bind(workspaceId),
+    await this.database.batch([
+      this.database
+        .update(resource)
+        .set({ deleted_at: currentTimestamp })
+        .where(
+          and(
+            eq(resource.resource_type, "memory"),
+            isNull(resource.deleted_at),
+            or(
+              and(eq(resource.scope_type, "project"), inArray(resource.scope_id, projectIds)),
+              inArray(
+                resource.id,
+                this.database
+                  .select({ memory_document_id: teammateContext.memory_document_id })
+                  .from(teammateContext)
+                  .where(
+                    and(
+                      eq(teammateContext.scope_type, "project"),
+                      inArray(teammateContext.scope_id, projectIds),
+                    ),
+                  ),
+              ),
+            ),
+          ),
+        ),
+      this.database
+        .delete(scopedConfiguration)
+        .where(
+          and(
+            eq(scopedConfiguration.kind, "capability"),
+            inArray(scopedConfiguration.project_id, projectIds),
+          ),
+        ),
+      this.database
+        .update(usageEvent)
+        .set({ workspace_id: null, project_id: null })
+        .where(eq(usageEvent.workspace_id, workspaceId)),
+      this.database
+        .update(conversation)
+        .set({
+          parent_conversation_id: null,
+          parent_message_id: null,
+          updated_at: keepValue(conversation.updated_at),
+        })
+        .where(inArray(conversation.parent_conversation_id, conversationIds)),
+      this.database
+        .delete(trainingExamples)
+        .where(inArray(trainingExamples.conversation_id, conversationIds)),
+      this.database.delete(message).where(inArray(message.conversation_id, conversationIds)),
+      this.database.delete(conversation).where(inArray(conversation.project_id, projectIds)),
+      this.database
+        .delete(taskExecutions)
+        .where(
+          inArray(
+            taskExecutions.task_id,
+            this.database
+              .select({ id: tasks.id })
+              .from(tasks)
+              .where(inArray(tasks.project_id, projectIds)),
+          ),
+        ),
+      this.database.delete(tasks).where(inArray(tasks.project_id, projectIds)),
+      this.database.delete(template).where(inArray(template.project_id, projectIds)),
+      this.database
+        .delete(teammates)
+        .where(
+          and(
+            eq(teammates.owner_scope_type, "workspace"),
+            eq(teammates.owner_scope_id, workspaceId),
+          ),
+        ),
+      this.database.delete(workspace).where(eq(workspace.id, workspaceId)),
     ]);
 
-    for (const userId of members) {
+    for (const userId of audience) {
       publishUserEvent({ env: this.env }, userId, "attention.changed", { workspaceId });
     }
   }
@@ -475,74 +726,81 @@ export class WorkspaceRepository extends BaseRepository {
     invitedBy: number;
     expiresAt: string;
   }): Promise<WorkspaceInvitationRow | null> {
-    return this.runQuery<WorkspaceInvitationRow>(
-      `INSERT INTO resource_grant
-				(kind, id, workspace_id, email, role, token_hash, status, created_by_user_id, expires_at)
-			 VALUES ('invitation', ?, ?, ?, ?, ?, 'pending', ?, ?)
-			 ON CONFLICT(workspace_id, email) WHERE kind = 'invitation' DO UPDATE SET
-				id = excluded.id,
-				role = excluded.role,
-				token_hash = excluded.token_hash,
-				status = 'pending',
-				created_by_user_id = excluded.created_by_user_id,
-				accepted_by = NULL,
-				accepted_at = NULL,
-				expires_at = excluded.expires_at,
-				updated_at = CURRENT_TIMESTAMP
-			 RETURNING ${WORKSPACE_INVITATION_COLUMNS}`,
-      [
-        params.id,
-        params.workspaceId,
-        params.email,
-        params.role,
-        params.tokenHash,
-        params.invitedBy,
-        params.expiresAt,
-      ],
-      true,
+    return (
+      (await this.database
+        .insert(resourceGrant)
+        .values({
+          kind: "invitation",
+          id: params.id,
+          workspace_id: params.workspaceId,
+          email: params.email,
+          role: params.role,
+          token_hash: params.tokenHash,
+          status: "pending",
+          created_by_user_id: params.invitedBy,
+          expires_at: params.expiresAt,
+        })
+        .onConflictDoUpdate({
+          target: [resourceGrant.workspace_id, resourceGrant.email],
+          targetWhere: sql`kind = 'invitation'`,
+          set: {
+            id: excluded(resourceGrant.id),
+            role: excluded(resourceGrant.role),
+            token_hash: excluded(resourceGrant.token_hash),
+            status: "pending",
+            created_by_user_id: excluded(resourceGrant.created_by_user_id),
+            accepted_by: null,
+            accepted_at: null,
+            expires_at: excluded(resourceGrant.expires_at),
+          },
+        })
+        .returning(workspaceInvitationColumns)
+        .get()) ?? null
     );
   }
 
   async listInvitations(workspaceId: string): Promise<WorkspaceInvitationRow[]> {
-    return this.runQuery<WorkspaceInvitationRow>(
-      `SELECT ${WORKSPACE_INVITATION_COLUMNS} FROM resource_grant WHERE kind = 'invitation' AND workspace_id = ? ORDER BY created_at DESC`,
-      [workspaceId],
-    );
+    return this.database
+      .select(workspaceInvitationColumns)
+      .from(resourceGrant)
+      .where(and(eq(resourceGrant.kind, "invitation"), eq(resourceGrant.workspace_id, workspaceId)))
+      .orderBy(desc(resourceGrant.created_at));
   }
 
   async getInvitationByTokenHash(tokenHash: string): Promise<WorkspaceInvitationRow | null> {
-    return this.runQuery<WorkspaceInvitationRow>(
-      `SELECT ${WORKSPACE_INVITATION_COLUMNS} FROM resource_grant WHERE kind = 'invitation' AND token_hash = ?`,
-      [tokenHash],
-      true,
+    return (
+      (await this.database
+        .select(workspaceInvitationColumns)
+        .from(resourceGrant)
+        .where(and(eq(resourceGrant.kind, "invitation"), eq(resourceGrant.token_hash, tokenHash)))
+        .get()) ?? null
     );
   }
 
   async acceptInvitation(invitation: WorkspaceInvitationRow, userId: number): Promise<void> {
-    const database = this.env.DB;
-
-    if (!database) {
-      throw new AssistantError("Database not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    const [acceptResult, membershipResult] = await database.batch([
-      database
-        .prepare(
-          `UPDATE resource_grant
-					 SET status = 'accepted', accepted_by = ?, accepted_at = CURRENT_TIMESTAMP,
-					     token_hash = 'consumed:' || id, updated_at = CURRENT_TIMESTAMP
-					 WHERE kind = 'invitation' AND id = ? AND status = 'pending' AND token_hash = ?`,
-        )
-        .bind(userId, invitation.id, invitation.token_hash),
-      database
-        .prepare(
-          `INSERT INTO resource_grant (kind, workspace_id, user_id, role)
-					 SELECT 'membership', workspace_id, ?, role
-					 FROM resource_grant
-					 WHERE kind = 'invitation' AND id = ? AND status = 'accepted' AND accepted_by = ? AND changes() = 1
-					 ON CONFLICT(workspace_id, user_id) WHERE kind = 'membership' DO NOTHING`,
-        )
-        .bind(userId, invitation.id, userId),
+    const [acceptResult, membershipResult] = await this.database.batch([
+      this.database
+        .update(resourceGrant)
+        .set({
+          status: "accepted",
+          accepted_by: userId,
+          accepted_at: currentTimestamp,
+          token_hash: sql`'consumed:' || ${resourceGrant.id}`,
+        })
+        .where(
+          and(
+            eq(resourceGrant.kind, "invitation"),
+            eq(resourceGrant.id, invitation.id),
+            eq(resourceGrant.status, "pending"),
+            eq(resourceGrant.token_hash, invitation.token_hash),
+          ),
+        ),
+      this.database.run(sql`INSERT INTO resource_grant (kind, workspace_id, user_id, role)
+        SELECT 'membership', workspace_id, ${userId}, role
+        FROM resource_grant
+        WHERE kind = 'invitation' AND id = ${invitation.id} AND status = 'accepted'
+          AND accepted_by = ${userId} AND changes() = 1
+        ON CONFLICT(workspace_id, user_id) WHERE kind = 'membership' DO NOTHING`),
     ]);
 
     if (!acceptResult?.success || acceptResult.meta.changes !== 1 || !membershipResult?.success) {
@@ -559,69 +817,28 @@ export class WorkspaceRepository extends BaseRepository {
   }
 
   async revokeInvitation(workspaceId: string, invitationId: string): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE resource_grant
-			 SET status = 'revoked', token_hash = 'revoked:' || id, updated_at = CURRENT_TIMESTAMP
-			 WHERE kind = 'invitation' AND id = ? AND workspace_id = ? AND status = 'pending'`,
-      [invitationId, workspaceId],
-    );
+    const result = await this.database
+      .update(resourceGrant)
+      .set({ status: "revoked", token_hash: sql`'revoked:' || ${resourceGrant.id}` })
+      .where(
+        and(
+          eq(resourceGrant.kind, "invitation"),
+          eq(resourceGrant.id, invitationId),
+          eq(resourceGrant.workspace_id, workspaceId),
+          eq(resourceGrant.status, "pending"),
+        ),
+      );
 
     return result.meta.changes > 0;
   }
 
-  async createProject(params: {
-    id: string;
-    workspaceId: string;
-    name: string;
-    description: string;
-    instructions: string;
-    colour: string;
-    defaultModelTier?: ModelTier | null;
-    codingEnvironment?: ProjectCodingEnvironment | null;
-    createdBy: number;
-    taskPrefix?: string;
-  }): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO project
-				(id, workspace_id, name, description, instructions, colour,
-				 coding_enabled, coding_installation_id, coding_repository,
-				 coding_execution_provider,
-				 coding_should_commit, coding_delivery_policy,
-				 coding_environment_setup, coding_environment_cache, coding_cache_generation,
-				 coding_timeout_seconds, coding_inspection_window_seconds, created_by, default_model_tier, task_prefix)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        params.id,
-        params.workspaceId,
-        params.name,
-        params.description,
-        params.instructions,
-        params.colour,
-        params.codingEnvironment ? 1 : 0,
-        params.codingEnvironment?.installationId ?? null,
-        params.codingEnvironment?.repository ?? null,
-        params.codingEnvironment?.executionProvider ?? "polychat",
-        params.codingEnvironment
-          ? sandboxDeliveryPolicyCreatesCommit(params.codingEnvironment.deliveryPolicy)
-          : true,
-        params.codingEnvironment ? JSON.stringify(params.codingEnvironment.deliveryPolicy) : null,
-        params.codingEnvironment?.environmentSetup
-          ? JSON.stringify(params.codingEnvironment.environmentSetup)
-          : null,
-        null,
-        0,
-        params.codingEnvironment?.timeoutSeconds ?? 900,
-        params.codingEnvironment?.inspectionWindowSeconds ?? 0,
-        params.createdBy,
-        params.defaultModelTier ?? null,
-        params.taskPrefix ?? deriveTaskPrefix(params.name),
-      ],
-    );
+  async createProject(params: NewProject): Promise<void> {
+    await this.database.insert(project).values(projectValues(params));
     await this.publishAttentionChanged(params.workspaceId);
   }
 
   async createProjectWithCapabilities(
-    params: Parameters<WorkspaceRepository["createProject"]>[0],
+    params: NewProject,
     capabilities: Array<{
       id: string;
       kind: ProjectCapabilityKind;
@@ -629,65 +846,19 @@ export class WorkspaceRepository extends BaseRepository {
       configuration: Record<string, unknown>;
     }>,
   ): Promise<void> {
-    const database = this.env.DB;
-
-    if (!database) {
-      return;
-    }
-
-    await database.batch([
-      database
-        .prepare(
-          `INSERT INTO project
-					 (id, workspace_id, name, description, instructions, colour,
-					  coding_enabled, coding_installation_id, coding_repository,
-					  coding_execution_provider,
-					  coding_should_commit, coding_delivery_policy,
-					  coding_environment_setup, coding_environment_cache, coding_cache_generation,
-					  coding_timeout_seconds, coding_inspection_window_seconds, created_by, default_model_tier, task_prefix)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .bind(
-          params.id,
-          params.workspaceId,
-          params.name,
-          params.description,
-          params.instructions,
-          params.colour,
-          params.codingEnvironment ? 1 : 0,
-          params.codingEnvironment?.installationId ?? null,
-          params.codingEnvironment?.repository ?? null,
-          params.codingEnvironment?.executionProvider ?? "polychat",
-          params.codingEnvironment
-            ? sandboxDeliveryPolicyCreatesCommit(params.codingEnvironment.deliveryPolicy)
-            : true,
-          params.codingEnvironment ? JSON.stringify(params.codingEnvironment.deliveryPolicy) : null,
-          params.codingEnvironment?.environmentSetup
-            ? JSON.stringify(params.codingEnvironment.environmentSetup)
-            : null,
-          null,
-          0,
-          params.codingEnvironment?.timeoutSeconds ?? 900,
-          params.codingEnvironment?.inspectionWindowSeconds ?? 0,
-          params.createdBy,
-          params.defaultModelTier ?? null,
-          params.taskPrefix ?? deriveTaskPrefix(params.name),
-        ),
+    await this.executeStatements([
+      this.database.insert(project).values(projectValues(params)),
       ...capabilities.map((capability) =>
-        database
-          .prepare(
-            `INSERT INTO scoped_configuration
-             (kind, id, project_id, target_kind, target_id, payload, created_by, attached)
-             VALUES ('capability', ?, ?, ?, ?, ?, ?, 1)`,
-          )
-          .bind(
-            capability.id,
-            params.id,
-            capability.kind,
-            capability.capabilityId,
-            JSON.stringify(capability.configuration),
-            params.createdBy,
-          ),
+        this.database.insert(scopedConfiguration).values({
+          kind: "capability",
+          id: capability.id,
+          project_id: params.id,
+          target_kind: capability.kind,
+          target_id: capability.capabilityId,
+          payload: capability.configuration,
+          created_by: params.createdBy,
+          attached: true,
+        }),
       ),
     ]);
     await this.publishAttentionChanged(params.workspaceId);
@@ -700,77 +871,75 @@ export class WorkspaceRepository extends BaseRepository {
       return [];
     }
 
-    return this.runQuery<{ id: string; workspace_id: string; name: string }>(
-      `SELECT id, workspace_id, name FROM project
-       WHERE workspace_id IN (${workspaceIds.map(() => "?").join(", ")})`,
-      [...workspaceIds],
-    );
+    return this.database
+      .select({ id: project.id, workspace_id: project.workspace_id, name: project.name })
+      .from(project)
+      .where(inArray(project.workspace_id, workspaceIds));
   }
 
   async listProjects(workspaceId: string): Promise<ProjectRow[]> {
-    return this.runQuery<ProjectRow>(
-      `SELECT p.*,
-				COUNT(DISTINCT c.id) AS conversation_count,
-				COUNT(DISTINCT pc.id) AS capability_count
-			 FROM project p
-			 LEFT JOIN conversation c ON c.project_id = p.id AND c.is_archived = 0
-			 LEFT JOIN scoped_configuration pc ON pc.project_id = p.id AND pc.kind = 'capability' AND pc.attached = 1
-			 WHERE p.workspace_id = ? AND p.archived_at IS NULL
-			 GROUP BY p.id
-			 ORDER BY p.updated_at DESC, p.created_at DESC`,
-      [workspaceId],
-    );
+    return this.database
+      .select({
+        ...projectColumns,
+        conversation_count: sql<
+          ProjectRow["conversation_count"]
+        >`COUNT(DISTINCT ${conversation.id})`,
+        capability_count: sql<
+          ProjectRow["capability_count"]
+        >`COUNT(DISTINCT ${scopedConfiguration.id})`,
+      })
+      .from(project)
+      .leftJoin(
+        conversation,
+        and(eq(conversation.project_id, project.id), eq(conversation.is_archived, false)),
+      )
+      .leftJoin(
+        scopedConfiguration,
+        and(
+          eq(scopedConfiguration.project_id, project.id),
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.attached, true),
+        ),
+      )
+      .where(and(eq(project.workspace_id, workspaceId), isNull(project.archived_at)))
+      .groupBy(project.id)
+      .orderBy(desc(project.updated_at), desc(project.created_at));
   }
 
   async getProject(projectId: string): Promise<ProjectRow | null> {
-    return this.runQuery<ProjectRow>(
-      `SELECT p.*,
-				COUNT(DISTINCT c.id) AS conversation_count,
-				COUNT(DISTINCT pc.id) AS capability_count
-			 FROM project p
-			 LEFT JOIN conversation c ON c.project_id = p.id AND c.is_archived = 0
-			 LEFT JOIN scoped_configuration pc ON pc.project_id = p.id AND pc.kind = 'capability' AND pc.attached = 1
-			 WHERE p.id = ? AND p.archived_at IS NULL
-			 GROUP BY p.id`,
-      [projectId],
-      true,
+    return (
+      (await this.database
+        .select({
+          ...projectColumns,
+          conversation_count: sql<
+            ProjectRow["conversation_count"]
+          >`COUNT(DISTINCT ${conversation.id})`,
+          capability_count: sql<
+            ProjectRow["capability_count"]
+          >`COUNT(DISTINCT ${scopedConfiguration.id})`,
+        })
+        .from(project)
+        .leftJoin(
+          conversation,
+          and(eq(conversation.project_id, project.id), eq(conversation.is_archived, false)),
+        )
+        .leftJoin(
+          scopedConfiguration,
+          and(
+            eq(scopedConfiguration.project_id, project.id),
+            eq(scopedConfiguration.kind, "capability"),
+            eq(scopedConfiguration.attached, true),
+          ),
+        )
+        .where(and(eq(project.id, projectId), isNull(project.archived_at)))
+        .groupBy(project.id)
+        .get()) ?? null
     );
   }
 
-  async updateProject(projectId: string, updates: Record<string, unknown>): Promise<void> {
-    const result = this.buildUpdateQuery(
-      "project",
-      updates,
-      [
-        "name",
-        "description",
-        "instructions",
-        "colour",
-        "default_model_tier",
-        "coding_enabled",
-        "coding_execution_provider",
-        "coding_installation_id",
-        "coding_repository",
-        "coding_should_commit",
-        "coding_delivery_policy",
-        "coding_environment_setup",
-        "coding_environment_cache",
-        "coding_cache_generation",
-        "coding_timeout_seconds",
-        "coding_inspection_window_seconds",
-        "flow",
-        "archived_at",
-        "task_prefix",
-        "initiative_id",
-        "standup",
-        "standup_last_run_at",
-      ],
-      "id = ?",
-      [projectId],
-    );
-
-    if (result) {
-      await this.executeRun(result.query, result.values);
+  async updateProject(projectId: string, updates: ProjectChanges): Promise<void> {
+    if (hasDefinedValue(updates)) {
+      await this.database.update(project).set(updates).where(eq(project.id, projectId));
     }
 
     if (updates.name !== undefined || updates.archived_at !== undefined) {
@@ -782,14 +951,13 @@ export class WorkspaceRepository extends BaseRepository {
     projectId: string,
     invalidatedCache: string | null,
   ): Promise<void> {
-    await this.executeRun(
-      `UPDATE project
-       SET coding_environment_cache = ?,
-           coding_cache_generation = coding_cache_generation + 1,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?`,
-      [invalidatedCache, projectId],
-    );
+    await this.database
+      .update(project)
+      .set({
+        coding_environment_cache: sql`${invalidatedCache}`,
+        coding_cache_generation: sql`${project.coding_cache_generation} + 1`,
+      })
+      .where(eq(project.id, projectId));
   }
 
   async storeProjectEnvironmentCache(
@@ -798,27 +966,21 @@ export class WorkspaceRepository extends BaseRepository {
     cacheKey: string,
     cache: string,
   ): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE project
-       SET coding_environment_cache = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?
-         AND coding_cache_generation = ?
-         AND (
-           coding_environment_cache IS NULL
-           OR json_valid(coding_environment_cache) = 0
-           OR json_extract(
-             CASE WHEN json_valid(coding_environment_cache) THEN coding_environment_cache ELSE '{}'
-             END,
-             '$.status'
-           ) <> 'ready'
-           OR json_extract(
-             CASE WHEN json_valid(coding_environment_cache) THEN coding_environment_cache ELSE '{}'
-             END,
-             '$.cacheKey'
-           ) <> ?
-         )`,
-      [cache, projectId, expectedGeneration, cacheKey],
-    );
+    const result = await this.database
+      .update(project)
+      .set({ coding_environment_cache: sql`${cache}` })
+      .where(
+        and(
+          eq(project.id, projectId),
+          eq(project.coding_cache_generation, expectedGeneration),
+          or(
+            isNull(project.coding_environment_cache),
+            sql`json_valid(${project.coding_environment_cache}) = 0`,
+            sql`${environmentCacheValue("$.status")} <> 'ready'`,
+            sql`${environmentCacheValue("$.cacheKey")} <> ${cacheKey}`,
+          ),
+        ),
+      );
 
     return result.meta.changes > 0;
   }
@@ -829,23 +991,17 @@ export class WorkspaceRepository extends BaseRepository {
     backupId: string,
     cache: string,
   ): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE project
-       SET coding_environment_cache = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?
-         AND coding_cache_generation = ?
-         AND json_extract(
-           CASE WHEN json_valid(coding_environment_cache) THEN coding_environment_cache ELSE '{}'
-           END,
-           '$.status'
-         ) = 'ready'
-         AND json_extract(
-           CASE WHEN json_valid(coding_environment_cache) THEN coding_environment_cache ELSE '{}'
-           END,
-           '$.backup.id'
-         ) = ?`,
-      [cache, projectId, expectedGeneration, backupId],
-    );
+    const result = await this.database
+      .update(project)
+      .set({ coding_environment_cache: sql`${cache}` })
+      .where(
+        and(
+          eq(project.id, projectId),
+          eq(project.coding_cache_generation, expectedGeneration),
+          sql`${environmentCacheValue("$.status")} = 'ready'`,
+          sql`${environmentCacheValue("$.backup.id")} = ${backupId}`,
+        ),
+      );
 
     return result.meta.changes > 0;
   }
@@ -856,66 +1012,85 @@ export class WorkspaceRepository extends BaseRepository {
     expectedBackupId: string,
     cache: string,
   ): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE project
-       SET coding_environment_cache = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?
-         AND coding_cache_generation = ?
-         AND json_extract(
-           CASE WHEN json_valid(coding_environment_cache) THEN coding_environment_cache ELSE '{}'
-           END,
-           '$.status'
-         ) = 'ready'
-         AND json_extract(
-           CASE WHEN json_valid(coding_environment_cache) THEN coding_environment_cache ELSE '{}'
-           END,
-           '$.backup.id'
-         ) = ?`,
-      [cache, projectId, expectedGeneration, expectedBackupId],
-    );
+    const result = await this.database
+      .update(project)
+      .set({ coding_environment_cache: sql`${cache}` })
+      .where(
+        and(
+          eq(project.id, projectId),
+          eq(project.coding_cache_generation, expectedGeneration),
+          sql`${environmentCacheValue("$.status")} = 'ready'`,
+          sql`${environmentCacheValue("$.backup.id")} = ${expectedBackupId}`,
+        ),
+      );
 
     return result.meta.changes > 0;
   }
 
   async listProjectCapabilities(projectId: string): Promise<ProjectCapabilityRow[]> {
-    return this.runQuery<ProjectCapabilityRow>(
-      `SELECT id, project_id, target_kind AS kind, target_id AS capability_id,
-              payload AS configuration, excluded, created_by, created_at
-       FROM scoped_configuration
-       WHERE kind = 'capability' AND attached = 1 AND project_id = ?
-       ORDER BY created_at`,
-      [projectId],
-    );
+    return this.database
+      .select({
+        id: scopedConfiguration.id,
+        project_id: requiredColumn(scopedConfiguration.project_id),
+        kind: typedColumn<ProjectCapabilityRow["kind"]>(scopedConfiguration.target_kind),
+        capability_id: requiredColumn(scopedConfiguration.target_id),
+        configuration: scopedConfiguration.payload,
+        excluded: typedColumn<ProjectCapabilityRow["excluded"]>(scopedConfiguration.excluded),
+        created_by: requiredColumn(scopedConfiguration.created_by),
+        created_at: scopedConfiguration.created_at,
+      })
+      .from(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.attached, true),
+          eq(scopedConfiguration.project_id, projectId),
+        ),
+      )
+      .orderBy(scopedConfiguration.created_at);
   }
 
   async listProjectsWithCapability(
     kind: ProjectCapabilityKind,
     capabilityId: string,
   ): Promise<ProjectReferenceRow[]> {
-    return this.runQuery<ProjectReferenceRow>(
-      `SELECT DISTINCT p.id, p.name
-       FROM project p
-       JOIN scoped_configuration pc ON pc.project_id = p.id AND pc.kind = 'capability' AND pc.attached = 1
-       WHERE pc.target_kind = ? AND pc.target_id = ? AND p.archived_at IS NULL
-       ORDER BY p.name`,
-      [kind, capabilityId],
-    );
+    return this.database
+      .selectDistinct({ id: project.id, name: project.name })
+      .from(project)
+      .innerJoin(
+        scopedConfiguration,
+        and(
+          eq(scopedConfiguration.project_id, project.id),
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.attached, true),
+        ),
+      )
+      .where(
+        and(
+          eq(scopedConfiguration.target_kind, kind),
+          eq(scopedConfiguration.target_id, capabilityId),
+          isNull(project.archived_at),
+        ),
+      )
+      .orderBy(project.name);
   }
 
   async listProjectsWithFlowStageTeammate(teammateId: string): Promise<ProjectReferenceRow[]> {
-    return this.runQuery<ProjectReferenceRow>(
-      `SELECT p.id, p.name
-			 FROM project p
-			 WHERE p.archived_at IS NULL
-				AND p.flow IS NOT NULL
-				AND json_valid(p.flow)
-				AND EXISTS (
-					SELECT 1 FROM json_each(p.flow, '$.stages') stage
-					WHERE json_extract(stage.value, '$.teammateId') = ?
-				)
-			 ORDER BY p.name`,
-      [teammateId],
-    );
+    return this.database
+      .select({ id: project.id, name: project.name })
+      .from(project)
+      .where(
+        and(
+          isNull(project.archived_at),
+          isNotNull(project.flow),
+          sql`json_valid(${project.flow})`,
+          exists(
+            sql`(SELECT 1 FROM json_each(${project.flow}, '$.stages') stage
+              WHERE json_extract(stage.value, '$.teammateId') = ${teammateId})`,
+          ),
+        ),
+      )
+      .orderBy(project.name);
   }
 
   async addProjectCapability(params: {
@@ -927,39 +1102,43 @@ export class WorkspaceRepository extends BaseRepository {
     createdBy: number;
     excluded?: boolean;
   }): Promise<void> {
-    const database = this.env.DB;
-
-    if (!database) {
-      return;
-    }
-
-    const result = await database
-      .prepare(
-        `INSERT INTO scoped_configuration
-       (kind, id, project_id, target_kind, target_id, payload, created_by, excluded, attached)
-       VALUES ('capability', ?, ?, ?, ?, ?, ?, ?, 1)
-       ON CONFLICT(scope_type, scope_id, target_kind, target_id) WHERE kind = 'capability' DO UPDATE SET
-         id = CASE WHEN scoped_configuration.attached = 1 THEN scoped_configuration.id ELSE excluded.id END,
-         created_by = CASE WHEN scoped_configuration.attached = 1 THEN scoped_configuration.created_by ELSE excluded.created_by END,
-         configuration_created_at = COALESCE(scoped_configuration.configuration_created_at, scoped_configuration.created_at),
-         created_at = CASE WHEN scoped_configuration.attached = 1 THEN scoped_configuration.created_at ELSE excluded.created_at END,
-         attached = 1,
-         excluded = excluded.excluded,
-         payload = excluded.payload,
-         updated_at = CURRENT_TIMESTAMP
-       WHERE scoped_configuration.attached = 0 OR scoped_configuration.target_kind IN ('tool', 'connector')
-         OR scoped_configuration.created_by = excluded.created_by`,
-      )
-      .bind(
-        params.id,
-        params.projectId,
-        params.kind,
-        params.capabilityId,
-        JSON.stringify(params.configuration ?? {}),
-        params.createdBy,
-        params.excluded ? 1 : 0,
-      )
-      .run();
+    const result = await this.database
+      .insert(scopedConfiguration)
+      .values({
+        kind: "capability",
+        id: params.id,
+        project_id: params.projectId,
+        target_kind: params.kind,
+        target_id: params.capabilityId,
+        payload: params.configuration ?? {},
+        created_by: params.createdBy,
+        excluded: params.excluded,
+        attached: true,
+      })
+      .onConflictDoUpdate({
+        target: [
+          scopedConfiguration.scope_type,
+          scopedConfiguration.scope_id,
+          scopedConfiguration.target_kind,
+          scopedConfiguration.target_id,
+        ],
+        targetWhere: sql`kind = 'capability'`,
+        set: {
+          id: keepWhileAttached(scopedConfiguration.id),
+          created_by: keepWhileAttached(scopedConfiguration.created_by),
+          configuration_created_at: sql`COALESCE(${scopedConfiguration.configuration_created_at},
+            ${scopedConfiguration.created_at})`,
+          created_at: keepWhileAttached(scopedConfiguration.created_at),
+          attached: true,
+          excluded: excluded(scopedConfiguration.excluded),
+          payload: excluded(scopedConfiguration.payload),
+        },
+        setWhere: or(
+          eq(scopedConfiguration.attached, false),
+          inArray(scopedConfiguration.target_kind, ["tool", "connector"]),
+          eq(scopedConfiguration.created_by, excluded(scopedConfiguration.created_by)),
+        ),
+      });
 
     if (result.meta.changes === 0) {
       throw new AssistantError(
@@ -975,94 +1154,130 @@ export class WorkspaceRepository extends BaseRepository {
     kind: ProjectCapabilityKind,
     capabilityId: string,
   ): Promise<void> {
-    await this.executeRun(
-      "UPDATE scoped_configuration SET attached = 0 WHERE kind = 'capability' AND project_id = ? AND target_kind = ? AND target_id = ?",
-      [projectId, kind, capabilityId],
-    );
+    await this.database
+      .update(scopedConfiguration)
+      .set({ attached: false, updated_at: keepValue(scopedConfiguration.updated_at) })
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.project_id, projectId),
+          eq(scopedConfiguration.target_kind, kind),
+          eq(scopedConfiguration.target_id, capabilityId),
+        ),
+      );
   }
 
   async removeProjectCapability(projectId: string, capabilityId: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM scoped_configuration WHERE kind = 'capability' AND project_id = ? AND id = ?",
-      [projectId, capabilityId],
-    );
+    await this.database
+      .delete(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.project_id, projectId),
+          eq(scopedConfiguration.id, capabilityId),
+        ),
+      );
   }
 
   async listProjectConversations(
     projectId: string,
     userId: number,
   ): Promise<ProjectConversationRow[]> {
-    return this.runQuery<ProjectConversationRow>(
-      `SELECT c.id, c.type, c.title, c.created_at, c.updated_at, c.last_message_at, c.message_count,
-				u.id AS created_by, u.name AS created_by_name, u.avatar_url AS created_by_avatar_url,
-        COALESCE(state.is_pinned, 0) AS is_pinned,
-        COALESCE(state.is_unread, 0) AS is_unread,
-        state.snoozed_until,
-        state.snoozed_next_response_at,
-        EXISTS (
-          SELECT 1 FROM message response
-          WHERE response.conversation_id = c.id
-            AND response.role = 'assistant'
-            AND state.snoozed_next_response_at IS NOT NULL
-            AND julianday(response.created_at) > julianday(state.snoozed_next_response_at)
-        ) AS next_response_arrived,
-        (
-          SELECT json_object(
-            'id', grp.id,
-            'name', grp.title,
-            'scope', json_object('kind', 'project', 'projectId', grp.project_id)
-          )
-          FROM resource_collection grp
-            WHERE grp.collection_type = 'conversation' AND grp.id = c.group_id AND grp.project_id = c.project_id
-        ) AS "group"
-			 FROM conversation c
-			 JOIN user u ON u.id = c.user_id
-			 LEFT JOIN user_resource_state state
-         ON state.conversation_id = c.id AND state.user_id = ?
-			 WHERE c.project_id = ? AND c.is_archived = 0
-        AND c.type IN (${LISTED_CONVERSATION_TYPES.map(() => "?").join(", ")})
-        AND NOT EXISTS (
-          SELECT 1 FROM teammate_context tc
-          WHERE tc.home_conversation_id = c.id AND tc.actor_user_id != ?
-        )
-        AND NOT (
-          COALESCE(datetime(state.snoozed_until) > datetime('now'), 0)
-          OR (
-            state.snoozed_next_response_at IS NOT NULL
-            AND NOT EXISTS (
-              SELECT 1 FROM message response
-              WHERE response.conversation_id = c.id
-                AND response.role = 'assistant'
-                AND julianday(response.created_at) > julianday(state.snoozed_next_response_at)
-            )
-          )
-        )
-			 ORDER BY COALESCE(state.is_pinned, 0) DESC,
-        COALESCE(c.last_message_at, c.updated_at, c.created_at) DESC, c.id DESC
-			 LIMIT 50`,
-      [userId, projectId, ...LISTED_CONVERSATION_TYPES, userId],
-    );
+    return this.database
+      .select({
+        id: conversation.id,
+        type: conversation.type,
+        title: conversation.title,
+        created_at: conversation.created_at,
+        updated_at: conversation.updated_at,
+        last_message_at: conversation.last_message_at,
+        message_count: conversation.message_count,
+        created_by: user.id,
+        created_by_name: user.name,
+        created_by_avatar_url: user.avatar_url,
+        is_pinned: sql<
+          ProjectConversationRow["is_pinned"]
+        >`COALESCE(${userResourceState.is_pinned}, 0)`,
+        is_unread: sql<
+          ProjectConversationRow["is_unread"]
+        >`COALESCE(${userResourceState.is_unread}, 0)`,
+        snoozed_until: userResourceState.snoozed_until,
+        snoozed_next_response_at: userResourceState.snoozed_next_response_at,
+        next_response_arrived: nextResponseArrived(this.database),
+        group: sql<ProjectConversationRow["group"]>`${this.database
+          .select({
+            reference: collectionReference,
+          })
+          .from(resourceCollection)
+          .where(
+            and(
+              eq(resourceCollection.collection_type, "conversation"),
+              eq(resourceCollection.id, conversation.group_id),
+              eq(resourceCollection.project_id, conversation.project_id),
+            ),
+          )}`,
+      })
+      .from(conversation)
+      .innerJoin(user, eq(user.id, conversation.user_id))
+      .leftJoin(
+        userResourceState,
+        and(
+          eq(userResourceState.conversation_id, conversation.id),
+          eq(userResourceState.user_id, userId),
+        ),
+      )
+      .where(
+        and(
+          eq(conversation.project_id, projectId),
+          eq(conversation.is_archived, false),
+          inArray(conversation.type, LISTED_CONVERSATION_TYPES),
+          notExists(
+            this.database
+              .select({ found: sql`1` })
+              .from(teammateContext)
+              .where(
+                and(
+                  eq(teammateContext.home_conversation_id, conversation.id),
+                  ne(teammateContext.actor_user_id, userId),
+                ),
+              ),
+          ),
+          not(isSnoozed(this.database)),
+        ),
+      )
+      .orderBy(
+        desc(sql`COALESCE(${userResourceState.is_pinned}, 0)`),
+        desc(
+          sql`COALESCE(${conversation.last_message_at}, ${conversation.updated_at}, ${conversation.created_at})`,
+        ),
+        desc(conversation.id),
+      )
+      .limit(50);
   }
 
   async canAccessConversation(conversationId: string, userId: number): Promise<boolean> {
-    const row = await this.runQuery<{
-      user_id: number;
-      project_id: string | null;
-      plan_id: string | null;
-      member_user_id: number | null;
-      teammate_actor_id: number | null;
-    }>(
-      `SELECT c.user_id, c.project_id, access_user.plan_id,
-        wm.user_id AS member_user_id, tc.actor_user_id AS teammate_actor_id
-       FROM conversation c
-       JOIN user access_user ON access_user.id = ?
-       LEFT JOIN project p ON p.id = c.project_id
-       LEFT JOIN resource_grant wm ON wm.kind = 'membership' AND wm.workspace_id = p.workspace_id AND wm.user_id = access_user.id
-       LEFT JOIN teammate_context tc ON tc.home_conversation_id = c.id
-       WHERE c.id = ?`,
-      [userId, conversationId],
-      true,
-    );
+    const row = await this.database
+      .select({
+        user_id: conversation.user_id,
+        project_id: conversation.project_id,
+        plan_id: user.plan_id,
+        member_user_id: resourceGrant.user_id,
+        teammate_actor_id: teammateContext.actor_user_id,
+      })
+      .from(conversation)
+      .innerJoin(user, eq(user.id, userId))
+      .leftJoin(project, eq(project.id, conversation.project_id))
+      .leftJoin(
+        resourceGrant,
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, project.workspace_id),
+          eq(resourceGrant.user_id, user.id),
+        ),
+      )
+      .leftJoin(teammateContext, eq(teammateContext.home_conversation_id, conversation.id))
+      .where(eq(conversation.id, conversationId))
+      .get();
 
     if (!row) {
       return false;

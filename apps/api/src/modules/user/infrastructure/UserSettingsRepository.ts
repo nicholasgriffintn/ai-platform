@@ -253,7 +253,8 @@ export class UserSettingsRepository extends BaseRepository {
       await this.database.batch([
         this.database
           .run(sql`INSERT INTO scoped_configuration (kind, id, user_id, payload, public_key, encrypted_value)
-           SELECT 'preferences', ${generateId()}, ${userId}, ${payload}, ${publicKeyString}, ${encryptedPrivateKeyString}
+           SELECT 'preferences', ${generateId()}, ${userId}, ${payload}, ${publicKeyString},
+             ${encryptedPrivateKeyString}
            WHERE NOT EXISTS (SELECT 1 FROM scoped_configuration WHERE kind = 'preferences' AND user_id = ${userId})`),
         this.database
           .update(scopedConfiguration)
@@ -397,10 +398,6 @@ export class UserSettingsRepository extends BaseRepository {
     secretKey?: string,
     configuration?: Record<string, unknown>,
   ): Promise<void> {
-    if (!this.env.DB) {
-      throw new AssistantError("Database is not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
     if (!userId || !providerId || (!apiKey && !isMessagingProviderId(providerId))) {
       throw new AssistantError("Missing required parameters", ErrorType.PARAMS_ERROR);
     }
@@ -500,10 +497,6 @@ export class UserSettingsRepository extends BaseRepository {
   }
 
   private async getProviderDecryptionKey(userId: number): Promise<CryptoKey> {
-    if (!this.env.DB) {
-      throw new AssistantError("Database is not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
     if (!userId) {
       throw new AssistantError("Missing required parameters", ErrorType.PARAMS_ERROR);
     }
@@ -566,10 +559,6 @@ export class UserSettingsRepository extends BaseRepository {
   }
 
   public async getProviderApiKey(userId: number, providerId: string): Promise<string | null> {
-    if (!this.env.DB) {
-      throw new AssistantError("Database is not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
     if (!userId || !providerId) {
       throw new AssistantError("Missing required parameters", ErrorType.PARAMS_ERROR);
     }
@@ -590,10 +579,6 @@ export class UserSettingsRepository extends BaseRepository {
     providerId: string;
     providerSettingsId: string;
   }): Promise<string | null> {
-    if (!this.env.DB) {
-      throw new AssistantError("Database is not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
     if (!params.userId || !params.providerId || !params.providerSettingsId) {
       throw new AssistantError("Missing required parameters", ErrorType.PARAMS_ERROR);
     }
@@ -613,10 +598,6 @@ export class UserSettingsRepository extends BaseRepository {
   }
 
   public async deleteProviderApiKey(userId: number, providerId: string): Promise<void> {
-    if (!this.env.DB) {
-      throw new AssistantError("Database is not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
     if (!userId || !providerId) {
       throw new AssistantError("Missing required parameters", ErrorType.PARAMS_ERROR);
     }
@@ -775,9 +756,11 @@ export class UserSettingsRepository extends BaseRepository {
 
     await this.database.batch([
       this.database.run(sql`INSERT INTO scoped_configuration (kind, id, user_id, target_id, enabled)
-         SELECT 'provider', ${generateId()}, ${userId}, ${providerId}, ${isProviderPlatformEnabled(providerId, this.env) ? 1 : 0}
+         SELECT 'provider', ${generateId()}, ${userId}, ${providerId},
+           ${isProviderPlatformEnabled(providerId, this.env) ? 1 : 0}
          WHERE NOT EXISTS (
-           SELECT 1 FROM scoped_configuration WHERE kind = 'provider' AND user_id = ${userId} AND target_id = ${providerId}
+           SELECT 1 FROM scoped_configuration WHERE kind = 'provider' AND user_id = ${userId}
+             AND target_id = ${providerId}
          )`),
       this.database
         .update(scopedConfiguration)

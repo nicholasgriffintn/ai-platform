@@ -276,7 +276,7 @@ export async function proposeSetupPlan(
 
   await context.repositories
     .get(WorkspaceRepository)
-    .updateWorkspace(workspaceId, { setup_plan: JSON.stringify(next) });
+    .updateWorkspace(workspaceId, { setup_plan: next });
 
   const setupTask = workspace.setup_task_id
     ? await context.repositories.get(ProjectTaskRepository).getTaskById(workspace.setup_task_id)
@@ -359,10 +359,10 @@ export async function approveSetupPlan(
     const problems = await rollBackSetupCreation(context, workspaceId, created);
 
     await workspaces.updateWorkspace(workspaceId, {
-      setup_plan: JSON.stringify({
+      setup_plan: {
         ...state,
         failure: { at: new Date().toISOString(), revision, message },
-      } satisfies SetupPlanState),
+      } satisfies SetupPlanState,
     });
     await context.repositories.get(AuditRepository).createRecord({
       workspaceId,
@@ -400,7 +400,7 @@ export async function approveSetupPlan(
     failure: null,
   };
 
-  await workspaces.updateWorkspace(workspaceId, { setup_plan: JSON.stringify(applied) });
+  await workspaces.updateWorkspace(workspaceId, { setup_plan: applied });
 
   if (workspace.setup_task_id) {
     const setupTask = await context.repositories

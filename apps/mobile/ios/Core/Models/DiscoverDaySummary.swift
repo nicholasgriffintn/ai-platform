@@ -2,8 +2,8 @@ import Foundation
 
 extension DiscoverDayProfile {
     var weekSummary: String {
-        let office = week.filter { $0.mode == .office }.count
-        let remote = week.filter { $0.mode == .remote }.count
+        let office = week.filter { $0.dayMode == .office }.count
+        let remote = week.filter { $0.dayMode == .remote }.count
         let parts = [office > 0 ? "\(office) office" : nil, remote > 0 ? "\(remote) at home" : nil].compactMap { $0 }
         return parts.isEmpty ? "No working days" : parts.joined(separator: " · ")
     }
@@ -17,7 +17,7 @@ extension DiscoverDayProfile {
     }
 
     var lineStatusSummary: String {
-        guard let lineStatus, lineStatus.enabled else { return "Off" }
+        guard lineStatus.enabled else { return "Off" }
         let count = lineStatus.lines.count
         let parts = [
             count > 0 ? "\(count) \(count == 1 ? "line" : "lines")" : nil,

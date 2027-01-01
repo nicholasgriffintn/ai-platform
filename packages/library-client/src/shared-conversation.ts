@@ -31,14 +31,11 @@ export async function fetchSharedConversationHistory(
       path: { token: shareId },
       query: { limit: SHARED_CONVERSATION_PAGE_LIMIT, after },
     });
-    const pageData: SharedConversationHistory = {
-      messages: normaliseConversationItems(shared.items),
-      share_id: shared.share_id,
-      shared_through: shared.shared_through,
-    };
+    const pageMessages = normaliseConversationItems(shared.items);
 
-    resolvedShareId = pageData.share_id;
-    for (const message of pageData.messages) {
+    resolvedShareId = shared.share_id;
+
+    for (const message of pageMessages) {
       if (message.id) {
         if (seenMessageIds.has(message.id)) {
           continue;
@@ -50,11 +47,11 @@ export async function fetchSharedConversationHistory(
       messages.push(message);
     }
 
-    if (pageData.messages.length < SHARED_CONVERSATION_PAGE_LIMIT) {
+    if (pageMessages.length < SHARED_CONVERSATION_PAGE_LIMIT) {
       break;
     }
 
-    const nextCursor = pageData.messages.at(-1)?.id;
+    const nextCursor = pageMessages.at(-1)?.id;
 
     if (!nextCursor || seenCursors.has(nextCursor)) {
       break;

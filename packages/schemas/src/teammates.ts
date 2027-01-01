@@ -226,8 +226,8 @@ export type TeammateFewShotExample = z.input<typeof fewShotExampleSchema>;
 export type CreateTeammateInput = z.input<typeof createTeammateSchema>;
 export type UpdateTeammateInput = z.input<typeof updateTeammateSchema>;
 export type PublishTeammateToWorkspaceInput = z.input<typeof publishTeammateToWorkspaceSchema>;
+export const teammateFeedbackResponseSchema = z.object({ recorded: z.boolean() });
+
 export type TeammateOwnerScopeType = z.infer<typeof teammateOwnerScopeTypeSchema>;
 export type TeammateResponse = z.infer<typeof teammateResponseSchema>;
 export type TeammateSummary = z.infer<typeof teammateSummarySchema>;
-
-export const teammateFeedbackResponseSchema = z.object({ recorded: z.boolean() });

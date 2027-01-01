@@ -106,6 +106,9 @@ export const successResponseSchema = z.object({
 });
 
 export const deletedResponseSchema = z.object({ deleted: z.boolean() });
+export const revokedResponseSchema = z.object({ revoked: z.boolean() });
+export const removedResponseSchema = z.object({ removed: z.boolean() });
+export const cancelledResponseSchema = z.object({ cancelled: z.boolean() });
 export const succeededResponseSchema = z.object({ success: z.boolean() });
 export const messageResponseSchema = z.object({ success: z.boolean(), message: z.string() });
 
@@ -122,7 +125,3 @@ export const statusResponseSchema = z.object({
 });
 
 export type StatusResponse = z.infer<typeof statusResponseSchema>;
-
-export const revokedResponseSchema = z.object({ revoked: z.boolean() });
-export const removedResponseSchema = z.object({ removed: z.boolean() });
-export const cancelledResponseSchema = z.object({ cancelled: z.boolean() });

@@ -48,7 +48,21 @@ function importSharedType(schema, path) {
   return alias.type;
 }
 
-const source = expandExhaustiveRecords(JSON.parse(await fs.readFile(document, "utf8")));
+function omitErrorResponses(source) {
+  for (const pathItem of Object.values(source.paths)) {
+    for (const operation of Object.values(pathItem)) {
+      operation.responses = Object.fromEntries(
+        Object.entries(operation.responses).filter(([status]) => Number(status) < 400),
+      );
+    }
+  }
+
+  return source;
+}
+
+const source = expandExhaustiveRecords(
+  omitErrorResponses(JSON.parse(await fs.readFile(document, "utf8"))),
+);
 const ast = await openapiTS(source, {
   defaultNonNullable: false,
   transform: (schema, { path }) => importSharedType(schema, path),

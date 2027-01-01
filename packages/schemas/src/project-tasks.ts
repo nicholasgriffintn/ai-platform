@@ -4,6 +4,7 @@ import { agentModeSchema, toolPermissionSchema } from "./agent-modes.js";
 import { chatRunStatusSchema } from "./chat-runs.js";
 import { goalEvidenceEntrySchema, goalSchema } from "./goals.js";
 import { listSchema } from "./platform/list.js";
+import { queryBooleanSchema } from "./platform/query.js";
 import { outputProvenanceSchema } from "./provenance.js";
 import { runVerificationSchema } from "./run-verification.js";
 import { chatRunUsageSchema } from "./usage.js";
@@ -816,7 +817,7 @@ export type UpdateProjectTaskInput = z.infer<typeof updateProjectTaskSchema>;
 export const projectTaskListQuerySchema = z.object({
   status: projectTaskStatusSchema.optional(),
   assignee_user_id: z.coerce.number().int().positive().optional(),
-  include_done: z.coerce.boolean().optional(),
+  include_done: queryBooleanSchema.optional(),
   kind: projectTaskKindSchema.optional(),
 });
 

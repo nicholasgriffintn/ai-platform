@@ -83,9 +83,7 @@ export async function setStandupSettings(
   }
 
   readZonedClock(new Date(), parsed.timeZone);
-  await context.repositories
-    .get(WorkspaceRepository)
-    .updateProject(projectId, { standup: JSON.stringify(parsed) });
+  await context.repositories.get(WorkspaceRepository).updateProject(projectId, { standup: parsed });
 
   return parsed;
 }

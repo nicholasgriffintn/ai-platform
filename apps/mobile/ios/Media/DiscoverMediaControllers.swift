@@ -43,7 +43,7 @@ final class EpisodePlaybackController: ObservableObject {
             .store(in: &observers)
     }
 
-    var chapter: DiscoverEpisode.Chapter? {
+    var chapter: DiscoverEpisodeChapter? {
         episode.flatMap { $0.chapters.indices.contains(chapterIndex) ? $0.chapters[chapterIndex] : nil }
     }
 
@@ -172,7 +172,7 @@ final class EpisodePlaybackController: ObservableObject {
 
     private func applyResume(_ episode: DiscoverEpisode) {
         guard player.duration == 0,
-              let resume = episode.progress?.resume,
+              let resume = episode.progress.resume,
               episode.chapters.indices.contains(resume.chapter) else {
             return
         }
@@ -189,7 +189,7 @@ final class EpisodePlaybackController: ObservableObject {
         reportedMark = mark
         let request = DiscoverEpisodeProgressRequest(
             fraction: episode.watchedFraction(chapter: chapterIndex, seconds: player.currentTime),
-            resume: DiscoverEpisode.Resume(chapter: chapterIndex, seconds: player.currentTime)
+            resume: DiscoverEpisodeResume(chapter: chapterIndex, seconds: player.currentTime)
         )
         Task { [apiClient] in
             try? await apiClient.recordDiscoverEpisodeProgress(id: episode.id, request)

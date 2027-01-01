@@ -101,11 +101,15 @@ export class ProjectTaskIntegrationRepository extends BaseRepository {
 
   async recordImport(input: ExternalTaskImport): Promise<boolean> {
     const result = await this.database
-      .run(sql`INSERT INTO project_task_integration (kind, id, workspace_id, project_id, owner_user_id, task_id, source_id, provider, account_id, external_id)
-       SELECT 'import', ${input.id}, p.workspace_id, p.id, ${input.owner_user_id}, t.id, s.id, ${input.provider}, ${input.account_id}, ${input.external_id}
+      .run(sql`INSERT INTO project_task_integration (kind, id, workspace_id, project_id,
+        owner_user_id, task_id, source_id, provider, account_id, external_id)
+       SELECT 'import', ${input.id}, p.workspace_id, p.id, ${input.owner_user_id}, t.id, s.id,
+         ${input.provider}, ${input.account_id}, ${input.external_id}
        FROM project p JOIN project_task t ON t.project_id = p.id AND t.workspace_id = p.workspace_id
        JOIN resource s ON s.resource_type = 'source' AND s.project_id = p.id
-       WHERE p.id = ${input.project_id} AND p.workspace_id = ${input.workspace_id} AND t.id = ${input.task_id} AND t.created_by_user_id = ${input.owner_user_id} AND s.id = ${input.source_id}
+       WHERE p.id = ${input.project_id} AND p.workspace_id = ${input.workspace_id}
+         AND t.id = ${input.task_id} AND t.created_by_user_id = ${input.owner_user_id}
+         AND s.id = ${input.source_id}
        ON CONFLICT(kind, id) DO NOTHING`);
 
     return result.meta.changes === 1;
@@ -162,10 +166,15 @@ export class ProjectTaskIntegrationRepository extends BaseRepository {
 
   async setPolicy(policy: ReviewPolicy): Promise<void> {
     const result = await this.database
-      .run(sql`INSERT INTO scoped_configuration (kind, id, workspace_id, project_id, owner_user_id, target_kind, connection_id, account_id, target_id, enabled, payload, revision)
-       SELECT 'review_policy', ${policy.id}, p.workspace_id, p.id, c.user_id, c.provider, c.id, ${policy.accountId}, ${policy.repository}, ${Number(policy.enabled)}, json_object('token_budget', ${policy.tokenBudget}), ${policy.revision}
-       FROM project p JOIN provider_connection c ON c.id = ${policy.connectionId} AND c.user_id = ${policy.ownerUserId} AND c.provider = ${policy.provider}
-       WHERE p.id = ${policy.projectId} AND p.workspace_id = ${policy.workspaceId} AND (c.status = 'connected' OR ${Number(policy.enabled)} = 0)
+      .run(sql`INSERT INTO scoped_configuration (kind, id, workspace_id, project_id, owner_user_id,
+        target_kind, connection_id, account_id, target_id, enabled, payload, revision)
+       SELECT 'review_policy', ${policy.id}, p.workspace_id, p.id, c.user_id, c.provider, c.id,
+         ${policy.accountId}, ${policy.repository}, ${Number(policy.enabled)},
+         json_object('token_budget', ${policy.tokenBudget}), ${policy.revision}
+       FROM project p JOIN provider_connection c ON c.id = ${policy.connectionId}
+         AND c.user_id = ${policy.ownerUserId} AND c.provider = ${policy.provider}
+       WHERE p.id = ${policy.projectId} AND p.workspace_id = ${policy.workspaceId}
+         AND (c.status = 'connected' OR ${Number(policy.enabled)} = 0)
        ON CONFLICT(kind, id) DO UPDATE SET enabled = excluded.enabled, payload = excluded.payload, revision = excluded.revision
        WHERE scoped_configuration.workspace_id = excluded.workspace_id
          AND scoped_configuration.project_id = excluded.project_id
@@ -333,11 +342,15 @@ export class ProjectTaskIntegrationRepository extends BaseRepository {
     review: Omit<PullRequestReview, "publicationStatus" | "publishedUrl" | "createdAt">,
   ): Promise<boolean> {
     const result = await this.database
-      .run(sql`INSERT INTO project_task_integration (kind, id, workspace_id, project_id, owner_user_id, task_id, source_id, target, policy_id, policy_revision)
-       SELECT 'review', ${review.id}, p.workspace_id, p.id, ${review.ownerUserId}, t.id, s.id, ${JSON.stringify(review.target)}, ${review.policyId}, ${review.policyRevision}
+      .run(sql`INSERT INTO project_task_integration (kind, id, workspace_id, project_id,
+        owner_user_id, task_id, source_id, target, policy_id, policy_revision)
+       SELECT 'review', ${review.id}, p.workspace_id, p.id, ${review.ownerUserId}, t.id, s.id,
+         ${JSON.stringify(review.target)}, ${review.policyId}, ${review.policyRevision}
        FROM project p JOIN project_task t ON t.project_id = p.id AND t.workspace_id = p.workspace_id
        JOIN resource s ON s.resource_type = 'source' AND s.project_id = p.id
-       WHERE p.id = ${review.projectId} AND p.workspace_id = ${review.workspaceId} AND t.id = ${review.taskId} AND t.created_by_user_id = ${review.ownerUserId} AND s.id = ${review.sourceId}
+       WHERE p.id = ${review.projectId} AND p.workspace_id = ${review.workspaceId}
+         AND t.id = ${review.taskId} AND t.created_by_user_id = ${review.ownerUserId}
+         AND s.id = ${review.sourceId}
        ON CONFLICT(kind, id) DO NOTHING`);
 
     if (result.meta.changes === 1) {

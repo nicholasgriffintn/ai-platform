@@ -24,7 +24,7 @@ enum PhoneActivitySync {
         let today = calendar.startOfDay(for: now)
         let weekAhead = calendar.date(byAdding: .day, value: 7, to: today) ?? now
         let events = PhoneCalendar.events(from: today, to: weekAhead)
-        var sources: [DeviceActivity.Source] = []
+        var sources: [DeviceActivitySource] = []
 
         if PhoneCalendar.isAuthorized, syncsCalendar {
             sources.append(.init(source: "calendar", lines: limit(events.isEmpty ? ["No events in the next seven days"] : events.map(\.activityLine))))

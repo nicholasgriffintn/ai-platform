@@ -1,14 +1,15 @@
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import type { Teammate } from "~/infrastructure/database/schema";
-import type {
-  SharedTeammateWithAuthor,
-  SharedTeammate,
-  SharedTeammateFilters,
-  CreateSharedTeammateParams,
-  TeammateInstall,
-  TeammateRating,
+import {
+  SharedTeammateRepository,
+  type CreateSharedTeammateParams,
+  type SharedTeammate,
+  type SharedTeammateChanges,
+  type SharedTeammateFilters,
+  type SharedTeammateWithAuthor,
+  type TeammateInstall,
+  type TeammateRating,
 } from "~/modules/teammates/infrastructure/SharedTeammateRepository";
-import { SharedTeammateRepository } from "~/modules/teammates/infrastructure/SharedTeammateRepository";
 
 const ensureDb = (context: ServiceContext) => {
   context.ensureDatabase();
@@ -93,9 +94,7 @@ export const getSharedTeammateRatings = async (
 export const updateSharedTeammate = async (
   context: ServiceContext,
   sharedTeammateId: string,
-  updates: Partial<
-    Pick<SharedTeammate, "name" | "description" | "avatar_url" | "category" | "tags">
-  >,
+  updates: SharedTeammateChanges,
   userId?: number,
 ): Promise<void> => {
   const repo = ensureDb(context);

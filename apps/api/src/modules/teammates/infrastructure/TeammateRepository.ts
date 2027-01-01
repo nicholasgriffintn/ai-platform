@@ -10,11 +10,20 @@ import {
   PLATFORM_TEAMMATE_SCOPE_ID,
   POLY_TEAMMATE_ID,
 } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { generateId, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { Teammate } from "~/infrastructure/database/schema";
+import {
+  type Teammate,
+  conversation,
+  resource,
+  teammateContext,
+  teammates,
+} from "~/infrastructure/database/schema";
+import { currentTimestamp, excluded } from "~/infrastructure/database/sql";
+import { teammateColumns } from "~/infrastructure/database/teammateStorage";
 
 export interface CreateTeammateRecord {
   userId: number;
@@ -58,44 +67,34 @@ export interface PlatformTeammateRecord {
 export class TeammateRepository extends BaseRepository {
   public async createTeammate(record: CreateTeammateRecord): Promise<Teammate> {
     const id = generateId();
-    const insert = this.buildInsertQuery(
-      "teammates",
-      {
-        id,
-        user_id: record.userId,
-        owner_scope_type: record.ownerScopeType,
-        owner_scope_id: record.ownerScopeId,
-        derived_from_teammate_id: record.derivedFromTeammateId ?? null,
-        kind: record.kind ?? "colleague",
-        workspace_default: record.workspaceDefault ?? false,
-        name: record.name,
-        description: record.description,
-        avatar_url: record.avatarUrl ?? null,
-        character_id: record.characterId ?? null,
-        servers: record.servers ?? null,
-        model: record.model ?? null,
-        temperature:
-          record.temperature !== undefined && record.temperature !== null
-            ? record.temperature.toString()
-            : null,
-        max_steps: record.maxSteps ?? null,
-        system_prompt: record.systemPrompt ?? null,
-        few_shot_examples: record.fewShotExamples ?? null,
-        enabled_tools: record.enabledTools ?? null,
-        skill_ids: record.skillIds ?? null,
-        mode: record.mode ?? null,
-      },
-      {
-        jsonFields: ["servers", "few_shot_examples", "enabled_tools", "skill_ids"],
-        returning: "*",
-      },
-    );
 
-    if (!insert) {
-      throw new AssistantError("Failed to build teammate insert query", ErrorType.INTERNAL_ERROR);
-    }
-
-    const created = await this.runQuery<Teammate>(insert.query, insert.values, true);
+    const created =
+      (await this.database
+        .insert(teammates)
+        .values({
+          id,
+          user_id: record.userId,
+          owner_scope_type: record.ownerScopeType,
+          owner_scope_id: record.ownerScopeId,
+          derived_from_teammate_id: record.derivedFromTeammateId ?? null,
+          kind: record.kind ?? "colleague",
+          workspace_default: record.workspaceDefault ?? false,
+          name: record.name,
+          description: record.description,
+          avatar_url: record.avatarUrl ?? null,
+          character_id: record.characterId ?? null,
+          servers: record.servers ?? null,
+          model: record.model ?? null,
+          temperature: record.temperature?.toString() ?? null,
+          max_steps: record.maxSteps ?? null,
+          system_prompt: record.systemPrompt ?? null,
+          few_shot_examples: record.fewShotExamples ?? null,
+          enabled_tools: record.enabledTools ?? null,
+          skill_ids: record.skillIds ?? null,
+          mode: record.mode ?? null,
+        })
+        .returning(teammateColumns)
+        .get()) ?? null;
 
     if (!created) {
       throw new AssistantError("Failed to insert teammate", ErrorType.INTERNAL_ERROR);
@@ -106,27 +105,29 @@ export class TeammateRepository extends BaseRepository {
 
   public async getTeammatesForScopes(userId: number, workspaceIds: string[]): Promise<Teammate[]> {
     const uniqueWorkspaceIds = [...new Set(workspaceIds)];
-    const workspaceClause = uniqueWorkspaceIds.length
-      ? ` OR (owner_scope_type = 'workspace' AND owner_scope_id IN (${uniqueWorkspaceIds
-          .map(() => "?")
-          .join(", ")}))`
-      : "";
 
-    return this.runQuery<Teammate>(
-      `SELECT * FROM teammates
-			 WHERE (owner_scope_type = 'user' AND owner_scope_id = ?)${workspaceClause}
-				OR (owner_scope_type = 'platform' AND id != ?)
-			 ORDER BY created_at DESC`,
-      [String(userId), ...uniqueWorkspaceIds, POLY_TEAMMATE_ID],
-    );
+    return this.database
+      .select(teammateColumns)
+      .from(teammates)
+      .where(
+        or(
+          and(eq(teammates.owner_scope_type, "user"), eq(teammates.owner_scope_id, String(userId))),
+          and(
+            eq(teammates.owner_scope_type, "workspace"),
+            inArray(teammates.owner_scope_id, uniqueWorkspaceIds),
+          ),
+          and(eq(teammates.owner_scope_type, "platform"), ne(teammates.id, POLY_TEAMMATE_ID)),
+        ),
+      )
+      .orderBy(desc(teammates.created_at));
   }
 
   public async listPlatformTeammates(): Promise<Teammate[]> {
-    return this.runQuery<Teammate>(
-      `SELECT * FROM teammates
-       WHERE owner_scope_type = 'platform'
-       ORDER BY id ASC`,
-    );
+    return this.database
+      .select(teammateColumns)
+      .from(teammates)
+      .where(eq(teammates.owner_scope_type, "platform"))
+      .orderBy(asc(teammates.id));
   }
 
   public async upsertPlatformTeammates(records: PlatformTeammateRecord[]): Promise<void> {
@@ -135,69 +136,77 @@ export class TeammateRepository extends BaseRepository {
     }
 
     const statements = records.map((record) =>
-      this.env.DB.prepare(
-        `INSERT INTO teammates (
-          id, user_id, owner_scope_type, owner_scope_id, derived_from_teammate_id, kind,
-          workspace_default, name, description, avatar_url, servers, model, temperature,
-          max_steps, system_prompt, few_shot_examples, enabled_tools, skill_ids, mode,
-          created_at, updated_at
-        ) VALUES (?, ?, 'platform', ?, NULL, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-          CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-        ON CONFLICT(id) DO UPDATE SET
-          kind = excluded.kind,
-          name = excluded.name,
-          description = excluded.description,
-          avatar_url = excluded.avatar_url,
-          servers = excluded.servers,
-          model = excluded.model,
-          temperature = excluded.temperature,
-          max_steps = excluded.max_steps,
-          system_prompt = excluded.system_prompt,
-          few_shot_examples = excluded.few_shot_examples,
-          enabled_tools = excluded.enabled_tools,
-          skill_ids = excluded.skill_ids,
-          mode = excluded.mode,
-          updated_at = CURRENT_TIMESTAMP
-        WHERE teammates.owner_scope_type = 'platform'`,
-      ).bind(
-        record.id,
-        PLATFORM_TEAMMATE_AUTHOR_USER_ID,
-        PLATFORM_TEAMMATE_SCOPE_ID,
-        record.kind,
-        record.name,
-        record.description,
-        record.avatarUrl,
-        JSON.stringify(record.servers),
-        record.model,
-        record.temperature !== null ? record.temperature.toString() : null,
-        record.maxSteps,
-        record.systemPrompt,
-        record.fewShotExamples ? JSON.stringify(record.fewShotExamples) : null,
-        record.enabledTools ? JSON.stringify(record.enabledTools) : null,
-        record.skillIds ? JSON.stringify(record.skillIds) : null,
-        record.mode,
-      ),
+      this.database
+        .insert(teammates)
+        .values({
+          id: record.id,
+          user_id: PLATFORM_TEAMMATE_AUTHOR_USER_ID,
+          owner_scope_type: "platform",
+          owner_scope_id: PLATFORM_TEAMMATE_SCOPE_ID,
+          derived_from_teammate_id: null,
+          kind: record.kind,
+          workspace_default: false,
+          name: record.name,
+          description: record.description,
+          avatar_url: record.avatarUrl,
+          servers: record.servers,
+          model: record.model,
+          temperature: record.temperature?.toString() ?? null,
+          max_steps: record.maxSteps,
+          system_prompt: record.systemPrompt,
+          few_shot_examples: record.fewShotExamples ?? null,
+          enabled_tools: record.enabledTools ?? null,
+          skill_ids: record.skillIds ?? null,
+          mode: record.mode,
+          created_at: currentTimestamp,
+          updated_at: currentTimestamp,
+        })
+        .onConflictDoUpdate({
+          target: teammates.id,
+          set: {
+            kind: excluded(teammates.kind),
+            name: excluded(teammates.name),
+            description: excluded(teammates.description),
+            avatar_url: excluded(teammates.avatar_url),
+            servers: excluded(teammates.servers),
+            model: excluded(teammates.model),
+            temperature: excluded(teammates.temperature),
+            max_steps: excluded(teammates.max_steps),
+            system_prompt: excluded(teammates.system_prompt),
+            few_shot_examples: excluded(teammates.few_shot_examples),
+            enabled_tools: excluded(teammates.enabled_tools),
+            skill_ids: excluded(teammates.skill_ids),
+            mode: excluded(teammates.mode),
+          },
+          setWhere: eq(teammates.owner_scope_type, "platform"),
+        }),
     );
 
-    await this.executeBatch(statements);
+    await this.executeStatements(statements);
   }
 
   public async listWorkspaceDefaults(workspaceId: string): Promise<Teammate[]> {
-    return this.runQuery<Teammate>(
-      `SELECT * FROM teammates
-       WHERE owner_scope_type = 'workspace' AND owner_scope_id = ? AND workspace_default = 1
-       ORDER BY created_at DESC`,
-      [workspaceId],
-    );
+    return this.database
+      .select(teammateColumns)
+      .from(teammates)
+      .where(
+        and(
+          eq(teammates.owner_scope_type, "workspace"),
+          eq(teammates.owner_scope_id, workspaceId),
+          eq(teammates.workspace_default, true),
+        ),
+      )
+      .orderBy(desc(teammates.created_at));
   }
 
   public async listForWorkspace(workspaceId: string): Promise<Teammate[]> {
-    return this.runQuery<Teammate>(
-      `SELECT * FROM teammates
-       WHERE owner_scope_type = 'workspace' AND owner_scope_id = ?
-       ORDER BY created_at ASC`,
-      [workspaceId],
-    );
+    return this.database
+      .select(teammateColumns)
+      .from(teammates)
+      .where(
+        and(eq(teammates.owner_scope_type, "workspace"), eq(teammates.owner_scope_id, workspaceId)),
+      )
+      .orderBy(asc(teammates.created_at));
   }
 
   public async getTeammatesByIds(teammateIds: string[]): Promise<Teammate[]> {
@@ -207,18 +216,21 @@ export class TeammateRepository extends BaseRepository {
       return [];
     }
 
-    return this.runQuery<Teammate>(
-      `SELECT * FROM teammates
-			 WHERE id IN (${uniqueIds.map(() => "?").join(", ")})
-			 ORDER BY created_at DESC`,
-      uniqueIds,
-    );
+    return this.database
+      .select(teammateColumns)
+      .from(teammates)
+      .where(inArray(teammates.id, uniqueIds))
+      .orderBy(desc(teammates.created_at));
   }
 
   public async getTeammateById(teammateId: string): Promise<Teammate | null> {
-    const { query, values } = this.buildSelectQuery("teammates", { id: teammateId });
-
-    return this.runQuery<Teammate>(query, values, true);
+    return (
+      (await this.database
+        .select(teammateColumns)
+        .from(teammates)
+        .where(eq(teammates.id, teammateId))
+        .get()) ?? null
+    );
   }
 
   public async updateTeammate(
@@ -241,63 +253,51 @@ export class TeammateRepository extends BaseRepository {
       workspace_default: boolean;
     }>,
   ): Promise<void> {
-    const allowedFields = [
-      "name",
-      "description",
-      "avatar_url",
-      "character_id",
-      "servers",
-      "model",
-      "temperature",
-      "max_steps",
-      "system_prompt",
-      "few_shot_examples",
-      "enabled_tools",
-      "skill_ids",
-      "mode",
-      "kind",
-      "workspace_default",
-    ];
-
-    const result = this.buildUpdateQuery("teammates", data, allowedFields, "id = ?", [teammateId], {
-      jsonFields: ["servers", "few_shot_examples", "enabled_tools", "skill_ids"],
-      transformer: (field, value) => {
-        if (field === "temperature" && typeof value === "number") {
-          return value.toString();
-        }
-
-        return value;
-      },
-    });
-
-    if (!result) {
+    if (!hasDefinedValue(data)) {
       return;
     }
 
-    const queryWithTimestamp = result.query.replace(
-      "updated_at = datetime('now')",
-      "updated_at = CURRENT_TIMESTAMP",
-    );
+    const { temperature, ...changes } = data;
 
-    await this.executeRun(queryWithTimestamp, result.values);
+    await this.database
+      .update(teammates)
+      .set({
+        ...changes,
+        temperature: typeof temperature === "number" ? temperature.toString() : temperature,
+      })
+      .where(eq(teammates.id, teammateId));
   }
 
   public async deleteTeammate(teammateId: string): Promise<void> {
-    await this.executeBatch([
-      this.env.DB.prepare(
-        `UPDATE resource
-         SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-         WHERE resource_type = 'memory' AND id IN (
-           SELECT memory_document_id FROM teammate_context WHERE teammate_id = ?
-         ) AND deleted_at IS NULL`,
-      ).bind(teammateId),
-      this.env.DB.prepare(
-        `DELETE FROM conversation
-         WHERE id IN (
-           SELECT home_conversation_id FROM teammate_context WHERE teammate_id = ?
-         )`,
-      ).bind(teammateId),
-      this.env.DB.prepare("DELETE FROM teammates WHERE id = ?").bind(teammateId),
+    await this.database.batch([
+      this.database
+        .update(resource)
+        .set({ deleted_at: currentTimestamp })
+        .where(
+          and(
+            eq(resource.resource_type, "memory"),
+            inArray(
+              resource.id,
+              this.database
+                .select({ memory_document_id: teammateContext.memory_document_id })
+                .from(teammateContext)
+                .where(eq(teammateContext.teammate_id, teammateId)),
+            ),
+            isNull(resource.deleted_at),
+          ),
+        ),
+      this.database
+        .delete(conversation)
+        .where(
+          inArray(
+            conversation.id,
+            this.database
+              .select({ home_conversation_id: teammateContext.home_conversation_id })
+              .from(teammateContext)
+              .where(eq(teammateContext.teammate_id, teammateId)),
+          ),
+        ),
+      this.database.delete(teammates).where(eq(teammates.id, teammateId)),
     ]);
   }
 }

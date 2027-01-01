@@ -884,7 +884,7 @@ struct ServiceStoreTests {
     @Test func conversationManagerAnswersStructuredTaskQuestionsAfterServerAcknowledgement() async throws {
         let apiClient = ConversationAPIClientStub()
         let pending = makeProjectTaskDetail(interaction: makeProjectTaskInteraction())
-        let resolvedTask = makeProjectTaskControlTask(status: "queued", blockedReason: nil)
+        let resolvedTask = makeProjectTask(status: "queued", blockedReason: nil)
         let resolved = makeProjectTaskDetail(
             task: resolvedTask,
             interaction: makeProjectTaskInteraction(status: "resolved")
@@ -957,7 +957,7 @@ struct ServiceStoreTests {
         apiClient.projectTaskDetails = [
             makeProjectTaskDetail(interaction: makeProjectTaskInteraction()),
             makeProjectTaskDetail(
-                task: makeProjectTaskControlTask(status: "running", blockedReason: nil),
+                task: makeProjectTask(status: "running", blockedReason: nil),
                 interaction: makeProjectTaskInteraction(status: "resolved")
             )
         ]
@@ -1031,7 +1031,7 @@ struct ServiceStoreTests {
             toolName: "use_recipe_connector",
             reason: "Read the connected service"
         )
-        let interruptedTask = makeProjectTaskControlTask(
+        let interruptedTask = makeProjectTask(
             blockedReason: "dispatch_failed",
             blockedDetail: "The decision was saved, but the provider could not resume."
         )

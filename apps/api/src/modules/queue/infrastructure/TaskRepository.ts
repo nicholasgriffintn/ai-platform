@@ -1,10 +1,24 @@
-import { recordD1ResultMeta } from "@ngriffin_uk/polychat-ai-billing";
 import type { TaskType, ScheduleType, TaskStatus } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { generateId, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { Task } from "~/infrastructure/database/schema";
+import { type Task, tasks, taskExecutions } from "~/infrastructure/database/schema";
+import { keepValue, requiredColumn } from "~/infrastructure/database/sql";
 import { publishUserEvent } from "~/modules/sync/application/conversation-events";
 import type { IEnv } from "~/types";
 
@@ -61,6 +75,12 @@ export interface UpdateTaskParams {
   error_message?: string;
 }
 
+const OPEN_STATUSES = ["pending", "queued", "running"] as const;
+
+function belongsToConversation(conversationId: string): SQL {
+  return sql`json_extract(${tasks.task_data}, '$.conversationId') = ${conversationId}`;
+}
+
 export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
   private announce(task: Task | null | undefined): void {
     if (task?.user_id) {
@@ -79,35 +99,32 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     };
   }
 
+  private taskValues(params: CreateTaskParams): typeof tasks.$inferInsert {
+    return {
+      id: params.id ?? generateId(),
+      task_type: params.task_type,
+      user_id: params.user_id ?? null,
+      project_id: params.project_id ?? null,
+      task_data: params.task_data ? JSON.stringify(params.task_data) : null,
+      schedule_type: params.schedule_type ?? "immediate",
+      scheduled_at: params.scheduled_at ?? null,
+      cron_expression: params.cron_expression ?? null,
+      priority: params.priority ?? 5,
+      metadata: params.metadata ? JSON.stringify(params.metadata) : null,
+      created_by: params.created_by,
+      status: params.status ?? "pending",
+      workflow_instance_id: params.status === "suspended" ? null : generateId(),
+      attempts: 0,
+      max_attempts: 3,
+    };
+  }
+
   public async createTask(params: CreateTaskParams): Promise<Task | null> {
-    const id = params.id ?? generateId();
-    const insert = this.buildInsertQuery(
-      "tasks",
-      {
-        id,
-        task_type: params.task_type,
-        user_id: params.user_id ?? null,
-        project_id: params.project_id ?? null,
-        task_data: params.task_data ? JSON.stringify(params.task_data) : null,
-        schedule_type: params.schedule_type ?? "immediate",
-        scheduled_at: params.scheduled_at ?? null,
-        cron_expression: params.cron_expression ?? null,
-        priority: params.priority ?? 5,
-        metadata: params.metadata ? JSON.stringify(params.metadata) : null,
-        created_by: params.created_by,
-        status: params.status ?? "pending",
-        workflow_instance_id: params.status === "suspended" ? null : generateId(),
-        attempts: 0,
-        max_attempts: 3,
-      },
-      { jsonFields: ["task_data", "metadata"], returning: "*" },
-    );
-
-    if (!insert) {
-      return null;
-    }
-
-    const task = await this.runQuery<Task>(insert.query, insert.values, true);
+    const task = await this.database
+      .insert(tasks)
+      .values(this.taskValues(params))
+      .returning()
+      .get();
 
     if (!task) {
       return null;
@@ -121,28 +138,11 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
   public async createTaskIfAbsent(
     params: CreateTaskParams & { id: string },
   ): Promise<{ task: Task | null; created: boolean }> {
-    const [inserted] = await this.runQuery<Task>(
-      `INSERT OR IGNORE INTO tasks (
-				id, task_type, user_id, project_id, task_data, schedule_type, scheduled_at,
-				cron_expression, priority, metadata, created_by, workflow_instance_id, status, attempts,
-				max_attempts
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 3)
-			RETURNING *`,
-      [
-        params.id,
-        params.task_type,
-        params.user_id ?? null,
-        params.project_id ?? null,
-        params.task_data ? JSON.stringify(params.task_data) : null,
-        params.schedule_type ?? "immediate",
-        params.scheduled_at ?? null,
-        params.cron_expression ?? null,
-        params.priority ?? 5,
-        params.metadata ? JSON.stringify(params.metadata) : null,
-        params.created_by,
-        generateId(),
-      ],
-    );
+    const [inserted] = await this.database
+      .insert(tasks)
+      .values(this.taskValues({ ...params, status: "pending" }))
+      .onConflictDoNothing()
+      .returning();
 
     if (!inserted) {
       return { task: await this.getTaskById(params.id), created: false };
@@ -154,8 +154,7 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
   }
 
   public async getTaskById(taskId: string): Promise<Task | null> {
-    const { query, values } = this.buildSelectQuery("tasks", { id: taskId });
-    const result = await this.runQuery<Task>(query, values, true);
+    const result = await this.database.select().from(tasks).where(eq(tasks.id, taskId)).get();
 
     if (!result) {
       return null;
@@ -165,45 +164,52 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
   }
 
   public async getTasksByUserId(userId: number, limit = 50): Promise<Task[]> {
-    const { query, values } = this.buildSelectQuery(
-      "tasks",
-      { user_id: userId },
-      { orderBy: "created_at DESC", limit },
-    );
-    const result = await this.runQuery<Task>(query, values);
+    const result = await this.database
+      .select()
+      .from(tasks)
+      .where(eq(tasks.user_id, userId))
+      .orderBy(desc(tasks.created_at))
+      .limit(limit);
 
-    if (!result) {
-      return [];
-    }
-
-    return Array.isArray(result) ? result.map((task) => this.parseTask(task)) : [];
+    return result.map((task) => this.parseTask(task));
   }
 
   public async summariseTaskTypes(since: Date): Promise<TaskTypeSummaryRow[]> {
     const cutoff = since.toISOString();
+    const isWaiting = inArray(tasks.status, ["pending", "queued"]);
+    const completedSince = sql`${tasks.status} = 'completed'
+      AND datetime(${tasks.completed_at}) >= datetime(${cutoff})`;
+    const running = sql<number>`SUM(${tasks.status} = 'running')`;
+    const waiting = sql<number>`SUM(${isWaiting} AND (${tasks.scheduled_at} IS NULL
+      OR datetime(${tasks.scheduled_at}) <= datetime('now')))`;
+    const failed = sql<number>`SUM(${tasks.status} = 'failed'
+      AND datetime(${tasks.updated_at}) >= datetime(${cutoff}))`;
 
-    return this.runQuery<TaskTypeSummaryRow>(
-      `SELECT task_type,
-              SUM(status = 'running') AS running,
-              SUM(status IN ('pending', 'queued')
-                AND (scheduled_at IS NULL OR datetime(scheduled_at) <= datetime('now'))) AS waiting,
-              SUM(status IN ('pending', 'queued')
-                AND scheduled_at IS NOT NULL AND datetime(scheduled_at) > datetime('now')) AS scheduled,
-              SUM(status = 'suspended') AS suspended,
-              SUM(status = 'failed' AND datetime(updated_at) >= datetime(?)) AS failed,
-              SUM(status = 'completed' AND datetime(completed_at) >= datetime(?)) AS completed,
-              AVG(CASE WHEN status = 'completed' AND datetime(completed_at) >= datetime(?)
-                THEN (julianday(completed_at) - julianday(created_at)) * 86400000 END)
-                AS average_turnaround_ms,
-              MIN(CASE WHEN status IN ('pending', 'queued', 'running') THEN created_at END)
-                AS oldest_open
-       FROM tasks
-       WHERE status IN ('pending', 'queued', 'running', 'suspended')
-          OR datetime(updated_at) >= datetime(?)
-       GROUP BY task_type
-       ORDER BY running DESC, waiting DESC, failed DESC, task_type ASC`,
-      [cutoff, cutoff, cutoff, cutoff],
-    );
+    return this.database
+      .select({
+        task_type: tasks.task_type,
+        running,
+        waiting,
+        scheduled: sql<number>`SUM(${isWaiting} AND ${tasks.scheduled_at} IS NOT NULL
+          AND datetime(${tasks.scheduled_at}) > datetime('now'))`,
+        suspended: sql<number>`SUM(${tasks.status} = 'suspended')`,
+        failed,
+        completed: sql<number>`SUM(${completedSince})`,
+        average_turnaround_ms: sql<number | null>`AVG(CASE WHEN ${completedSince}
+          THEN (julianday(${tasks.completed_at}) - julianday(${tasks.created_at})) * 86400000 END)`,
+        oldest_open: sql<
+          string | null
+        >`MIN(CASE WHEN ${inArray(tasks.status, OPEN_STATUSES)} THEN ${tasks.created_at} END)`,
+      })
+      .from(tasks)
+      .where(
+        or(
+          inArray(tasks.status, [...OPEN_STATUSES, "suspended"]),
+          sql`datetime(${tasks.updated_at}) >= datetime(${cutoff})`,
+        ),
+      )
+      .groupBy(tasks.task_type)
+      .orderBy(desc(running), desc(waiting), desc(failed), asc(tasks.task_type));
   }
 
   public async listRecentTasks(params: {
@@ -211,52 +217,65 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     taskType?: string;
     limit: number;
   }): Promise<TaskOverviewRow[]> {
-    return this.runQuery<TaskOverviewRow>(
-      `SELECT id, task_type, status, user_id, priority, attempts, max_attempts, scheduled_at,
-              last_attempted_at, completed_at, workflow_instance_id, error_message, created_at,
-              updated_at
-       FROM tasks
-       WHERE status IN (${params.statuses.map(() => "?").join(", ")})
-         AND (? IS NULL OR task_type = ?)
-       ORDER BY updated_at DESC
-       LIMIT ?`,
-      [...params.statuses, params.taskType ?? null, params.taskType ?? null, params.limit],
-    );
+    return this.database
+      .select({
+        id: tasks.id,
+        task_type: tasks.task_type,
+        status: tasks.status,
+        user_id: tasks.user_id,
+        priority: requiredColumn(tasks.priority),
+        attempts: requiredColumn(tasks.attempts),
+        max_attempts: requiredColumn(tasks.max_attempts),
+        scheduled_at: tasks.scheduled_at,
+        last_attempted_at: tasks.last_attempted_at,
+        completed_at: tasks.completed_at,
+        workflow_instance_id: tasks.workflow_instance_id,
+        error_message: tasks.error_message,
+        created_at: tasks.created_at,
+        updated_at: tasks.updated_at,
+      })
+      .from(tasks)
+      .where(
+        and(
+          inArray(tasks.status, params.statuses),
+          params.taskType === undefined ? undefined : sql`${tasks.task_type} = ${params.taskType}`,
+        ),
+      )
+      .orderBy(desc(tasks.updated_at))
+      .limit(params.limit);
   }
 
   public async getPendingTasks(limit: number, updatedBefore: Date): Promise<Task[]> {
-    const result = await this.runQuery<Task>(
-      `SELECT * FROM tasks
-       WHERE status = 'pending' AND datetime(updated_at) <= datetime(?)
-       ORDER BY priority DESC, created_at ASC
-       LIMIT ?`,
-      [updatedBefore.toISOString(), limit],
-    );
+    const result = await this.database
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.status, "pending"),
+          sql`datetime(${tasks.updated_at}) <= datetime(${updatedBefore.toISOString()})`,
+        ),
+      )
+      .orderBy(desc(tasks.priority), asc(tasks.created_at))
+      .limit(limit);
 
-    return result ? result.map((task) => this.parseTask(task)) : [];
+    return result.map((task) => this.parseTask(task));
   }
 
   public async updateTask(taskId: string, params: UpdateTaskParams): Promise<Task | null> {
-    const fieldsToUpdate = Object.keys(params);
-
-    const update = this.buildUpdateQuery(
-      "tasks",
-      params as Record<string, unknown>,
-      fieldsToUpdate,
-      "id = ?",
-      [taskId],
-      { returning: "*" },
-    );
-
-    if (!update) {
+    if (!hasDefinedValue(params)) {
       return null;
     }
 
-    const task = await this.runQuery<Task>(update.query, update.values, true);
+    const task = await this.database
+      .update(tasks)
+      .set(params)
+      .where(eq(tasks.id, taskId))
+      .returning()
+      .get();
 
     this.announce(task);
 
-    return task;
+    return task ?? null;
   }
 
   public async settleSuspendedRecipeTask(params: {
@@ -266,20 +285,23 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     completedAt: string;
     errorMessage?: string;
   }): Promise<Task | null> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = ?, completed_at = ?, error_message = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND user_id = ? AND task_type = 'recipe_execution' AND status = 'suspended'
-       RETURNING *`,
-      [
-        params.status,
-        params.completedAt,
-        params.errorMessage ?? null,
-        params.taskId,
-        params.userId,
-      ],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({
+        status: params.status,
+        completed_at: params.completedAt,
+        error_message: params.errorMessage ?? null,
+      })
+      .where(
+        and(
+          eq(tasks.id, params.taskId),
+          eq(tasks.user_id, params.userId),
+          eq(tasks.task_type, "recipe_execution"),
+          eq(tasks.status, "suspended"),
+        ),
+      )
+      .returning()
+      .get();
 
     this.announce(task);
 
@@ -292,14 +314,19 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     conversationId: string;
     limit: number;
   }): Promise<Task[]> {
-    const result = await this.runQuery<Task>(
-      `SELECT * FROM tasks
-       WHERE task_type = ? AND user_id = ? AND status = 'suspended'
-         AND json_extract(task_data, '$.conversationId') = ?
-       ORDER BY created_at ASC, id ASC
-       LIMIT ?`,
-      [params.taskType, params.userId, params.conversationId, params.limit],
-    );
+    const result = await this.database
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.task_type, params.taskType),
+          eq(tasks.user_id, params.userId),
+          eq(tasks.status, "suspended"),
+          belongsToConversation(params.conversationId),
+        ),
+      )
+      .orderBy(asc(tasks.created_at), asc(tasks.id))
+      .limit(params.limit);
 
     return result.map((task) => this.parseTask(task));
   }
@@ -309,13 +336,18 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     updatedBefore: string;
     limit: number;
   }): Promise<Task[]> {
-    const result = await this.runQuery<Task>(
-      `SELECT * FROM tasks
-       WHERE task_type = ? AND status = 'suspended' AND datetime(updated_at) <= datetime(?)
-       ORDER BY created_at ASC, id ASC
-       LIMIT ?`,
-      [params.taskType, params.updatedBefore, params.limit],
-    );
+    const result = await this.database
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.task_type, params.taskType),
+          eq(tasks.status, "suspended"),
+          sql`datetime(${tasks.updated_at}) <= datetime(${params.updatedBefore})`,
+        ),
+      )
+      .orderBy(asc(tasks.created_at), asc(tasks.id))
+      .limit(params.limit);
 
     return result.map((task) => this.parseTask(task));
   }
@@ -325,14 +357,19 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     taskType: TaskType;
     userId: number;
   }): Promise<boolean> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'cancelled', completed_at = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND task_type = ? AND user_id = ? AND status = 'suspended'
-       RETURNING *`,
-      [new Date().toISOString(), params.taskId, params.taskType, params.userId],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({ status: "cancelled", completed_at: new Date().toISOString() })
+      .where(
+        and(
+          eq(tasks.id, params.taskId),
+          eq(tasks.task_type, params.taskType),
+          eq(tasks.user_id, params.userId),
+          eq(tasks.status, "suspended"),
+        ),
+      )
+      .returning()
+      .get();
 
     this.announce(task);
 
@@ -343,32 +380,42 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     taskType: TaskType;
     conversationId: string;
   }): Promise<Task | null> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'pending', workflow_instance_id = ?, attempts = 0,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = (
-         SELECT id FROM tasks
-         WHERE task_type = ? AND status = 'suspended'
-           AND json_extract(task_data, '$.conversationId') = ?
-         ORDER BY created_at ASC, id ASC
-         LIMIT 1
-       )
-       AND NOT EXISTS (
-         SELECT 1 FROM tasks
-         WHERE task_type = ? AND status IN ('pending', 'queued', 'running')
-           AND json_extract(task_data, '$.conversationId') = ?
-       )
-       RETURNING *`,
-      [
-        generateId(),
-        params.taskType,
-        params.conversationId,
-        params.taskType,
-        params.conversationId,
-      ],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({ status: "pending", workflow_instance_id: generateId(), attempts: 0 })
+      .where(
+        and(
+          eq(
+            tasks.id,
+            this.database
+              .select({ id: tasks.id })
+              .from(tasks)
+              .where(
+                and(
+                  eq(tasks.task_type, params.taskType),
+                  eq(tasks.status, "suspended"),
+                  belongsToConversation(params.conversationId),
+                ),
+              )
+              .orderBy(asc(tasks.created_at), asc(tasks.id))
+              .limit(1),
+          ),
+          notExists(
+            this.database
+              .select({ found: sql`1` })
+              .from(tasks)
+              .where(
+                and(
+                  eq(tasks.task_type, params.taskType),
+                  inArray(tasks.status, OPEN_STATUSES),
+                  belongsToConversation(params.conversationId),
+                ),
+              ),
+          ),
+        ),
+      )
+      .returning()
+      .get();
 
     this.announce(task);
 
@@ -376,27 +423,32 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
   }
 
   public async assignWorkflowInstance(taskId: string): Promise<Task | null> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET workflow_instance_id = COALESCE(workflow_instance_id, ?)
-       WHERE id = ? AND status = 'pending'
-       RETURNING *`,
-      [generateId(), taskId],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({
+        workflow_instance_id: sql`COALESCE(${tasks.workflow_instance_id}, ${generateId()})`,
+        updated_at: keepValue(tasks.updated_at),
+      })
+      .where(and(eq(tasks.id, taskId), eq(tasks.status, "pending")))
+      .returning()
+      .get();
 
     return task ? this.parseTask(task) : null;
   }
 
   public async markTaskQueued(taskId: string, instanceId: string): Promise<void> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'queued', updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND workflow_instance_id = ? AND status = 'pending'
-       RETURNING *`,
-      [taskId, instanceId],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({ status: "queued" })
+      .where(
+        and(
+          eq(tasks.id, taskId),
+          eq(tasks.workflow_instance_id, instanceId),
+          eq(tasks.status, "pending"),
+        ),
+      )
+      .returning()
+      .get();
 
     this.announce(task);
   }
@@ -405,15 +457,19 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     taskId: string,
     fromStatuses: readonly TaskStatus[],
   ): Promise<Task | null> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'pending', workflow_instance_id = ?, execution_owner_token = NULL,
-           attempts = 0, error_message = NULL, completed_at = NULL, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND status IN (${fromStatuses.map(() => "?").join(", ")})
-       RETURNING *`,
-      [generateId(), taskId, ...fromStatuses],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({
+        status: "pending",
+        workflow_instance_id: generateId(),
+        execution_owner_token: null,
+        attempts: 0,
+        error_message: null,
+        completed_at: null,
+      })
+      .where(and(eq(tasks.id, taskId), inArray(tasks.status, fromStatuses)))
+      .returning()
+      .get();
 
     this.announce(task);
 
@@ -425,15 +481,23 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     instanceId: string;
     ownerToken: string;
   }): Promise<Task | null> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'running', execution_owner_token = ?, attempts = attempts + 1,
-           last_attempted_at = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND workflow_instance_id = ? AND status IN ('pending', 'queued', 'running')
-       RETURNING *`,
-      [params.ownerToken, new Date().toISOString(), params.taskId, params.instanceId],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({
+        status: "running",
+        execution_owner_token: params.ownerToken,
+        attempts: sql`${tasks.attempts} + 1`,
+        last_attempted_at: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(tasks.id, params.taskId),
+          eq(tasks.workflow_instance_id, params.instanceId),
+          inArray(tasks.status, OPEN_STATUSES),
+        ),
+      )
+      .returning()
+      .get();
 
     return task ? this.parseTask(task) : null;
   }
@@ -443,30 +507,43 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     instanceId: string;
     ownerToken: string;
   }): Promise<boolean> {
-    const row = await this.runQuery<{ id: string }>(
-      `UPDATE tasks
-       SET status = 'running', execution_owner_token = ?
-       WHERE id = ? AND workflow_instance_id = ? AND status IN ('pending', 'queued', 'running')
-       RETURNING id`,
-      [params.ownerToken, params.taskId, params.instanceId],
-      true,
-    );
+    const row = await this.database
+      .update(tasks)
+      .set({
+        status: "running",
+        execution_owner_token: params.ownerToken,
+        updated_at: keepValue(tasks.updated_at),
+      })
+      .where(
+        and(
+          eq(tasks.id, params.taskId),
+          eq(tasks.workflow_instance_id, params.instanceId),
+          inArray(tasks.status, OPEN_STATUSES),
+        ),
+      )
+      .returning({ id: tasks.id })
+      .get();
 
-    return row !== null;
+    return row !== undefined;
   }
 
   public async isTaskExecutionOwner(params: {
     taskId: string;
     ownerToken: string;
   }): Promise<boolean> {
-    const row = await this.runQuery<{ owned: number }>(
-      `SELECT 1 AS owned FROM tasks
-       WHERE id = ? AND status = 'running' AND execution_owner_token = ?`,
-      [params.taskId, params.ownerToken],
-      true,
-    );
+    const row = await this.database
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.id, params.taskId),
+          eq(tasks.status, "running"),
+          eq(tasks.execution_owner_token, params.ownerToken),
+        ),
+      )
+      .get();
 
-    return row?.owned === 1;
+    return row !== undefined;
   }
 
   public async updateOwnedTask(
@@ -474,21 +551,18 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     ownerToken: string,
     params: UpdateTaskParams,
   ): Promise<Task | null> {
-    const updates = { ...params, execution_owner_token: null };
-    const update = this.buildUpdateQuery(
-      "tasks",
-      updates,
-      Object.keys(updates),
-      "id = ? AND status = 'running' AND execution_owner_token = ?",
-      [taskId, ownerToken],
-      { returning: "*" },
-    );
-
-    if (!update) {
-      return null;
-    }
-
-    const task = await this.runQuery<Task>(update.query, update.values, true);
+    const task = await this.database
+      .update(tasks)
+      .set({ ...params, execution_owner_token: null })
+      .where(
+        and(
+          eq(tasks.id, taskId),
+          eq(tasks.status, "running"),
+          eq(tasks.execution_owner_token, ownerToken),
+        ),
+      )
+      .returning()
+      .get();
 
     this.announce(task);
 
@@ -496,14 +570,12 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
   }
 
   public async cancelOpenTask(taskId: string): Promise<Task | null> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'cancelled', completed_at = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND status NOT IN ('completed', 'cancelled')
-       RETURNING *`,
-      [new Date().toISOString(), taskId],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({ status: "cancelled", completed_at: new Date().toISOString() })
+      .where(and(eq(tasks.id, taskId), notInArray(tasks.status, ["completed", "cancelled"])))
+      .returning()
+      .get();
 
     this.announce(task);
 
@@ -515,66 +587,84 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     instanceId: string,
     errorMessage: string,
   ): Promise<boolean> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'failed', execution_owner_token = NULL, error_message = ?, completed_at = ?,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND workflow_instance_id = ? AND status IN ('pending', 'queued', 'running')
-       RETURNING *`,
-      [errorMessage, new Date().toISOString(), taskId, instanceId],
-      true,
-    );
+    const task = await this.database
+      .update(tasks)
+      .set({
+        status: "failed",
+        execution_owner_token: null,
+        error_message: errorMessage,
+        completed_at: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(tasks.id, taskId),
+          eq(tasks.workflow_instance_id, instanceId),
+          inArray(tasks.status, OPEN_STATUSES),
+        ),
+      )
+      .returning()
+      .get();
 
     this.announce(task);
 
-    return task !== null;
+    return task !== undefined;
   }
 
   public async listOpenWorkflowTasksUpdatedBefore(cutoff: Date): Promise<Task[]> {
-    const result = await this.runQuery<Task>(
-      `SELECT * FROM tasks
-       WHERE status IN ('queued', 'running')
-         AND workflow_instance_id IS NOT NULL
-         AND datetime(updated_at) < datetime(?)
-       ORDER BY created_at ASC`,
-      [cutoff.toISOString()],
-    );
+    const result = await this.database
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          inArray(tasks.status, ["queued", "running"]),
+          isNotNull(tasks.workflow_instance_id),
+          sql`datetime(${tasks.updated_at}) < datetime(${cutoff.toISOString()})`,
+        ),
+      )
+      .orderBy(asc(tasks.created_at));
 
     return result.map((task) => this.parseTask(task));
   }
 
   public async sampleDueWorkflowTasks(updatedBefore: Date, limit: number): Promise<Task[]> {
-    const result = await this.runQuery<Task>(
-      `SELECT * FROM tasks
-       WHERE status IN ('queued', 'running')
-         AND workflow_instance_id IS NOT NULL
-         AND datetime(updated_at) < datetime(?)
-         AND (scheduled_at IS NULL OR datetime(scheduled_at) < datetime(?))
-       ORDER BY RANDOM()
-       LIMIT ?`,
-      [updatedBefore.toISOString(), updatedBefore.toISOString(), limit],
-    );
+    const result = await this.database
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          inArray(tasks.status, ["queued", "running"]),
+          isNotNull(tasks.workflow_instance_id),
+          sql`datetime(${tasks.updated_at}) < datetime(${updatedBefore.toISOString()})`,
+          or(
+            isNull(tasks.scheduled_at),
+            sql`datetime(${tasks.scheduled_at}) < datetime(${updatedBefore.toISOString()})`,
+          ),
+        ),
+      )
+      .orderBy(sql`RANDOM()`)
+      .limit(limit);
 
     return result.map((task) => this.parseTask(task));
   }
 
   public async deleteSettledTasksBefore(cutoff: Date, limit: number): Promise<number> {
-    const selection = `SELECT id FROM tasks
-       WHERE status IN ('completed', 'cancelled')
-         AND schedule_type = 'immediate'
-         AND datetime(COALESCE(completed_at, updated_at, created_at)) < datetime(?)
-       LIMIT ?`;
-    const bindings = [cutoff.toISOString(), limit];
-    const [executions, tasksDeleted] = await this.env.DB.batch([
-      this.env.DB.prepare(`DELETE FROM task_executions WHERE task_id IN (${selection})`).bind(
-        ...bindings,
-      ),
-      this.env.DB.prepare(`DELETE FROM tasks WHERE id IN (${selection})`).bind(...bindings),
+    const settledTasks = this.database
+      .select({ id: tasks.id })
+      .from(tasks)
+      .where(
+        and(
+          inArray(tasks.status, ["completed", "cancelled"]),
+          eq(tasks.schedule_type, "immediate"),
+          sql`datetime(COALESCE(${tasks.completed_at}, ${tasks.updated_at},
+            ${tasks.created_at})) < datetime(${cutoff.toISOString()})`,
+        ),
+      )
+      .limit(limit);
+    const [, deleted] = await this.database.batch([
+      this.database.delete(taskExecutions).where(inArray(taskExecutions.task_id, settledTasks)),
+      this.database.delete(tasks).where(inArray(tasks.id, settledTasks)),
     ]);
 
-    recordD1ResultMeta(executions?.meta);
-    recordD1ResultMeta(tasksDeleted?.meta);
-
-    return tasksDeleted?.meta?.changes ?? 0;
+    return deleted.meta.changes;
   }
 }

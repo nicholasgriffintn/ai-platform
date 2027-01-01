@@ -79,10 +79,10 @@ export class UserService {
     return { settings: page.data, syncStatus: page.sync_status };
   }
 
-  deleteProviderApiKey(providerId: string): Promise<void> {
-    return requestApi("delete", "/providers/{provider_id}", {
+  async deleteProviderApiKey(providerId: string): Promise<void> {
+    await requestApi("delete", "/providers/{provider_id}", {
       path: { provider_id: providerId },
-    }).then(() => undefined);
+    });
   }
 
   async syncProviders(): Promise<void> {
@@ -97,9 +97,7 @@ export class UserService {
     return requestApi("post", "/api_keys", { body: { name } });
   }
 
-  deleteApiKey(keyId: string): Promise<void> {
-    return requestApi("delete", "/api_keys/{api_key_id}", { path: { api_key_id: keyId } }).then(
-      () => undefined,
-    );
+  async deleteApiKey(keyId: string): Promise<void> {
+    await requestApi("delete", "/api_keys/{api_key_id}", { path: { api_key_id: keyId } });
   }
 }

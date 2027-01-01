@@ -3097,6 +3097,11 @@ extension Components {
                 case tasks
             }
         }
+        /// - Remark: Generated from `#/components/schemas/QueryBoolean`.
+        @frozen public enum QueryBoolean: String, Codable, Hashable, Sendable, CaseIterable {
+            case _true = "true"
+            case _false = "false"
+        }
         /// - Remark: Generated from `#/components/schemas/InternalNavigationPath`.
         public typealias InternalNavigationPath = Swift.String
         /// - Remark: Generated from `#/components/schemas/ExternalHttpUrl`.
@@ -4735,58 +4740,7 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/speech_expressiveness`.
             public var speechExpressiveness: Components.Schemas.SpeechExpressiveness?
             /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/search_provider`.
-            public struct SearchProviderPayload: Codable, Hashable, Sendable {
-                /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/search_provider/value1`.
-                public var value1: Components.Schemas.SearchProvider?
-                /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/search_provider/value2`.
-                @frozen public enum Value2Payload: String, Codable, Hashable, Sendable, CaseIterable {
-                    case _empty_ = ""
-                }
-                /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/search_provider/value2`.
-                public var value2: Components.Schemas.UpdateUserSettings.SearchProviderPayload.Value2Payload?
-                /// Creates a new `SearchProviderPayload`.
-                ///
-                /// - Parameters:
-                ///   - value1:
-                ///   - value2:
-                public init(
-                    value1: Components.Schemas.SearchProvider? = nil,
-                    value2: Components.Schemas.UpdateUserSettings.SearchProviderPayload.Value2Payload? = nil
-                ) {
-                    self.value1 = value1
-                    self.value2 = value2
-                }
-                public init(from decoder: any Swift.Decoder) throws {
-                    var errors: [any Swift.Error] = []
-                    do {
-                        self.value1 = try decoder.decodeFromSingleValueContainer()
-                    } catch {
-                        errors.append(error)
-                    }
-                    do {
-                        self.value2 = try decoder.decodeFromSingleValueContainer()
-                    } catch {
-                        errors.append(error)
-                    }
-                    try Swift.DecodingError.verifyAtLeastOneSchemaIsNotNil(
-                        [
-                            self.value1,
-                            self.value2
-                        ],
-                        type: Self.self,
-                        codingPath: decoder.codingPath,
-                        errors: errors
-                    )
-                }
-                public func encode(to encoder: any Swift.Encoder) throws {
-                    try encoder.encodeFirstNonNilValueToSingleValueContainer([
-                        self.value1,
-                        self.value2
-                    ])
-                }
-            }
-            /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/search_provider`.
-            public var searchProvider: Components.Schemas.UpdateUserSettings.SearchProviderPayload?
+            public var searchProvider: Swift.String?
             /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/sandbox_model`.
             public var sandboxModel: Swift.String?
             /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/default_model_tier`.
@@ -4899,7 +4853,7 @@ extension Components {
                 transcriptionVocabulary: Components.Schemas.TranscriptionVocabulary? = nil,
                 speechVoice: Swift.String? = nil,
                 speechExpressiveness: Components.Schemas.SpeechExpressiveness? = nil,
-                searchProvider: Components.Schemas.UpdateUserSettings.SearchProviderPayload? = nil,
+                searchProvider: Swift.String? = nil,
                 sandboxModel: Swift.String? = nil,
                 defaultModelTier: Components.Schemas.ModelTier? = nil,
                 defaultModelId: Swift.String? = nil,
@@ -5895,52 +5849,7 @@ extension Components {
             }
         }
         /// - Remark: Generated from `#/components/schemas/DiscoverHref`.
-        public struct DiscoverHref: Codable, Hashable, Sendable {
-            /// - Remark: Generated from `#/components/schemas/DiscoverHref/value1`.
-            public var value1: Components.Schemas.ExternalHttpUrl?
-            /// - Remark: Generated from `#/components/schemas/DiscoverHref/value2`.
-            public var value2: Components.Schemas.InternalNavigationPath?
-            /// Creates a new `DiscoverHref`.
-            ///
-            /// - Parameters:
-            ///   - value1:
-            ///   - value2:
-            public init(
-                value1: Components.Schemas.ExternalHttpUrl? = nil,
-                value2: Components.Schemas.InternalNavigationPath? = nil
-            ) {
-                self.value1 = value1
-                self.value2 = value2
-            }
-            public init(from decoder: any Swift.Decoder) throws {
-                var errors: [any Swift.Error] = []
-                do {
-                    self.value1 = try decoder.decodeFromSingleValueContainer()
-                } catch {
-                    errors.append(error)
-                }
-                do {
-                    self.value2 = try decoder.decodeFromSingleValueContainer()
-                } catch {
-                    errors.append(error)
-                }
-                try Swift.DecodingError.verifyAtLeastOneSchemaIsNotNil(
-                    [
-                        self.value1,
-                        self.value2
-                    ],
-                    type: Self.self,
-                    codingPath: decoder.codingPath,
-                    errors: errors
-                )
-            }
-            public func encode(to encoder: any Swift.Encoder) throws {
-                try encoder.encodeFirstNonNilValueToSingleValueContainer([
-                    self.value1,
-                    self.value2
-                ])
-            }
-        }
+        public typealias DiscoverHref = Swift.String
         /// - Remark: Generated from `#/components/schemas/DiscoverCard`.
         public struct DiscoverCard: Codable, Hashable, Sendable {
             /// - Remark: Generated from `#/components/schemas/DiscoverCard/kind`.
@@ -7012,54 +6921,7 @@ extension Components {
             /// - Remark: Generated from `#/components/schemas/DiscoverObservation/providerId`.
             public var providerId: Swift.String?
             /// - Remark: Generated from `#/components/schemas/DiscoverObservation/href`.
-            public struct HrefPayload: Codable, Hashable, Sendable {
-                /// - Remark: Generated from `#/components/schemas/DiscoverObservation/href/value1`.
-                public var value1: Components.Schemas.ExternalHttpUrl?
-                /// - Remark: Generated from `#/components/schemas/DiscoverObservation/href/value2`.
-                public var value2: Components.Schemas.InternalNavigationPath?
-                /// Creates a new `HrefPayload`.
-                ///
-                /// - Parameters:
-                ///   - value1:
-                ///   - value2:
-                public init(
-                    value1: Components.Schemas.ExternalHttpUrl? = nil,
-                    value2: Components.Schemas.InternalNavigationPath? = nil
-                ) {
-                    self.value1 = value1
-                    self.value2 = value2
-                }
-                public init(from decoder: any Swift.Decoder) throws {
-                    var errors: [any Swift.Error] = []
-                    do {
-                        self.value1 = try decoder.decodeFromSingleValueContainer()
-                    } catch {
-                        errors.append(error)
-                    }
-                    do {
-                        self.value2 = try decoder.decodeFromSingleValueContainer()
-                    } catch {
-                        errors.append(error)
-                    }
-                    try Swift.DecodingError.verifyAtLeastOneSchemaIsNotNil(
-                        [
-                            self.value1,
-                            self.value2
-                        ],
-                        type: Self.self,
-                        codingPath: decoder.codingPath,
-                        errors: errors
-                    )
-                }
-                public func encode(to encoder: any Swift.Encoder) throws {
-                    try encoder.encodeFirstNonNilValueToSingleValueContainer([
-                        self.value1,
-                        self.value2
-                    ])
-                }
-            }
-            /// - Remark: Generated from `#/components/schemas/DiscoverObservation/href`.
-            public var href: Components.Schemas.DiscoverObservation.HrefPayload?
+            public var href: Swift.String?
             /// - Remark: Generated from `#/components/schemas/DiscoverObservation/observedAt`.
             public var observedAt: Swift.String
             /// - Remark: Generated from `#/components/schemas/DiscoverObservation/expiresAt`.
@@ -7124,7 +6986,7 @@ extension Components {
                 text: Swift.String,
                 source: Swift.String,
                 providerId: Swift.String? = nil,
-                href: Components.Schemas.DiscoverObservation.HrefPayload? = nil,
+                href: Swift.String? = nil,
                 observedAt: Swift.String,
                 expiresAt: Swift.String,
                 actionable: Swift.Bool,

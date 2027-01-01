@@ -228,7 +228,7 @@ export async function updateSystemModelChoices(
 
     await context.repositories
       .get(WorkspaceRepository)
-      .updateWorkspace(workspace.id, { system_models: JSON.stringify(next) });
+      .updateWorkspace(workspace.id, { system_models: next });
     await context.repositories.get(AuditRepository).createRecord({
       workspaceId: workspace.id,
       actorUserId: user.id,

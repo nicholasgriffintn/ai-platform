@@ -91,7 +91,7 @@ enum InboxDestination: Equatable {
     }
 
     static func of(_ item: WorkAttentionItem) -> InboxDestination {
-        if item.type == "run" {
+        if item._type == "run" {
             return .run(item.resourceId)
         }
         return .task(projectId: item.projectId, taskId: item.resourceId)
@@ -122,7 +122,7 @@ enum AttentionPlaces {
         let needsYou = view == .needsYou
         let decisionEntries = decisions.filter { ($0.kind != "update") == needsYou }.map(AttentionEntry.decision)
         let runEntries = runs
-            .filter { $0.type == "run" && $0.needsAction == needsYou }
+            .filter { $0._type == "run" && $0.needsAction == needsYou }
             .map(AttentionEntry.attention)
         let notificationEntries = notifications
             .filter { $0.requiresAction == needsYou }

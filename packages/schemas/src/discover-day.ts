@@ -234,7 +234,7 @@ export const discoverDayContextSchema = z.object({
   returning: discoverLocalTimeSchema,
 });
 
-const dailyMinutesSchema = z.number().int().min(0).max(1440).nullable();
+const dailyMinutesSchema = z.number().int().min(0).max(1440).nullable().default(null);
 const vitalSchema = z.number().int().min(0).max(1000).nullable().default(null);
 
 export const discoverHealthSummarySchema = z

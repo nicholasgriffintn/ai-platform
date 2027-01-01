@@ -58,7 +58,9 @@ export class ModelTrainingRepository extends BaseRepository<Pick<IEnv, "DB">> {
       .update(modelOperation)
       .set(
         modelTrainingRunChanges({
-          status: sql`CASE WHEN ${modelTrainingRun.submission_started_at} IS NULL AND ${modelTrainingRun.provider_job_id} IS NULL AND ${modelTrainingRun.status} = 'queued' THEN 'cancelled' ELSE 'cancelling' END`,
+          status: sql`CASE WHEN ${modelTrainingRun.submission_started_at} IS NULL
+            AND ${modelTrainingRun.provider_job_id} IS NULL
+            AND ${modelTrainingRun.status} = 'queued' THEN 'cancelled' ELSE 'cancelling' END`,
           failure_reason: "Cancellation requested by a workspace member",
         }),
       )
@@ -102,7 +104,8 @@ export class ModelTrainingRepository extends BaseRepository<Pick<IEnv, "DB">> {
           ...changes,
           ...(changes.status && changes.status !== "cancelled"
             ? {
-                status: sql`CASE WHEN ${modelTrainingRun.status} IN ('cancelling', 'cancelled') THEN ${modelTrainingRun.status} ELSE ${changes.status} END`,
+                status: sql`CASE WHEN ${modelTrainingRun.status} IN ('cancelling', 'cancelled')
+                  THEN ${modelTrainingRun.status} ELSE ${changes.status} END`,
               }
             : {}),
         }),

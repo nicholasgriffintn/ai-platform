@@ -40,9 +40,9 @@ struct ModelTests {
         """.utf8))
 
         #expect(inbox.unread == 1)
-        #expect(inbox.items.first?.id == "task-1:v3")
-        #expect(inbox.items.first?.requiresAction == true)
-        #expect(inbox.items.first?.isRead == false)
+        #expect(inbox.data.first?.id == "task-1:v3")
+        #expect(inbox.data.first?.requiresAction == true)
+        #expect(inbox.data.first?.isRead == false)
     }
 
     @Test func notificationSettingsKeepPermissionSeparateFromServerRegistration() throws {
@@ -874,6 +874,7 @@ extension ModelTests {
     @Test func outputHistoryDecodesRevisionAndRestoreLineage() throws {
         let data = Data("""
         {
+            "object": "list", "has_more": false, "last_id": null,
             "current": {
                 "outputId": "output-1",
                 "revision": 3,

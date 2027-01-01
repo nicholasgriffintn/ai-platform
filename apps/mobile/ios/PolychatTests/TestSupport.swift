@@ -1,4 +1,5 @@
 import Foundation
+import PolychatAPI
 import Testing
 @testable import Polychat
 
@@ -110,21 +111,168 @@ func makeResponse(
     )
 }
 
-func makeProjectTaskControlTask(
+func makeProjectTask(
+    id: String = "task-1",
     status: String = "blocked",
-    blockedReason: String? = "awaiting_input",
-    blockedDetail: String? = nil
-) -> ProjectTaskControlTask {
-    ProjectTaskControlTask(
-        id: "task-1",
+    blockedReason: String? = nil,
+    blockedDetail: String? = nil,
+    kind: String = "task",
+    owner: Components.Schemas.WorkActor? = nil
+) -> ProjectTask {
+    ProjectTask(
+        id: id,
         projectId: "project-1",
         workspaceId: "workspace-1",
+        kind: kind,
         objective: "Prepare the launch note",
+        priority: "none",
+        owner: owner,
+        details: .init(),
+        acceptanceCriteria: [],
+        assumptions: [],
+        killConditions: [],
+        dependsOnTaskIds: [],
+        requireApprovalFor: [],
         status: status,
+        source: "user",
         blockedReason: blockedReason,
         blockedDetail: blockedDetail,
+        createdByUserId: 1,
         conversationId: "conversation-1",
-        runId: "run-1"
+        runId: "run-1",
+        completions: [],
+        position: 0,
+        tokensSpent: 0,
+        createdAt: "2026-09-05T12:00:00.000Z"
+    )
+}
+
+func makeTeammate(id: String, name: String, description: String = "") -> TeammateSummary {
+    TeammateSummary(
+        id: id,
+        userId: 1,
+        ownerScopeType: "user",
+        ownerScopeId: "1",
+        kind: "teammate",
+        workspaceDefault: false,
+        name: name,
+        description: description,
+        servers: [],
+        skillIds: [],
+        createdAt: "2026-10-01T09:00:00Z"
+    )
+}
+
+func makeDiscoverCard(
+    id: String,
+    kind: String,
+    topic: String? = nil,
+    title: String,
+    url: String? = nil,
+    source: String? = nil,
+    discussionUrl: String? = nil,
+    alsoIn: [DiscoverOutlet]? = nil
+) -> DiscoverCard {
+    DiscoverCard(
+        kind: kind,
+        topic: topic,
+        title: title,
+        reason: "Because",
+        sensitive: false,
+        id: id,
+        url: url,
+        source: source,
+        discussionUrl: discussionUrl,
+        alsoIn: alsoIn
+    )
+}
+
+func makeDiscoverEdition(
+    id: String,
+    date: String = "2026-10-24",
+    cards: [DiscoverCard] = [],
+    episodeId: String? = nil
+) -> DiscoverEdition {
+    DiscoverEdition(
+        version: 1,
+        date: date,
+        timezone: "Europe/London",
+        greeting: "Good morning",
+        interests: [],
+        brief: [],
+        cards: cards,
+        episodeId: episodeId,
+        generatedAt: "2026-10-24T07:00:00Z",
+        id: id,
+        revision: 1,
+        feedback: .init()
+    )
+}
+
+func makeDiscoverResponse(edition: DiscoverEdition? = nil) -> DiscoverResponse {
+    DiscoverResponse(
+        settings: .init(
+            enabled: true,
+            curate: "",
+            listen: false,
+            evening: false,
+            episode: "off",
+            style: "documentary",
+            notify: false,
+            feeds: [],
+            newsCategories: [],
+            sources: []
+        ),
+        edition: edition,
+        editions: [],
+        follows: [],
+        feed: .init(
+            object: "list",
+            data: [],
+            hasMore: false,
+            unseenCount: 0,
+            updatedAt: "2026-11-02T12:00:00Z"
+        )
+    )
+}
+
+func makeDiscoverEpisode(
+    part: Int = 1,
+    chapters: [DiscoverEpisodeChapter],
+    resume: DiscoverEpisodeResume? = nil
+) -> DiscoverEpisode {
+    DiscoverEpisode(
+        format: "episode",
+        seasonId: "season-1",
+        editionId: "e1",
+        minutes: 5,
+        topic: "Debate",
+        part: part,
+        parts: 5,
+        style: "documentary",
+        title: "Debate",
+        recap: "",
+        chapters: chapters,
+        id: "ep1",
+        createdAt: "2026-10-24T07:00:00Z",
+        progress: .init(furthest: 0, resume: resume)
+    )
+}
+
+func makeDiscoverChapter(status: String = "ready", seconds: Double) -> DiscoverEpisodeChapter {
+    DiscoverEpisodeChapter(
+        title: "Chapter",
+        beats: [],
+        scenes: [
+            .init(
+                title: "Scene",
+                caption: "",
+                narration: "",
+                shots: [.init(visual: "", motion: "still", image: true)]
+            )
+        ],
+        status: status,
+        timings: [.init(start: 0, end: seconds)]
     )
 }
 
@@ -147,7 +295,6 @@ func makeProjectTaskInteraction(
 ) -> ProjectTaskInteraction {
     ProjectTaskInteraction(
         protocolVersion: protocolVersion,
-        type: type,
         projectId: "project-1",
         taskId: "task-1",
         runId: "run-1",
@@ -156,6 +303,7 @@ func makeProjectTaskInteraction(
         requestedAt: "2026-09-05T12:00:00.000Z",
         resolvedAt: status == "pending" ? nil : "2026-09-05T12:01:00.000Z",
         detail: detail,
+        _type: type,
         questions: type == "question" ? questions : nil,
         answers: nil,
         toolName: toolName,
@@ -165,7 +313,7 @@ func makeProjectTaskInteraction(
 }
 
 func makeProjectTaskDetail(
-    task: ProjectTaskControlTask = makeProjectTaskControlTask(),
+    task: ProjectTask = makeProjectTask(blockedReason: "awaiting_input"),
     interaction: ProjectTaskInteraction?,
     activity: ProjectTaskActivityTimeline? = nil
 ) -> ProjectTaskDetailResponse {
@@ -178,7 +326,16 @@ func makeProjectTaskDetail(
             taskId: task.id,
             items: []
         ),
-        plan: nil
+        plan: ProjectTaskPlanEvidence(
+            protocolVersion: 1,
+            id: task.id,
+            status: "active",
+            stages: [],
+            resume: .init(supported: false)
+        ),
+        children: [],
+        links: [],
+        outputs: []
     )
 }
 
@@ -198,7 +355,7 @@ func makeProjectTaskActivityItem(
         projectId: "project-1",
         taskId: "task-1",
         runId: "run-1",
-        type: type,
+        _type: type,
         category: category,
         status: status,
         title: title,

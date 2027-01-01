@@ -3,7 +3,13 @@ name: Mobile Tests
 on:
   pull_request:
     paths:
+      - ".github/workflows/ios.yml"
       - "apps/mobile/ios/**"
+      - "apps/mobile/openapi-generator/**"
+      - "packages/schemas/**"
+      - "scripts/generate-clients.mjs"
+      - "scripts/lib/ios-openapi.mjs"
+      - "scripts/xcodebuild-mobile.sh"
 
 permissions:
   contents: read
@@ -16,6 +22,18 @@ jobs:
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the generated Swift client is current
+        run: pnpm check:clients:ios
 
       - name: Run mobile tests
         run: pnpm test:mobile

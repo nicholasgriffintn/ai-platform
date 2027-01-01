@@ -49,6 +49,7 @@ import { ConversationOrganisationRepository } from "~/modules/conversations/infr
 import { ConversationRepository } from "~/modules/conversations/infrastructure/ConversationRepository";
 import type {
   ConversationArchiveFilter,
+  ConversationChanges,
   ConversationSortBy,
   SetConversationsArchivedOptions,
 } from "~/modules/conversations/infrastructure/ConversationRepository";
@@ -386,7 +387,7 @@ export class ConversationManager {
       );
     }
 
-    const selectionUpdates: Record<string, unknown> = {};
+    const selectionUpdates: ConversationChanges = {};
 
     if (options?.model_id !== undefined && options.model_id !== conversation.model_id) {
       selectionUpdates.model_id = options.model_id;
@@ -1129,7 +1130,7 @@ export class ConversationManager {
       );
     }
 
-    const updateObj: Record<string, unknown> = {};
+    const updateObj: ConversationChanges = {};
 
     if (updates.title !== undefined) {
       updateObj.title = updates.title;

@@ -133,7 +133,7 @@ export function useWorkInbox() {
 export const myTasksQueryOptions = (includeDone: boolean) =>
   queryOptions({
     queryKey: [...myTasksQueryKey, includeDone],
-    queryFn: () => listMyTasks({ include_done: includeDone }),
+    queryFn: () => listMyTasks(includeDone),
   });
 
 export function useMyTasks(includeDone = false) {
@@ -199,8 +199,7 @@ export function useWorkspaceTeamDirectory(workspaceId: string) {
 export const workspaceTasksQueryOptions = (workspaceId: string, teammateId?: string) =>
   queryOptions({
     queryKey: workspaceTasksQueryKey(workspaceId, teammateId),
-    queryFn: () =>
-      listWorkspaceTasks(workspaceId, teammateId ? { owner_teammate_id: teammateId } : {}),
+    queryFn: () => listWorkspaceTasks(workspaceId, teammateId),
   });
 
 export function useWorkspaceTasks(workspaceId: string, teammateId?: string) {

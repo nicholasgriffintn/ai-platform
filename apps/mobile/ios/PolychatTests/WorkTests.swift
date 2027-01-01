@@ -3,46 +3,19 @@ import Testing
 @testable import Polychat
 
 struct WorkTests {
-    @Test func projectTaskDecodesTheOwnerActorAndListEnvelope() throws {
-        let response = try JSONDecoder().decode(ProjectTaskListResponse.self, from: Data("""
-        {
-            "object": "list",
-            "data": [
-                {
-                    "id": "task-1", "projectId": "project-1", "workspaceId": "workspace-1", "key": "ENG-1",
-                    "kind": "task", "objective": "Ship it", "description": null, "priority": "high",
-                    "owner": {"type": "teammate", "id": "teammate-1"}, "status": "blocked",
-                    "blockedReason": "awaiting_approval", "blockedDetail": "Needs a yes", "conversationId": null,
-                    "runId": null, "dueAt": null, "createdAt": "2026-10-29T08:00:00.000Z",
-                    "updatedAt": "2026-10-29T09:00:00.000Z", "completedAt": null
-                },
-                {
-                    "id": "task-2", "projectId": "project-1", "workspaceId": "workspace-1", "key": null,
-                    "kind": "task", "objective": "Write notes", "description": null, "priority": "none",
-                    "owner": {"type": "person", "userId": 7}, "status": "backlog",
-                    "blockedReason": null, "blockedDetail": null, "conversationId": null,
-                    "runId": null, "dueAt": null, "createdAt": "2026-10-29T08:00:00.000Z",
-                    "updatedAt": null, "completedAt": null
-                }
-            ],
-            "has_more": false,
-            "flow": null
-        }
-        """.utf8))
-
-        #expect(response.tasks.map(\.owner) == [.teammate("teammate-1"), .person(7)])
-        #expect(WorkTaskPresentation.statusLabel(response.tasks[0]) == "Needs approval")
-        #expect(WorkTaskPresentation.canStart(response.tasks[1]))
+    @Test func taskStatusExplainsWhatIsBlockingAndWhatCanStart() {
+        #expect(WorkTaskPresentation.statusLabel(makeProjectTask(blockedReason: "awaiting_approval")) == "Needs approval")
+        #expect(WorkTaskPresentation.canStart(makeProjectTask(status: "backlog")))
     }
 
     @Test func boardSectionsGroupByWhatThePersonShouldDoNextAndHideFinishedStandups() {
         let tasks = [
-            task("review", status: "review"),
-            task("running", status: "running"),
-            task("backlog", status: "backlog"),
-            task("done", status: "done"),
-            task("standup", status: "done", kind: "standup"),
-            task("blocked", status: "blocked")
+            makeProjectTask(id: "review", status: "review"),
+            makeProjectTask(id: "running", status: "running"),
+            makeProjectTask(id: "backlog", status: "backlog"),
+            makeProjectTask(id: "done", status: "done"),
+            makeProjectTask(id: "standup", status: "done", kind: "standup"),
+            makeProjectTask(id: "blocked", status: "blocked")
         ]
 
         let sections = WorkTaskPresentation.sections(for: tasks)
@@ -95,15 +68,6 @@ struct WorkTests {
         )
     }
 
-    private func task(_ id: String, status: String, kind: String = "task") -> ProjectTask {
-        ProjectTask(
-            id: id, projectId: "project-1", workspaceId: "workspace-1", key: nil, kind: kind,
-            objective: id, description: nil, priority: "none", owner: nil, status: status,
-            blockedReason: nil, blockedDetail: nil, conversationId: nil, runId: nil, dueAt: nil,
-            createdAt: "2026-10-29T08:00:00.000Z", updatedAt: nil, completedAt: nil
-        )
-    }
-
     private func decision(id: String, kind: String, projectId: String?, taskId: String?, conversationId: String?) -> WorkInboxItem {
         WorkInboxItem(
             id: id, kind: kind, workspaceId: "w", projectId: projectId, taskId: taskId, teammateId: nil,
@@ -123,8 +87,8 @@ struct WorkTests {
 
     private func attention(id: String, type: String, kind: String) -> WorkAttentionItem {
         WorkAttentionItem(
-            id: id, kind: kind, type: type, resourceId: id, workspaceId: "w", workspaceName: "Workspace",
-            projectId: "p", projectName: "Project", conversationId: nil, isUnread: true, title: id, detail: nil,
+            id: id, kind: kind, _type: type, resourceId: id, workspaceId: "w", workspaceName: "Workspace",
+            projectId: "p", projectName: "Project", conversationId: nil, ownerUserId: 1, ownerName: "Owner", isUnread: true, title: id, detail: nil,
             occurredAt: "2026-10-29T08:00:00.000Z"
         )
     }

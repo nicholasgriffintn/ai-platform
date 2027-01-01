@@ -4,10 +4,19 @@ import type {
   HireProposal,
   WorkWakeRecord,
 } from "@ngriffin_uk/polychat-schemas";
+import { hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { parseJsonColumn } from "@ngriffin_uk/polychat-utility-server/json";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { WorkspaceTeammateRow } from "~/infrastructure/database/schema";
+import {
+  type WorkspaceTeammateRow,
+  conversationRun,
+  project,
+  teammateContext,
+  workspaceTeammate,
+} from "~/infrastructure/database/schema";
+import { excluded } from "~/infrastructure/database/sql";
 import { publishWorkspaceEvent } from "~/modules/sync/application/conversation-events";
 
 export interface WorkspaceTeammateRecord {
@@ -75,10 +84,11 @@ interface CreateWorkspaceTeammateParams {
 
 export class WorkspaceTeammateRepository extends BaseRepository {
   async listForWorkspace(workspaceId: string): Promise<WorkspaceTeammateRecord[]> {
-    const rows = await this.runQuery<WorkspaceTeammateRow>(
-      "SELECT * FROM workspace_teammate WHERE workspace_id = ? ORDER BY created_at ASC",
-      [workspaceId],
-    );
+    const rows = await this.database
+      .select()
+      .from(workspaceTeammate)
+      .where(eq(workspaceTeammate.workspace_id, workspaceId))
+      .orderBy(asc(workspaceTeammate.created_at));
 
     return rows.map(formatRecord);
   }
@@ -88,65 +98,67 @@ export class WorkspaceTeammateRepository extends BaseRepository {
       return [];
     }
 
-    const rows = await this.runQuery<WorkspaceTeammateRow>(
-      `SELECT * FROM workspace_teammate WHERE workspace_id IN (${workspaceIds
-        .map(() => "?")
-        .join(", ")})`,
-      [...workspaceIds],
-    );
+    const rows = await this.database
+      .select()
+      .from(workspaceTeammate)
+      .where(inArray(workspaceTeammate.workspace_id, workspaceIds));
 
     return rows.map(formatRecord);
   }
 
   async get(workspaceId: string, teammateId: string): Promise<WorkspaceTeammateRecord | null> {
-    const row = await this.runQuery<WorkspaceTeammateRow>(
-      "SELECT * FROM workspace_teammate WHERE workspace_id = ? AND teammate_id = ?",
-      [workspaceId, teammateId],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(workspaceTeammate)
+      .where(
+        and(
+          eq(workspaceTeammate.workspace_id, workspaceId),
+          eq(workspaceTeammate.teammate_id, teammateId),
+        ),
+      )
+      .get();
 
     return row ? formatRecord(row) : null;
   }
 
   async listAwake(): Promise<WorkspaceTeammateRecord[]> {
-    const rows = await this.runQuery<WorkspaceTeammateRow>(
-      "SELECT * FROM workspace_teammate WHERE status IN ('active', 'paused')",
-      [],
-    );
+    const rows = await this.database
+      .select()
+      .from(workspaceTeammate)
+      .where(inArray(workspaceTeammate.status, ["active", "paused"]));
 
     return rows.map(formatRecord);
   }
 
   async create(params: CreateWorkspaceTeammateParams): Promise<WorkspaceTeammateRecord> {
-    const row = await this.runQuery<WorkspaceTeammateRow>(
-      `INSERT INTO workspace_teammate (
-         workspace_id, teammate_id, title, reports_to_teammate_id, status, responsible_user_id,
-         heartbeat_minutes, monthly_credit_cap_micros, project_ids, proposal
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(workspace_id, teammate_id) DO UPDATE SET
-         title = excluded.title,
-         reports_to_teammate_id = excluded.reports_to_teammate_id,
-         status = excluded.status,
-         heartbeat_minutes = excluded.heartbeat_minutes,
-         monthly_credit_cap_micros = excluded.monthly_credit_cap_micros,
-         project_ids = excluded.project_ids,
-         proposal = excluded.proposal,
-         updated_at = CURRENT_TIMESTAMP
-       RETURNING *`,
-      [
-        params.workspaceId,
-        params.teammateId,
-        params.title,
-        params.reportsToTeammateId,
-        params.status,
-        params.responsibleUserId,
-        params.heartbeatMinutes,
-        params.monthlyCreditCapMicros,
-        JSON.stringify(params.projectIds),
-        params.proposal ? JSON.stringify(params.proposal) : null,
-      ],
-      true,
-    );
+    const row = await this.database
+      .insert(workspaceTeammate)
+      .values({
+        workspace_id: params.workspaceId,
+        teammate_id: params.teammateId,
+        title: params.title,
+        reports_to_teammate_id: params.reportsToTeammateId,
+        status: params.status,
+        responsible_user_id: params.responsibleUserId,
+        heartbeat_minutes: params.heartbeatMinutes,
+        monthly_credit_cap_micros: params.monthlyCreditCapMicros,
+        project_ids: params.projectIds,
+        proposal: params.proposal ?? null,
+      })
+      .onConflictDoUpdate({
+        target: [workspaceTeammate.workspace_id, workspaceTeammate.teammate_id],
+        set: {
+          title: excluded(workspaceTeammate.title),
+          reports_to_teammate_id: excluded(workspaceTeammate.reports_to_teammate_id),
+          status: excluded(workspaceTeammate.status),
+          heartbeat_minutes: excluded(workspaceTeammate.heartbeat_minutes),
+          monthly_credit_cap_micros: excluded(workspaceTeammate.monthly_credit_cap_micros),
+          project_ids: excluded(workspaceTeammate.project_ids),
+          proposal: excluded(workspaceTeammate.proposal),
+        },
+      })
+      .returning()
+      .get();
 
     if (!row) {
       throw new Error("Failed to record the teammate's place in the workspace");
@@ -176,51 +188,38 @@ export class WorkspaceTeammateRepository extends BaseRepository {
     }>,
     expected?: { status: EmploymentStatus; pausedReason?: EmploymentPauseReason },
   ): Promise<WorkspaceTeammateRecord | null> {
-    const columns: Record<string, unknown> = {};
-    const map: Record<string, string> = {
-      title: "title",
-      reportsToTeammateId: "reports_to_teammate_id",
-      status: "status",
-      pausedReason: "paused_reason",
-      heartbeatMinutes: "heartbeat_minutes",
-      lastHeartbeatAt: "last_heartbeat_at",
-      lastWake: "last_wake",
-      monthlyCreditCapMicros: "monthly_credit_cap_micros",
-      budgetWarnedPeriod: "budget_warned_period",
-      budgetAlertAt: "budget_alert_at",
-      projectIds: "project_ids",
-      proposal: "proposal",
-    };
-
-    for (const [key, column] of Object.entries(map)) {
-      const value = updates[key as keyof typeof updates];
-
-      if (value !== undefined) {
-        columns[column] =
-          value !== null && typeof value === "object" ? JSON.stringify(value) : value;
-      }
-    }
-
-    const assignments = Object.keys(columns);
-
-    if (assignments.length === 0) {
+    if (!hasDefinedValue(updates)) {
       return this.get(workspaceId, teammateId);
     }
 
-    const expectedClause = expected
-      ? ` AND status = ?${expected.pausedReason ? " AND paused_reason = ?" : ""}`
-      : "";
-    const expectedValues = expected
-      ? [expected.status, ...(expected.pausedReason ? [expected.pausedReason] : [])]
-      : [];
-    const row = await this.runQuery<WorkspaceTeammateRow>(
-      `UPDATE workspace_teammate
-       SET ${assignments.map((column) => `${column} = ?`).join(", ")}, updated_at = CURRENT_TIMESTAMP
-       WHERE workspace_id = ? AND teammate_id = ?${expectedClause}
-       RETURNING *`,
-      [...assignments.map((column) => columns[column]), workspaceId, teammateId, ...expectedValues],
-      true,
-    );
+    const row = await this.database
+      .update(workspaceTeammate)
+      .set({
+        title: updates.title,
+        reports_to_teammate_id: updates.reportsToTeammateId,
+        status: updates.status,
+        paused_reason: updates.pausedReason,
+        heartbeat_minutes: updates.heartbeatMinutes,
+        last_heartbeat_at: updates.lastHeartbeatAt,
+        last_wake: updates.lastWake,
+        monthly_credit_cap_micros: updates.monthlyCreditCapMicros,
+        budget_warned_period: updates.budgetWarnedPeriod,
+        budget_alert_at: updates.budgetAlertAt,
+        project_ids: updates.projectIds,
+        proposal: updates.proposal,
+      })
+      .where(
+        and(
+          eq(workspaceTeammate.workspace_id, workspaceId),
+          eq(workspaceTeammate.teammate_id, teammateId),
+          expected ? eq(workspaceTeammate.status, expected.status) : undefined,
+          expected?.pausedReason
+            ? eq(workspaceTeammate.paused_reason, expected.pausedReason)
+            : undefined,
+        ),
+      )
+      .returning()
+      .get();
 
     if (row && INBOX_FIELDS.some((field) => updates[field] !== undefined)) {
       await this.publishAttentionChanged(workspaceId);
@@ -243,39 +242,53 @@ export class WorkspaceTeammateRepository extends BaseRepository {
       project_task_id: string | null;
     }[]
   > {
-    return this.runQuery(
-      `SELECT r.id, tc.teammate_id, r.status, r.trigger, r.created_at, r.project_id, r.project_task_id
-       FROM conversation_run r
-       JOIN teammate_context tc ON tc.id = r.teammate_context_id
-       JOIN project p ON p.id = r.project_id
-       WHERE p.workspace_id = ? AND r.created_at >= ?
-       ORDER BY r.created_at ASC
-       LIMIT 1000`,
-      [workspaceId, since],
-    );
+    return this.database
+      .select({
+        id: conversationRun.id,
+        teammate_id: teammateContext.teammate_id,
+        status: conversationRun.status,
+        trigger: conversationRun.trigger,
+        created_at: conversationRun.created_at,
+        project_id: conversationRun.project_id,
+        project_task_id: conversationRun.project_task_id,
+      })
+      .from(conversationRun)
+      .innerJoin(teammateContext, eq(teammateContext.id, conversationRun.teammate_context_id))
+      .innerJoin(project, eq(project.id, conversationRun.project_id))
+      .where(and(eq(project.workspace_id, workspaceId), gte(conversationRun.created_at, since)))
+      .orderBy(asc(conversationRun.created_at))
+      .limit(1000);
   }
 
   async deleteProposal(workspaceId: string, teammateId: string): Promise<boolean> {
-    const row = await this.runQuery<WorkspaceTeammateRow>(
-      `DELETE FROM workspace_teammate
-       WHERE workspace_id = ? AND teammate_id = ? AND status = 'proposed'
-       RETURNING *`,
-      [workspaceId, teammateId],
-      true,
-    );
+    const row = await this.database
+      .delete(workspaceTeammate)
+      .where(
+        and(
+          eq(workspaceTeammate.workspace_id, workspaceId),
+          eq(workspaceTeammate.teammate_id, teammateId),
+          eq(workspaceTeammate.status, "proposed"),
+        ),
+      )
+      .returning()
+      .get();
 
     if (row) {
       await this.publishAttentionChanged(workspaceId);
     }
 
-    return row !== null;
+    return row !== undefined;
   }
 
   async delete(workspaceId: string, teammateId: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM workspace_teammate WHERE workspace_id = ? AND teammate_id = ?",
-      [workspaceId, teammateId],
-    );
+    await this.database
+      .delete(workspaceTeammate)
+      .where(
+        and(
+          eq(workspaceTeammate.workspace_id, workspaceId),
+          eq(workspaceTeammate.teammate_id, teammateId),
+        ),
+      );
     await this.publishAttentionChanged(workspaceId);
   }
 

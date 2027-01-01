@@ -69,7 +69,7 @@ final class TaskNotificationManager: ObservableObject {
             async let inbox = apiClient.fetchTaskInbox()
             settings = try await nextSettings
             let nextInbox = try await inbox
-            items = nextInbox.items
+            items = nextInbox.data
             unread = nextInbox.unread
             error = nil
         } catch {
@@ -84,7 +84,7 @@ final class TaskNotificationManager: ObservableObject {
 
         do {
             let inbox = try await apiClient.fetchTaskInbox()
-            items = inbox.items
+            items = inbox.data
             unread = inbox.unread
             error = nil
         } catch {
@@ -149,11 +149,11 @@ final class TaskNotificationManager: ObservableObject {
     }
 
     func markRead(_ item: TaskInboxItem) async {
-        await updateReceipt(item, action: "read")
+        await updateReceipt(item, action: .read)
     }
 
     func dismiss(_ item: TaskInboxItem) async {
-        await updateReceipt(item, action: "dismiss")
+        await updateReceipt(item, action: .dismiss)
     }
 
     func handleDeepLink(_ url: URL) {
@@ -171,7 +171,7 @@ final class TaskNotificationManager: ObservableObject {
         }
     }
 
-    private func updateReceipt(_ item: TaskInboxItem, action: String) async {
+    private func updateReceipt(_ item: TaskInboxItem, action: TaskInboxAction) async {
         do {
             _ = try await apiClient?.updateTaskInbox(itemIds: [item.id], action: action)
             await loadInbox()

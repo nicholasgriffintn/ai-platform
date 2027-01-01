@@ -1,11 +1,25 @@
 import { cosineSimilarity } from "@ngriffin_uk/polychat-utility-core";
-import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
+import { and, between, eq, sql } from "drizzle-orm";
+import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+import { createDatabaseClient, type DatabaseClient } from "~/infrastructure/database/client";
 import type { IEnv } from "~/types";
 
 import type { StoryVectorStore, VectorMetadata, VectorStoreMatch } from "./StoryVectorStore";
 
-const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS dev_story_vector (
+const devStoryVector = sqliteTable(
+  "dev_story_vector",
+  {
+    namespace: text().notNull(),
+    id: text().notNull(),
+    vector_values: text({ mode: "json" }).$type<readonly number[]>().notNull(),
+    published_at: integer(),
+    metadata: text({ mode: "json" }).$type<VectorMetadata>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.namespace, table.id] })],
+);
+
+const CREATE_TABLE = sql`CREATE TABLE IF NOT EXISTS dev_story_vector (
   namespace TEXT NOT NULL,
   id TEXT NOT NULL,
   vector_values TEXT NOT NULL,
@@ -14,42 +28,33 @@ const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS dev_story_vector (
   PRIMARY KEY (namespace, id)
 )`;
 
-interface DevVectorRow {
-  id: string;
-  vector_values: string;
-  metadata: string;
-}
-
-function readValues(row: DevVectorRow): number[] {
-  const values: unknown = JSON.parse(row.vector_values);
-
-  return Array.isArray(values) ? values.filter((value) => typeof value === "number") : [];
-}
-
 export class DevStoryVectorStore implements StoryVectorStore {
+  private readonly database: DatabaseClient;
   private ready: Promise<unknown> | null = null;
 
   constructor(
-    private readonly env: IEnv,
+    env: IEnv,
     private readonly namespace: string,
-  ) {}
+  ) {
+    this.database = createDatabaseClient(env.DB);
+  }
+
+  private isVector(id: string) {
+    return and(eq(devStoryVector.namespace, this.namespace), eq(devStoryVector.id, id));
+  }
 
   async remove(id: string): Promise<void> {
     await this.ensureTable();
-    await this.env.DB.prepare("DELETE FROM dev_story_vector WHERE namespace = ? AND id = ?")
-      .bind(this.namespace, id)
-      .run();
+    await this.database.delete(devStoryVector).where(this.isVector(id));
   }
 
   async clear(): Promise<void> {
     await this.ensureTable();
-    await this.env.DB.prepare("DELETE FROM dev_story_vector WHERE namespace = ?")
-      .bind(this.namespace)
-      .run();
+    await this.database.delete(devStoryVector).where(eq(devStoryVector.namespace, this.namespace));
   }
 
   private ensureTable(): Promise<unknown> {
-    this.ready ??= this.env.DB.prepare(CREATE_TABLE).run();
+    this.ready ??= this.database.run(CREATE_TABLE);
 
     return this.ready;
   }
@@ -61,21 +66,21 @@ export class DevStoryVectorStore implements StoryVectorStore {
   ): Promise<VectorStoreMatch[]> {
     await this.ensureTable();
 
-    const statement = window
-      ? this.env.DB.prepare(
-          `SELECT id, vector_values, metadata FROM dev_story_vector
-           WHERE namespace = ? AND published_at >= ? AND published_at <= ?`,
-        ).bind(this.namespace, window.since, window.until)
-      : this.env.DB.prepare(
-          "SELECT id, vector_values, metadata FROM dev_story_vector WHERE namespace = ?",
-        ).bind(this.namespace);
-    const { results } = await statement.all<DevVectorRow>();
+    const rows = await this.database
+      .select()
+      .from(devStoryVector)
+      .where(
+        and(
+          eq(devStoryVector.namespace, this.namespace),
+          window ? between(devStoryVector.published_at, window.since, window.until) : undefined,
+        ),
+      );
 
-    return results
+    return rows
       .map((row) => ({
         id: row.id,
-        score: cosineSimilarity(vector, readValues(row)),
-        metadata: parseJsonRecord(row.metadata),
+        score: cosineSimilarity(vector, row.vector_values),
+        metadata: row.metadata,
       }))
       .sort((left, right) => right.score - left.score)
       .slice(0, topK);
@@ -83,31 +88,30 @@ export class DevStoryVectorStore implements StoryVectorStore {
 
   async upsert(id: string, values: readonly number[], metadata: VectorMetadata): Promise<void> {
     await this.ensureTable();
-    await this.env.DB.prepare(
-      `INSERT INTO dev_story_vector (namespace, id, vector_values, published_at, metadata)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (namespace, id) DO UPDATE SET vector_values = excluded.vector_values,
-         published_at = excluded.published_at, metadata = excluded.metadata`,
-    )
-      .bind(
-        this.namespace,
-        id,
-        JSON.stringify(values),
-        typeof metadata.publishedAt === "number" ? metadata.publishedAt : null,
-        JSON.stringify(metadata),
-      )
-      .run();
+    const vector = {
+      vector_values: values,
+      published_at: typeof metadata.publishedAt === "number" ? metadata.publishedAt : null,
+      metadata,
+    };
+
+    await this.database
+      .insert(devStoryVector)
+      .values({ namespace: this.namespace, id, ...vector })
+      .onConflictDoUpdate({
+        target: [devStoryVector.namespace, devStoryVector.id],
+        set: vector,
+      });
   }
 
   async get(id: string): Promise<number[] | null> {
     await this.ensureTable();
 
-    const row = await this.env.DB.prepare(
-      "SELECT id, vector_values, metadata FROM dev_story_vector WHERE namespace = ? AND id = ?",
-    )
-      .bind(this.namespace, id)
-      .first<DevVectorRow>();
+    const row = await this.database
+      .select({ values: devStoryVector.vector_values })
+      .from(devStoryVector)
+      .where(this.isVector(id))
+      .get();
 
-    return row ? readValues(row) : null;
+    return row ? [...row.values] : null;
   }
 }

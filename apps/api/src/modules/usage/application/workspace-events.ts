@@ -1,5 +1,9 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
+import { and, eq, inArray } from "drizzle-orm";
 
+import { createDatabaseClient } from "~/infrastructure/database/client";
+import { resourceGrant } from "~/infrastructure/database/schema";
+import { requiredColumn } from "~/infrastructure/database/sql";
 import {
   publishSyncEvents,
   syncTopic,
@@ -16,15 +20,20 @@ export async function publishWorkspaceUsageChanged(
   }
 
   try {
-    const { results } = await publisher.env.DB.prepare(
-      "SELECT user_id FROM resource_grant WHERE kind = 'membership' AND workspace_id = ? AND role IN ('owner', 'admin')",
-    )
-      .bind(workspaceId)
-      .all<{ user_id: number }>();
+    const managers = await createDatabaseClient(publisher.env.DB)
+      .select({ userId: requiredColumn(resourceGrant.user_id) })
+      .from(resourceGrant)
+      .where(
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, workspaceId),
+          inArray(resourceGrant.role, ["owner", "admin"]),
+        ),
+      );
 
     await publishSyncEvents(
       publisher.env,
-      (results ?? []).map(({ user_id: userId }) => ({
+      managers.map(({ userId }) => ({
         audience: [userId],
         topic: syncTopic("user", userId),
         type: "workspace_usage.changed",

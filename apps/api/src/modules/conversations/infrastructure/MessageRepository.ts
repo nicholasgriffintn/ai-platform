@@ -1,54 +1,97 @@
 import { SEARCHABLE_CONVERSATION_TYPES } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { generateId, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { escapeSqlLikePattern } from "@ngriffin_uk/polychat-utility-server/sql";
 import {
   nonEmptyToolCallsOrNull,
   serialiseToolCallArguments,
 } from "@ngriffin_uk/polychat-utility-server/tool-calls";
+import {
+  type SQL,
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  ne,
+  sql,
+  isNull,
+  not,
+  notExists,
+} from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
+import type { SQLiteInsertValue } from "drizzle-orm/sqlite-core";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import {
+  conversation as conversationTable,
+  conversationRun,
+  message as messageTable,
+  teammateContext,
+} from "~/infrastructure/database/schema";
+import {
+  requiredColumn,
+  rawColumns,
+  excluded,
+  follows,
+  isInList,
+  precedes,
+  storedColumns,
+  typedColumn,
+} from "~/infrastructure/database/sql";
 import { forgetConversationReads } from "~/modules/conversations/infrastructure/conversation-read-window";
-import { buildAppendRunEventStatements } from "~/modules/conversations/infrastructure/run-event-statements";
+import { prepareRunEventAppend } from "~/modules/conversations/infrastructure/run-event-statements";
 import { publishMessageChanged } from "~/modules/sync/application/conversation-events";
 import type { Message } from "~/types";
 
-const MESSAGE_INSERT_COLUMNS = [
-  "id",
-  "conversation_id",
-  "run_id",
-  "parent_message_id",
-  "role",
+const liveTurnOrderExpression = sql`CASE WHEN json_valid(${messageTable.data})
+  THEN CAST(json_extract(${messageTable.data}, '$.realtime.turnStartedAt') AS INTEGER) END`;
+
+const messageOrderExpression = sql`COALESCE(${liveTurnOrderExpression}, ${messageTable.timestamp},
+  CAST(strftime('%s', ${messageTable.created_at}) AS INTEGER) * 1000)`;
+
+const liveSequenceOrderExpression = sql`CASE WHEN json_valid(${messageTable.data})
+  THEN CAST(json_extract(${messageTable.data}, '$.realtime.sequence') AS INTEGER) END`;
+
+const messageSequenceExpression = sql`COALESCE(${liveSequenceOrderExpression}, 0)`;
+
+const messageTimestampTieExpression = sql`COALESCE(${messageTable.timestamp}, 0)`;
+
+const messagePosition = [
+  messageOrderExpression,
+  messageSequenceExpression,
+  messageTimestampTieExpression,
+  messageTable.created_at,
+  messageTable.id,
+];
+const oldestFirst = messagePosition.map((expression) => asc(expression));
+const newestFirst = messagePosition.map((expression) => desc(expression));
+
+const messageColumns = storedColumns(messageTable);
+
+const UPDATABLE_COLUMNS = [
+  "is_archived",
   "content",
-  "name",
+  "status",
   "tool_calls",
   "citations",
-  "model",
-  "status",
-  "timestamp",
-  "platform",
-  "mode",
   "log_id",
   "data",
-  "usage",
-  "provenance_json",
+  "parent_message_id",
   "tool_call_id",
   "tool_call_arguments",
   "app",
+  "mode",
+  "platform",
+  "model",
+  "name",
+  "timestamp",
+  "usage",
+  "provenance_json",
   "parts",
 ] as const;
-
-const MESSAGE_UPSERT_UPDATE_COLUMNS = MESSAGE_INSERT_COLUMNS.filter((column) => column !== "id");
-
-const LIVE_TURN_ORDER_EXPRESSION =
-  "CASE WHEN json_valid(data) THEN CAST(json_extract(data, '$.realtime.turnStartedAt') AS INTEGER) END";
-const LIVE_SEQUENCE_ORDER_EXPRESSION =
-  "CASE WHEN json_valid(data) THEN CAST(json_extract(data, '$.realtime.sequence') AS INTEGER) END";
-const MESSAGE_ORDER_EXPRESSION = `COALESCE(${LIVE_TURN_ORDER_EXPRESSION}, timestamp, CAST(strftime('%s', created_at) AS INTEGER) * 1000)`;
-const MESSAGE_SEQUENCE_EXPRESSION = `COALESCE(${LIVE_SEQUENCE_ORDER_EXPRESSION}, 0)`;
-const MESSAGE_TIMESTAMP_TIE_EXPRESSION = "COALESCE(timestamp, 0)";
-const MESSAGE_ORDER_BY = `${MESSAGE_ORDER_EXPRESSION} ASC, ${MESSAGE_SEQUENCE_EXPRESSION} ASC, ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} ASC, created_at ASC, id ASC`;
-const MESSAGE_ORDER_BY_DESC = `${MESSAGE_ORDER_EXPRESSION} DESC, ${MESSAGE_SEQUENCE_EXPRESSION} DESC, ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} DESC, created_at DESC, id DESC`;
 
 export interface ConversationMessageMetadata {
   last_message_id: string | null;
@@ -70,52 +113,121 @@ export interface ConversationExcerptRow {
   created_at: string;
 }
 
+const currentIsoTimestamp = sql<string>`strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`;
+
+function messageValues(
+  conversationId: string,
+  message: StoredMessageWrite,
+): SQLiteInsertValue<typeof messageTable> {
+  const data = message.data ?? {};
+
+  return {
+    id: message.id,
+    conversation_id: conversationId,
+    run_id: data.run_id || null,
+    parent_message_id: data.parent_message_id || null,
+    role: sql`${message.role}`,
+    content:
+      typeof message.content === "object" ? JSON.stringify(message.content) : message.content,
+    name: data.name || null,
+    tool_calls: nonEmptyToolCallsOrNull(data.tool_calls),
+    citations: data.citations || null,
+    model: data.model || null,
+    status: data.status || null,
+    timestamp: data.timestamp || null,
+    platform: sql`${data.platform || null}`,
+    mode: sql`${data.mode || null}`,
+    log_id: data.log_id || null,
+    data: data.data || null,
+    usage: data.usage || null,
+    provenance_json: data.provenance ? JSON.stringify(data.provenance) : null,
+    tool_call_id: data.tool_call_id || null,
+    tool_call_arguments: sql`${serialiseToolCallArguments(data.tool_call_arguments)}`,
+    app: data.app || null,
+    parts: data.parts || null,
+    created_at: currentIsoTimestamp,
+    updated_at: currentIsoTimestamp,
+  };
+}
+
+function messageChanges(updates: Record<string, unknown>): Record<string, SQL> {
+  return Object.fromEntries(
+    UPDATABLE_COLUMNS.filter((column) => updates[column] !== undefined).map((column) => {
+      const value = updates[column];
+      const stored = typeof value === "object" && value !== null ? JSON.stringify(value) : value;
+
+      return [column, sql`${stored}`];
+    }),
+  );
+}
+
+const KEPT_ON_REPLACE = new Set(["id", "is_archived", "created_at", "updated_at"]);
+
+const replacedMessageColumns = {
+  ...Object.fromEntries(
+    Object.values(getTableColumns(messageTable))
+      .filter((column) => !KEPT_ON_REPLACE.has(column.name))
+      .map((column) => [column.name, excluded(column)]),
+  ),
+  run_id: sql`COALESCE(${excluded(messageTable.run_id)}, ${messageTable.run_id})`,
+};
+
+function isActiveIn(conversationId: string): SQL | undefined {
+  return and(eq(messageTable.conversation_id, conversationId), eq(messageTable.is_archived, false));
+}
+
+function uniqueIds(ids: readonly string[]): string[] {
+  return [...new Set(ids.filter(Boolean))];
+}
+
 export class MessageRepository extends BaseRepository {
-  private buildMessageInsertStatements(
-    database: D1Database,
+  private latestActiveMessage(
+    conversationId: string,
+    column: typeof messageTable.id | typeof messageTable.created_at,
+  ): SQL<string | null> {
+    return sql`${this.database
+      .select({ value: column })
+      .from(messageTable)
+      .where(isActiveIn(conversationId))
+      .orderBy(...newestFirst)
+      .limit(1)}`;
+  }
+
+  private activeMessageCount(conversationId: string): SQL<number> {
+    return sql`${this.database
+      .select({ value: count() })
+      .from(messageTable)
+      .where(isActiveIn(conversationId))}`;
+  }
+
+  private createdEvent(runId: string, message: StoredMessageWrite) {
+    return prepareRunEventAppend(this.database, {
+      id: `event_${generateId()}`,
+      runId,
+      type: "message.created",
+      occurredAt: new Date().toISOString(),
+      data: {
+        messageId: message.id,
+        role: message.role,
+        status: message.data?.status ?? null,
+      },
+    });
+  }
+
+  private prepareMessageInserts(
     conversationId: string,
     messages: StoredMessageWrite[],
     conflictMode: "error" | "ignore" = "error",
-  ): D1PreparedStatement[] {
-    const columns = MESSAGE_INSERT_COLUMNS.join(", ");
-    const placeholders = MESSAGE_INSERT_COLUMNS.map(() => "?").join(", ");
-    const insertSql = `INSERT${conflictMode === "ignore" ? " OR IGNORE" : ""} INTO message (
-			${columns}, created_at, updated_at
-		) VALUES (${placeholders}, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
-
+  ): BatchItem<"sqlite">[] {
     return messages.flatMap((message) => {
-      const insert = database
-        .prepare(insertSql)
-        .bind(
-          ...this.buildMessageValues(
-            message.id,
-            conversationId,
-            message.role,
-            message.content,
-            message.data,
-          ),
-        );
+      const insert = this.database
+        .insert(messageTable)
+        .values(messageValues(conversationId, message));
       const runId = message.data?.run_id;
 
-      if (!runId) {
-        return [insert];
-      }
-
-      const occurredAt = new Date().toISOString();
-
       return [
-        insert,
-        ...buildAppendRunEventStatements(database, {
-          id: `event_${generateId()}`,
-          runId,
-          type: "message.created",
-          occurredAt,
-          data: {
-            messageId: message.id,
-            role: message.role,
-            status: message.data?.status ?? null,
-          },
-        }),
+        conflictMode === "ignore" ? insert.onConflictDoNothing() : insert,
+        ...(runId ? this.createdEvent(runId, message) : []),
       ];
     });
   }
@@ -130,24 +242,16 @@ export class MessageRepository extends BaseRepository {
       return;
     }
 
-    const database = this.env.DB;
-
-    if (!database) {
-      throw new AssistantError("Database not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    await database.batch([
-      ...this.buildMessageInsertStatements(database, conversationId, messages),
-      database
-        .prepare(
-          `UPDATE conversation
-					 SET last_message_id = ?,
-					     last_message_at = datetime('now'),
-					     message_count = message_count + ?,
-					     updated_at = datetime('now')
-					 WHERE id = ?`,
-        )
-        .bind(lastMessage.id, messages.length, conversationId),
+    await this.executeStatements([
+      ...this.prepareMessageInserts(conversationId, messages),
+      this.database
+        .update(conversationTable)
+        .set({
+          last_message_id: lastMessage.id,
+          last_message_at: sql`datetime('now')`,
+          message_count: sql`${conversationTable.message_count} + ${messages.length}`,
+        })
+        .where(eq(conversationTable.id, conversationId)),
     ]);
 
     forgetConversationReads();
@@ -157,46 +261,30 @@ export class MessageRepository extends BaseRepository {
     conversationId: string,
     message: StoredMessageWrite,
   ): Promise<void> {
-    const database = this.env.DB;
-
-    if (!database) {
-      throw new AssistantError("Database not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    await database.batch([
-      ...this.buildMessageInsertStatements(database, conversationId, [message], "ignore"),
-      database
-        .prepare(
-          `UPDATE conversation
-           SET last_message_id = (
-                 SELECT id FROM message
-                 WHERE conversation_id = ? AND is_archived = 0
-                 ORDER BY ${MESSAGE_ORDER_BY_DESC}
-                 LIMIT 1
-               ),
-               last_message_at = (
-                 SELECT created_at FROM message
-                 WHERE conversation_id = ? AND is_archived = 0
-                 ORDER BY ${MESSAGE_ORDER_BY_DESC}
-                 LIMIT 1
-               ),
-               message_count = (
-                 SELECT COUNT(*) FROM message
-                 WHERE conversation_id = ? AND is_archived = 0
-               ),
-               updated_at = datetime('now')
-           WHERE id = ?
-             AND EXISTS (
-               SELECT 1 FROM message WHERE id = ? AND conversation_id = ?
-             )`,
-        )
-        .bind(
-          conversationId,
-          conversationId,
-          conversationId,
-          conversationId,
-          message.id,
-          conversationId,
+    await this.executeStatements([
+      ...this.prepareMessageInserts(conversationId, [message], "ignore"),
+      this.database
+        .update(conversationTable)
+        .set({
+          last_message_id: this.latestActiveMessage(conversationId, messageTable.id),
+          last_message_at: this.latestActiveMessage(conversationId, messageTable.created_at),
+          message_count: this.activeMessageCount(conversationId),
+        })
+        .where(
+          and(
+            eq(conversationTable.id, conversationId),
+            exists(
+              this.database
+                .select({ found: sql`1` })
+                .from(messageTable)
+                .where(
+                  and(
+                    eq(messageTable.id, message.id),
+                    eq(messageTable.conversation_id, conversationId),
+                  ),
+                ),
+            ),
+          ),
         ),
     ]);
 
@@ -217,55 +305,31 @@ export class MessageRepository extends BaseRepository {
       return;
     }
 
-    const database = this.env.DB;
-
-    if (!database) {
-      throw new AssistantError("Database not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    const archiveIds = Array.from(new Set(messageIdsToArchive.filter(Boolean)));
+    const archiveIds = uniqueIds(messageIdsToArchive);
 
     if (archiveIds.length === 0) {
       return;
     }
 
-    const archivePlaceholders = archiveIds.map(() => "?").join(", ");
-
-    await database.batch([
-      ...this.buildMessageInsertStatements(database, conversationId, messages),
-      database
-        .prepare(
-          `UPDATE message
-			 SET is_archived = 1,
-			     updated_at = datetime('now')
-			 WHERE conversation_id = ?
-			   AND id IN (${archivePlaceholders})`,
-        )
-        .bind(conversationId, ...archiveIds),
-      database
-        .prepare(
-          `UPDATE conversation
-			 SET last_message_id = (
-			       SELECT id
-			       FROM message
-			       WHERE conversation_id = ?
-			         AND is_archived = 0
-			       ORDER BY ${MESSAGE_ORDER_BY_DESC}
-			       LIMIT 1
-			     ),
-			     last_message_at = CASE
-			       WHEN EXISTS (
-			         SELECT 1 FROM message WHERE conversation_id = ? AND is_archived = 0
-			       ) THEN datetime('now')
-			       ELSE NULL
-			     END,
-			     message_count = (
-			       SELECT COUNT(*) FROM message WHERE conversation_id = ? AND is_archived = 0
-			     ),
-			     updated_at = datetime('now')
-			 WHERE id = ?`,
-        )
-        .bind(conversationId, conversationId, conversationId, conversationId),
+    await this.executeStatements([
+      ...this.prepareMessageInserts(conversationId, messages),
+      this.database
+        .update(messageTable)
+        .set({ is_archived: true })
+        .where(
+          and(
+            eq(messageTable.conversation_id, conversationId),
+            isInList(messageTable.id, archiveIds),
+          ),
+        ),
+      this.database
+        .update(conversationTable)
+        .set({
+          last_message_id: this.latestActiveMessage(conversationId, messageTable.id),
+          last_message_at: sql`CASE WHEN ${this.activeMessageCount(conversationId)} > 0 THEN datetime('now') END`,
+          message_count: this.activeMessageCount(conversationId),
+        })
+        .where(eq(conversationTable.id, conversationId)),
     ]);
 
     forgetConversationReads();
@@ -273,134 +337,49 @@ export class MessageRepository extends BaseRepository {
 
   public async replaceConversationMessages(
     conversationId: string,
-    messages: Array<{
-      id: string;
-      role: string;
-      content: string | Record<string, unknown>;
-      data?: Partial<Message>;
-    }>,
+    messages: StoredMessageWrite[],
     conversation: {
       last_message_id: string | null;
       last_message_at: string | null;
       message_count: number;
     },
   ): Promise<boolean> {
-    const database = this.env.DB;
-
-    if (!database) {
-      throw new AssistantError("Database not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    const columns = MESSAGE_INSERT_COLUMNS.join(", ");
-    const placeholders = MESSAGE_INSERT_COLUMNS.map(() => "?").join(", ");
-    const updateClause = MESSAGE_UPSERT_UPDATE_COLUMNS.map((column) =>
-      column === "run_id"
-        ? "run_id = COALESCE(excluded.run_id, message.run_id)"
-        : `${column} = excluded.${column}`,
-    ).join(", ");
-    const upsertSql = `INSERT INTO message (
-         ${columns},
-         created_at,
-         updated_at
-       )
-       VALUES (${placeholders}, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-       ON CONFLICT(id) DO UPDATE SET
-         ${updateClause},
-         updated_at = datetime('now')
-       WHERE message.conversation_id = excluded.conversation_id
-       RETURNING id`;
-
-    const keptIds = Array.from(new Set(messages.map((message) => message.id).filter(Boolean)));
-    const deleteStatement = keptIds.length
-      ? database
-          .prepare(
-            `DELETE FROM message
-             WHERE conversation_id = ?
-               AND id NOT IN (${keptIds.map(() => "?").join(", ")})`,
-          )
-          .bind(conversationId, ...keptIds)
-      : database.prepare("DELETE FROM message WHERE conversation_id = ?").bind(conversationId);
-
-    const results = await database.batch<{ id: string }>([
-      deleteStatement,
-      ...messages.map((message) =>
-        database
-          .prepare(upsertSql)
-          .bind(
-            ...this.buildMessageValues(
-              message.id,
-              conversationId,
-              message.role,
-              message.content,
-              message.data,
-            ),
+    const keptIds = uniqueIds(messages.map((message) => message.id));
+    const [, ...results] = await this.database.batch([
+      this.database
+        .delete(messageTable)
+        .where(
+          and(
+            eq(messageTable.conversation_id, conversationId),
+            not(isInList(messageTable.id, keptIds)),
           ),
-      ),
-      database
-        .prepare(
-          `UPDATE conversation
-					 SET last_message_id = ?,
-					     last_message_at = ?,
-					     message_count = ?,
-					     updated_at = datetime('now')
-					 WHERE id = ?`,
-        )
-        .bind(
-          conversation.last_message_id,
-          conversation.last_message_at,
-          conversation.message_count,
-          conversationId,
         ),
+      ...messages.map((message) =>
+        this.database
+          .insert(messageTable)
+          .values(messageValues(conversationId, message))
+          .onConflictDoUpdate({
+            target: messageTable.id,
+            set: replacedMessageColumns,
+            setWhere: eq(messageTable.conversation_id, excluded(messageTable.conversation_id)),
+          })
+          .returning({ id: messageTable.id }),
+      ),
+      this.database
+        .update(conversationTable)
+        .set({
+          last_message_id: conversation.last_message_id,
+          last_message_at: conversation.last_message_at,
+          message_count: conversation.message_count,
+        })
+        .where(eq(conversationTable.id, conversationId)),
     ]);
 
     forgetConversationReads();
 
-    const upsertResults = results.slice(1, 1 + messages.length);
-
-    return upsertResults.every((result) => (result.results?.length ?? 0) > 0);
-  }
-
-  private buildMessageValues(
-    messageId: string,
-    conversationId: string,
-    role: string,
-    content: string | Record<string, unknown>,
-    messageData: Partial<Message> = {},
-  ): unknown[] {
-    const contentStr = typeof content === "object" ? JSON.stringify(content) : content;
-
-    const toolCallsData = nonEmptyToolCallsOrNull(messageData.tool_calls);
-    const toolCalls = toolCallsData ? JSON.stringify(toolCallsData) : null;
-    const citations = messageData.citations ? JSON.stringify(messageData.citations) : null;
-    const data = messageData.data ? JSON.stringify(messageData.data) : null;
-    const usage = messageData.usage ? JSON.stringify(messageData.usage) : null;
-    const provenance = messageData.provenance ? JSON.stringify(messageData.provenance) : null;
-    const parts = messageData.parts ? JSON.stringify(messageData.parts) : null;
-
-    return [
-      messageId,
-      conversationId,
-      messageData.run_id || null,
-      messageData.parent_message_id || null,
-      role,
-      contentStr,
-      messageData.name || null,
-      toolCalls,
-      citations,
-      messageData.model || null,
-      messageData.status || null,
-      messageData.timestamp || null,
-      messageData.platform || null,
-      messageData.mode || null,
-      messageData.log_id || null,
-      data,
-      usage,
-      provenance,
-      messageData.tool_call_id || null,
-      serialiseToolCallArguments(messageData.tool_call_arguments),
-      messageData.app || null,
-      parts,
-    ];
+    return results
+      .slice(0, messages.length)
+      .every((written) => Array.isArray(written) && written.length > 0);
   }
 
   public async createMessage(
@@ -410,47 +389,28 @@ export class MessageRepository extends BaseRepository {
     content: string | Record<string, unknown>,
     messageData: Partial<Message> = {},
   ): Promise<Record<string, unknown> | null> {
-    const columns = MESSAGE_INSERT_COLUMNS.join(", ");
-    const placeholders = MESSAGE_INSERT_COLUMNS.map(() => "?").join(", ");
-
-    const insert = this.env.DB.prepare(
-      `INSERT INTO message (
-         ${columns},
-         created_at,
-         updated_at
-       )
-       VALUES (${placeholders}, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-       RETURNING *`,
-    ).bind(...this.buildMessageValues(messageId, conversationId, role, content, messageData));
-    const statements = [insert];
-
-    if (messageData.run_id) {
-      statements.push(
-        ...buildAppendRunEventStatements(this.env.DB, {
-          id: `event_${generateId()}`,
-          runId: messageData.run_id,
-          type: "message.created",
-          occurredAt: new Date().toISOString(),
-          data: { messageId, role, status: messageData.status ?? null },
-        }),
-      );
-    }
-
-    const [result] = await this.env.DB.batch<Record<string, unknown>>(statements);
+    const message = { id: messageId, role, content, data: messageData };
+    const [rows] = await this.database.batch([
+      this.database
+        .insert(messageTable)
+        .values(messageValues(conversationId, message))
+        .returning(messageColumns),
+      ...(messageData.run_id ? this.createdEvent(messageData.run_id, message) : []),
+    ]);
 
     await publishMessageChanged({ env: this.env }, conversationId, { messageId, role });
 
-    return result?.results[0] ?? null;
+    return rows[0] ?? null;
   }
 
   public async getMessage(messageId: string): Promise<Record<string, unknown> | null> {
-    const result = this.runQuery<Record<string, unknown>>(
-      "SELECT * FROM message WHERE id = ?",
-      [messageId],
-      true,
-    );
+    const row = await this.database
+      .select(messageColumns)
+      .from(messageTable)
+      .where(eq(messageTable.id, messageId))
+      .get();
 
-    return result;
+    return row ?? null;
   }
 
   public async getLatestPendingToolMessage(
@@ -461,22 +421,22 @@ export class MessageRepository extends BaseRepository {
       return null;
     }
 
-    const toolNameClause = toolNames?.length
-      ? `\n         AND name IN (${toolNames.map(() => "?").join(", ")})`
-      : "";
+    const row = await this.database
+      .select(messageColumns)
+      .from(messageTable)
+      .where(
+        and(
+          isActiveIn(conversationId),
+          eq(messageTable.role, "tool"),
+          eq(messageTable.status, "pending"),
+          toolNames ? inArray(messageTable.name, toolNames) : undefined,
+        ),
+      )
+      .orderBy(...newestFirst)
+      .limit(1)
+      .get();
 
-    return this.runQuery<Record<string, unknown>>(
-      `SELECT * FROM message
-       WHERE conversation_id = ?
-         AND role = 'tool'
-         AND status = 'pending'
-         ${toolNameClause}
-         AND is_archived = 0
-       ORDER BY ${MESSAGE_ORDER_BY_DESC}
-       LIMIT 1`,
-      [conversationId, ...(toolNames ?? [])],
-      true,
-    );
+    return row ?? null;
   }
 
   public async listPendingToolCallsForRuns(
@@ -486,33 +446,60 @@ export class MessageRepository extends BaseRepository {
       return [];
     }
 
-    return this.runQuery<{ run_id: string; name: string | null; content: string | null }>(
-      `SELECT run_id, name, content FROM message
-       WHERE run_id IN (${runIds.map(() => "?").join(", ")})
-         AND role = 'tool'
-         AND status = 'pending'
-         AND is_archived = 0
-       ORDER BY ${MESSAGE_ORDER_BY_DESC}`,
-      [...runIds],
-    );
+    return this.database
+      .select({
+        run_id: requiredColumn(messageTable.run_id),
+        name: messageTable.name,
+        content: messageTable.content,
+      })
+      .from(messageTable)
+      .where(
+        and(
+          inArray(messageTable.run_id, runIds),
+          eq(messageTable.role, "tool"),
+          eq(messageTable.status, "pending"),
+          eq(messageTable.is_archived, false),
+        ),
+      )
+      .orderBy(...newestFirst);
   }
 
   public async getLatestProjectTaskInteractionMessage(
     conversationId: string,
   ): Promise<Record<string, unknown> | null> {
-    return this.runQuery<Record<string, unknown>>(
-      `SELECT * FROM message
-       WHERE conversation_id = ?
-         AND role = 'tool'
-         AND is_archived = 0
-         AND json_valid(data)
-         AND json_extract(data, '$.humanInTheLoop.type') IN ('question', 'approval')
-         AND json_extract(data, '$.humanInTheLoop.interactionId') IS NOT NULL
-       ORDER BY ${MESSAGE_ORDER_BY_DESC}
-       LIMIT 1`,
-      [conversationId],
-      true,
+    return (
+      (await this.database
+        .select(messageColumns)
+        .from(messageTable)
+        .where(
+          and(
+            eq(messageTable.conversation_id, conversationId),
+            eq(messageTable.role, "tool"),
+            eq(messageTable.is_archived, false),
+            sql`json_valid(${messageTable.data})`,
+            sql`json_extract(${messageTable.data}, '$.humanInTheLoop.type') IN ('question', 'approval')`,
+            sql`json_extract(${messageTable.data}, '$.humanInTheLoop.interactionId') IS NOT NULL`,
+          ),
+        )
+        .orderBy(...newestFirst)
+        .limit(1)
+        .get()) ?? null
     );
+  }
+
+  private positionOf(conversationId: string, messageId: string): SQL {
+    return sql`${this.database
+      .select({
+        order: messageOrderExpression,
+        sequence: messageSequenceExpression,
+        timestamp: messageTimestampTieExpression,
+        createdAt: messageTable.created_at,
+        id: messageTable.id,
+      })
+      .from(messageTable)
+      .where(
+        and(eq(messageTable.conversation_id, conversationId), eq(messageTable.id, messageId)),
+      )}`;
   }
 
   public async getConversationMessages(
@@ -523,79 +510,31 @@ export class MessageRepository extends BaseRepository {
       includeArchived?: boolean;
     },
   ): Promise<Record<string, unknown>[]> {
-    const includeArchived = options?.includeArchived ?? false;
-    const archivedClause = includeArchived ? "" : " AND is_archived = 0";
-    let query = `
-      SELECT * FROM message WHERE conversation_id = ?${archivedClause}
-      ORDER BY ${MESSAGE_ORDER_BY}
-    `;
+    const messages = this.database
+      .select(messageColumns)
+      .from(messageTable)
+      .where(
+        and(
+          eq(messageTable.conversation_id, conversationId),
+          options?.includeArchived ? undefined : eq(messageTable.is_archived, false),
+          after ? follows(messagePosition, this.positionOf(conversationId, after)) : undefined,
+        ),
+      )
+      .orderBy(...oldestFirst);
 
-    const params: Array<string | number> = [conversationId];
-
-    if (after) {
-      query = `
-        WITH cursor_message AS (
-          SELECT
-            ${MESSAGE_ORDER_EXPRESSION} AS cursor_order_value,
-            ${MESSAGE_SEQUENCE_EXPRESSION} AS cursor_sequence_value,
-            ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} AS cursor_timestamp_value,
-            created_at AS cursor_created_at,
-            id AS cursor_id
-          FROM message
-          WHERE conversation_id = ? AND id = ?
-        )
-        SELECT message.* FROM message, cursor_message
-        WHERE conversation_id = ?${archivedClause}
-        AND (
-          ${MESSAGE_ORDER_EXPRESSION} > cursor_order_value
-          OR (
-            ${MESSAGE_ORDER_EXPRESSION} = cursor_order_value
-            AND ${MESSAGE_SEQUENCE_EXPRESSION} > cursor_sequence_value
-          )
-          OR (
-            ${MESSAGE_ORDER_EXPRESSION} = cursor_order_value
-            AND ${MESSAGE_SEQUENCE_EXPRESSION} = cursor_sequence_value
-            AND ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} > cursor_timestamp_value
-          )
-          OR (
-            ${MESSAGE_ORDER_EXPRESSION} = cursor_order_value
-            AND ${MESSAGE_SEQUENCE_EXPRESSION} = cursor_sequence_value
-            AND ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} = cursor_timestamp_value
-            AND created_at > cursor_created_at
-          )
-          OR (
-            ${MESSAGE_ORDER_EXPRESSION} = cursor_order_value
-            AND ${MESSAGE_SEQUENCE_EXPRESSION} = cursor_sequence_value
-            AND ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} = cursor_timestamp_value
-            AND created_at = cursor_created_at
-            AND id > cursor_id
-          )
-        )
-        ORDER BY ${MESSAGE_ORDER_BY}
-      `;
-      params.length = 0;
-      params.push(conversationId, after, conversationId);
-    }
-
-    if (limit) {
-      query += " LIMIT ?";
-      params.push(limit);
-    }
-
-    const result = await this.runQuery<Record<string, unknown>>(query, params);
-
-    return Array.isArray(result) ? result : [];
+    return limit ? messages.limit(limit) : messages;
   }
 
   public async getRecentUserMessageContents(
     conversationId: string,
     limit: number,
   ): Promise<unknown[]> {
-    const rows = await this.runQuery<{ content: unknown }>(
-      `SELECT content FROM message WHERE conversation_id = ? AND role = 'user'
-       ORDER BY ${MESSAGE_ORDER_BY_DESC} LIMIT ?`,
-      [conversationId, limit],
-    );
+    const rows = await this.database
+      .select({ content: messageTable.content })
+      .from(messageTable)
+      .where(and(eq(messageTable.conversation_id, conversationId), eq(messageTable.role, "user")))
+      .orderBy(...newestFirst)
+      .limit(limit);
 
     return rows.map((row) => row.content);
   }
@@ -606,15 +545,32 @@ export class MessageRepository extends BaseRepository {
     contextId: string;
     userId: number;
   }): Promise<Record<string, unknown> | null> {
-    const rows = await this.runQuery<Record<string, unknown>>(
-      `SELECT m.*, 1 AS reflection_source_trusted FROM message m
-      WHERE m.conversation_id = ? AND m.run_id = ? AND m.role = 'user'
-        AND EXISTS (SELECT 1 FROM conversation_run r WHERE r.id = m.run_id
-          AND r.conversation_id = m.conversation_id AND r.teammate_context_id = ?
-          AND r.initiator_user_id = ? AND r.trigger = 'user')
-      ORDER BY ${MESSAGE_ORDER_BY_DESC} LIMIT 1`,
-      [input.conversationId, input.runId, input.contextId, input.userId],
-    );
+    const rows = await this.database
+      .select({ ...messageColumns, reflection_source_trusted: sql<number>`1` })
+      .from(messageTable)
+      .where(
+        and(
+          eq(messageTable.conversation_id, input.conversationId),
+          eq(messageTable.run_id, input.runId),
+          eq(messageTable.role, "user"),
+          exists(
+            this.database
+              .select({ found: sql`1` })
+              .from(conversationRun)
+              .where(
+                and(
+                  eq(conversationRun.id, messageTable.run_id),
+                  eq(conversationRun.conversation_id, messageTable.conversation_id),
+                  eq(conversationRun.teammate_context_id, input.contextId),
+                  eq(conversationRun.initiator_user_id, input.userId),
+                  eq(conversationRun.trigger, "user"),
+                ),
+              ),
+          ),
+        ),
+      )
+      .orderBy(...newestFirst)
+      .limit(1);
 
     return rows[0] ?? null;
   }
@@ -626,26 +582,17 @@ export class MessageRepository extends BaseRepository {
     afterMessageId: string | null;
     throughMessageId: string;
   }): Promise<Record<string, unknown>[]> {
-    return this.runQuery<Record<string, unknown>>(
-      `WITH ordered AS (
-      SELECT id, ROW_NUMBER() OVER (ORDER BY ${MESSAGE_ORDER_BY}) AS position
-      FROM message WHERE conversation_id = ?
+    return this.database.all<Record<string, unknown>>(sql`WITH ordered AS (
+      SELECT id, ROW_NUMBER() OVER (ORDER BY ${sql.join(oldestFirst, sql`, `)}) AS position
+      FROM message WHERE conversation_id = ${input.conversationId}
     ) SELECT m.*,
       CASE WHEN m.role = 'user' AND r.conversation_id = m.conversation_id
-        AND r.teammate_context_id = ? AND r.initiator_user_id = ? AND r.trigger = 'user'
+        AND r.teammate_context_id = ${input.contextId} AND r.initiator_user_id = ${input.userId} AND r.trigger = 'user'
         THEN 1 ELSE 0 END AS reflection_source_trusted
       FROM ordered o JOIN message m ON m.id = o.id LEFT JOIN conversation_run r ON r.id = m.run_id
-      WHERE o.position > COALESCE((SELECT position FROM ordered WHERE id = ?), 0)
-        AND o.position <= (SELECT position FROM ordered WHERE id = ?)
-      ORDER BY o.position LIMIT 64`,
-      [
-        input.conversationId,
-        input.contextId,
-        input.userId,
-        input.afterMessageId,
-        input.throughMessageId,
-      ],
-    );
+      WHERE o.position > COALESCE((SELECT position FROM ordered WHERE id = ${input.afterMessageId}), 0)
+        AND o.position <= (SELECT position FROM ordered WHERE id = ${input.throughMessageId})
+      ORDER BY o.position LIMIT 64`);
   }
 
   public async getConversationMessagesBefore(
@@ -656,66 +603,20 @@ export class MessageRepository extends BaseRepository {
       includeArchived?: boolean;
     },
   ): Promise<Record<string, unknown>[]> {
-    const includeArchived = options?.includeArchived ?? false;
-    const archivedClause = includeArchived ? "" : " AND message.is_archived = 0";
-    const params: Array<string | number> = before
-      ? [conversationId, before, conversationId, limit]
-      : [conversationId, limit];
-    const cursorCte = before
-      ? `cursor_message AS (
-          SELECT
-            ${MESSAGE_ORDER_EXPRESSION} AS cursor_order_value,
-            ${MESSAGE_SEQUENCE_EXPRESSION} AS cursor_sequence_value,
-            ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} AS cursor_timestamp_value,
-            created_at AS cursor_created_at,
-            id AS cursor_id
-          FROM message
-          WHERE conversation_id = ? AND id = ?
-        ),`
-      : "";
-    const cursorSource = before ? ", cursor_message" : "";
-    const cursorClause = before
-      ? `AND (
-          ${MESSAGE_ORDER_EXPRESSION} < cursor_order_value
-          OR (
-            ${MESSAGE_ORDER_EXPRESSION} = cursor_order_value
-            AND ${MESSAGE_SEQUENCE_EXPRESSION} < cursor_sequence_value
-          )
-          OR (
-            ${MESSAGE_ORDER_EXPRESSION} = cursor_order_value
-            AND ${MESSAGE_SEQUENCE_EXPRESSION} = cursor_sequence_value
-            AND ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} < cursor_timestamp_value
-          )
-          OR (
-            ${MESSAGE_ORDER_EXPRESSION} = cursor_order_value
-            AND ${MESSAGE_SEQUENCE_EXPRESSION} = cursor_sequence_value
-            AND ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} = cursor_timestamp_value
-            AND message.created_at < cursor_created_at
-          )
-          OR (
-            ${MESSAGE_ORDER_EXPRESSION} = cursor_order_value
-            AND ${MESSAGE_SEQUENCE_EXPRESSION} = cursor_sequence_value
-            AND ${MESSAGE_TIMESTAMP_TIE_EXPRESSION} = cursor_timestamp_value
-            AND message.created_at = cursor_created_at
-            AND message.id < cursor_id
-          )
-        )`
-      : "";
-    const result = await this.runQuery<Record<string, unknown>>(
-      `WITH ${cursorCte} selected_messages AS (
-        SELECT message.*
-        FROM message${cursorSource}
-        WHERE message.conversation_id = ?${archivedClause}
-        ${cursorClause}
-        ORDER BY ${MESSAGE_ORDER_BY_DESC}
-        LIMIT ?
+    const messages = await this.database
+      .select(messageColumns)
+      .from(messageTable)
+      .where(
+        and(
+          eq(messageTable.conversation_id, conversationId),
+          options?.includeArchived ? undefined : eq(messageTable.is_archived, false),
+          before ? precedes(messagePosition, this.positionOf(conversationId, before)) : undefined,
+        ),
       )
-      SELECT * FROM selected_messages
-      ORDER BY ${MESSAGE_ORDER_BY}`,
-      params,
-    );
+      .orderBy(...newestFirst)
+      .limit(limit);
 
-    return Array.isArray(result) ? result : [];
+    return messages.reverse();
   }
 
   public async getMessages(
@@ -733,14 +634,11 @@ export class MessageRepository extends BaseRepository {
     conversationId: string,
     runId: string,
   ): Promise<Record<string, unknown>[]> {
-    const result = await this.runQuery<Record<string, unknown>>(
-      `SELECT * FROM message
-       WHERE conversation_id = ? AND run_id = ?
-       ORDER BY ${MESSAGE_ORDER_BY}`,
-      [conversationId, runId],
-    );
-
-    return Array.isArray(result) ? result : [];
+    return this.database
+      .select(messageColumns)
+      .from(messageTable)
+      .where(and(eq(messageTable.conversation_id, conversationId), eq(messageTable.run_id, runId)))
+      .orderBy(...oldestFirst);
   }
 
   public async archiveMessages(conversationId: string, messageIds: string[]): Promise<void> {
@@ -748,16 +646,12 @@ export class MessageRepository extends BaseRepository {
       return;
     }
 
-    const placeholders = messageIds.map(() => "?").join(", ");
-
-    await this.executeRun(
-      `UPDATE message
-			 SET is_archived = 1,
-			     updated_at = datetime('now')
-			 WHERE conversation_id = ?
-			   AND id IN (${placeholders})`,
-      [conversationId, ...messageIds],
-    );
+    await this.database
+      .update(messageTable)
+      .set({ is_archived: true })
+      .where(
+        and(eq(messageTable.conversation_id, conversationId), inArray(messageTable.id, messageIds)),
+      );
   }
 
   public async updateMessage(
@@ -765,47 +659,9 @@ export class MessageRepository extends BaseRepository {
     messageId: string,
     updates: Record<string, unknown>,
   ): Promise<void> {
-    const allowedFields = [
-      "is_archived",
-      "content",
-      "status",
-      "tool_calls",
-      "citations",
-      "log_id",
-      "data",
-      "parent_message_id",
-      "tool_call_id",
-      "tool_call_arguments",
-      "app",
-      "mode",
-      "platform",
-      "model",
-      "name",
-      "timestamp",
-      "usage",
-      "provenance_json",
-      "parts",
-    ];
+    const changes = messageChanges(updates);
 
-    const result = this.buildUpdateQuery(
-      "message",
-      updates,
-      allowedFields,
-      "id = ? AND conversation_id = ?",
-      [messageId, conversationId],
-      {
-        jsonFields: ["tool_calls", "citations", "data", "usage", "provenance_json", "parts"],
-        transformer: (field, value) => {
-          if (field === "content" && typeof value === "object") {
-            return JSON.stringify(value);
-          }
-
-          return value;
-        },
-      },
-    );
-
-    if (!result) {
+    if (!hasDefinedValue(changes)) {
       return;
     }
 
@@ -814,17 +670,20 @@ export class MessageRepository extends BaseRepository {
       existing?.conversation_id === conversationId && typeof existing.run_id === "string"
         ? existing.run_id
         : null;
-    const updateStatement = this.env.DB.prepare(result.query).bind(...result.values);
+    const update = this.database
+      .update(messageTable)
+      .set(changes)
+      .where(and(eq(messageTable.id, messageId), eq(messageTable.conversation_id, conversationId)));
 
     if (!runId) {
-      await updateStatement.run();
+      await update;
 
       return;
     }
 
-    await this.env.DB.batch([
-      updateStatement,
-      ...buildAppendRunEventStatements(this.env.DB, {
+    await this.database.batch([
+      update,
+      ...prepareRunEventAppend(this.database, {
         id: `event_${generateId()}`,
         runId,
         type: "message.updated",
@@ -840,60 +699,40 @@ export class MessageRepository extends BaseRepository {
   }
 
   public async deleteMessage(messageId: string): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("message", {
-      id: messageId,
-    });
-
-    if (!query) {
-      return;
-    }
-
-    await this.executeRun(query, values);
+    await this.database.delete(messageTable).where(eq(messageTable.id, messageId));
   }
 
   public async deleteMessages(conversationId: string, messageIds: string[]): Promise<void> {
-    const uniqueMessageIds = Array.from(new Set(messageIds.filter(Boolean)));
+    const uniqueMessageIds = uniqueIds(messageIds);
 
     if (uniqueMessageIds.length === 0) {
       return;
     }
 
-    const placeholders = uniqueMessageIds.map(() => "?").join(", ");
-
-    await this.executeRun(
-      `DELETE FROM message
-			 WHERE conversation_id = ?
-			   AND id IN (${placeholders})`,
-      [conversationId, ...uniqueMessageIds],
-    );
+    await this.database
+      .delete(messageTable)
+      .where(
+        and(
+          eq(messageTable.conversation_id, conversationId),
+          isInList(messageTable.id, uniqueMessageIds),
+        ),
+      );
   }
 
   public async getConversationMessageMetadata(
     conversationId: string,
   ): Promise<ConversationMessageMetadata> {
-    const result = await this.runQuery<{
-      last_message_id: string | null;
-      message_count: number;
-    }>(
-      `SELECT
-			   COUNT(*) AS message_count,
-			   (
-			     SELECT id
-			     FROM message
-			     WHERE conversation_id = ?
-			       AND is_archived = 0
-			     ORDER BY ${MESSAGE_ORDER_BY_DESC}
-			     LIMIT 1
-			   ) AS last_message_id
-			 FROM message
-			 WHERE conversation_id = ?
-			   AND is_archived = 0`,
-      [conversationId, conversationId],
-      true,
-    );
+    const result = await this.database
+      .select({
+        message_count: count(),
+        last_message_id: this.latestActiveMessage(conversationId, messageTable.id),
+      })
+      .from(messageTable)
+      .where(isActiveIn(conversationId))
+      .get();
 
     return {
-      last_message_id: typeof result?.last_message_id === "string" ? result.last_message_id : null,
+      last_message_id: result?.last_message_id ?? null,
       message_count: result?.message_count ?? 0,
     };
   }
@@ -902,21 +741,22 @@ export class MessageRepository extends BaseRepository {
     conversationId: string,
     messageIds: string[],
   ): Promise<number> {
-    const uniqueMessageIds = Array.from(new Set(messageIds.filter(Boolean)));
+    const uniqueMessageIds = uniqueIds(messageIds);
 
     if (uniqueMessageIds.length === 0) {
       return 0;
     }
 
-    const placeholders = uniqueMessageIds.map(() => "?").join(", ");
-    const result = await this.runQuery<{ foreign_count: number }>(
-      `SELECT COUNT(*) AS foreign_count
-			 FROM message
-			 WHERE id IN (${placeholders})
-			   AND conversation_id != ?`,
-      [...uniqueMessageIds, conversationId],
-      true,
-    );
+    const result = await this.database
+      .select({ foreign_count: count() })
+      .from(messageTable)
+      .where(
+        and(
+          isInList(messageTable.id, uniqueMessageIds),
+          ne(messageTable.conversation_id, conversationId),
+        ),
+      )
+      .get();
 
     return result?.foreign_count ?? 0;
   }
@@ -925,15 +765,12 @@ export class MessageRepository extends BaseRepository {
     parentMessageId: string,
     limit = 50,
   ): Promise<Record<string, unknown>[]> {
-    const result = await this.runQuery<Record<string, unknown>>(
-      `SELECT * FROM message 
-       WHERE parent_message_id = ?
-       ORDER BY created_at ASC 
-       LIMIT ?`,
-      [parentMessageId, limit],
-    );
-
-    return Array.isArray(result) ? result : [];
+    return this.database
+      .select(messageColumns)
+      .from(messageTable)
+      .where(eq(messageTable.parent_message_id, parentMessageId))
+      .orderBy(asc(messageTable.created_at))
+      .limit(limit);
   }
 
   public async searchConversationExcerpts(params: {
@@ -948,39 +785,50 @@ export class MessageRepository extends BaseRepository {
       return [];
     }
 
-    const termClauses = params.terms.map(() => "m.content LIKE ? ESCAPE '\\'").join(" AND ");
-    const scopeClause = params.projectId
-      ? `c.project_id = ?
-         AND NOT EXISTS (
-           SELECT 1 FROM teammate_context tc
-           WHERE tc.home_conversation_id = c.id AND tc.actor_user_id != ?
-         )`
-      : "c.project_id IS NULL AND c.user_id = ?";
-    const scopeValues = params.projectId ? [params.projectId, params.userId] : [params.userId];
-    const groupClause = params.groupId ? "AND c.group_id = ?" : "";
-
-    return this.runQuery<ConversationExcerptRow>(
-      `SELECT m.conversation_id, c.title, m.role, m.content, m.created_at
-       FROM message m
-       JOIN conversation c ON m.conversation_id = c.id
-       WHERE ${scopeClause}
-         ${groupClause}
-         AND c.is_archived = 0
-         AND c.type IN (${SEARCHABLE_CONVERSATION_TYPES.map(() => "?").join(", ")})
-         AND c.id != ?
-         AND m.role IN ('user', 'assistant')
-         AND ${termClauses}
-       ORDER BY m.created_at DESC
-       LIMIT ?`,
-      [
-        ...scopeValues,
-        ...(params.groupId ? [params.groupId] : []),
-        ...SEARCHABLE_CONVERSATION_TYPES,
-        params.excludeConversationId ?? "",
-        ...params.terms.map((term) => `%${escapeSqlLikePattern(term)}%`),
-        params.limit,
-      ],
-    );
+    return this.database
+      .select({
+        conversation_id: messageTable.conversation_id,
+        title: conversationTable.title,
+        role: typedColumn<ConversationExcerptRow["role"]>(messageTable.role),
+        content: messageTable.content,
+        created_at: messageTable.created_at,
+      })
+      .from(messageTable)
+      .innerJoin(conversationTable, eq(messageTable.conversation_id, conversationTable.id))
+      .where(
+        and(
+          params.projectId
+            ? and(
+                eq(conversationTable.project_id, params.projectId),
+                notExists(
+                  this.database
+                    .select({ found: sql`1` })
+                    .from(teammateContext)
+                    .where(
+                      and(
+                        eq(teammateContext.home_conversation_id, conversationTable.id),
+                        ne(teammateContext.actor_user_id, params.userId),
+                      ),
+                    ),
+                ),
+              )
+            : and(
+                isNull(conversationTable.project_id),
+                eq(conversationTable.user_id, params.userId),
+              ),
+          params.groupId ? eq(conversationTable.group_id, params.groupId) : undefined,
+          eq(conversationTable.is_archived, false),
+          inArray(conversationTable.type, SEARCHABLE_CONVERSATION_TYPES),
+          ne(conversationTable.id, params.excludeConversationId ?? ""),
+          inArray(messageTable.role, ["user", "assistant"]),
+          ...params.terms.map(
+            (term) =>
+              sql`${messageTable.content} LIKE ${`%${escapeSqlLikePattern(term)}%`} ESCAPE '\\'`,
+          ),
+        ),
+      )
+      .orderBy(desc(messageTable.created_at))
+      .limit(params.limit);
   }
 
   public async getMessageById(messageId: string): Promise<{
@@ -988,41 +836,35 @@ export class MessageRepository extends BaseRepository {
     conversation_id: string;
     user_id: number;
   } | null> {
-    const result = await this.runQuery<Record<string, unknown>>(
-      `SELECT m.*, c.id as conversation_id, c.user_id 
-       FROM message m
-       JOIN conversation c ON m.conversation_id = c.id
-       WHERE m.id = ?`,
-      [messageId],
-      true,
-    );
+    const result = await this.database
+      .select({
+        message: rawColumns(messageTable, [
+          "id",
+          "role",
+          "content",
+          "model",
+          "name",
+          "tool_calls",
+          "citations",
+          "status",
+          "timestamp",
+          "platform",
+          "mode",
+          "tool_call_id",
+          "is_archived",
+          "data",
+          "parts",
+          "usage",
+          "log_id",
+        ]),
+        conversation_id: conversationTable.id,
+        user_id: conversationTable.user_id,
+      })
+      .from(messageTable)
+      .innerJoin(conversationTable, eq(messageTable.conversation_id, conversationTable.id))
+      .where(eq(messageTable.id, messageId))
+      .get();
 
-    if (!result) {
-      return null;
-    }
-
-    return {
-      message: {
-        id: result.id,
-        role: result.role,
-        content: result.content,
-        model: result.model,
-        name: result.name,
-        tool_calls: result.tool_calls,
-        citations: result.citations,
-        status: result.status,
-        timestamp: result.timestamp,
-        platform: result.platform,
-        mode: result.mode,
-        tool_call_id: result.tool_call_id,
-        is_archived: result.is_archived,
-        data: result.data,
-        parts: result.parts,
-        usage: result.usage,
-        log_id: result.log_id,
-      },
-      conversation_id: result.conversation_id as string,
-      user_id: result.user_id as number,
-    };
+    return result ?? null;
   }
 }

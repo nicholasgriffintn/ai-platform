@@ -23,7 +23,7 @@ final class AttentionStore: ObservableObject {
     }
 
     var runItems: [WorkAttentionItem] {
-        workItems.filter { $0.type == "run" }
+        workItems.filter { $0._type == "run" }
     }
 
     var visibleBackgroundTasks: [BackgroundTask] {
@@ -124,11 +124,11 @@ final class AttentionStore: ObservableObject {
         }
     }
 
-    func updateReceipt(_ item: WorkInboxItem, action: String) async {
+    func updateReceipt(_ item: WorkInboxItem, action: TaskInboxAction) async {
         guard item.kind == "update" else { return }
         do {
             _ = try await apiClient.updateTaskInbox(itemIds: [item.id], action: action)
-            if action == "dismiss" {
+            if action == .dismiss {
                 decisions.removeAll { $0.id == item.id }
             } else if let index = decisions.firstIndex(where: { $0.id == item.id }) {
                 decisions[index].readAt = ISO8601DateFormatter().string(from: Date())
@@ -152,7 +152,7 @@ final class AttentionStore: ObservableObject {
     private func loadDecisions() async {
         do {
             let inbox = try await apiClient.fetchWorkInbox()
-            decisions = inbox.items
+            decisions = inbox.data
             places = inbox.places
         } catch APIClientError.httpStatus(let status, _) where status == 402 || status == 403 {
             decisions = []
@@ -176,7 +176,7 @@ final class AttentionStore: ObservableObject {
 
     private func loadWork() async {
         do {
-            workItems = try await apiClient.fetchWorkAttention(limit: 50).items
+            workItems = try await apiClient.fetchWorkAttention(limit: 50).data
             workUnavailable = false
             error = nil
         } catch APIClientError.httpStatus(let status, _) where status == 402 || status == 403 {

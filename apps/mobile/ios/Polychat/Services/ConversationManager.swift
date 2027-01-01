@@ -404,7 +404,7 @@ class ConversationManager: ObservableObject {
 
     func answerCurrentTaskQuestions(_ answers: [UserQuestionAnswer]) async {
         guard let control = currentTaskInteraction,
-              control.interaction.type == "question",
+              control.interaction._type == "question",
               control.acceptsSubmission else {
             return
         }
@@ -437,7 +437,7 @@ class ConversationManager: ObservableObject {
     func resolveCurrentTaskApproval(_ resolution: String) async {
         guard resolution == "approved" || resolution == "rejected",
               let control = currentTaskInteraction,
-              control.interaction.type == "approval",
+              control.interaction._type == "approval",
               control.acceptsSubmission else {
             return
         }

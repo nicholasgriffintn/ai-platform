@@ -29,7 +29,7 @@ extension WidgetSnapshot.Today {
         } else {
             brief = []
         }
-        let fresh = discover.feed?.items.filter { !$0.seen && !$0.dismissed && (AppDateParser.parse($0.expiresAt) ?? .distantPast) > now } ?? []
+        let fresh = discover.feed?.data.filter { !$0.seen && !$0.dismissed && (AppDateParser.parse($0.expiresAt) ?? .distantPast) > now } ?? []
         let cards: [WidgetSnapshot.Line]
         if !fresh.isEmpty {
             cards = fresh.prefix(4).map {
@@ -47,7 +47,7 @@ extension WidgetSnapshot.Today {
             greeting: discover.now?.title ?? discover.edition?.greeting ?? "Discover",
             brief: brief,
             cards: cards,
-            lines: discover.now?.lines?.map {
+            lines: discover.now?.lines.map {
                 WidgetSnapshot.LineStatus(id: $0.id, name: $0.name, status: $0.status, disrupted: $0.disrupted, reason: $0.reason, nearby: $0.nearby)
             },
             health: discover.now?.health.map(WidgetSnapshot.Health.init(summary:))

@@ -37,7 +37,7 @@ final class WatchStore: ObservableObject {
             async let attention = apiClient.fetchWorkAttention(limit: 25)
             async let inbox = apiClient.fetchTaskInbox()
             async let poly = apiClient.fetchPolyAgenda()
-            let items = try await attention.items
+            let items = try await attention.data
             let unread = (try? await inbox.unread) ?? 0
             let agenda = try? await poly
 

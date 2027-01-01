@@ -1,3 +1,9 @@
+import { and, eq } from "drizzle-orm";
+
+import { createDatabaseClient } from "~/infrastructure/database/client";
+import { conversation, project, resourceGrant } from "~/infrastructure/database/schema";
+import { requiredColumn } from "~/infrastructure/database/sql";
+
 import type { SyncEnv } from "./publish";
 
 const AUDIENCE_CACHE_TTL_MS = 15_000;
@@ -62,15 +68,15 @@ export async function workspaceAudience(
     return cached;
   }
 
-  const result = await database
-    .prepare(`SELECT user_id FROM resource_grant WHERE kind = 'membership' AND workspace_id = ?`)
-    .bind(workspaceId)
-    .all<{ user_id: number }>();
+  const members = await createDatabaseClient(database)
+    .select({ userId: requiredColumn(resourceGrant.user_id) })
+    .from(resourceGrant)
+    .where(and(eq(resourceGrant.kind, "membership"), eq(resourceGrant.workspace_id, workspaceId)));
 
   return writeCache(
     workspaceMembersCache,
     workspaceId,
-    (result.results ?? []).map((row) => row.user_id),
+    members.map((member) => member.userId),
   );
 }
 
@@ -87,12 +93,13 @@ export async function projectAudience(
   let workspaceId = readCache(projectWorkspaceCache, projectId);
 
   if (workspaceId === undefined) {
-    const project = await database
-      .prepare(`SELECT workspace_id FROM project WHERE id = ? LIMIT 1`)
-      .bind(projectId)
-      .first<{ workspace_id: string }>();
+    const record = await createDatabaseClient(database)
+      .select({ workspaceId: project.workspace_id })
+      .from(project)
+      .where(eq(project.id, projectId))
+      .get();
 
-    workspaceId = writeCache(projectWorkspaceCache, projectId, project?.workspace_id ?? null);
+    workspaceId = writeCache(projectWorkspaceCache, projectId, record?.workspaceId ?? null);
   }
 
   return workspaceId ? workspaceAudience(env, workspaceId) : [];
@@ -111,16 +118,13 @@ export async function conversationAudience(
   let scope = readCache(conversationScopeCache, conversationId);
 
   if (scope === undefined) {
-    const conversation = await database
-      .prepare(`SELECT user_id, project_id FROM conversation WHERE id = ? LIMIT 1`)
-      .bind(conversationId)
-      .first<{ user_id: number | null; project_id: string | null }>();
+    const record = await createDatabaseClient(database)
+      .select({ userId: conversation.user_id, projectId: conversation.project_id })
+      .from(conversation)
+      .where(eq(conversation.id, conversationId))
+      .get();
 
-    scope = writeCache(
-      conversationScopeCache,
-      conversationId,
-      conversation ? { userId: conversation.user_id, projectId: conversation.project_id } : null,
-    );
+    scope = writeCache(conversationScopeCache, conversationId, record ?? null);
   }
 
   if (!scope) {

@@ -1,9 +1,50 @@
 import type { ConversationGroup, ConversationSnooze } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { type SQL, and, asc, eq, exists, getTableColumns, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import {
+  conversation,
+  resourceCollection,
+  userResourceState,
+} from "~/infrastructure/database/schema";
+import {
+  excluded,
+  keepValue,
+  requiredColumn,
+  typedColumn,
+  currentTimestamp,
+} from "~/infrastructure/database/sql";
 import { forgetConversationReads } from "~/modules/conversations/infrastructure/conversation-read-window";
+import { nextResponseArrived } from "~/modules/conversations/infrastructure/conversation-snooze";
+
+const conversationUserStateColumns = {
+  ...getTableColumns(userResourceState),
+  conversation_id: requiredColumn(userResourceState.conversation_id),
+  revision: requiredColumn(userResourceState.revision),
+  is_pinned: typedColumn<ConversationUserStateRow["is_pinned"]>(userResourceState.is_pinned),
+  is_unread: typedColumn<ConversationUserStateRow["is_unread"]>(userResourceState.is_unread),
+};
+
+const conversationGroupColumns = {
+  ...getTableColumns(resourceCollection),
+  name: resourceCollection.title,
+  normalised_name: requiredColumn(resourceCollection.normalised_name),
+};
+
+const isConversationGroup = eq(resourceCollection.collection_type, "conversation");
+
+interface ConversationGroupOwner {
+  userId: number;
+  projectId: string | null;
+}
+
+function belongsTo(owner: ConversationGroupOwner): SQL {
+  return owner.projectId
+    ? eq(resourceCollection.project_id, owner.projectId)
+    : eq(resourceCollection.owner_user_id, owner.userId);
+}
 
 export interface ConversationUserStateRow {
   conversation_id: string;
@@ -37,19 +78,23 @@ function formatGroup(row: ConversationGroupRow): ConversationGroup {
 
 export class ConversationOrganisationRepository extends BaseRepository {
   async getState(conversationId: string, userId: number): Promise<ConversationUserStateRow | null> {
-    return this.runQuery<ConversationUserStateRow>(
-      `SELECT state.*,
-        EXISTS (
-          SELECT 1 FROM message response
-          WHERE response.conversation_id = state.conversation_id
-            AND response.role = 'assistant'
-            AND state.snoozed_next_response_at IS NOT NULL
-            AND julianday(response.created_at) > julianday(state.snoozed_next_response_at)
-        ) AS next_response_arrived
-       FROM user_resource_state state
-       WHERE state.conversation_id = ? AND state.user_id = ?`,
-      [conversationId, userId],
-      true,
+    return (
+      (await this.database
+        .select({
+          ...conversationUserStateColumns,
+          next_response_arrived: nextResponseArrived(
+            this.database,
+            userResourceState.conversation_id,
+          ),
+        })
+        .from(userResourceState)
+        .where(
+          and(
+            eq(userResourceState.conversation_id, conversationId),
+            eq(userResourceState.user_id, userId),
+          ),
+        )
+        .get()) ?? null
     );
   }
 
@@ -65,48 +110,44 @@ export class ConversationOrganisationRepository extends BaseRepository {
     const snoozedUntil = params.snooze?.kind === "until" ? params.snooze.until : null;
     const snoozedNextResponseAt = params.snooze?.kind === "next_response" ? params.updatedAt : null;
 
-    return this.runQuery<ConversationUserStateRow>(
-      `INSERT INTO user_resource_state (
-         resource_type, conversation_id, user_id, is_pinned, is_unread, snoozed_until,
-         snoozed_next_response_at, revision, updated_at
-       ) VALUES ('conversation', ?, ?, ?, ?, ?, ?, 1, ?)
-       ON CONFLICT(conversation_id, user_id) WHERE conversation_id IS NOT NULL DO UPDATE SET
-         is_pinned = excluded.is_pinned,
-         is_unread = excluded.is_unread,
-         snoozed_until = excluded.snoozed_until,
-         snoozed_next_response_at = excluded.snoozed_next_response_at,
-         revision = user_resource_state.revision + 1,
-         updated_at = excluded.updated_at
-       WHERE user_resource_state.revision = ?
-       RETURNING *, 0 AS next_response_arrived`,
-      [
-        params.conversationId,
-        params.userId,
-        params.isPinned ? 1 : 0,
-        params.isUnread ? 1 : 0,
-        snoozedUntil,
-        snoozedNextResponseAt,
-        params.updatedAt,
-        params.expectedRevision,
-      ],
-      true,
+    return (
+      (await this.database
+        .insert(userResourceState)
+        .values({
+          resource_type: "conversation",
+          conversation_id: params.conversationId,
+          user_id: params.userId,
+          is_pinned: params.isPinned,
+          is_unread: params.isUnread,
+          snoozed_until: snoozedUntil,
+          snoozed_next_response_at: snoozedNextResponseAt,
+          revision: 1,
+          updated_at: params.updatedAt,
+        })
+        .onConflictDoUpdate({
+          target: [userResourceState.conversation_id, userResourceState.user_id],
+          targetWhere: sql`conversation_id IS NOT NULL`,
+          set: {
+            is_pinned: excluded(userResourceState.is_pinned),
+            is_unread: excluded(userResourceState.is_unread),
+            snoozed_until: excluded(userResourceState.snoozed_until),
+            snoozed_next_response_at: excluded(userResourceState.snoozed_next_response_at),
+            revision: sql`${userResourceState.revision} + 1`,
+            updated_at: excluded(userResourceState.updated_at),
+          },
+          setWhere: eq(userResourceState.revision, params.expectedRevision),
+        })
+        .returning({ ...conversationUserStateColumns, next_response_arrived: sql<number>`0` })
+        .get()) ?? null
     );
   }
 
   async listGroups(userId: number, projectId: string | null): Promise<ConversationGroup[]> {
-    const rows = projectId
-      ? await this.runQuery<ConversationGroupRow>(
-          `SELECT *, title AS name FROM resource_collection
-           WHERE collection_type = 'conversation' AND project_id = ?
-           ORDER BY normalised_name ASC, id ASC`,
-          [projectId],
-        )
-      : await this.runQuery<ConversationGroupRow>(
-          `SELECT *, title AS name FROM resource_collection
-           WHERE collection_type = 'conversation' AND owner_user_id = ?
-           ORDER BY normalised_name ASC, id ASC`,
-          [userId],
-        );
+    const rows = await this.database
+      .select(conversationGroupColumns)
+      .from(resourceCollection)
+      .where(and(isConversationGroup, belongsTo({ userId, projectId })))
+      .orderBy(asc(resourceCollection.normalised_name), asc(resourceCollection.id));
 
     return rows.map(formatGroup);
   }
@@ -116,44 +157,48 @@ export class ConversationOrganisationRepository extends BaseRepository {
     userId: number,
     projectId: string | null,
   ): Promise<ConversationGroup | null> {
-    const scopeClause = projectId ? "grp.project_id = ?" : "grp.owner_user_id = ?";
-    const scopeValue = projectId ?? userId;
-    const row = await this.runQuery<ConversationGroupRow>(
-      `SELECT grp.*, grp.title AS name
-       FROM resource_collection grp
-       JOIN conversation c ON c.group_id = grp.id
-       WHERE grp.collection_type = 'conversation' AND c.id = ? AND ${scopeClause}`,
-      [conversationId, scopeValue],
-      true,
-    );
+    const row = await this.database
+      .select(conversationGroupColumns)
+      .from(resourceCollection)
+      .innerJoin(conversation, eq(conversation.group_id, resourceCollection.id))
+      .where(
+        and(
+          isConversationGroup,
+          eq(conversation.id, conversationId),
+          belongsTo({ userId, projectId }),
+        ),
+      )
+      .get();
 
     return row ? formatGroup(row) : null;
   }
 
   async getGroup(groupId: string): Promise<ConversationGroupRow | null> {
-    return this.runQuery<ConversationGroupRow>(
-      "SELECT *, title AS name FROM resource_collection WHERE collection_type = 'conversation' AND id = ?",
-      [groupId],
-      true,
+    return (
+      (await this.database
+        .select(conversationGroupColumns)
+        .from(resourceCollection)
+        .where(and(isConversationGroup, eq(resourceCollection.id, groupId)))
+        .get()) ?? null
     );
   }
 
-  async findGroupByName(params: {
-    userId: number;
-    projectId: string | null;
-    normalisedName: string;
-  }): Promise<ConversationGroupRow | null> {
-    return params.projectId
-      ? this.runQuery<ConversationGroupRow>(
-          "SELECT *, title AS name FROM resource_collection WHERE collection_type = 'conversation' AND project_id = ? AND normalised_name = ?",
-          [params.projectId, params.normalisedName],
-          true,
-        )
-      : this.runQuery<ConversationGroupRow>(
-          "SELECT *, title AS name FROM resource_collection WHERE collection_type = 'conversation' AND owner_user_id = ? AND normalised_name = ?",
-          [params.userId, params.normalisedName],
-          true,
-        );
+  async findGroupByName(
+    params: ConversationGroupOwner & { normalisedName: string },
+  ): Promise<ConversationGroupRow | null> {
+    const group = await this.database
+      .select(conversationGroupColumns)
+      .from(resourceCollection)
+      .where(
+        and(
+          isConversationGroup,
+          belongsTo(params),
+          eq(resourceCollection.normalised_name, params.normalisedName),
+        ),
+      )
+      .get();
+
+    return group ?? null;
   }
 
   async createGroup(params: {
@@ -161,21 +206,20 @@ export class ConversationOrganisationRepository extends BaseRepository {
     projectId: string | null;
     name: string;
   }): Promise<ConversationGroup> {
-    const row = await this.runQuery<ConversationGroupRow>(
-      `INSERT OR IGNORE INTO resource_collection (
-         collection_type, id, owner_user_id, project_id, title, normalised_name, created_by_user_id
-       ) VALUES ('conversation', ?, ?, ?, ?, ?, ?)
-       RETURNING *, title AS name`,
-      [
-        generateId(),
-        params.projectId ? null : params.userId,
-        params.projectId,
-        params.name,
-        params.name.toLowerCase(),
-        params.userId,
-      ],
-      true,
-    );
+    const row = await this.database
+      .insert(resourceCollection)
+      .values({
+        collection_type: "conversation",
+        id: generateId(),
+        owner_user_id: params.projectId ? null : params.userId,
+        project_id: params.projectId,
+        title: params.name,
+        normalised_name: params.name.toLowerCase(),
+        created_by_user_id: params.userId,
+      })
+      .onConflictDoNothing()
+      .returning(conversationGroupColumns)
+      .get();
 
     if (!row) {
       throw new AssistantError(
@@ -189,13 +233,19 @@ export class ConversationOrganisationRepository extends BaseRepository {
   }
 
   async deleteGroup(groupId: string): Promise<void> {
-    await this.env.DB.batch([
-      this.env.DB.prepare(
-        "UPDATE conversation SET group_id = NULL, group_assigned_by_user_id = NULL, group_assigned_at = NULL WHERE group_id = ?",
-      ).bind(groupId),
-      this.env.DB.prepare(
-        "DELETE FROM resource_collection WHERE collection_type = 'conversation' AND id = ?",
-      ).bind(groupId),
+    await this.database.batch([
+      this.database
+        .update(conversation)
+        .set({
+          group_id: null,
+          group_assigned_by_user_id: null,
+          group_assigned_at: null,
+          updated_at: keepValue(conversation.updated_at),
+        })
+        .where(eq(conversation.group_id, groupId)),
+      this.database
+        .delete(resourceCollection)
+        .where(and(isConversationGroup, eq(resourceCollection.id, groupId))),
     ]);
 
     forgetConversationReads();
@@ -206,19 +256,27 @@ export class ConversationOrganisationRepository extends BaseRepository {
     groupId: string | null;
     userId: number;
   }): Promise<void> {
-    await this.executeRun(
-      `UPDATE conversation SET group_id = ?, group_assigned_by_user_id = ?,
-         group_assigned_at = CASE WHEN ? IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END
-       WHERE id = ? AND (? IS NULL OR EXISTS (SELECT 1 FROM resource_collection WHERE id = ? AND collection_type = 'conversation'))`,
-      [
-        params.groupId,
-        params.groupId ? params.userId : null,
-        params.groupId,
-        params.conversationId,
-        params.groupId,
-        params.groupId,
-      ],
-    );
+    await this.database
+      .update(conversation)
+      .set({
+        group_id: params.groupId,
+        group_assigned_by_user_id: params.groupId ? params.userId : null,
+        group_assigned_at: params.groupId ? currentTimestamp : null,
+        updated_at: keepValue(conversation.updated_at),
+      })
+      .where(
+        and(
+          eq(conversation.id, params.conversationId),
+          params.groupId
+            ? exists(
+                this.database
+                  .select({ found: sql`1` })
+                  .from(resourceCollection)
+                  .where(and(eq(resourceCollection.id, params.groupId), isConversationGroup)),
+              )
+            : undefined,
+        ),
+      );
 
     forgetConversationReads();
   }

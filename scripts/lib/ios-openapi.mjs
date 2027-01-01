@@ -150,17 +150,25 @@ function flattenTaggedUnion(document, schema) {
   };
 }
 
-function withoutIntegerLiterals(schema) {
-  const members = schema.anyOf ?? schema.oneOf ?? [schema];
-  const isLiteral = members.every(
+function flattenScalarUnion(document, schema) {
+  const members = unionMembers(document, schema) ?? [schema];
+  const isIntegerLiteral = members.every(
     (member) => member.type === "number" && Number.isInteger(member.const),
   );
 
-  return isLiteral ? { type: "integer" } : schema;
+  if (isIntegerLiteral) {
+    return { type: "integer" };
+  }
+
+  const [{ type }] = members;
+  const isScalarUnion =
+    members.length > 1 && SCALAR_TYPES.has(type) && members.every((member) => member.type === type);
+
+  return isScalarUnion ? { type } : schema;
 }
 
 function simplifySchema(document, schema, openEnums) {
-  const present = withoutIntegerLiterals(isNullable(schema) ? withoutNull(schema) : schema);
+  const present = flattenScalarUnion(document, isNullable(schema) ? withoutNull(schema) : schema);
 
   return openEnums ? flattenTaggedUnion(document, present) : present;
 }
@@ -304,8 +312,37 @@ function preferOutputShapes(document) {
   );
 }
 
+function selectOperations(document, operationIds) {
+  return Object.values(document.paths)
+    .flatMap((pathItem) => HTTP_METHODS.flatMap((method) => pathItem[method] ?? []))
+    .filter((operation) => operationIds.includes(operation.operationId));
+}
+
+function assertSendable(document, operations) {
+  const sent = reachableSchemas(
+    document,
+    operations.map((operation) => operation.requestBody),
+  );
+  const unsendable = [...sent].flatMap((name) => {
+    const { properties = {}, required = [] } = document.components.schemas[name];
+
+    return required
+      .filter((property) => isNullable(properties[property]))
+      .map((property) => `${name}.${property}`);
+  });
+
+  if (unsendable.length > 0) {
+    throw new Error(
+      `Swift clients omit null values, so give these request fields a default: ${unsendable.join(", ")}`,
+    );
+  }
+}
+
 export function toIosOpenApiDocument(source, operationIds) {
   const document = preferOutputShapes(source);
+
+  assertSendable(source, selectOperations(source, operationIds));
+
   const paths = selectPaths(document, operationIds);
   const operations = Object.values(paths).flatMap((pathItem) => Object.values(pathItem));
   const used = reachableSchemas(document, operations);

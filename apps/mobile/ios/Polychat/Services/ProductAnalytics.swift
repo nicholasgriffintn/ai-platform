@@ -25,7 +25,9 @@ final class ProductAnalytics {
                 name: name,
                 category: category,
                 path: path,
-                properties: properties.isEmpty ? nil : properties
+                properties: properties.isEmpty
+                    ? nil
+                    : .init(additionalProperties: properties.mapValues { .init(value1: $0) })
             )
         )
 
@@ -53,7 +55,7 @@ final class ProductAnalytics {
         let events = Array(queue.prefix(Self.batchLimit))
         queue.removeFirst(events.count)
         let batch = ClientAnalyticsBatch(
-            app: "ios",
+            app: .ios,
             environment: environment,
             appVersion: appVersion,
             sessionId: sessionId,

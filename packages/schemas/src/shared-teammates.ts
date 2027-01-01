@@ -1,7 +1,7 @@
 import z from "zod/v4";
 
 import { listSchema } from "./platform/list.js";
-import { queryListSchema } from "./platform/query.js";
+import { queryBooleanSchema, queryListSchema } from "./platform/query.js";
 
 export const sharedTeammateSummarySchema = z.object({
   id: z.string(),
@@ -57,15 +57,22 @@ export const sharedTeammateFiltersSchema = z.object({
   category: z.string().optional().meta({ description: "Filter by category" }),
   tags: queryListSchema(z.string()).optional().meta({ description: "Filter by tags" }),
   search: z.string().optional().meta({ description: "Search query" }),
-  featured: z.boolean().optional().meta({ description: "Show only featured teammates" }),
-  limit: z
+  featured: queryBooleanSchema.optional().meta({ description: "Show only featured teammates" }),
+  limit: z.coerce
+    .number()
     .int()
     .positive()
     .max(100)
     .prefault(20)
     .optional()
     .meta({ description: "Number of results to return" }),
-  offset: z.int().min(0).prefault(0).optional().meta({ description: "Number of results to skip" }),
+  offset: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .prefault(0)
+    .optional()
+    .meta({ description: "Number of results to skip" }),
   sort_by: z
     .enum(["recent", "popular", "rating"])
     .prefault("recent")

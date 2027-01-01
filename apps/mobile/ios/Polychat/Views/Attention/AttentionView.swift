@@ -196,7 +196,7 @@ struct AttentionView: View {
     private func row(for entry: AttentionEntry) -> some View {
         switch entry {
         case .decision(let item):
-            link(to: InboxDestination.of(item), onOpen: { if item.kind == "update" { Task { await store.updateReceipt(item, action: "read") } } }) {
+            link(to: InboxDestination.of(item), onOpen: { if item.kind == "update" { Task { await store.updateReceipt(item, action: .read) } } }) {
                 WorkDecisionRow(
                     item: item,
                     isBusy: decidingItemId == item.id,
@@ -210,7 +210,7 @@ struct AttentionView: View {
             .swipeActions(edge: .trailing) {
                 if item.kind == "update" {
                     Button(role: .destructive) {
-                        Task { await store.updateReceipt(item, action: "dismiss"); await publish() }
+                        Task { await store.updateReceipt(item, action: .dismiss); await publish() }
                     } label: { Label("Dismiss", systemImage: "xmark") }
                 }
             }

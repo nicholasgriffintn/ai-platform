@@ -40,8 +40,6 @@ typealias ProjectTaskDetailResponse = Components.Schemas.ProjectTaskDetailRespon
 
 typealias ProjectTaskPlanEvidence = Components.Schemas.ProjectTaskPlanEvidence
 
-typealias ProjectTaskResumeCapability = Components.Schemas.ProjectTaskResumeCapability
-
 typealias ProjectTaskStageEvidence = Components.Schemas.ProjectTaskStageEvidence
 
 extension ProjectTaskStageEvidence: @retroactive Identifiable {}

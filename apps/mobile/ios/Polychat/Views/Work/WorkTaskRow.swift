@@ -51,7 +51,7 @@ struct WorkTaskRow: View {
     }
 
     private var ownerName: String? {
-        guard case .teammate(let id) = task.owner else { return nil }
+        guard let id = task.owner?.id else { return nil }
         return teammatesStore.teammates.first { $0.id == id }?.name
     }
 }

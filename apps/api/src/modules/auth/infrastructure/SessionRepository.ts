@@ -87,10 +87,11 @@ export class SessionRepository extends BaseRepository implements SessionStore {
   ): Promise<AuthSessionRecord | null> {
     const [, consumed] = await this.database.batch([
       this.database.run(sql`INSERT INTO session (
-				   id, user_id, expires_at, jwt_token, jwt_expires_at
-				 )
-				 SELECT ${replacement.tokenHash}, user_id, ${replacement.expiresAt.toISOString()}, NULL, NULL FROM session
-				 WHERE id = ${currentTokenHash} AND user_id = ${Number(replacement.userId)} AND datetime(expires_at) > datetime(${replacement.createdAt.toISOString()})`),
+          id, user_id, expires_at, jwt_token, jwt_expires_at
+        )
+        SELECT ${replacement.tokenHash}, user_id, ${replacement.expiresAt.toISOString()}, NULL, NULL FROM session
+        WHERE id = ${currentTokenHash} AND user_id = ${Number(replacement.userId)}
+          AND datetime(expires_at) > datetime(${replacement.createdAt.toISOString()})`),
       this.database
         .delete(sessionTable)
         .where(

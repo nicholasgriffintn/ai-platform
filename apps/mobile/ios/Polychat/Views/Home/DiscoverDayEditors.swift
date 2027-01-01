@@ -8,19 +8,19 @@ struct DiscoverDayRoutineEditor: View {
             Section("Your usual week") {
                 ForEach($profile.week) { $day in
                     DisclosureGroup {
-                        Picker("Routine", selection: $day.mode) {
+                        Picker("Routine", selection: $day.dayMode) {
                             ForEach(DiscoverDayMode.allCases) { Text($0.label).tag($0) }
                         }
-                        if day.mode != .off {
+                        if day.dayMode != .off {
                             DiscoverClockField("Start work", value: $day.start)
                             DiscoverClockField("Finish work", value: $day.end)
-                            if day.mode == .office {
+                            if day.dayMode == .office {
                                 DiscoverClockField("Leave for work", value: $day.outbound)
                                 DiscoverClockField("Leave for home", value: $day.returning)
                             }
                         }
                     } label: {
-                        LabeledContent(Calendar.current.weekdaySymbols[day.weekday], value: day.mode.label)
+                        LabeledContent(Calendar.current.weekdaySymbols[day.weekday], value: day.dayMode.label)
                     }
                 }
             }
@@ -36,7 +36,7 @@ struct DiscoverDayRoutineEditor: View {
 }
 
 struct DiscoverDayCatchUpEditor: View {
-    @Binding var moments: DiscoverDayProfile.Moments
+    @Binding var moments: DiscoverMoments
 
     var body: some View {
         Form {
@@ -54,7 +54,7 @@ struct DiscoverDayCatchUpEditor: View {
 }
 
 struct DiscoverDayAudioEditor: View {
-    @Binding var audio: DiscoverDayProfile.Audio
+    @Binding var audio: DiscoverAudioPreferences
 
     var body: some View {
         Form {
@@ -74,7 +74,7 @@ struct DiscoverDayAudioEditor: View {
 }
 
 struct DiscoverDayNotificationsEditor: View {
-    @Binding var notifications: DiscoverDayProfile.Notifications
+    @Binding var notifications: DiscoverNotificationPreferences
 
     var body: some View {
         Form {
@@ -109,7 +109,7 @@ struct DiscoverDayNotificationsEditor: View {
 
 struct DiscoverDayOverrideEditor: View {
     let profile: DiscoverDayProfile
-    let onSave: (DiscoverDayProfile.Override?, String?) -> Void
+    let onSave: (DiscoverDayOverride?, String?) -> Void
     @State private var date = Date()
     @State private var mode = DiscoverDayMode.off
 
@@ -128,7 +128,7 @@ struct DiscoverDayOverrideEditor: View {
                     ForEach(DiscoverDayMode.allCases) { Text($0.label).tag($0) }
                 }
                 Button("Save this day") {
-                    onSave(.init(date: CalendarDate.string(from: date, calendar: calendar), mode: mode), nil)
+                    onSave(.init(date: CalendarDate.string(from: date, calendar: calendar), dayMode: mode), nil)
                 }
             } footer: {
                 Text("Your usual week stays the same.")
@@ -137,7 +137,7 @@ struct DiscoverDayOverrideEditor: View {
                 Section("Planned changes") {
                     ForEach(profile.overrides, id: \.date) { item in
                         HStack {
-                            Text("\(item.date) · \(item.mode.label)")
+                            Text("\(item.date) · \(item.dayMode.label)")
                             Spacer()
                             Button("Remove") { onSave(nil, item.date) }
                         }
@@ -167,7 +167,7 @@ struct DiscoverClockField: View {
 }
 
 struct DiscoverDayLinesEditor: View {
-    @Binding var lineStatus: DiscoverDayProfile.LineStatus
+    @Binding var lineStatus: DiscoverLineStatusPreferences
 
     var body: some View {
         Form {

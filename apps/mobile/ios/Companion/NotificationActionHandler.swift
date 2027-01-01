@@ -104,7 +104,7 @@ enum NotificationActionHandler {
         let detail = try await apiClient.fetchProjectTask(projectId: target.projectId, taskId: taskId)
         guard let interaction = detail.interaction,
               interaction.isPending,
-              interaction.type == "question",
+              interaction._type == "question",
               let questions = interaction.questions,
               questions.count == 1,
               let question = questions.first else {

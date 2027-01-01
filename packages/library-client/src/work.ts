@@ -277,16 +277,18 @@ export function deleteInitiative(workspaceId: string, initiativeId: string): Pro
 
 export function listWorkspaceTasks(
   workspaceId: string,
-  query: { owner_teammate_id?: string; include_done?: boolean } = {},
+  ownerTeammateId?: string,
 ): Promise<WorkTaskListResponse> {
   return requestApi("get", "/workspaces/{workspace_id}/tasks", {
     path: { workspace_id: workspaceId },
-    query,
+    query: { owner_teammate_id: ownerTeammateId },
   });
 }
 
-export function listMyTasks(query: { include_done?: boolean } = {}): Promise<WorkTaskListResponse> {
-  return requestApi("get", "/attention/tasks", { query });
+export function listMyTasks(includeDone = false): Promise<WorkTaskListResponse> {
+  return requestApi("get", "/attention/tasks", {
+    query: { include_done: includeDone ? "true" : undefined },
+  });
 }
 
 export function getWorkInbox(): Promise<WorkInboxResponse> {

@@ -99,12 +99,12 @@ async function runWorkspaceRoutines(env: IEnv, workspace: WorkspaceRow, now: Dat
   }
 
   await base.repositories.get(WorkspaceRepository).updateWorkspace(workspace.id, {
-    lead_routines: JSON.stringify({
+    lead_routines: {
       ...routines,
       ...Object.fromEntries(
         due.map((kind) => [kind, { ...routines[kind], lastRunAt: now.toISOString() }]),
       ),
-    }),
+    },
   });
 
   const context = createServiceContext({ env, user: owner });

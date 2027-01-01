@@ -822,7 +822,7 @@ struct UtilityTests {
 
         control?.submission = .submitting
         let resolved = makeProjectTaskDetail(
-            task: makeProjectTaskControlTask(status: "queued", blockedReason: nil),
+            task: makeProjectTask(status: "queued", blockedReason: nil),
             interaction: makeProjectTaskInteraction(status: "resolved")
         )
         control = ProjectTaskInteractionControl.reconcile(resolved, previous: control)
@@ -839,7 +839,7 @@ struct UtilityTests {
         )
         let resolved = ProjectTaskInteractionControl.reconcile(
             makeProjectTaskDetail(
-                task: makeProjectTaskControlTask(status: "running", blockedReason: nil),
+                task: makeProjectTask(status: "running", blockedReason: nil),
                 interaction: makeProjectTaskInteraction(status: "resolved")
             ),
             previous: pending
@@ -975,6 +975,7 @@ extension UtilityTests {
     @Test func outputRevisionPresentationSummarisesChangesAndEffectiveOrigin() throws {
         let data = Data("""
         {
+            "object": "list", "has_more": false, "last_id": null,
             "current": {
                 "outputId": "output-1", "revision": 2, "parentRevision": 1,
                 "title": "Current", "status": "ready", "sensitivity": "personal",
@@ -1007,7 +1008,7 @@ extension UtilityTests {
         }
         """.utf8)
         let history = try JSONDecoder().decode(OutputHistoryResponse.self, from: data)
-        let selected = try #require(history.revisions.first)
+        let selected = try #require(history.data.first)
 
         #expect(
             OutputRevisionPresentation.changedFields(current: history.current, selected: selected)

@@ -1,4 +1,8 @@
+import { type SQL, and, asc, eq, sql, desc, isNull } from "drizzle-orm";
+
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { resourceCollection, conversation } from "~/infrastructure/database/schema";
+import { requiredColumn, typedColumn } from "~/infrastructure/database/sql";
 
 export interface NotebookRecord {
   id: string;
@@ -26,85 +30,126 @@ export interface NotebookChanges {
   settings?: Record<string, unknown>;
 }
 
-const NOTEBOOK_COLUMNS =
-  "id, owner_user_id, project_id, title, normalised_name, instructions, settings, guide, created_by_user_id, created_at, updated_at";
+const notebookColumns = {
+  id: resourceCollection.id,
+  owner_user_id: resourceCollection.owner_user_id,
+  project_id: resourceCollection.project_id,
+  title: resourceCollection.title,
+  normalised_name: requiredColumn(resourceCollection.normalised_name),
+  instructions: resourceCollection.instructions,
+  settings: typedColumn<NotebookRecord["settings"]>(resourceCollection.settings),
+  guide: typedColumn<NotebookRecord["guide"]>(resourceCollection.guide),
+  created_by_user_id: resourceCollection.created_by_user_id,
+  created_at: resourceCollection.created_at,
+  updated_at: resourceCollection.updated_at,
+};
 
 export class NotebookRepository extends BaseRepository {
   async getNotebook(notebookId: string): Promise<NotebookRecord | null> {
-    return this.runQuery<NotebookRecord>(
-      `SELECT ${NOTEBOOK_COLUMNS} FROM resource_collection WHERE collection_type = 'conversation' AND id = ?`,
-      [notebookId],
-      true,
+    return (
+      (await this.database
+        .select(notebookColumns)
+        .from(resourceCollection)
+        .where(
+          and(
+            eq(resourceCollection.collection_type, "conversation"),
+            eq(resourceCollection.id, notebookId),
+          ),
+        )
+        .get()) ?? null
     );
   }
 
   async listPersonalNotebooks(userId: number): Promise<NotebookRecord[]> {
-    return this.runQuery<NotebookRecord>(
-      `SELECT ${NOTEBOOK_COLUMNS} FROM resource_collection
-       WHERE collection_type = 'conversation' AND owner_user_id = ?
-       ORDER BY normalised_name ASC, id ASC`,
-      [userId],
-    );
+    return this.database
+      .select(notebookColumns)
+      .from(resourceCollection)
+      .where(
+        and(
+          eq(resourceCollection.collection_type, "conversation"),
+          eq(resourceCollection.owner_user_id, userId),
+        ),
+      )
+      .orderBy(asc(resourceCollection.normalised_name), asc(resourceCollection.id));
   }
 
   async listProjectNotebooks(projectId: string): Promise<NotebookRecord[]> {
-    return this.runQuery<NotebookRecord>(
-      `SELECT ${NOTEBOOK_COLUMNS} FROM resource_collection
-       WHERE collection_type = 'conversation' AND project_id = ?
-       ORDER BY normalised_name ASC, id ASC`,
-      [projectId],
-    );
+    return this.database
+      .select(notebookColumns)
+      .from(resourceCollection)
+      .where(
+        and(
+          eq(resourceCollection.collection_type, "conversation"),
+          eq(resourceCollection.project_id, projectId),
+        ),
+      )
+      .orderBy(asc(resourceCollection.normalised_name), asc(resourceCollection.id));
   }
 
   async updateNotebook(notebookId: string, changes: NotebookChanges): Promise<boolean> {
-    const assignments: string[] = [];
-    const values: unknown[] = [];
+    const assignments: SQL[] = [];
 
     if (changes.title !== undefined) {
-      assignments.push("title = ?", "normalised_name = ?");
-      values.push(changes.title, changes.title.toLowerCase());
+      assignments.push(
+        sql`title = ${changes.title}`,
+        sql`normalised_name = ${changes.title.toLowerCase()}`,
+      );
     }
 
     if (changes.instructions !== undefined) {
-      assignments.push("instructions = ?");
-      values.push(changes.instructions);
+      assignments.push(sql`instructions = ${changes.instructions}`);
     }
 
     if (changes.settings !== undefined) {
-      assignments.push("settings = ?");
-      values.push(JSON.stringify(changes.settings));
+      assignments.push(sql`settings = ${JSON.stringify(changes.settings)}`);
     }
 
     if (assignments.length === 0) {
       return true;
     }
 
-    const result = await this.executeRun(
-      `UPDATE OR IGNORE resource_collection SET ${assignments.join(", ")}, updated_at = CURRENT_TIMESTAMP
-       WHERE collection_type = 'conversation' AND id = ?`,
-      [...values, notebookId],
+    const result = await this.database.run(
+      sql`UPDATE OR IGNORE ${resourceCollection}
+          SET ${sql.join(assignments, sql`, `)}, updated_at = CURRENT_TIMESTAMP
+          WHERE ${resourceCollection.collection_type} = 'conversation' AND ${resourceCollection.id} = ${notebookId}`,
     );
 
     return result.meta.changes === 1;
   }
 
   async setGuide(notebookId: string, guide: Record<string, unknown>): Promise<void> {
-    await this.executeRun(
-      "UPDATE resource_collection SET guide = ?, updated_at = CURRENT_TIMESTAMP WHERE collection_type = 'conversation' AND id = ?",
-      [JSON.stringify(guide), notebookId],
-    );
+    await this.database
+      .update(resourceCollection)
+      .set({ guide: guide })
+      .where(
+        and(
+          eq(resourceCollection.collection_type, "conversation"),
+          eq(resourceCollection.id, notebookId),
+        ),
+      );
   }
 
   async listConversations(notebook: NotebookRecord): Promise<NotebookConversationRecord[]> {
-    const [scopeClause, scopeValue] = notebook.project_id
-      ? ["project_id = ?", notebook.project_id]
-      : ["project_id IS NULL AND user_id = ?", notebook.owner_user_id];
-
-    return this.runQuery<NotebookConversationRecord>(
-      `SELECT id, title, updated_at FROM conversation
-       WHERE group_id = ? AND ${scopeClause} AND COALESCE(is_archived, 0) = 0
-       ORDER BY updated_at DESC LIMIT 100`,
-      [notebook.id, scopeValue],
-    );
+    return this.database
+      .select({
+        id: conversation.id,
+        title: conversation.title,
+        updated_at: conversation.updated_at,
+      })
+      .from(conversation)
+      .where(
+        and(
+          eq(conversation.group_id, notebook.id),
+          notebook.project_id
+            ? eq(conversation.project_id, notebook.project_id)
+            : and(
+                isNull(conversation.project_id),
+                sql`${conversation.user_id} = ${notebook.owner_user_id}`,
+              ),
+          sql`COALESCE(${conversation.is_archived}, 0) = 0`,
+        ),
+      )
+      .orderBy(desc(conversation.updated_at))
+      .limit(100);
   }
 }

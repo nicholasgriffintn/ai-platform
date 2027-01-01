@@ -413,7 +413,9 @@ export class MemoryDocumentRepository extends BaseRepository {
         ),
       this.database.run(sql`INSERT INTO resource_revision
            (resource_type, id, document_id, revision, text_content, change_note, created_by, operation_id, evidence_json)
-         SELECT 'memory', ${generateId()}, ${input.documentId}, ${nextRevision}, ${input.content}, ${input.changeNote ?? null}, ${input.createdByUserId}, ${operationId}, ${serialiseMemoryEvidence(input.evidence)}
+         SELECT 'memory', ${generateId()}, ${input.documentId}, ${nextRevision}, ${input.content},
+           ${input.changeNote ?? null}, ${input.createdByUserId}, ${operationId},
+           ${serialiseMemoryEvidence(input.evidence)}
          WHERE changes() > 0`),
     ];
   }

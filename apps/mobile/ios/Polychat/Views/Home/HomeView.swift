@@ -185,8 +185,8 @@ struct HomeView: View {
             }
         }
 
-        if let interests = edition.interests, !interests.isEmpty {
-            Text("Built around \(interests.map(\.topic).joined(separator: " · "))")
+        if !edition.interests.isEmpty {
+            Text("Built around \(edition.interests.map(\.topic).joined(separator: " · "))")
                 .font(.caption)
                 .foregroundStyle(Color.polychat.textMuted)
         }
@@ -434,7 +434,7 @@ private struct DiscoverRow: View {
                             .lineLimit(3)
                             .multilineTextAlignment(.leading)
                     }
-                    let meta = [card.source, card.when, card.where].compactMap { $0 }
+                    let meta = [card.source, card.when, card._where].compactMap { $0 }
                     if !meta.isEmpty {
                         Text(meta.joined(separator: " · "))
                             .font(.caption)

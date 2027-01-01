@@ -11,13 +11,52 @@ import {
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type {
-  TeammateConnectionGrantRow,
-  TeammateContextRow,
+import {
+  type TeammateConnectionGrantRow,
+  type TeammateContextRow,
+  conversation,
+  project,
+  resource,
+  resourceGrant,
+  resourceRevision,
+  teammateContext,
+  teammates,
+  template,
+  userResourceState,
 } from "~/infrastructure/database/schema";
+import { excluded, keepValue, requiredColumn } from "~/infrastructure/database/sql";
 import type { IEnv } from "~/types";
+
+const teammateConnectionGrantColumns = {
+  ...getTableColumns(resourceGrant),
+  context_id: requiredColumn(resourceGrant.context_id),
+  connection_id: requiredColumn(resourceGrant.connection_id),
+  allowed_operations: requiredColumn(resourceGrant.allowed_operations),
+};
+
+const isProjectContext = and(
+  eq(teammateContext.scope_type, "project"),
+  eq(teammateContext.scope_id, project.id),
+);
+const recipeContextId = sql`json_extract(${template.configuration}, '$.teammateContextId')`;
 
 function formatContext(row: TeammateContextRow): TeammateContext {
   return {
@@ -71,27 +110,33 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
     actorUserId: number,
     excludedTeammateId: string,
   ): Promise<TeammateThreadActivity[]> {
-    const rows = await this.runQuery<{
-      teammate_id: string;
-      conversation_id: string;
-      last_activity_at: string;
-      is_unread: number;
-    }>(
-      `SELECT tc.teammate_id, tc.home_conversation_id AS conversation_id,
-         COALESCE(c.last_message_at, c.updated_at, c.created_at) AS last_activity_at,
-         COALESCE(state.is_unread, 0) AS is_unread
-       FROM teammate_context tc
-       JOIN conversation c ON c.id = tc.home_conversation_id
-       LEFT JOIN user_resource_state state
-         ON state.conversation_id = c.id AND state.user_id = tc.actor_user_id
-       WHERE tc.actor_user_id = ?
-         AND tc.scope_type = 'personal'
-         AND tc.status != 'archived'
-         AND tc.teammate_id != ?
-         AND COALESCE(c.is_archived, 0) = 0
-         AND COALESCE(c.message_count, 0) > 0`,
-      [actorUserId, excludedTeammateId],
-    );
+    const rows = await this.database
+      .select({
+        teammate_id: teammateContext.teammate_id,
+        conversation_id: teammateContext.home_conversation_id,
+        last_activity_at: sql<string>`COALESCE(${conversation.last_message_at},
+          ${conversation.updated_at}, ${conversation.created_at})`,
+        is_unread: sql<number>`COALESCE(${userResourceState.is_unread}, 0)`,
+      })
+      .from(teammateContext)
+      .innerJoin(conversation, eq(conversation.id, teammateContext.home_conversation_id))
+      .leftJoin(
+        userResourceState,
+        and(
+          eq(userResourceState.conversation_id, conversation.id),
+          eq(userResourceState.user_id, teammateContext.actor_user_id),
+        ),
+      )
+      .where(
+        and(
+          eq(teammateContext.actor_user_id, actorUserId),
+          eq(teammateContext.scope_type, "personal"),
+          ne(teammateContext.status, "archived"),
+          ne(teammateContext.teammate_id, excludedTeammateId),
+          sql`COALESCE(${conversation.is_archived}, 0) = 0`,
+          sql`COALESCE(${conversation.message_count}, 0) > 0`,
+        ),
+      );
 
     return rows.map((row) => ({
       teammateId: row.teammate_id,
@@ -114,52 +159,51 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
   }): Promise<TeammateContext> {
     const revisionId = generateId();
     const statements = [
-      this.env.DB.prepare(
-        `INSERT INTO resource (
-           resource_type, id, scope_type, scope_id, kind, title, content, revision, created_by_user_id
-         ) VALUES ('memory', ?, 'personal', ?, 'teammate_context', ?, '', 1, ?)`,
-      ).bind(
-        params.memoryDocumentId,
-        String(params.actorUserId),
-        params.memoryDocumentName,
-        params.actorUserId,
-      ),
-      this.env.DB.prepare(
-        `INSERT INTO resource_revision (resource_type, 
-           id, document_id, revision, text_content, change_note, created_by
-         ) VALUES ('memory', ?, ?, 1, '', 'Created', ?)`,
-      ).bind(revisionId, params.memoryDocumentId, params.actorUserId),
-      this.env.DB.prepare(
-        `INSERT INTO conversation (
-           id, user_id, type, title, project_id, permission_mode, created_at, updated_at
-         ) VALUES (?, ?, ?, (SELECT name FROM teammates WHERE id = ?), ?,
-           'auto_accept_edits', datetime('now'), datetime('now'))`,
-      ).bind(
-        params.homeConversationId,
-        params.actorUserId,
-        params.homeConversationType,
-        params.teammateId,
-        params.scope.type === "project" ? params.scope.id : null,
-      ),
-      this.env.DB.prepare(
-        `INSERT INTO teammate_context (
-           id, teammate_id, actor_user_id, scope_type, scope_id, home_conversation_id,
-           memory_document_id, autonomy_level, owner_seen_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(
-        params.id,
-        params.teammateId,
-        params.actorUserId,
-        params.scope.type,
-        params.scope.id,
-        params.homeConversationId,
-        params.memoryDocumentId,
-        params.autonomyLevel,
-        new Date().toISOString(),
-      ),
+      this.database.insert(resource).values({
+        resource_type: "memory",
+        id: params.memoryDocumentId,
+        scope_type: "personal",
+        scope_id: String(params.actorUserId),
+        kind: "teammate_context",
+        title: params.memoryDocumentName,
+        content: "",
+        revision: 1,
+        created_by_user_id: params.actorUserId,
+      }),
+      this.database.insert(resourceRevision).values({
+        resource_type: "memory",
+        id: revisionId,
+        document_id: params.memoryDocumentId,
+        revision: 1,
+        text_content: "",
+        change_note: "Created",
+        created_by: params.actorUserId,
+      }),
+      this.database.insert(conversation).values({
+        id: params.homeConversationId,
+        user_id: params.actorUserId,
+        type: params.homeConversationType,
+        title: sql`${this.database
+          .select({ name: teammates.name })
+          .from(teammates)
+          .where(eq(teammates.id, params.teammateId))}`,
+        project_id: params.scope.type === "project" ? params.scope.id : null,
+        permission_mode: "auto_accept_edits",
+      }),
+      this.database.insert(teammateContext).values({
+        id: params.id,
+        teammate_id: params.teammateId,
+        actor_user_id: params.actorUserId,
+        scope_type: params.scope.type,
+        scope_id: params.scope.id,
+        home_conversation_id: params.homeConversationId,
+        memory_document_id: params.memoryDocumentId,
+        autonomy_level: params.autonomyLevel,
+        owner_seen_at: new Date().toISOString(),
+      }),
     ];
 
-    await this.executeBatch(statements);
+    await this.executeStatements(statements);
     const created = await this.getById(params.id);
 
     if (!created) {
@@ -170,11 +214,11 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
   }
 
   async getById(id: string): Promise<TeammateContext | null> {
-    const row = await this.runQuery<TeammateContextRow>(
-      "SELECT * FROM teammate_context WHERE id = ?",
-      [id],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(teammateContext)
+      .where(eq(teammateContext.id, id))
+      .get();
 
     return row ? formatContext(row) : null;
   }
@@ -184,33 +228,43 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
     actorUserId: number;
     scope: TeammateContextScope;
   }): Promise<TeammateContext | null> {
-    const row = await this.runQuery<TeammateContextRow>(
-      `SELECT * FROM teammate_context
-       WHERE teammate_id = ? AND actor_user_id = ? AND scope_type = ? AND scope_id = ?`,
-      [params.teammateId, params.actorUserId, params.scope.type, params.scope.id],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(teammateContext)
+      .where(
+        and(
+          eq(teammateContext.teammate_id, params.teammateId),
+          eq(teammateContext.actor_user_id, params.actorUserId),
+          eq(teammateContext.scope_type, params.scope.type),
+          eq(teammateContext.scope_id, params.scope.id),
+        ),
+      )
+      .get();
 
     return row ? formatContext(row) : null;
   }
 
   async getByHomeConversationId(homeConversationId: string): Promise<TeammateContext | null> {
-    const row = await this.runQuery<TeammateContextRow>(
-      "SELECT * FROM teammate_context WHERE home_conversation_id = ?",
-      [homeConversationId],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(teammateContext)
+      .where(eq(teammateContext.home_conversation_id, homeConversationId))
+      .get();
 
     return row ? formatContext(row) : null;
   }
 
   async listForTeammate(teammateId: string, actorUserId: number): Promise<TeammateContext[]> {
-    const rows = await this.runQuery<TeammateContextRow>(
-      `SELECT * FROM teammate_context
-       WHERE teammate_id = ? AND actor_user_id = ?
-       ORDER BY updated_at DESC, created_at DESC`,
-      [teammateId, actorUserId],
-    );
+    const rows = await this.database
+      .select()
+      .from(teammateContext)
+      .where(
+        and(
+          eq(teammateContext.teammate_id, teammateId),
+          eq(teammateContext.actor_user_id, actorUserId),
+        ),
+      )
+      .orderBy(desc(teammateContext.updated_at), desc(teammateContext.created_at));
 
     return rows.map(formatContext);
   }
@@ -222,12 +276,11 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
       return [];
     }
 
-    const rows = await this.runQuery<TeammateContextRow>(
-      `SELECT * FROM teammate_context
-       WHERE teammate_id IN (${ids.map(() => "?").join(", ")})
-       ORDER BY created_at ASC`,
-      ids,
-    );
+    const rows = await this.database
+      .select()
+      .from(teammateContext)
+      .where(inArray(teammateContext.teammate_id, ids))
+      .orderBy(asc(teammateContext.created_at));
 
     return rows.map(formatContext);
   }
@@ -236,24 +289,33 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
     workspaceId: string,
     actorUserId?: number,
   ): Promise<TeammateContext[]> {
-    const rows = await this.runQuery<TeammateContextRow>(
-      `SELECT tc.* FROM teammate_context tc
-       JOIN project p ON tc.scope_type = 'project' AND tc.scope_id = p.id
-       WHERE p.workspace_id = ?${actorUserId === undefined ? "" : " AND tc.actor_user_id = ?"}
-       ORDER BY tc.created_at ASC`,
-      actorUserId === undefined ? [workspaceId] : [workspaceId, actorUserId],
-    );
+    const rows = await this.database
+      .select(getTableColumns(teammateContext))
+      .from(teammateContext)
+      .innerJoin(project, isProjectContext)
+      .where(
+        and(
+          eq(project.workspace_id, workspaceId),
+          actorUserId === undefined ? undefined : eq(teammateContext.actor_user_id, actorUserId),
+        ),
+      )
+      .orderBy(asc(teammateContext.created_at));
 
     return rows.map(formatContext);
   }
 
   async listForProjectTeammate(projectId: string, teammateId: string): Promise<TeammateContext[]> {
-    const rows = await this.runQuery<TeammateContextRow>(
-      `SELECT * FROM teammate_context
-       WHERE scope_type = 'project' AND scope_id = ? AND teammate_id = ?
-       ORDER BY created_at ASC`,
-      [projectId, teammateId],
-    );
+    const rows = await this.database
+      .select()
+      .from(teammateContext)
+      .where(
+        and(
+          eq(teammateContext.scope_type, "project"),
+          eq(teammateContext.scope_id, projectId),
+          eq(teammateContext.teammate_id, teammateId),
+        ),
+      )
+      .orderBy(asc(teammateContext.created_at));
 
     return rows.map(formatContext);
   }
@@ -262,10 +324,10 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
     id: string,
     autonomyLevel: TeammateAutonomyLevel,
   ): Promise<TeammateContext | null> {
-    await this.executeRun(
-      "UPDATE teammate_context SET autonomy_level = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-      [autonomyLevel, id],
-    );
+    await this.database
+      .update(teammateContext)
+      .set({ autonomy_level: autonomyLevel })
+      .where(eq(teammateContext.id, id));
 
     return this.getById(id);
   }
@@ -274,19 +336,19 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
     id: string,
     approvals: readonly TeammateStandingApproval[],
   ): Promise<TeammateContext | null> {
-    await this.executeRun(
-      "UPDATE teammate_context SET standing_approvals = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-      [JSON.stringify(approvals), id],
-    );
+    await this.database
+      .update(teammateContext)
+      .set({ standing_approvals: [...approvals] })
+      .where(eq(teammateContext.id, id));
 
     return this.getById(id);
   }
 
   async updatePausedUntil(id: string, pausedUntil: string | null): Promise<TeammateContext | null> {
-    await this.executeRun(
-      "UPDATE teammate_context SET paused_until = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-      [pausedUntil, id],
-    );
+    await this.database
+      .update(teammateContext)
+      .set({ paused_until: pausedUntil })
+      .where(eq(teammateContext.id, id));
 
     return this.getById(id);
   }
@@ -295,10 +357,10 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
     id: string,
     monthlyCreditCapMicros: number | null,
   ): Promise<TeammateContext | null> {
-    await this.executeRun(
-      "UPDATE teammate_context SET monthly_credit_cap_micros = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-      [monthlyCreditCapMicros, id],
-    );
+    await this.database
+      .update(teammateContext)
+      .set({ monthly_credit_cap_micros: monthlyCreditCapMicros })
+      .where(eq(teammateContext.id, id));
 
     return this.getById(id);
   }
@@ -307,56 +369,47 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
     id: string,
     streaks: readonly TeammateApprovalStreak[],
   ): Promise<void> {
-    await this.executeRun("UPDATE teammate_context SET approval_streaks = ? WHERE id = ?", [
-      JSON.stringify(streaks),
-      id,
-    ]);
+    await this.database
+      .update(teammateContext)
+      .set({ approval_streaks: [...streaks], updated_at: keepValue(teammateContext.updated_at) })
+      .where(eq(teammateContext.id, id));
   }
 
   async markOwnerSeen(id: string, seenAt: string, staleBefore: string): Promise<void> {
-    await this.executeRun(
-      `UPDATE teammate_context SET owner_seen_at = ?
-       WHERE id = ? AND (owner_seen_at IS NULL OR owner_seen_at < ?)`,
-      [seenAt, id, staleBefore],
-    );
+    await this.database
+      .update(teammateContext)
+      .set({ owner_seen_at: seenAt, updated_at: keepValue(teammateContext.updated_at) })
+      .where(
+        and(
+          eq(teammateContext.id, id),
+          or(isNull(teammateContext.owner_seen_at), lt(teammateContext.owner_seen_at, staleBefore)),
+        ),
+      );
   }
 
   async updateStatus(
     id: string,
     status: TeammateContext["status"],
   ): Promise<TeammateContext | null> {
-    const statements = [];
+    const statements: BatchItem<"sqlite">[] = [];
 
     if (status !== "active") {
-      statements.push(
-        this.env.DB.prepare(
-          `UPDATE template
-           SET status = 'paused',
-               configuration = json_set(configuration, '$.status', 'paused'),
-               updated_at = CURRENT_TIMESTAMP
-           WHERE status = 'active'
-             AND json_extract(configuration, '$.teammateContextId') = ?`,
-        ).bind(id),
-      );
+      statements.push(this.pauseRecipes(eq(recipeContextId, id)));
     }
 
     if (status === "archived") {
       statements.push(
-        this.env.DB.prepare(
-          "DELETE FROM resource_grant WHERE kind = 'connection' AND context_id = ?",
-        ).bind(id),
+        this.database
+          .delete(resourceGrant)
+          .where(and(eq(resourceGrant.kind, "connection"), eq(resourceGrant.context_id, id))),
       );
     }
 
     statements.push(
-      this.env.DB.prepare(
-        `UPDATE teammate_context
-         SET status = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`,
-      ).bind(status, id),
+      this.database.update(teammateContext).set({ status }).where(eq(teammateContext.id, id)),
     );
 
-    await this.executeBatch(statements);
+    await this.executeStatements(statements);
 
     return this.getById(id);
   }
@@ -368,59 +421,55 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
       return;
     }
 
-    const placeholders = contextIds.map(() => "?").join(", ");
-
-    await this.executeBatch([
-      this.env.DB.prepare(
-        `UPDATE template
-         SET status = 'paused',
-             configuration = json_set(configuration, '$.status', 'paused'),
-             updated_at = CURRENT_TIMESTAMP
-         WHERE status = 'active'
-           AND json_extract(configuration, '$.teammateContextId') IN (${placeholders})`,
-      ).bind(...contextIds),
-      this.env.DB.prepare(
-        `DELETE FROM resource_grant WHERE kind = 'connection' AND context_id IN (${placeholders})`,
-      ).bind(...contextIds),
-      this.env.DB.prepare(
-        `UPDATE teammate_context
-         SET status = 'archived', updated_at = CURRENT_TIMESTAMP
-         WHERE id IN (${placeholders})`,
-      ).bind(...contextIds),
-    ]);
+    await this.archive(contextIds);
   }
 
   async archiveForWorkspaceActor(workspaceId: string, actorUserId: number): Promise<void> {
-    const contextIds = `SELECT tc.id FROM teammate_context tc
-      JOIN project p ON tc.scope_type = 'project' AND tc.scope_id = p.id
-      WHERE p.workspace_id = ? AND tc.actor_user_id = ?`;
+    const contextIds = this.database
+      .select({ id: teammateContext.id })
+      .from(teammateContext)
+      .innerJoin(project, isProjectContext)
+      .where(
+        and(eq(project.workspace_id, workspaceId), eq(teammateContext.actor_user_id, actorUserId)),
+      );
 
-    await this.executeBatch([
-      this.env.DB.prepare(
-        `UPDATE template
-         SET status = 'paused',
-             configuration = json_set(configuration, '$.status', 'paused'),
-             updated_at = CURRENT_TIMESTAMP
-         WHERE status = 'active'
-           AND json_extract(configuration, '$.teammateContextId') IN (${contextIds})`,
-      ).bind(workspaceId, actorUserId),
-      this.env.DB.prepare(
-        `DELETE FROM resource_grant WHERE kind = 'connection' AND context_id IN (${contextIds})`,
-      ).bind(workspaceId, actorUserId),
-      this.env.DB.prepare(
-        `UPDATE teammate_context
-         SET status = 'archived', updated_at = CURRENT_TIMESTAMP
-         WHERE id IN (${contextIds})`,
-      ).bind(workspaceId, actorUserId),
+    await this.archive(contextIds);
+  }
+
+  private pauseRecipes(condition: SQL) {
+    return this.database
+      .update(template)
+      .set({
+        status: "paused",
+        configuration: sql`json_set(${template.configuration}, '$.status', 'paused')`,
+      })
+      .where(and(eq(template.status, "active"), condition));
+  }
+
+  private async archive(contextIds: string[] | SQLWrapper): Promise<void> {
+    await this.database.batch([
+      this.pauseRecipes(sql`${recipeContextId} IN ${contextIds}`),
+      this.database
+        .delete(resourceGrant)
+        .where(
+          and(
+            eq(resourceGrant.kind, "connection"),
+            sql`${resourceGrant.context_id} IN ${contextIds}`,
+          ),
+        ),
+      this.database
+        .update(teammateContext)
+        .set({ status: "archived" })
+        .where(sql`${teammateContext.id} IN ${contextIds}`),
     ]);
   }
 
   async listConnectionGrants(contextId: string): Promise<TeammateConnectionGrant[]> {
-    const rows = await this.runQuery<TeammateConnectionGrantRow>(
-      `SELECT * FROM resource_grant
-       WHERE kind = 'connection' AND context_id = ? ORDER BY created_at ASC`,
-      [contextId],
-    );
+    const rows = await this.database
+      .select(teammateConnectionGrantColumns)
+      .from(resourceGrant)
+      .where(and(eq(resourceGrant.kind, "connection"), eq(resourceGrant.context_id, contextId)))
+      .orderBy(asc(resourceGrant.created_at));
 
     return rows.map(formatGrant);
   }
@@ -432,26 +481,30 @@ export class TeammateContextRepository extends BaseRepository<Pick<IEnv, "DB">> 
     expectedRevision?: number;
   }): Promise<TeammateConnectionGrant | null> {
     const id = `teammate_grant_${generateId()}`;
-    const row = await this.runQuery<TeammateConnectionGrantRow>(
-      `INSERT INTO resource_grant (
-         kind, id, context_id, connection_id, allowed_operations, revision
-       ) VALUES ('connection', ?, ?, ?, ?, 1)
-       ON CONFLICT(context_id, connection_id) WHERE context_id IS NOT NULL DO UPDATE SET
-         allowed_operations = excluded.allowed_operations,
-         revision = resource_grant.revision + 1,
-         updated_at = CURRENT_TIMESTAMP
-       WHERE ? IS NULL OR resource_grant.revision = ?
-       RETURNING *`,
-      [
+    const row = await this.database
+      .insert(resourceGrant)
+      .values({
+        kind: "connection",
         id,
-        params.contextId,
-        params.connectionId,
-        JSON.stringify(params.allowedOperations),
-        params.expectedRevision ?? null,
-        params.expectedRevision ?? null,
-      ],
-      true,
-    );
+        context_id: params.contextId,
+        connection_id: params.connectionId,
+        allowed_operations: params.allowedOperations,
+        revision: 1,
+      })
+      .onConflictDoUpdate({
+        target: [resourceGrant.context_id, resourceGrant.connection_id],
+        targetWhere: sql`context_id IS NOT NULL`,
+        set: {
+          allowed_operations: excluded(resourceGrant.allowed_operations),
+          revision: sql`${resourceGrant.revision} + 1`,
+        },
+        setWhere:
+          params.expectedRevision === undefined
+            ? undefined
+            : eq(resourceGrant.revision, params.expectedRevision),
+      })
+      .returning(teammateConnectionGrantColumns)
+      .get();
 
     return row ? formatGrant(row) : null;
   }

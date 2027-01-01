@@ -10,9 +10,7 @@ private final class DelayedDiscoverProtocol: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         Self.requestStarted = true
-        let body = Data("""
-        {"settings":{"enabled":true,"curate":""},"edition":null,"editions":[],"follows":[]}
-        """.utf8)
+        let body = try! JSONEncoder().encode(makeDiscoverResponse())
         let response = HTTPURLResponse(
             url: request.url!,
             statusCode: 200,

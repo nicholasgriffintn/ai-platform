@@ -306,7 +306,9 @@ export class ComposioConnectorSessionRepository extends BaseRepository {
       )
       .orderBy(
         asc(
-          sql`CASE WHEN ${providerSession.state} = 'cleanup_pending' THEN COALESCE(${providerSession.cleanup_after}, ${providerSession.expires_at}) ELSE ${providerSession.expires_at} END`,
+          sql`CASE WHEN ${providerSession.state} = 'cleanup_pending'
+            THEN COALESCE(${providerSession.cleanup_after}, ${providerSession.expires_at})
+            ELSE ${providerSession.expires_at} END`,
         ),
       )
       .limit(limit);

@@ -33,14 +33,12 @@ struct WorkTaskView: View {
                             currentState(detail.task)
                         }
 
-                        if let plan = detail.plan {
-                            ProjectTaskPlanEvidenceView(
-                                plan: plan,
-                                onOpenRun: { attempt in
-                                    onOpenConversation(attempt.conversationId)
-                                }
-                            )
-                        }
+                        ProjectTaskPlanEvidenceView(
+                            plan: detail.plan,
+                            onOpenRun: { attempt in
+                                onOpenConversation(attempt.conversationId)
+                            }
+                        )
 
                         ProjectTaskActivityTimelineView(timeline: detail.activity)
                     }
@@ -90,7 +88,7 @@ struct WorkTaskView: View {
         Binding(get: { error != nil }, set: { if !$0 { error = nil } })
     }
 
-    private func taskHeader(_ task: ProjectTaskControlTask) -> some View {
+    private func taskHeader(_ task: ProjectTask) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(task.objective)
                 .font(.title3.weight(.semibold))
@@ -108,7 +106,7 @@ struct WorkTaskView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func reviewView(_ task: ProjectTaskControlTask) -> some View {
+    private func reviewView(_ task: ProjectTask) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Ready for review", systemImage: "doc.text.magnifyingglass")
                 .font(.headline)
@@ -133,7 +131,7 @@ struct WorkTaskView: View {
     }
 
     @ViewBuilder
-    private func currentState(_ task: ProjectTaskControlTask) -> some View {
+    private func currentState(_ task: ProjectTask) -> some View {
         switch task.status {
         case "backlog":
             VStack(alignment: .leading, spacing: 12) {

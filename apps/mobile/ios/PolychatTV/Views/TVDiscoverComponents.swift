@@ -170,7 +170,7 @@ struct TVRowCard: View {
                     .multilineTextAlignment(.leading)
             }
             Spacer(minLength: 0)
-            let meta = [card.source, card.when, card.where].compactMap { $0 }
+            let meta = [card.source, card.when, card._where].compactMap { $0 }
             if !meta.isEmpty {
                 Text(meta.joined(separator: " · "))
                     .font(.caption)

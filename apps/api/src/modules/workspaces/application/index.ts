@@ -326,9 +326,7 @@ export async function updateWorkspace(
     ...workspaceFields,
     ...(leadRoutines
       ? {
-          lead_routines: JSON.stringify(
-            keepRoutineRuns(readLeadRoutines(workspace.lead_routines), leadRoutines),
-          ),
+          lead_routines: keepRoutineRuns(readLeadRoutines(workspace.lead_routines), leadRoutines),
         }
       : {}),
     ...(mission !== undefined ? { mission } : {}),
@@ -600,19 +598,15 @@ export async function updateProject(
     codingEnvironment === undefined
       ? {}
       : {
-          coding_enabled: codingEnvironment ? 1 : 0,
+          coding_enabled: Boolean(codingEnvironment),
           coding_execution_provider: codingEnvironment?.executionProvider ?? "polychat",
           coding_installation_id: codingEnvironment?.installationId ?? null,
           coding_repository: codingEnvironment?.repository ?? null,
           coding_should_commit: codingEnvironment
             ? sandboxDeliveryPolicyCreatesCommit(codingEnvironment.deliveryPolicy)
             : true,
-          coding_delivery_policy: codingEnvironment
-            ? JSON.stringify(codingEnvironment.deliveryPolicy)
-            : null,
-          coding_environment_setup: codingEnvironment?.environmentSetup
-            ? JSON.stringify(codingEnvironment.environmentSetup)
-            : null,
+          coding_delivery_policy: codingEnvironment?.deliveryPolicy ?? null,
+          coding_environment_setup: codingEnvironment?.environmentSetup ?? null,
           coding_timeout_seconds: codingEnvironment?.timeoutSeconds ?? 900,
           coding_inspection_window_seconds: codingEnvironment?.inspectionWindowSeconds ?? 0,
         };

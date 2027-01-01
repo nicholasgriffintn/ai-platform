@@ -125,9 +125,9 @@ final class PushNotificationManager: ObservableObject {
         }
 
         #if DEBUG
-        let environment = "sandbox"
+        let environment = MobilePushEnvironment.sandbox
         #else
-        let environment = "production"
+        let environment = MobilePushEnvironment.production
         #endif
 
         do {

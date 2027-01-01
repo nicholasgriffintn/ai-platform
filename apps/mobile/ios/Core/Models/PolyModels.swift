@@ -3,11 +3,7 @@ import PolychatAPI
 
 typealias PolyAgenda = Components.Schemas.PolyAgenda
 typealias PolyAgendaItem = Components.Schemas.PolyAgendaItem
-typealias PolyLookAround = Components.Schemas.PolyLookAround
-
-struct PolyContextResponse: Decodable {
-    let id: String
-}
+extension PolyAgendaItem: @retroactive Identifiable {}
 
 enum PolyMood: String, Codable, Hashable {
     case idle

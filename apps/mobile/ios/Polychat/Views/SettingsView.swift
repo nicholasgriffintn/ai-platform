@@ -120,7 +120,7 @@ struct SettingsView: View {
                     "Evening edition",
                     isOn: Binding(
                         get: { discoverStore.discover?.settings.evening == true },
-                        set: { enabled in Task { await discoverStore.setPreference(DiscoverSettingsRequest(evening: enabled)) } }
+                        set: { enabled in Task { await discoverStore.setEveningEdition(enabled) } }
                     )
                 )
             }

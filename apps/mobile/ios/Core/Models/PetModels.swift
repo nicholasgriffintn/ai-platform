@@ -21,29 +21,6 @@ extension UserPet: @retroactive Identifiable {
     var selection: PetSelection { PetSelection(source: .custom, id: id) }
 }
 
-struct PetSelectionUpdate: Encodable {
-    let selection: PetSelection
-
-    enum CodingKeys: String, CodingKey {
-        case source = "pet_source"
-        case id = "pet_id"
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(selection.source, forKey: .source)
-        try container.encode(selection.id, forKey: .id)
-    }
-}
-
-struct PetAnimationUpdate: Encodable {
-    let enabled: Bool
-
-    enum CodingKeys: String, CodingKey {
-        case enabled = "pet_animation_enabled"
-    }
-}
-
 extension AuthUserSettings {
     var petSelection: PetSelection {
         guard let petId, !petId.isEmpty else { return .default }

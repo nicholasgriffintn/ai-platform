@@ -114,8 +114,6 @@ enum DiscoverSection: CaseIterable {
     }
 }
 
-typealias DiscoverInterest = Components.Schemas.DiscoverInterest
-
 typealias DiscoverEdition = Components.Schemas.DiscoverEdition
 
 typealias DiscoverEditionSummary = Components.Schemas.DiscoverEditionSummary
@@ -193,6 +191,7 @@ struct DiscoverMediaState: Equatable {
 
 typealias DiscoverEpisode = Components.Schemas.DiscoverEpisode
 typealias DiscoverEpisodeChapter = Components.Schemas.DiscoverEpisodeChapter
+typealias DiscoverEpisodeResume = Components.Schemas.DiscoverEpisodeResume
 
 extension DiscoverEpisodeChapter {
     var isReady: Bool { status == "ready" }
@@ -278,9 +277,9 @@ extension MediaSource {
     var isPlayable: Bool { status == "available" && file != nil }
 
     var listen: SourceListen? {
-        guard let value = metadata.additionalProperties["listen"]?.value else { return nil }
-
-        return JSONObjectDecoding.decode(SourceListen.self, from: value)
+        metadata.additionalProperties["listen"].flatMap {
+            JSONObjectDecoding.decode(SourceListen.self, fromEncodable: $0)
+        }
     }
 }
 

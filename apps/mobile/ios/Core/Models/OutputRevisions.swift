@@ -3,7 +3,6 @@ import PolychatAPI
 
 typealias OutputHistoryResponse = Components.Schemas.OutputHistoryResponse
 typealias OutputRevision = Components.Schemas.OutputRevision
-typealias OutputRestoreCapability = Components.Schemas.OutputRestoreCapability
 typealias OutputProvenance = Components.Schemas.OutputProvenance
 typealias RestoredOutputResponse = Components.Schemas.Output
 

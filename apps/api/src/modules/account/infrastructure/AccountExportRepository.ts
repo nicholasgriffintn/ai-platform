@@ -106,7 +106,8 @@ const revisionResource = and(
   eq(resource.resource_type, resourceRevision.resource_type),
   eq(
     resource.id,
-    sql`COALESCE(${resourceRevision.document_id}, ${resourceRevision.skill_id}, ${resourceRevision.output_id}, ${resourceRevision.source_id})`,
+    sql`COALESCE(${resourceRevision.document_id}, ${resourceRevision.skill_id},
+      ${resourceRevision.output_id}, ${resourceRevision.source_id})`,
   ),
 );
 

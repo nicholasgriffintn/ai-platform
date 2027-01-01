@@ -1,9 +1,11 @@
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
+import { and, asc, eq } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { RecipeComposioTrigger } from "~/infrastructure/database/schema";
+import { type RecipeComposioTrigger, eventSubscription } from "~/infrastructure/database/schema";
+import { keepValue } from "~/infrastructure/database/sql";
 
 export interface RecipeComposioTriggerRecord extends Omit<RecipeComposioTrigger, "configuration"> {
   configuration: Record<string, unknown>;
@@ -32,9 +34,9 @@ export class RecipeComposioTriggerRepository extends BaseRepository {
     configuration?: Record<string, unknown>;
     condition?: string;
   }): Promise<RecipeComposioTriggerRecord> {
-    const insert = this.buildInsertQuery(
-      "event_subscription",
-      {
+    const result = await this.database
+      .insert(eventSubscription)
+      .values({
         broker: "composio",
         id: generateId(),
         installation_id: input.installationId,
@@ -48,18 +50,9 @@ export class RecipeComposioTriggerRepository extends BaseRepository {
         configuration: input.configuration ?? {},
         condition: input.condition ?? null,
         status: "active",
-      },
-      { jsonFields: ["configuration"], returning: "*" },
-    );
-
-    if (!insert) {
-      throw new AssistantError(
-        "Failed to build recipe Composio trigger insert",
-        ErrorType.INTERNAL_ERROR,
-      );
-    }
-
-    const result = await this.runQuery<RecipeComposioTrigger>(insert.query, insert.values, true);
+      })
+      .returning()
+      .get();
 
     if (!result) {
       throw new AssistantError(
@@ -74,11 +67,16 @@ export class RecipeComposioTriggerRepository extends BaseRepository {
   async getTriggerByExternalId(
     externalTriggerId: string,
   ): Promise<RecipeComposioTriggerRecord | null> {
-    const { query, values } = this.buildSelectQuery("event_subscription", {
-      broker: "composio",
-      external_trigger_id: externalTriggerId,
-    });
-    const result = await this.runQuery<RecipeComposioTrigger>(query, values, true);
+    const result = await this.database
+      .select()
+      .from(eventSubscription)
+      .where(
+        and(
+          eq(eventSubscription.broker, "composio"),
+          eq(eventSubscription.external_trigger_id, externalTriggerId),
+        ),
+      )
+      .get();
 
     return result ? parseTrigger(result) : null;
   }
@@ -87,12 +85,17 @@ export class RecipeComposioTriggerRepository extends BaseRepository {
     triggerId: string,
     userId: number,
   ): Promise<RecipeComposioTriggerRecord | null> {
-    const { query, values } = this.buildSelectQuery("event_subscription", {
-      broker: "composio",
-      id: triggerId,
-      created_by_user_id: userId,
-    });
-    const result = await this.runQuery<RecipeComposioTrigger>(query, values, true);
+    const result = await this.database
+      .select()
+      .from(eventSubscription)
+      .where(
+        and(
+          eq(eventSubscription.broker, "composio"),
+          eq(eventSubscription.id, triggerId),
+          eq(eventSubscription.created_by_user_id, userId),
+        ),
+      )
+      .get();
 
     return result ? parseTrigger(result) : null;
   }
@@ -101,12 +104,17 @@ export class RecipeComposioTriggerRepository extends BaseRepository {
     installationId: string,
     userId: number,
   ): Promise<RecipeComposioTriggerRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "event_subscription",
-      { broker: "composio", installation_id: installationId, created_by_user_id: userId },
-      { orderBy: "created_at ASC" },
-    );
-    const results = await this.runQuery<RecipeComposioTrigger>(query, values);
+    const results = await this.database
+      .select()
+      .from(eventSubscription)
+      .where(
+        and(
+          eq(eventSubscription.broker, "composio"),
+          eq(eventSubscription.installation_id, installationId),
+          eq(eventSubscription.created_by_user_id, userId),
+        ),
+      )
+      .orderBy(asc(eventSubscription.created_at));
 
     return results.map(parseTrigger);
   }
@@ -114,33 +122,51 @@ export class RecipeComposioTriggerRepository extends BaseRepository {
   async listTriggersByConnectedAccountId(
     connectedAccountId: string,
   ): Promise<RecipeComposioTriggerRecord[]> {
-    const { query, values } = this.buildSelectQuery("event_subscription", {
-      broker: "composio",
-      connected_account_id: connectedAccountId,
-    });
-    const results = await this.runQuery<RecipeComposioTrigger>(query, values);
+    const results = await this.database
+      .select()
+      .from(eventSubscription)
+      .where(
+        and(
+          eq(eventSubscription.broker, "composio"),
+          eq(eventSubscription.connected_account_id, connectedAccountId),
+        ),
+      );
 
     return results.map(parseTrigger);
   }
 
   async markConnectedAccountError(connectedAccountId: string, lastError: string): Promise<number> {
-    const result = await this.executeRun(
-      `UPDATE event_subscription
-			 SET status = 'error', last_error = ?
-			 WHERE broker = 'composio' AND connected_account_id = ?`,
-      [lastError, connectedAccountId],
-    );
+    const result = await this.database
+      .update(eventSubscription)
+      .set({
+        status: "error",
+        last_error: lastError,
+        updated_at: keepValue(eventSubscription.updated_at),
+      })
+      .where(
+        and(
+          eq(eventSubscription.broker, "composio"),
+          eq(eventSubscription.connected_account_id, connectedAccountId),
+        ),
+      );
 
     return result.meta?.changes ?? 0;
   }
 
   async markExternalTriggerError(externalTriggerId: string, lastError: string): Promise<number> {
-    const result = await this.executeRun(
-      `UPDATE event_subscription
-			 SET status = 'error', last_error = ?
-			 WHERE broker = 'composio' AND external_trigger_id = ?`,
-      [lastError, externalTriggerId],
-    );
+    const result = await this.database
+      .update(eventSubscription)
+      .set({
+        status: "error",
+        last_error: lastError,
+        updated_at: keepValue(eventSubscription.updated_at),
+      })
+      .where(
+        and(
+          eq(eventSubscription.broker, "composio"),
+          eq(eventSubscription.external_trigger_id, externalTriggerId),
+        ),
+      );
 
     return result.meta?.changes ?? 0;
   }
@@ -151,29 +177,32 @@ export class RecipeComposioTriggerRepository extends BaseRepository {
     status: "active" | "paused" | "error",
     lastError?: string | null,
   ): Promise<RecipeComposioTriggerRecord | null> {
-    const update = this.buildUpdateQuery(
-      "event_subscription",
-      { status, last_error: lastError ?? null },
-      ["status", "last_error"],
-      "broker = 'composio' AND id = ? AND created_by_user_id = ?",
-      [triggerId, userId],
-      { returning: "*" },
-    );
-
-    if (!update) {
-      return null;
-    }
-
-    const result = await this.runQuery<RecipeComposioTrigger>(update.query, update.values, true);
+    const result = await this.database
+      .update(eventSubscription)
+      .set({ status, last_error: lastError ?? null })
+      .where(
+        and(
+          eq(eventSubscription.broker, "composio"),
+          eq(eventSubscription.id, triggerId),
+          eq(eventSubscription.created_by_user_id, userId),
+        ),
+      )
+      .returning()
+      .get();
 
     return result ? parseTrigger(result) : null;
   }
 
   async deleteTrigger(triggerId: string, userId: number): Promise<boolean> {
-    const result = await this.executeRun(
-      "DELETE FROM event_subscription WHERE broker = 'composio' AND id = ? AND created_by_user_id = ?",
-      [triggerId, userId],
-    );
+    const result = await this.database
+      .delete(eventSubscription)
+      .where(
+        and(
+          eq(eventSubscription.broker, "composio"),
+          eq(eventSubscription.id, triggerId),
+          eq(eventSubscription.created_by_user_id, userId),
+        ),
+      );
 
     return Boolean(result.meta?.changes);
   }

@@ -103,7 +103,7 @@ export class MobilePushRepository extends BaseRepository {
   ): Promise<void> {
     await this.database
       .update(delivery)
-      .set({ status: status, error_code: errorCode ?? null })
+      .set({ status, error_code: errorCode ?? null })
       .where(and(eq(delivery.delivery_type, "mobile"), eq(delivery.id, deliveryId)));
   }
 

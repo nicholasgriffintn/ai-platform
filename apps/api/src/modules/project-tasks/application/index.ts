@@ -1130,7 +1130,7 @@ export async function setProjectFlow(
   }
 
   await context.repositories.get(WorkspaceRepository).updateProject(projectId, {
-    flow: flow ? JSON.stringify(flow) : null,
+    flow,
   });
   await context.repositories.get(AuditRepository).createRecord({
     workspaceId: project.workspace_id,

@@ -26,7 +26,7 @@ struct WatchItemView: View {
                     Text(detail).font(.footnote)
                 }
 
-                if let interaction, interaction.isPending, interaction.type == "approval" {
+                if let interaction, interaction.isPending, interaction._type == "approval" {
                     if let toolName = interaction.toolName {
                         Text(toolName).font(.footnote.weight(.semibold)).padding(.top, 4)
                     }
@@ -140,7 +140,7 @@ struct WatchItemView: View {
 
     private func load() async {
         do {
-            if item.type == "run" {
+            if item._type == "run" {
                 let response = try await apiClient.fetchSandboxRunInstructions(id: item.resourceId)
                 runApproval = response.instructions.map(\.instruction).first(where: \.canRespond)
             } else {

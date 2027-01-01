@@ -103,7 +103,7 @@ final class DiscoverStore: ObservableObject {
     }
 
     var feedItems: [DiscoverFeedItem] {
-        DiscoverLivePresentation.merge(discover?.feed?.items ?? [], laterFeedItems)
+        DiscoverLivePresentation.merge(discover?.feed?.data ?? [], laterFeedItems)
     }
 
     var cardEdition: DiscoverEdition? {
@@ -125,7 +125,7 @@ final class DiscoverStore: ObservableObject {
         do {
             let page = try await apiClient.fetchDiscoverFeed(before: cursor)
             guard session == self.session, version == discover?.feed?.updatedAt else { return }
-            laterFeedItems = DiscoverLivePresentation.merge(laterFeedItems, page.items)
+            laterFeedItems = DiscoverLivePresentation.merge(laterFeedItems, page.data)
             nextFeedCursor = page.nextCursor
             await loadCovers()
         } catch { self.error = "More stories could not be loaded: \(error.localizedDescription)" }
@@ -137,8 +137,8 @@ final class DiscoverStore: ObservableObject {
         defer { pendingSeen.remove(key) }
         do {
             _ = try await apiClient.markDiscoverSeen(DiscoverSeenRequest(items: [.init(id: item.id, revision: item.revision)]))
-            if let index = discover?.feed?.items.firstIndex(where: { $0.id == item.id && $0.revision == item.revision }) {
-                discover?.feed?.items[index].seen = true
+            if let index = discover?.feed?.data.firstIndex(where: { $0.id == item.id && $0.revision == item.revision }) {
+                discover?.feed?.data[index].seen = true
             }
             if let index = laterFeedItems.firstIndex(where: { $0.id == item.id && $0.revision == item.revision }) { laterFeedItems[index].seen = true }
         } catch { return }
@@ -147,7 +147,7 @@ final class DiscoverStore: ObservableObject {
     func dismiss(_ item: DiscoverFeedItem) async {
         do {
             _ = try await apiClient.dismissDiscoverItem(item.id)
-            discover?.feed?.items.removeAll { $0.id == item.id }
+            discover?.feed?.data.removeAll { $0.id == item.id }
             laterFeedItems.removeAll { $0.id == item.id }
         } catch { self.error = "That story could not be dismissed: \(error.localizedDescription)" }
     }
@@ -245,9 +245,11 @@ final class DiscoverStore: ObservableObject {
         return (isEveningEdition ? "Evening edition · " : "") + day.formatted(.dateTime.weekday(.wide).day().month(.wide))
     }
 
-    func setPreference(_ request: DiscoverSettingsRequest) async {
+    func setEveningEdition(_ evening: Bool) async {
+        guard let settings = discover?.settings else { return }
+
         do {
-            _ = try await apiClient.updateDiscoverPreferences(request)
+            _ = try await apiClient.updateDiscoverSettings(enabled: settings.enabled, evening: evening)
             await refresh()
         } catch {
             self.error = "Discover settings did not save: \(error.localizedDescription)"
@@ -395,16 +397,16 @@ final class DiscoverStore: ObservableObject {
                 DiscoverFeedbackRequest(editionId: edition.id, cardId: card.id, signal: signal)
             )
             if isViewingLatest, feedItems.contains(where: { $0.card.id == card.id }) {
-                if let index = discover?.feed?.items.firstIndex(where: { $0.id == card.id }) { discover?.feed?.items[index].signals = response.signals }
+                if let index = discover?.feed?.data.firstIndex(where: { $0.id == card.id }) { discover?.feed?.data[index].signals = response.signals }
                 if let index = laterFeedItems.firstIndex(where: { $0.id == card.id }) { laterFeedItems[index].signals = response.signals }
-            } else { updateEdition { $0.feedback[response.cardId] = response.signals } }
+            } else { updateEdition { $0.feedback.additionalProperties[response.cardId] = response.signals } }
         } catch {
             self.error = "That feedback did not save: \(error.localizedDescription)"
         }
     }
 
     func signals(for card: DiscoverCard) -> [String] {
-        cardEdition?.feedback[card.id] ?? []
+        cardEdition?.feedback.additionalProperties[card.id] ?? []
     }
 
     func cards(in section: DiscoverSection) -> [DiscoverCard] {

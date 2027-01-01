@@ -4,8 +4,33 @@ import type {
   KnowledgeSyncKind,
   KnowledgeSyncResource,
 } from "@ngriffin_uk/polychat-schemas";
+import {
+  type SQL,
+  and,
+  eq,
+  exists,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+  isNotNull,
+} from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import {
+  resource,
+  sourceKnowledgeSync,
+  project,
+  providerConnection,
+  resourceCollection,
+  resourceGrant,
+  scopedConfiguration,
+} from "~/infrastructure/database/schema";
+import { currentTimestamp, isSame, keepValue, isInList } from "~/infrastructure/database/sql";
 import type { IEnv } from "~/types";
 
 export interface KnowledgeSyncRecord {
@@ -41,29 +66,44 @@ export type ConnectorKnowledgeSyncRecord = KnowledgeSyncRecord & {
 };
 
 export class KnowledgeSyncRepository extends BaseRepository<Pick<IEnv, "DB">> {
-  get(id: string): Promise<KnowledgeSyncRecord | null> {
-    return this.runQuery("SELECT * FROM source_knowledge_sync WHERE id = ?", [id], true);
+  async get(id: string): Promise<KnowledgeSyncRecord | null> {
+    return (
+      (await this.database
+        .select()
+        .from(sourceKnowledgeSync)
+        .where(eq(sourceKnowledgeSync.id, id))
+        .get()) ?? null
+    );
   }
 
   list(projectId: string): Promise<KnowledgeSyncRecord[]> {
-    return this.runQuery(
-      "SELECT * FROM source_knowledge_sync WHERE project_id = ? ORDER BY title",
-      [projectId],
-    );
+    return this.database
+      .select()
+      .from(sourceKnowledgeSync)
+      .where(eq(sourceKnowledgeSync.project_id, projectId))
+      .orderBy(sourceKnowledgeSync.title);
   }
 
   listForLibrary(userId: number): Promise<KnowledgeSyncRecord[]> {
-    return this.runQuery(
-      "SELECT * FROM source_knowledge_sync WHERE user_id = ? AND project_id IS NULL AND collection_id IS NULL ORDER BY title",
-      [userId],
-    );
+    return this.database
+      .select()
+      .from(sourceKnowledgeSync)
+      .where(
+        and(
+          eq(sourceKnowledgeSync.user_id, userId),
+          isNull(sourceKnowledgeSync.project_id),
+          isNull(sourceKnowledgeSync.collection_id),
+        ),
+      )
+      .orderBy(sourceKnowledgeSync.title);
   }
 
   listForCollection(collectionId: string): Promise<KnowledgeSyncRecord[]> {
-    return this.runQuery(
-      "SELECT * FROM source_knowledge_sync WHERE collection_id = ? ORDER BY title",
-      [collectionId],
-    );
+    return this.database
+      .select()
+      .from(sourceKnowledgeSync)
+      .where(eq(sourceKnowledgeSync.collection_id, collectionId))
+      .orderBy(sourceKnowledgeSync.title);
   }
 
   async create(
@@ -88,114 +128,213 @@ export class KnowledgeSyncRepository extends BaseRepository<Pick<IEnv, "DB">> {
     const connector = input.kind === "connector" ? input : null;
     const feed = "feed" in input ? input.feed : null;
 
-    await this.executeRun(
-      `INSERT INTO source_knowledge_sync (id, user_id, project_id, collection_id, kind, connection_id, recipe_id, integration_id, title, resources, feed, interval_minutes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        input.id,
-        input.userId,
-        input.projectId,
-        input.collectionId,
-        input.kind,
-        connector?.connectionId ?? null,
-        connector?.recipeId ?? null,
-        connector?.integrationId ?? null,
-        input.title,
-        connector ? JSON.stringify(connector.resources) : null,
-        feed ? JSON.stringify(feed) : null,
-        input.intervalMinutes,
-      ],
-    );
+    await this.database.insert(sourceKnowledgeSync).values({
+      id: input.id,
+      user_id: input.userId,
+      project_id: input.projectId,
+      collection_id: input.collectionId,
+      kind: input.kind,
+      connection_id: connector?.connectionId ?? null,
+      recipe_id: connector?.recipeId ?? null,
+      integration_id: connector?.integrationId ?? null,
+      title: input.title,
+      resources: connector ? JSON.stringify(connector.resources) : null,
+      feed: feed ? JSON.stringify(feed) : null,
+      interval_minutes: input.intervalMinutes,
+    });
   }
 
   async delete(id: string): Promise<void> {
-    await this.executeRun("DELETE FROM source_knowledge_sync WHERE id = ?", [id]);
+    await this.database.delete(sourceKnowledgeSync).where(eq(sourceKnowledgeSync.id, id));
   }
 
   async completeFeedRun(sync: KnowledgeSyncRecord, token: string): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE source_knowledge_sync SET generation = generation + 1, cursor = 0,
-         next_sync_at = datetime('now', '+' || interval_minutes || ' minutes'),
-         last_successful_at = CURRENT_TIMESTAMP, last_error = NULL
-       WHERE id = ? AND generation = ? AND kind != 'connector' AND status = 'active'
-         AND lease_token = ? AND lease_expires_at >= CURRENT_TIMESTAMP`,
-      [sync.id, sync.generation, token],
-    );
+    const result = await this.database
+      .update(sourceKnowledgeSync)
+      .set({
+        generation: sql`${sourceKnowledgeSync.generation} + 1`,
+        cursor: 0,
+        next_sync_at: sql`datetime('now', '+' || ${sourceKnowledgeSync.interval_minutes} || ' minutes')`,
+        last_successful_at: currentTimestamp,
+        last_error: null,
+      })
+      .where(
+        and(
+          eq(sourceKnowledgeSync.id, sync.id),
+          eq(sourceKnowledgeSync.generation, sync.generation),
+          ne(sourceKnowledgeSync.kind, "connector"),
+          eq(sourceKnowledgeSync.status, "active"),
+          eq(sourceKnowledgeSync.lease_token, token),
+          gte(sourceKnowledgeSync.lease_expires_at, currentTimestamp),
+        ),
+      );
 
     return result.meta.changes === 1;
   }
 
   async deferFeedRun(sync: KnowledgeSyncRecord, token: string): Promise<void> {
-    await this.executeRun(
-      `UPDATE source_knowledge_sync SET next_sync_at = datetime('now', '+' || interval_minutes || ' minutes')
-       WHERE id = ? AND kind != 'connector' AND lease_token = ?`,
-      [sync.id, token],
-    );
+    await this.database
+      .update(sourceKnowledgeSync)
+      .set({
+        next_sync_at: sql`datetime('now', '+' || ${sourceKnowledgeSync.interval_minutes} || ' minutes')`,
+      })
+      .where(
+        and(
+          eq(sourceKnowledgeSync.id, sync.id),
+          ne(sourceKnowledgeSync.kind, "connector"),
+          eq(sourceKnowledgeSync.lease_token, token),
+        ),
+      );
   }
 
   due(): Promise<KnowledgeSyncRecord[]> {
-    return this.runQuery(
-      `SELECT * FROM source_knowledge_sync WHERE status = 'active' AND next_sync_at <= CURRENT_TIMESTAMP
-       AND (lease_token IS NULL OR lease_expires_at < CURRENT_TIMESTAMP) ORDER BY next_sync_at LIMIT 50`,
-    );
+    return this.database
+      .select()
+      .from(sourceKnowledgeSync)
+      .where(
+        and(
+          eq(sourceKnowledgeSync.status, "active"),
+          lte(sourceKnowledgeSync.next_sync_at, currentTimestamp),
+          or(
+            isNull(sourceKnowledgeSync.lease_token),
+            lt(sourceKnowledgeSync.lease_expires_at, currentTimestamp),
+          ),
+        ),
+      )
+      .orderBy(sourceKnowledgeSync.next_sync_at)
+      .limit(50);
   }
 
   async claim(id: string, generation: number, token: string): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE source_knowledge_sync SET lease_token = ?, lease_expires_at = datetime('now', '+10 minutes')
-       WHERE id = ? AND generation = ? AND status = 'active'
-         AND (lease_token IS NULL OR lease_expires_at < CURRENT_TIMESTAMP)`,
-      [token, id, generation],
-    );
+    const result = await this.database
+      .update(sourceKnowledgeSync)
+      .set({ lease_token: token, lease_expires_at: sql`datetime('now', '+10 minutes')` })
+      .where(
+        and(
+          eq(sourceKnowledgeSync.id, id),
+          eq(sourceKnowledgeSync.generation, generation),
+          eq(sourceKnowledgeSync.status, "active"),
+          or(
+            isNull(sourceKnowledgeSync.lease_token),
+            lt(sourceKnowledgeSync.lease_expires_at, currentTimestamp),
+          ),
+        ),
+      );
 
     return result.meta.changes === 1;
   }
 
   async release(id: string, token: string, error: string | null, pause = false): Promise<void> {
-    await this.executeRun(
-      `UPDATE source_knowledge_sync SET lease_token = NULL, lease_expires_at = NULL, last_error = ?,
-         status = CASE WHEN ? THEN 'paused' ELSE status END,
-         generation = generation + ?
-       WHERE id = ? AND lease_token = ?`,
-      [error, pause ? 1 : 0, pause ? 1 : 0, id, token],
-    );
+    await this.database
+      .update(sourceKnowledgeSync)
+      .set({
+        lease_token: null,
+        lease_expires_at: null,
+        last_error: error,
+        status: pause ? "paused" : undefined,
+        generation: pause ? sql`${sourceKnowledgeSync.generation} + 1` : undefined,
+      })
+      .where(and(eq(sourceKnowledgeSync.id, id), eq(sourceKnowledgeSync.lease_token, token)));
   }
 
   async control(id: string, action: "pause" | "resume" | "refresh"): Promise<void> {
-    await this.executeRun(
-      `UPDATE source_knowledge_sync SET status = ?, generation = generation + 1,
-       cursor = 0, checkpoint = NULL, next_sync_at = CURRENT_TIMESTAMP, lease_token = NULL, lease_expires_at = NULL
-       WHERE id = ?`,
-      [action === "pause" ? "paused" : "active", id],
+    await this.database
+      .update(sourceKnowledgeSync)
+      .set({
+        status: action === "pause" ? "paused" : "active",
+        generation: sql`${sourceKnowledgeSync.generation} + 1`,
+        cursor: 0,
+        checkpoint: null,
+        next_sync_at: currentTimestamp,
+        lease_token: null,
+        lease_expires_at: null,
+      })
+      .where(eq(sourceKnowledgeSync.id, id));
+  }
+
+  private heldBy(sync: ConnectorKnowledgeSyncRecord, token: string): SQL | undefined {
+    return and(
+      eq(sourceKnowledgeSync.id, sync.id),
+      eq(sourceKnowledgeSync.generation, sync.generation),
+      eq(sourceKnowledgeSync.cursor, sync.cursor),
+      eq(sourceKnowledgeSync.status, "active"),
+      eq(sourceKnowledgeSync.lease_token, token),
+      gte(sourceKnowledgeSync.lease_expires_at, currentTimestamp),
     );
   }
 
-  private writeFence(sync: ConnectorKnowledgeSyncRecord, token: string) {
-    return {
-      sql: `EXISTS (SELECT 1 FROM source_knowledge_sync WHERE id = ? AND generation = ?
-      AND cursor = ? AND status = 'active' AND lease_token = ? AND lease_expires_at >= CURRENT_TIMESTAMP
-      AND EXISTS (SELECT 1 FROM provider_connection pc WHERE pc.id = source_knowledge_sync.connection_id
-        AND pc.user_id = source_knowledge_sync.user_id AND pc.status = 'connected')
-      AND ((source_knowledge_sync.project_id IS NOT NULL
-        AND EXISTS (SELECT 1 FROM project p JOIN resource_grant wm ON wm.kind = 'membership' AND wm.workspace_id = p.workspace_id
-          WHERE p.id = source_knowledge_sync.project_id AND wm.user_id = source_knowledge_sync.user_id AND wm.role IN ('owner', 'admin'))
-        AND EXISTS (SELECT 1 FROM scoped_configuration grant_row WHERE grant_row.kind = 'capability' AND grant_row.attached = 1 AND grant_row.project_id = source_knowledge_sync.project_id
-          AND grant_row.target_kind = 'recipe' AND grant_row.target_id = source_knowledge_sync.recipe_id AND grant_row.excluded = 0))
-      OR (source_knowledge_sync.collection_id IS NOT NULL
-        AND EXISTS (SELECT 1 FROM resource_collection notebook WHERE notebook.id = source_knowledge_sync.collection_id
-          AND notebook.collection_type = 'conversation' AND notebook.project_id IS NULL
-          AND notebook.owner_user_id = source_knowledge_sync.user_id))))`,
-      values: [sync.id, sync.generation, sync.cursor, token],
-    };
+  private writeFence(sync: ConnectorKnowledgeSyncRecord, token: string): SQL | undefined {
+    const connected = this.database
+      .select({ found: sql`1` })
+      .from(providerConnection)
+      .where(
+        and(
+          eq(providerConnection.id, sourceKnowledgeSync.connection_id),
+          eq(providerConnection.user_id, sourceKnowledgeSync.user_id),
+          eq(providerConnection.status, "connected"),
+        ),
+      );
+    const administersProject = this.database
+      .select({ found: sql`1` })
+      .from(project)
+      .innerJoin(
+        resourceGrant,
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, project.workspace_id),
+        ),
+      )
+      .where(
+        and(
+          eq(project.id, sourceKnowledgeSync.project_id),
+          eq(resourceGrant.user_id, sourceKnowledgeSync.user_id),
+          inArray(resourceGrant.role, ["owner", "admin"]),
+        ),
+      );
+    const recipeGranted = this.database
+      .select({ found: sql`1` })
+      .from(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.attached, true),
+          eq(scopedConfiguration.project_id, sourceKnowledgeSync.project_id),
+          eq(scopedConfiguration.target_kind, "recipe"),
+          eq(scopedConfiguration.target_id, sourceKnowledgeSync.recipe_id),
+          eq(scopedConfiguration.excluded, false),
+        ),
+      );
+    const ownsNotebook = this.database
+      .select({ found: sql`1` })
+      .from(resourceCollection)
+      .where(
+        and(
+          eq(resourceCollection.id, sourceKnowledgeSync.collection_id),
+          eq(resourceCollection.collection_type, "conversation"),
+          isNull(resourceCollection.project_id),
+          eq(resourceCollection.owner_user_id, sourceKnowledgeSync.user_id),
+        ),
+      );
+
+    return and(
+      this.heldBy(sync, token),
+      exists(connected),
+      or(
+        and(
+          isNotNull(sourceKnowledgeSync.project_id),
+          exists(administersProject),
+          exists(recipeGranted),
+        ),
+        and(isNotNull(sourceKnowledgeSync.collection_id), exists(ownsNotebook)),
+      ),
+    );
   }
 
   async holdsWriteLease(sync: ConnectorKnowledgeSyncRecord, token: string): Promise<boolean> {
-    const fence = this.writeFence(sync, token);
-    const result = await this.executeRun(
-      `UPDATE source_knowledge_sync SET lease_expires_at = datetime('now', '+10 minutes')
-       WHERE id = ? AND ${fence.sql}`,
-      [sync.id, ...fence.values],
-    );
+    const result = await this.database
+      .update(sourceKnowledgeSync)
+      .set({ lease_expires_at: sql`datetime('now', '+10 minutes')` })
+      .where(this.writeFence(sync, token));
 
     return result.meta.changes === 1;
   }
@@ -205,13 +344,14 @@ export class KnowledgeSyncRepository extends BaseRepository<Pick<IEnv, "DB">> {
     token: string,
     checkpoint: KnowledgeSyncCheckpoint,
   ): Promise<boolean> {
-    const fence = this.writeFence(sync, token);
-    const result = await this.executeRun(
-      `UPDATE source_knowledge_sync SET checkpoint = ?, last_error = NULL,
-         lease_expires_at = datetime('now', '+10 minutes')
-       WHERE id = ? AND ${fence.sql}`,
-      [JSON.stringify(checkpoint), sync.id, ...fence.values],
-    );
+    const result = await this.database
+      .update(sourceKnowledgeSync)
+      .set({
+        checkpoint: JSON.stringify(checkpoint),
+        last_error: null,
+        lease_expires_at: sql`datetime('now', '+10 minutes')`,
+      })
+      .where(this.writeFence(sync, token));
 
     return result.meta.changes === 1;
   }
@@ -222,24 +362,21 @@ export class KnowledgeSyncRepository extends BaseRepository<Pick<IEnv, "DB">> {
     resourceCount: number,
     checkpoint: KnowledgeSyncCheckpoint,
   ): Promise<boolean> {
-    const fence = this.writeFence(sync, token);
     const last = sync.cursor + 1 >= resourceCount;
-    const result = await this.executeRun(
-      `UPDATE source_knowledge_sync SET cursor = ?, generation = generation + ?, checkpoint = ?,
-         next_sync_at = CASE WHEN ? THEN datetime('now', '+' || interval_minutes || ' minutes') ELSE CURRENT_TIMESTAMP END,
-         last_successful_at = CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE last_successful_at END,
-         last_error = NULL, lease_expires_at = datetime('now', '+10 minutes')
-       WHERE id = ? AND ${fence.sql}`,
-      [
-        last ? 0 : sync.cursor + 1,
-        last ? 1 : 0,
-        JSON.stringify(checkpoint),
-        last ? 1 : 0,
-        last ? 1 : 0,
-        sync.id,
-        ...fence.values,
-      ],
-    );
+    const result = await this.database
+      .update(sourceKnowledgeSync)
+      .set({
+        cursor: last ? 0 : sync.cursor + 1,
+        generation: sql`${sourceKnowledgeSync.generation} + ${last ? 1 : 0}`,
+        checkpoint: JSON.stringify(checkpoint),
+        next_sync_at: last
+          ? sql`datetime('now', '+' || ${sourceKnowledgeSync.interval_minutes} || ' minutes')`
+          : currentTimestamp,
+        last_successful_at: last ? currentTimestamp : undefined,
+        last_error: null,
+        lease_expires_at: sql`datetime('now', '+10 minutes')`,
+      })
+      .where(this.writeFence(sync, token));
 
     return result.meta.changes === 1;
   }
@@ -253,12 +390,20 @@ export class KnowledgeSyncRepository extends BaseRepository<Pick<IEnv, "DB">> {
       return;
     }
 
-    await this.executeRun(
-      `UPDATE resource SET metadata = json_set(metadata, '$.syncPass', ?)
-       WHERE resource_type = 'source' AND id IN (SELECT value FROM json_each(?))
-         AND json_extract(metadata, '$.syncId') = ? AND created_by_user_id = ?`,
-      [pass, JSON.stringify(sourceIds), sync.id, sync.user_id],
-    );
+    await this.database
+      .update(resource)
+      .set({
+        metadata: sql`json_set(${resource.metadata}, '$.syncPass', ${pass})`,
+        updated_at: keepValue(resource.updated_at),
+      })
+      .where(
+        and(
+          eq(resource.resource_type, "source"),
+          isInList(resource.id, sourceIds),
+          sql`json_extract(${resource.metadata}, '$.syncId') = ${sync.id}`,
+          eq(resource.created_by_user_id, sync.user_id),
+        ),
+      );
   }
 
   async archiveUnseen(
@@ -266,13 +411,19 @@ export class KnowledgeSyncRepository extends BaseRepository<Pick<IEnv, "DB">> {
     resourceId: string,
     pass: number,
   ): Promise<number> {
-    const result = await this.executeRun(
-      `UPDATE resource SET status = 'archived', updated_at = CURRENT_TIMESTAMP
-       WHERE resource_type = 'source' AND status != 'archived'
-         AND json_extract(metadata, '$.syncId') = ? AND json_extract(metadata, '$.syncResource') = ?
-         AND json_extract(metadata, '$.syncPass') IS NOT ? AND created_by_user_id = ?`,
-      [sync.id, resourceId, pass, sync.user_id],
-    );
+    const result = await this.database
+      .update(resource)
+      .set({ status: "archived" })
+      .where(
+        and(
+          eq(resource.resource_type, "source"),
+          ne(resource.status, "archived"),
+          sql`json_extract(${resource.metadata}, '$.syncId') = ${sync.id}`,
+          sql`json_extract(${resource.metadata}, '$.syncResource') = ${resourceId}`,
+          sql`json_extract(${resource.metadata}, '$.syncPass') IS NOT ${pass}`,
+          eq(resource.created_by_user_id, sync.user_id),
+        ),
+      );
 
     return result.meta.changes;
   }
@@ -282,21 +433,23 @@ export class KnowledgeSyncRepository extends BaseRepository<Pick<IEnv, "DB">> {
     token: string,
     sourceId: string,
   ): Promise<void> {
-    await this.executeRun(
-      `UPDATE resource SET status = 'archived', updated_at = CURRENT_TIMESTAMP
-       WHERE resource_type = 'source' AND id = ? AND project_id IS ? AND created_by_user_id = ? AND connection_id = ?
-         AND EXISTS (SELECT 1 FROM source_knowledge_sync WHERE id = ? AND generation = ?
-           AND cursor = ? AND status = 'active' AND lease_token = ? AND lease_expires_at >= CURRENT_TIMESTAMP)`,
-      [
-        sourceId,
-        sync.project_id,
-        sync.user_id,
-        sync.connection_id,
-        sync.id,
-        sync.generation,
-        sync.cursor,
-        token,
-      ],
-    );
+    await this.database
+      .update(resource)
+      .set({ status: "archived" })
+      .where(
+        and(
+          eq(resource.resource_type, "source"),
+          eq(resource.id, sourceId),
+          isSame(resource.project_id, sync.project_id),
+          eq(resource.created_by_user_id, sync.user_id),
+          eq(resource.connection_id, sync.connection_id),
+          exists(
+            this.database
+              .select({ found: sql`1` })
+              .from(sourceKnowledgeSync)
+              .where(this.heldBy(sync, token)),
+          ),
+        ),
+      );
   }
 }

@@ -151,7 +151,7 @@ extension DiscoverCard {
         case "resurface": return "From before"
         case "watch": return "Watch · \(source ?? "")"
         case "listen": return "Listen · \(source ?? "")"
-        case "event": return [when, `where`].compactMap { $0 }.joined(separator: " · ")
+        case "event": return [when, _where].compactMap { $0 }.joined(separator: " · ")
         case "inbox": return "From \(source ?? "your inbox")"
         case "wind_down": return "Wind down · \(topic ?? "")"
         default: return topic ?? ""
@@ -226,7 +226,7 @@ extension DiscoverCard {
             ]
         case "event":
             let when = self.when ?? "the day"
-            let place = self.where.map { " at \($0)" } ?? ""
+            let place = _where.map { " at \($0)" } ?? ""
             return [
                 DiscoverSuggestion("Add it to my calendar", "Add \"\(title)\" on \(when)\(place) to my calendar. Show me the event before you create it."),
                 DiscoverSuggestion("Remind me beforehand", "Remind me about \"\(title)\" an hour before \(when).")

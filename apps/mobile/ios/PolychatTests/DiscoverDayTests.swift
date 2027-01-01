@@ -5,7 +5,7 @@ import Testing
 struct DiscoverDayTests {
     @Test func liveFeedDecodesStableRevisionsAndKeepsTheNewestPageOnMerge() throws {
         let json = """
-        {"id":"story","revision":2,"sequence":8,"editionId":"discover_live_7","card":{"id":"story","kind":"read","topic":"AI","title":"An update","reason":"You follow AI"},"publishedAt":null,"observedAt":"2026-11-02T12:00:00Z","updatedAt":"2026-11-02T12:01:00Z","expiresAt":"2026-11-05T12:01:00Z","seen":false,"dismissed":false,"signals":["saved"]}
+        {"id":"story","revision":2,"sequence":8,"editionId":"discover_live_7","card":{"id":"story","kind":"read","topic":"AI","title":"An update","sensitive":false,"reason":"You follow AI"},"publishedAt":null,"observedAt":"2026-11-02T12:00:00Z","firstShownAt":"2026-11-02T12:00:00Z","updatedAt":"2026-11-02T12:01:00Z","expiresAt":"2026-11-05T12:01:00Z","seen":false,"dismissed":false,"signals":["saved"]}
         """
         let item = try JSONDecoder().decode(DiscoverFeedItem.self, from: Data(json.utf8))
         var earlier = item
@@ -20,7 +20,7 @@ struct DiscoverDayTests {
     }
 
     @Test func aDatedOverrideRequestDoesNotOverwriteTheWeeklyRoutineOrNotificationConsent() throws {
-        let request = DiscoverDayForm.request(profile: profile(), topics: "AI", mutes: "Sport", override: .init(date: "2026-11-03", mode: .remote))
+        let request = DiscoverDayForm.request(profile: profile(), topics: "AI", mutes: "Sport", override: .init(date: "2026-11-03", dayMode: .remote))
         let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
         #expect(object["expectedRevision"] as? Int == 4)
         #expect(object["override"] != nil)
@@ -37,17 +37,24 @@ struct DiscoverDayTests {
     }
 
     @Test func anExpiredObservationIsLastKnownEvenWhenTheServerMarkedItFresh() throws {
-        let observation = try JSONDecoder().decode(DiscoverNow.Observation.self, from: Data("""
-        {"id":"weather","kind":"weather","title":"Weather","text":"Rain","source":"OpenWeather","observedAt":"2020-01-01T00:00:00Z","expiresAt":"2020-01-01T01:00:00Z","actionable":true,"stale":false}
+        let observation = try JSONDecoder().decode(DiscoverObservation.self, from: Data("""
+        {"id":"weather","kind":"weather","fingerprint":"weather-1","title":"Weather","text":"Rain","source":"OpenWeather","observedAt":"2020-01-01T00:00:00Z","expiresAt":"2020-01-01T01:00:00Z","actionable":true,"stale":false}
         """.utf8))
         #expect(observation.isStale)
     }
 
-    @Test func missingLiveStoriesDoNotReappearFromTheBriefingInTheFeedOrWidget() throws {
+    @Test func missingLiveStoriesDoNotReappearFromTheBriefingInTheFeedOrWidget() {
         let today = CalendarDate.string(from: Date(), calendar: .current)
-        let response = try JSONDecoder().decode(DiscoverResponse.self, from: Data("""
-        {"settings":{"enabled":true,"curate":""},"edition":{"id":"morning","date":"\(today)","greeting":"Good morning","brief":[],"feedback":{},"cards":[{"id":"old-story","kind":"read","title":"Morning story","reason":"AI"},{"id":"action","kind":"action","title":"Your next step","reason":"Work"}]},"editions":[],"follows":[],"feed":{"data":[],"last_id":null,"has_more":false,"unseenCount":0,"updatedAt":"2026-11-02T12:00:00Z"}}
-        """.utf8))
+        let response = makeDiscoverResponse(
+            edition: makeDiscoverEdition(
+                id: "morning",
+                date: today,
+                cards: [
+                    makeDiscoverCard(id: "old-story", kind: "read", title: "Morning story"),
+                    makeDiscoverCard(id: "action", kind: "action", title: "Your next step")
+                ]
+            )
+        )
         let edition = DiscoverLivePresentation.edition(items: [], reference: response.edition, now: nil, feedUpdatedAt: response.feed?.updatedAt)
 
         #expect(edition?.cards.map(\.id) == ["action"])
@@ -57,8 +64,8 @@ struct DiscoverDayTests {
 
     private func profile() -> DiscoverDayProfile {
         DiscoverDayProfile(version: 1, timezone: "Europe/London", onboarded: true,
-            week: (0...6).map { .init(weekday: $0, mode: .office, start: "09:00", end: "17:00", outbound: "08:00", returning: "17:30") },
-            moments: .init(morning: "07:00", lunch: "12:15", afternoon: "16:30", evening: "19:00"), weatherLocation: nil, commute: nil, topics: [], mutedTopics: [], overrides: [],
+            week: (0...6).map { .init(weekday: $0, mode: "office", start: "09:00", end: "17:00", outbound: "08:00", returning: "17:30") },
+            moments: .init(morning: "07:00", lunch: "12:15", afternoon: "16:30", evening: "19:00"), weatherLocation: nil, commute: nil, lineStatus: .init(enabled: false, lines: [], nearby: true), topics: [], mutedTopics: [], overrides: [],
             notifications: .init(enabled: false, commute: true, weather: false, news: false, briefings: false, dailyLimit: 2, quietStart: "21:00", quietEnd: "07:00", quietWhileWorking: true),
             audio: .init(morning: .init(enabled: true, time: "07:15"), evening: .init(enabled: false, time: "19:15")), revision: 4, updatedAt: nil)
     }

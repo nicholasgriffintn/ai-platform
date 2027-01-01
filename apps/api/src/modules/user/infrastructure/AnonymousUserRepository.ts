@@ -208,8 +208,10 @@ export class AnonymousUserRepository extends BaseRepository {
     await this.database
       .update(anonymousUser)
       .set({
-        spent_credit_micros: sql`MAX(0, CASE WHEN ${anonymousUser.credit_period} = ${period} THEN COALESCE(${anonymousUser.spent_credit_micros}, 0) ELSE 0 END + ${spent})`,
-        reserved_credit_micros: sql`MAX(0, CASE WHEN ${anonymousUser.credit_period} = ${period} THEN COALESCE(${anonymousUser.reserved_credit_micros}, 0) ELSE 0 END + ${reserved})`,
+        spent_credit_micros: sql`MAX(0, CASE WHEN ${anonymousUser.credit_period} = ${period}
+          THEN COALESCE(${anonymousUser.spent_credit_micros}, 0) ELSE 0 END + ${spent})`,
+        reserved_credit_micros: sql`MAX(0, CASE WHEN ${anonymousUser.credit_period} = ${period}
+          THEN COALESCE(${anonymousUser.reserved_credit_micros}, 0) ELSE 0 END + ${reserved})`,
         credit_period: period,
         last_active_at: sql`datetime('now')`,
       })

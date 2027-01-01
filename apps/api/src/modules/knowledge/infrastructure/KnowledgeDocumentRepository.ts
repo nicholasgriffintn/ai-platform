@@ -1,20 +1,20 @@
 import {
-  SOURCE_READ_AS_METADATA_KEY,
   type KnowledgeEnrichmentState,
   type KnowledgeSensitivity,
   type SourceKind,
   type SourceStatus,
+  SOURCE_READ_AS_METADATA_KEY,
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { and, eq, notExists, sql, ne } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import {
-  resourceScope,
-  sourceResourceColumns,
-  sourceResourceSql,
-} from "~/infrastructure/database/resource-storage";
-import { sourceVisibilitySql } from "~/modules/sources/infrastructure/source-visibility";
+import type { DatabaseClient } from "~/infrastructure/database/client";
+import { resourceScope, sourceColumns } from "~/infrastructure/database/resource-storage";
+import { projectTaskIntegration, resource, searchDocument } from "~/infrastructure/database/schema";
+import { keepValue } from "~/infrastructure/database/sql";
+import { sourceIsVisible } from "~/modules/sources/infrastructure/source-visibility";
 import type { SourceRecord } from "~/modules/sources/infrastructure/SourceRepository";
 
 export interface InsertKnowledgeSourceRecord {
@@ -43,24 +43,37 @@ export interface ExpiredKnowledgeSource {
   project_id: string | null;
 }
 
-const MUTABLE_SOURCE = `json_extract(metadata, '$.immutableSnapshot') IS NOT 1
-  AND NOT EXISTS (SELECT 1 FROM project_task_integration WHERE source_id = resource.id)`;
+function mutableSource(database: DatabaseClient) {
+  return and(
+    sql`json_extract(${resource.metadata}, '$.immutableSnapshot') IS NOT 1`,
+    notExists(
+      database
+        .select({ found: sql`1` })
+        .from(projectTaskIntegration)
+        .where(eq(projectTaskIntegration.source_id, resource.id)),
+    ),
+  );
+}
+
+const storedMetadata = sql`COALESCE(${resource.metadata}, '{}')`;
 
 export class KnowledgeDocumentRepository extends BaseRepository {
-  find(sourceId: string): Promise<SourceRecord | null> {
-    return this.runQuery<SourceRecord>(
-      `SELECT * FROM ${sourceResourceSql} source WHERE id = ?`,
-      [sourceId],
-      true,
+  async find(sourceId: string): Promise<SourceRecord | null> {
+    return (
+      (await this.database
+        .select(sourceColumns)
+        .from(resource)
+        .where(and(eq(resource.resource_type, "source"), eq(resource.id, sourceId)))
+        .get()) ?? null
     );
   }
 
   async insert(
     input: InsertKnowledgeSourceRecord,
   ): Promise<{ source: SourceRecord; created: boolean }> {
-    const insert = this.buildInsertQuery(
-      "resource",
-      {
+    const source = await this.database
+      .insert(resource)
+      .values({
         resource_type: "source",
         id: input.id || generateId(),
         created_by_user_id: input.createdByUserId,
@@ -79,19 +92,10 @@ export class KnowledgeDocumentRepository extends BaseRepository {
         mime_type: input.mimeType ?? null,
         filename: input.filename ?? null,
         byte_size: input.byteSize ?? null,
-      },
-      { jsonFields: ["metadata"], returning: sourceResourceColumns },
-    );
-
-    if (!insert) {
-      throw new AssistantError("Failed to build source insert", ErrorType.INTERNAL_ERROR);
-    }
-
-    const source = await this.runQuery<SourceRecord>(
-      insert.query.replace(" RETURNING ", " ON CONFLICT(resource_type, id) DO NOTHING RETURNING "),
-      insert.values,
-      true,
-    );
+      })
+      .onConflictDoNothing({ target: [resource.resource_type, resource.id] })
+      .returning(sourceColumns)
+      .get();
 
     if (source) {
       return { source, created: true };
@@ -120,42 +124,33 @@ export class KnowledgeDocumentRepository extends BaseRepository {
       externalUri?: string | null;
     },
   ): Promise<void> {
-    const values: Record<string, unknown> = {
-      title: updates.title,
-      status: updates.status,
-      metadata: updates.metadata,
-    };
-
-    if (updates.content !== undefined) {
-      values.content = updates.content;
-    }
-
-    if (updates.externalUri !== undefined) {
-      values.external_uri = updates.externalUri;
-    }
-
-    const result = this.buildUpdateQuery(
-      "resource",
-      values,
-      Object.keys(values),
-      "resource_type = 'source' AND id = ?",
-      [sourceId],
-      { jsonFields: ["metadata"] },
-    );
-
-    if (result) {
-      await this.executeRun(result.query, result.values);
-    }
+    await this.database
+      .update(resource)
+      .set({
+        title: updates.title,
+        status: updates.status,
+        metadata: updates.metadata,
+        content: updates.content,
+        external_uri: updates.externalUri,
+      })
+      .where(and(eq(resource.resource_type, "source"), eq(resource.id, sourceId)));
   }
 
   async markBodyChanged(sourceId: string): Promise<void> {
-    await this.env.DB.batch([
-      this.env.DB.prepare(
-        "UPDATE resource SET search_revision = search_revision + 1 WHERE resource_type = 'source' AND id = ?",
-      ).bind(sourceId),
-      this.env.DB.prepare(
-        "UPDATE search_document SET status = 'stale' WHERE document_type = 'source' AND source_id = ?",
-      ).bind(sourceId),
+    await this.database.batch([
+      this.database
+        .update(resource)
+        .set({
+          search_revision: sql`${resource.search_revision} + 1`,
+          updated_at: keepValue(resource.updated_at),
+        })
+        .where(and(eq(resource.resource_type, "source"), eq(resource.id, sourceId))),
+      this.database
+        .update(searchDocument)
+        .set({ status: "stale", updated_at: keepValue(searchDocument.updated_at) })
+        .where(
+          and(eq(searchDocument.document_type, "source"), eq(searchDocument.source_id, sourceId)),
+        ),
     ]);
   }
 
@@ -165,16 +160,20 @@ export class KnowledgeDocumentRepository extends BaseRepository {
     state: KnowledgeEnrichmentState,
     value?: { key: string; value: unknown },
   ): Promise<boolean> {
-    const result = await this.executeRun(
-      value
-        ? `UPDATE resource SET metadata = json_set(COALESCE(metadata, '{}'), '$.enrichments.' || ?, json(?), '$.' || ?, json(?))
-           WHERE resource_type = 'source' AND id = ? AND ${MUTABLE_SOURCE}`
-        : `UPDATE resource SET metadata = json_set(COALESCE(metadata, '{}'), '$.enrichments.' || ?, json(?))
-           WHERE resource_type = 'source' AND id = ? AND ${MUTABLE_SOURCE}`,
-      value
-        ? [name, JSON.stringify(state), value.key, JSON.stringify(value.value), sourceId]
-        : [name, JSON.stringify(state), sourceId],
-    );
+    const enrichment = sql`'$.enrichments.' || ${name}, json(${JSON.stringify(state)})`;
+    const metadata = value
+      ? sql`json_set(${storedMetadata}, ${enrichment}, '$.' || ${value.key}, json(${JSON.stringify(value.value)}))`
+      : sql`json_set(${storedMetadata}, ${enrichment})`;
+    const result = await this.database
+      .update(resource)
+      .set({ metadata, updated_at: keepValue(resource.updated_at) })
+      .where(
+        and(
+          eq(resource.resource_type, "source"),
+          eq(resource.id, sourceId),
+          mutableSource(this.database),
+        ),
+      );
 
     return result.meta.changes === 1;
   }
@@ -184,12 +183,21 @@ export class KnowledgeDocumentRepository extends BaseRepository {
       return;
     }
 
-    await this.env.DB.batch(
+    await this.executeStatements(
       sourceIds.map((sourceId) =>
-        this.env.DB.prepare(
-          `UPDATE resource SET metadata = json_set(COALESCE(metadata, '{}'), '$.${SOURCE_READ_AS_METADATA_KEY}', ?)
-           WHERE resource_type = 'source' AND id = ? AND ${MUTABLE_SOURCE}`,
-        ).bind(readAs, sourceId),
+        this.database
+          .update(resource)
+          .set({
+            metadata: sql`json_set(${storedMetadata}, ${`$.${SOURCE_READ_AS_METADATA_KEY}`}, ${readAs})`,
+            updated_at: keepValue(resource.updated_at),
+          })
+          .where(
+            and(
+              eq(resource.resource_type, "source"),
+              eq(resource.id, sourceId),
+              mutableSource(this.database),
+            ),
+          ),
       ),
     );
   }
@@ -206,56 +214,90 @@ export class KnowledgeDocumentRepository extends BaseRepository {
 
     if (controls.retrieval !== undefined) {
       statements.push(
-        this.env.DB.prepare(
-          `UPDATE resource SET metadata = CASE WHEN ? = 'excluded'
-             THEN json_set(COALESCE(metadata, '{}'), '$.retrieval', 'excluded')
-             ELSE json_remove(COALESCE(metadata, '{}'), '$.retrieval') END
-           WHERE resource_type = 'source' AND id = ? AND ${MUTABLE_SOURCE}`,
-        ).bind(controls.retrieval, sourceId),
+        this.database
+          .update(resource)
+          .set({
+            metadata:
+              controls.retrieval === "excluded"
+                ? sql`json_set(${storedMetadata}, '$.retrieval', 'excluded')`
+                : sql`json_remove(${storedMetadata}, '$.retrieval')`,
+            updated_at: keepValue(resource.updated_at),
+          })
+          .where(
+            and(
+              eq(resource.resource_type, "source"),
+              eq(resource.id, sourceId),
+              mutableSource(this.database),
+            ),
+          ),
       );
     }
 
     if (controls.expiresAt !== undefined) {
       statements.push(
-        this.env.DB.prepare(
-          `UPDATE resource SET metadata = CASE WHEN ? IS NULL
-             THEN json_remove(COALESCE(metadata, '{}'), '$.expiresAt')
-             ELSE json_set(COALESCE(metadata, '{}'), '$.expiresAt', ?) END
-           WHERE resource_type = 'source' AND id = ? AND ${MUTABLE_SOURCE}`,
-        ).bind(controls.expiresAt, controls.expiresAt, sourceId),
+        this.database
+          .update(resource)
+          .set({
+            metadata:
+              controls.expiresAt === null
+                ? sql`json_remove(${storedMetadata}, '$.expiresAt')`
+                : sql`json_set(${storedMetadata}, '$.expiresAt', ${controls.expiresAt})`,
+            updated_at: keepValue(resource.updated_at),
+          })
+          .where(
+            and(
+              eq(resource.resource_type, "source"),
+              eq(resource.id, sourceId),
+              mutableSource(this.database),
+            ),
+          ),
       );
     }
 
     if (controls.sensitivity !== undefined) {
       statements.push(
-        this.env.DB.prepare(
-          "UPDATE resource SET sensitivity = ? WHERE resource_type = 'source' AND id = ?",
-        ).bind(controls.sensitivity, sourceId),
+        this.database
+          .update(resource)
+          .set({ sensitivity: controls.sensitivity, updated_at: keepValue(resource.updated_at) })
+          .where(and(eq(resource.resource_type, "source"), eq(resource.id, sourceId))),
       );
     }
 
     if (statements.length > 0) {
-      await this.env.DB.batch(statements);
+      await this.executeStatements(statements);
     }
   }
 
   listExpired(limit = 100): Promise<ExpiredKnowledgeSource[]> {
-    return this.runQuery<ExpiredKnowledgeSource>(
-      `SELECT s.id, s.created_by_user_id, s.project_id FROM ${sourceResourceSql} s
-       WHERE s.kind != 'memory' AND json_type(s.metadata, '$.expiresAt') = 'text'
-         AND json_extract(s.metadata, '$.expiresAt') <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-         AND json_extract(s.metadata, '$.immutableSnapshot') IS NOT 1
-         AND ${sourceVisibilitySql("s")}
-       LIMIT ?`,
-      [limit],
-    );
+    return this.database
+      .select({
+        id: resource.id,
+        created_by_user_id: resource.created_by_user_id,
+        project_id: resource.project_id,
+      })
+      .from(resource)
+      .where(
+        and(
+          eq(resource.resource_type, "source"),
+          ne(resource.kind, "memory"),
+          sql`json_type(${resource.metadata}, '$.expiresAt') = 'text'`,
+          sql`json_extract(${resource.metadata}, '$.expiresAt') <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+          sql`json_extract(${resource.metadata}, '$.immutableSnapshot') IS NOT 1`,
+          sourceIsVisible(resource),
+        ),
+      )
+      .limit(limit);
   }
 
-  getSensitivity(sourceId: string): Promise<{ sensitivity: KnowledgeSensitivity | null } | null> {
-    return this.runQuery(
-      "SELECT sensitivity FROM resource WHERE resource_type = 'source' AND id = ?",
-      [sourceId],
-      true,
+  async getSensitivity(
+    sourceId: string,
+  ): Promise<{ sensitivity: KnowledgeSensitivity | null } | null> {
+    return (
+      (await this.database
+        .select({ sensitivity: resource.sensitivity })
+        .from(resource)
+        .where(and(eq(resource.resource_type, "source"), eq(resource.id, sourceId)))
+        .get()) ?? null
     );
   }
 }

@@ -56,7 +56,8 @@ const memberColumns = {
   title: conversation.title,
   project_id: conversation.project_id,
   created_at: teammateGroupMember.created_at,
-  last_activity_at: sql<string>`COALESCE(${conversation.last_message_at}, ${conversation.updated_at}, ${conversation.created_at})`,
+  last_activity_at: sql<string>`COALESCE(${conversation.last_message_at},
+    ${conversation.updated_at}, ${conversation.created_at})`,
   is_unread: sql<number>`COALESCE(${userResourceState.is_unread}, 0)`,
 };
 

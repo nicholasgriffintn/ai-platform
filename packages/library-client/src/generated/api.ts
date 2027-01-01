@@ -12998,6 +12998,8 @@ export interface components {
             tasks: components["schemas"]["ProjectTask"][];
         };
         /** @enum {string} */
+        QueryBoolean: "true" | "false";
+        /** @enum {string} */
         RecipeKind: "automate" | "integrate";
         /** @enum {string} */
         RecipeCategory: "Calendar" | "Community" | "Developer" | "Email" | "Finance" | "Health" | "Home" | "Productivity" | "Scheduling" | "Shopping" | "Students" | "To-dos" | "Travel";
@@ -15892,8 +15894,6 @@ export interface components {
         TranscriptionResponse: {
             response: components["schemas"]["TranscriptionResult"];
         };
-        /** @enum {string} */
-        QueryBoolean: "true" | "false";
         TranscribeForm: {
             audio: unknown;
         };
@@ -18227,8 +18227,11 @@ export interface components {
         DiscoverHealthSummaryOutput: {
             /** Format: date */
             date: string;
+            /** @default null */
             sleepMinutes: number | null;
+            /** @default null */
             mindfulMinutes: number | null;
+            /** @default null */
             exerciseMinutes: number | null;
             /** @default null */
             stepsToday: number | null;
@@ -18346,9 +18349,12 @@ export interface components {
         DiscoverHealthSummary: {
             /** Format: date */
             date: string;
-            sleepMinutes: number | null;
-            mindfulMinutes: number | null;
-            exerciseMinutes: number | null;
+            /** @default null */
+            sleepMinutes?: number | null;
+            /** @default null */
+            mindfulMinutes?: number | null;
+            /** @default null */
+            exerciseMinutes?: number | null;
             /** @default null */
             stepsToday?: number | null;
             /** @default null */
@@ -19156,7 +19162,19 @@ export interface components {
             type: "noul";
             noul: number;
         };
-        DecisionAnswer: components["schemas"]["DecisionChoiceAnswer"] | components["schemas"]["DecisionScoreAnswer"] | components["schemas"]["DecisionNoulAnswer"];
+        DecisionBoxCoordinates: {
+            top: number;
+            bottom: number;
+            left: number;
+            right: number;
+        };
+        DecisionBoxAnswer: {
+            /** @constant */
+            type: "box";
+            box: components["schemas"]["DecisionBoxCoordinates"];
+            confidence: number | null;
+        };
+        DecisionAnswer: components["schemas"]["DecisionChoiceAnswer"] | components["schemas"]["DecisionScoreAnswer"] | components["schemas"]["DecisionNoulAnswer"] | components["schemas"]["DecisionBoxAnswer"];
         DecisionUsage: {
             input_tokens: number;
             output_tokens: number;
@@ -19196,15 +19214,32 @@ export interface components {
                 false: components["schemas"]["DecisionEntry"];
             };
         };
-        DecisionQuestion: components["schemas"]["DecisionChoiceQuestion"] | components["schemas"]["DecisionScoreQuestion"] | components["schemas"]["DecisionNoulQuestion"];
+        DecisionBoxQuestion: {
+            /** @constant */
+            type: "box";
+            instructions: components["schemas"]["DecisionEntry"];
+        };
+        DecisionQuestion: components["schemas"]["DecisionChoiceQuestion"] | components["schemas"]["DecisionScoreQuestion"] | components["schemas"]["DecisionNoulQuestion"] | components["schemas"]["DecisionBoxQuestion"];
         DecisionQuestions: {
             [key: string]: components["schemas"]["DecisionQuestion"];
+        };
+        DecisionImageAsset: {
+            /** @constant */
+            type?: "image";
+            /** @enum {string} */
+            format: "png" | "jpg" | "jpeg";
+            data_base64: string;
+        };
+        DecisionAssets: {
+            [key: string]: components["schemas"]["DecisionImageAsset"];
         };
         DecisionRequest: {
             state: components["schemas"]["DecisionState"];
             questions: components["schemas"]["DecisionQuestions"];
             model?: string;
             provider?: string;
+            assets?: components["schemas"]["DecisionAssets"];
+            longContext?: boolean;
             images?: string[];
             audio?: string[];
             videos?: string[];
@@ -24452,29 +24487,6 @@ export interface operations {
                     "application/json": components["schemas"]["StatusResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description API is unhealthy */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
-            };
         };
     };
     postAuth: {
@@ -24517,24 +24529,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Server error, such as missing configuration */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getAuthGithubCallback: {
@@ -24556,24 +24550,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
-                };
-            };
-            /** @description Bad request or invalid code */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authentication error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -24598,33 +24574,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JwtTokenResponse"];
-                };
-            };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Invalid Apple identity token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description JWT secret or Apple configuration missing */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -24652,15 +24601,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Invalid or expired session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postAuthLogout: {
@@ -24683,15 +24623,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getAuthToken: {
@@ -24710,24 +24641,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JwtTokenResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description JWT secret not configured */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -24752,38 +24665,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JwtTokenResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Invalid or expired sign-in code */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description JWT secret not configured */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -24830,15 +24711,6 @@ export interface operations {
                     "application/json": components["schemas"]["AgeGateResponse"];
                 };
             };
-            /** @description The date of birth is not a real date */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getAuthWebauthnPasskeys: {
@@ -24864,15 +24736,6 @@ export interface operations {
                     }[];
                 };
             };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteAuthWebauthnPasskeysById: {
@@ -24895,27 +24758,6 @@ export interface operations {
                     "application/json": {
                         success: boolean;
                     };
-                };
-            };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: string;
-                        type: string;
-                    };
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -24944,24 +24786,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Invalid email or user not found */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Server error (e.g., email sending failed) */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postAuthMagicLinkVerify: {
@@ -24988,24 +24812,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Missing or invalid token in body */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Invalid or expired token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postAuthDeviceCode: {
@@ -25028,29 +24834,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceCodeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Device sign-in is not configured */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25077,17 +24860,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeviceTokenResponse"];
                 };
             };
-            /** @description Pending, slowed down, denied, expired or invalid */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: string;
-                    };
-                };
-            };
         };
     };
     getAuthDeviceByUserCode: {
@@ -25108,29 +24880,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceAuthorisation"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Expired or already used */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25159,29 +24908,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeviceAuthorisationDecisionResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Expired or already used */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postAuthAppsStart: {
@@ -25204,15 +24930,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppAuthorisationStartResponse"];
-                };
-            };
-            /** @description Unregistered redirect address */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25239,17 +24956,6 @@ export interface operations {
                     "application/json": components["schemas"]["AppTokenResponse"];
                 };
             };
-            /** @description Invalid code */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: string;
-                    };
-                };
-            };
         };
     };
     postRipple: {
@@ -25272,20 +24978,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientAnalyticsBatchResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -25315,20 +25007,6 @@ export interface operations {
                     "application/json": components["schemas"]["ActivityListResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getActivityByActivityId: {
@@ -25349,20 +25027,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityRecord"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -25389,29 +25053,6 @@ export interface operations {
                     "application/json": components["schemas"]["ResponseList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description No response accepted for that key */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postResponses: {
@@ -25434,33 +25075,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Response"];
-                };
-            };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authentication error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Date of birth not confirmed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25487,29 +25101,6 @@ export interface operations {
                     "application/json": components["schemas"]["CompactConversationResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postResponsesInputTokens: {
@@ -25534,15 +25125,6 @@ export interface operations {
                     "application/json": components["schemas"]["ResponseInputTokensResponse"];
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getResponsesByResponseId: {
@@ -25563,29 +25145,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Response"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Response not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25611,29 +25170,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResponseReplayResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Response not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25666,47 +25202,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Date of birth not confirmed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Response not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Too many queued items */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postResponsesByResponseIdCancel: {
@@ -25731,38 +25226,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Response"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Response not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Response attempt changed */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25795,15 +25258,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationListResponse"];
-                };
-            };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25850,15 +25304,6 @@ export interface operations {
                     "application/json": components["schemas"]["ArchiveConversationsResponse"];
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getConversationsItemsByItemId: {
@@ -25879,29 +25324,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationItemResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Item not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -25929,29 +25351,6 @@ export interface operations {
                     "application/json": components["schemas"]["SharedConversationResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Shared conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getConversationsSavedItems: {
@@ -25974,20 +25373,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedItemList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -26014,29 +25399,6 @@ export interface operations {
                     "application/json": components["schemas"]["SavedItem"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Item not found in the conversation */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteConversationsSavedItemsByItemId: {
@@ -26057,20 +25419,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -26121,20 +25469,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getConversationsByConversationId: {
@@ -26161,29 +25495,6 @@ export interface operations {
                     "application/json": components["schemas"]["Conversation"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteConversationsByConversationId: {
@@ -26205,29 +25516,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeleteConversationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -26257,29 +25545,6 @@ export interface operations {
                     "application/json": components["schemas"]["Conversation"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postConversationsByConversationIdTitle: {
@@ -26305,29 +25570,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenerateConversationTitleResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -26357,29 +25599,6 @@ export interface operations {
                     "application/json": components["schemas"]["ConversationItemsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getConversationsByConversationIdBranches: {
@@ -26401,20 +25620,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationThreadsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -26444,29 +25649,6 @@ export interface operations {
                     "application/json": components["schemas"]["CheckConversationResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postConversationsByConversationIdReactions: {
@@ -26494,29 +25676,6 @@ export interface operations {
                     "application/json": components["schemas"]["ItemReactionEnvelope"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation or item not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postConversationsByConversationIdShare: {
@@ -26538,29 +25697,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShareConversationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -26588,29 +25724,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation or share not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getConversationsByConversationIdOrganisation: {
@@ -26632,20 +25745,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationOrganisation"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -26675,34 +25774,6 @@ export interface operations {
                     "application/json": components["schemas"]["ConversationOrganisation"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description The notebook does not exist in the conversation's scope */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The organisation revision changed */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     getConversationsByConversationIdQueue: {
@@ -26724,29 +25795,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueuedChatMessagesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -26776,38 +25824,6 @@ export interface operations {
                     "application/json": components["schemas"]["QueuedChatMessage"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Too many queued messages */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postConversationsByConversationIdArtifactBindingsRead: {
@@ -26835,47 +25851,6 @@ export interface operations {
                     "application/json": components["schemas"]["ArtifactBindingReadResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description The data source would change something */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Data source not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Read too often */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteConversationsByConversationIdQueueByQueuedItemId: {
@@ -26900,29 +25875,6 @@ export interface operations {
                     "application/json": components["schemas"]["RemovedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getConversationsByConversationIdGoal: {
@@ -26944,29 +25896,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -26996,15 +25925,6 @@ export interface operations {
                     "application/json": components["schemas"]["GoalResponse"];
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     patchConversationsByConversationIdGoal: {
@@ -27032,29 +25952,6 @@ export interface operations {
                     "application/json": components["schemas"]["GoalResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description No goal on this conversation */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getConversationsByConversationIdDelegations: {
@@ -27078,29 +25975,6 @@ export interface operations {
                     "application/json": components["schemas"]["DelegationListResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postConversationsByConversationIdDelegationsCancel: {
@@ -27122,29 +25996,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CancelledResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Conversation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -27171,33 +26022,6 @@ export interface operations {
                     "application/json": components["schemas"]["ChatCompletionResponseBody"];
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authentication error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Model not available, or date of birth not confirmed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getMcp: {
@@ -27208,17 +26032,7 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description No server stream */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
+        responses: never;
     };
     postMcp: {
         parameters: {
@@ -27250,20 +26064,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
             };
         };
     };
@@ -27298,29 +26098,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Missing or expired run token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getA2aTeammatesByTeammateIdWellKnownAgentCardJson: {
@@ -27341,29 +26118,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["A2aAgentCard"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Teammate not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -27394,29 +26148,6 @@ export interface operations {
                     "application/json": components["schemas"]["JsonRpcResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Teammate not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postCodeFim: {
@@ -27439,24 +26170,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FillInMiddleResponse"];
-                };
-            };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authentication error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -27483,15 +26196,6 @@ export interface operations {
                     "application/json": components["schemas"]["ChatCompletionResponse"];
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postCodeApply: {
@@ -27514,15 +26218,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatCompletionResponse"];
-                };
-            };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -27551,20 +26246,6 @@ export interface operations {
                     "application/json": components["schemas"]["JobList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postJobs: {
@@ -27587,15 +26268,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StartedJobList"];
-                };
-            };
-            /** @description Nothing could be started */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -27623,29 +26295,6 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Job not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postJobsByJobIdCancel: {
@@ -27671,29 +26320,6 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description The job finished or cannot be cancelled */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getApprovals: {
@@ -27716,20 +26342,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -27776,24 +26388,6 @@ export interface operations {
                     "application/json": components["schemas"]["StandingApproval"];
                 };
             };
-            /** @description The action cannot be allowed ahead of time */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description The approval is no longer waiting */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteApprovalsStandingByStandingApprovalId: {
@@ -27816,29 +26410,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Standing approval not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getApprovalsByApprovalId: {
@@ -27859,29 +26430,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Approval"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Approval not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -27908,29 +26456,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Approval"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Answer through the response input */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -27963,20 +26488,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkAttentionResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getAttentionInbox: {
@@ -28003,7 +26514,7 @@ export interface operations {
         parameters: {
             query?: {
                 owner_teammate_id?: string;
-                include_done?: boolean;
+                include_done?: components["schemas"]["QueryBoolean"];
             };
             header?: never;
             path?: never;
@@ -28018,20 +26529,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkTaskListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -28082,20 +26579,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteRecipesInstallationsByInstallationId: {
@@ -28116,20 +26599,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -28158,29 +26627,6 @@ export interface operations {
                     "application/json": components["schemas"]["RecipeInstallation"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Installation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getRecipesInstallationsByInstallationIdSpend: {
@@ -28201,29 +26647,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpendLedger"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Installation not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -28250,20 +26673,6 @@ export interface operations {
                     "application/json": components["schemas"]["ComposioTriggerTypeList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getRecipesInstallationsByInstallationIdTriggers: {
@@ -28284,20 +26693,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstallationTriggerList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -28326,20 +26721,6 @@ export interface operations {
                     "application/json": components["schemas"]["InstallationTriggerCreated"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteRecipesInstallationsByInstallationIdTriggersByTriggerId: {
@@ -28361,20 +26742,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -28404,20 +26771,6 @@ export interface operations {
                     "application/json": components["schemas"]["InstallationTrigger"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postRecipesInstallationsByInstallationIdTriggersByTriggerIdRotate: {
@@ -28441,20 +26794,6 @@ export interface operations {
                     "application/json": components["schemas"]["RotatedRecipeWebhookTrigger"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getRecipesByRecipeId: {
@@ -28475,29 +26814,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistantRecipe"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Recipe not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -28526,29 +26842,6 @@ export interface operations {
                     "application/json": components["schemas"]["AssistantRecipeInstallResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Recipe not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postRecipesByRecipeIdInvoke: {
@@ -28573,29 +26866,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeInvocationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Recipe not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -28626,20 +26896,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getConnectorsOauthCallback: {
@@ -28660,20 +26916,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
             };
         };
     };
@@ -28697,20 +26939,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getConnectorsByConnectorId: {
@@ -28733,20 +26961,6 @@ export interface operations {
                     "application/json": components["schemas"]["RecipeConnectorManifest"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteConnectorsByConnectorId: {
@@ -28767,20 +26981,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SucceededResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -28809,20 +27009,6 @@ export interface operations {
                     "application/json": components["schemas"]["RecipeConnectorStartResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getConnectorsByConnectorIdPlaces: {
@@ -28845,20 +27031,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlacesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -28887,20 +27059,6 @@ export interface operations {
                     "application/json": components["schemas"]["SucceededResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getConnectorsByConnectorIdAccounts: {
@@ -28926,20 +27084,6 @@ export interface operations {
                         data: components["schemas"]["RecipeConnectorAccount"][];
                         has_more: boolean;
                         last_id: string | null;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
                     };
                 };
             };
@@ -28971,20 +27115,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecipeConnectorAccount"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -29031,20 +27161,6 @@ export interface operations {
                     "application/json": components["schemas"]["ConnectedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postConnectionsGithubPullRequests: {
@@ -29069,20 +27185,6 @@ export interface operations {
                     "application/json": components["schemas"]["AgentPullRequest"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteConnectionsGithubByInstallationId: {
@@ -29105,20 +27207,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getConnectionsGithubByInstallationIdRepositories: {
@@ -29139,20 +27227,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SandboxConnectionRepositories"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -29181,20 +27255,6 @@ export interface operations {
                     "application/json": components["schemas"]["UpdatedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getDesktopDownloads: {
@@ -29213,15 +27273,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DesktopDownloads"];
-                };
-            };
-            /** @description Nothing has been released yet */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -29246,29 +27297,6 @@ export interface operations {
                     "application/octet-stream": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Unknown bundle */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getDesktopUpdatesByBundleByFilename: {
@@ -29290,29 +27318,6 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Unknown artefact */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -29346,20 +27351,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getEnvironments: {
@@ -29384,20 +27375,6 @@ export interface operations {
                     "application/json": components["schemas"]["EnvironmentList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getEnvironmentsAvailability: {
@@ -29419,20 +27396,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComputerUseAvailability"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -29459,29 +27422,6 @@ export interface operations {
                     "application/json": components["schemas"]["Environment"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Environment not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteEnvironmentsByEnvironmentId: {
@@ -29504,29 +27444,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvironmentRemoval"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Cannot be removed */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -29557,29 +27474,6 @@ export interface operations {
                     "application/json": components["schemas"]["EnvironmentActionResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description The environment does not support the action */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getEnvironmentsByEnvironmentIdControl: {
@@ -29600,20 +27494,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SandboxRunControl"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -29642,27 +27522,6 @@ export interface operations {
                     "application/json": components["schemas"]["SandboxPreviewAccess"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Run or service is not previewable */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     getEnvironmentsByEnvironmentIdPreviewsByPreviewId: {
@@ -29686,20 +27545,6 @@ export interface operations {
                     "application/json": components["schemas"]["SandboxPreviewAccess"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteEnvironmentsByEnvironmentIdPreviewsByPreviewId: {
@@ -29721,20 +27566,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevokedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -29767,20 +27598,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postEnvironmentsByEnvironmentIdInstructions: {
@@ -29806,27 +27623,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SandboxRunInstruction"];
                 };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Instruction conflicts with terminal or approval state */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -29858,20 +27654,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postEnvironmentsByEnvironmentIdGoalIterate: {
@@ -29896,20 +27678,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordGoalIterationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -29938,20 +27706,6 @@ export interface operations {
                     "application/json": components["schemas"]["SettledResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postMachinesHeartbeat: {
@@ -29976,15 +27730,6 @@ export interface operations {
                     "application/json": components["schemas"]["MachineRecord"] | null;
                 };
             };
-            /** @description Invalid machine heartbeat */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteMachinesByMachineIdActivity: {
@@ -30005,20 +27750,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineForgetResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30047,15 +27778,6 @@ export interface operations {
                     "application/json": components["schemas"]["MachineActivityResponse"];
                 };
             };
-            /** @description Invalid activity */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postMachinesByMachineIdRunsClaim: {
@@ -30076,20 +27798,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineRunClaim"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30118,20 +27826,6 @@ export interface operations {
                     "application/json": components["schemas"]["MachineRunSnapshot"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelsChoices: {
@@ -30152,20 +27846,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemModelChoicesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30192,15 +27872,6 @@ export interface operations {
                     "application/json": components["schemas"]["SystemModelChoicesResponse"];
                 };
             };
-            /** @description A model cannot be used for this job */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postModelsChoicesSuggestions: {
@@ -30225,20 +27896,6 @@ export interface operations {
                     "application/json": components["schemas"]["SystemModelSuggestionsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModels: {
@@ -30261,15 +27918,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelList"];
-                };
-            };
-            /** @description Unknown capability */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -30354,29 +28002,6 @@ export interface operations {
                     "application/json": components["schemas"]["ListedModel"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Model not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getNotificationsSettings: {
@@ -30421,20 +28046,6 @@ export interface operations {
                     "application/json": components["schemas"]["TaskNotificationSettings"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getNotifications: {
@@ -30455,20 +28066,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTaskAttentionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30495,20 +28092,6 @@ export interface operations {
                     "application/json": components["schemas"]["TaskInboxMutationResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postNotificationsDismiss: {
@@ -30531,20 +28114,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskInboxMutationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30571,20 +28140,6 @@ export interface operations {
                     "application/json": components["schemas"]["TaskNotificationRegistrationResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteNotificationsRegistrationsByRegistrationId: {
@@ -30607,20 +28162,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getNotificationsByNotificationId: {
@@ -30641,20 +28182,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskNotificationDeepLink"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30681,20 +28208,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OutputListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30736,20 +28249,6 @@ export interface operations {
                     "application/json": components["schemas"]["Output"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getOutputsSharedByToken: {
@@ -30770,20 +28269,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SharedOutput"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30808,20 +28293,6 @@ export interface operations {
                     "*/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getOutputsByOutputId: {
@@ -30844,20 +28315,6 @@ export interface operations {
                     "application/json": components["schemas"]["Output"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteOutputsByOutputId: {
@@ -30878,20 +28335,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -30920,20 +28363,6 @@ export interface operations {
                     "application/json": components["schemas"]["Output"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postOutputsByOutputIdFormat: {
@@ -30958,20 +28387,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FormatDocumentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31000,20 +28415,6 @@ export interface operations {
                     "application/json": components["schemas"]["DescribeDocumentResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getOutputsByOutputIdContent: {
@@ -31036,20 +28437,6 @@ export interface operations {
                     "*/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getOutputsByOutputIdRevisions: {
@@ -31070,20 +28457,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OutputHistoryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31113,20 +28486,6 @@ export interface operations {
                     "application/json": components["schemas"]["Output"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getOutputsByOutputIdReviews: {
@@ -31147,20 +28506,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CouncilReviewListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31185,20 +28530,6 @@ export interface operations {
                     "application/json": components["schemas"]["CouncilReview"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getOutputsByOutputIdShares: {
@@ -31219,20 +28550,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OutputShareListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31261,20 +28578,6 @@ export interface operations {
                     "application/json": components["schemas"]["OutputShareDelivery"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteOutputsByOutputIdSharesByShareId: {
@@ -31296,20 +28599,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31336,20 +28625,6 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentCommentList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postOutputsByOutputIdComments: {
@@ -31374,20 +28649,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentComment"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31417,20 +28678,6 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentComment"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postOutputsByOutputIdEdits: {
@@ -31455,20 +28702,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentEditProposal"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31514,20 +28747,6 @@ export interface operations {
                     "application/json": components["schemas"]["MediaProvenanceEntry"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTasks: {
@@ -31570,20 +28789,6 @@ export interface operations {
                     "application/json": components["schemas"]["TaskDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postTasksByTaskIdCancel: {
@@ -31604,20 +28809,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskMessage"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31643,20 +28834,6 @@ export interface operations {
                     "application/json": components["schemas"]["TemplateListResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postTemplates: {
@@ -31679,20 +28856,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Template"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31737,20 +28900,6 @@ export interface operations {
                     "application/json": components["schemas"]["Template"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteTemplatesByTemplateId: {
@@ -31771,20 +28920,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31813,20 +28948,6 @@ export interface operations {
                     "application/json": components["schemas"]["Template"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTools: {
@@ -31848,20 +28969,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -31888,20 +28995,6 @@ export interface operations {
                     "application/json": components["schemas"]["McpAppCallToolResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getToolsMcpAppFramesDocument: {
@@ -31924,27 +29017,6 @@ export interface operations {
                 content: {
                     "text/html": string;
                 };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not framed */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -32010,20 +29082,6 @@ export interface operations {
                     "application/json": components["schemas"]["McpConnection"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postToolsMcpConnectionsAuthorise: {
@@ -32046,20 +29104,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["McpOAuthStartResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -32085,20 +29129,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteToolsMcpConnectionsByConnectionId: {
@@ -32121,20 +29151,6 @@ export interface operations {
                     "application/json": components["schemas"]["SucceededResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getToolsByToolId: {
@@ -32155,20 +29171,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunnableTool"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -32199,20 +29201,6 @@ export interface operations {
                     "application/json": components["schemas"]["RunnableToolResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     patchToolsByToolIdConfiguration: {
@@ -32237,20 +29225,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedToolConfiguration"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -32281,15 +29255,6 @@ export interface operations {
                     "application/json": components["schemas"]["TranscriptionResponse"];
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postAudioSpeech: {
@@ -32312,15 +29277,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GeneratedSpeechResponse"];
-                };
-            };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -32388,15 +29344,6 @@ export interface operations {
                     "application/json": components["schemas"]["SpeechVoiceResponse"];
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteAudioVoicesByVoiceId: {
@@ -32422,29 +29369,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Voice not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getCapabilities: {
@@ -32465,20 +29389,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapabilityCatalogResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -32547,20 +29457,6 @@ export interface operations {
                     "application/json": components["schemas"]["AppSettingsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postCapabilitiesRemoteAppViews: {
@@ -32583,20 +29479,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["McpAppView"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -32623,33 +29505,6 @@ export interface operations {
                     "application/json": components["schemas"]["UploadResponse"];
                 };
             };
-            /** @description Bad request or invalid file */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Server error or storage failure */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     patchAccount: {
@@ -32672,20 +29527,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateUserSettingsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -32728,20 +29569,6 @@ export interface operations {
                 };
                 content: {
                     "application/zip": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -32794,20 +29621,6 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedApiKey"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteApiKeysByApiKeyId: {
@@ -32828,20 +29641,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -32906,20 +29705,6 @@ export interface operations {
                     "application/json": components["schemas"]["MessageResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     patchProvidersByProviderId: {
@@ -32946,20 +29731,6 @@ export interface operations {
                     "application/json": components["schemas"]["MessageResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postDevices: {
@@ -32984,20 +29755,6 @@ export interface operations {
                     "application/json": components["schemas"]["MobilePushDevice"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteDevicesByDeviceId: {
@@ -33018,20 +29775,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -33056,20 +29799,6 @@ export interface operations {
                     "application/json": components["schemas"]["UsageBalanceResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getUsageSummary: {
@@ -33091,20 +29820,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceUsageSummaryResponse"] | components["schemas"]["UsageSummaryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -33132,20 +29847,6 @@ export interface operations {
                     "application/json": components["schemas"]["UsageEventsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postUsageEvents: {
@@ -33170,20 +29871,6 @@ export interface operations {
                     "application/json": components["schemas"]["RecordOffPlatformUsageResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getPashiLink: {
@@ -33202,15 +29889,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PashiLinkStatus"];
-                };
-            };
-            /** @description Authentication error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -33237,29 +29915,6 @@ export interface operations {
                     "application/json": components["schemas"]["PashiLinkSaveResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Authentication error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deletePashiLink: {
@@ -33283,15 +29938,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Authentication error */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getPets: {
@@ -33313,20 +29959,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPetsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -33377,20 +30009,6 @@ export interface operations {
                     "application/json": components["schemas"]["GeneratedPetImage"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postPetsImport: {
@@ -33413,20 +30031,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPet"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -33453,20 +30057,6 @@ export interface operations {
                     "application/json": components["schemas"]["GeneratedPetPoses"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getPetsByPetId: {
@@ -33489,20 +30079,6 @@ export interface operations {
                     "application/json": components["schemas"]["UserPet"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deletePetsByPetId: {
@@ -33523,20 +30099,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -33568,20 +30130,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
             };
         };
     };
@@ -33625,20 +30173,6 @@ export interface operations {
                     "application/json": components["schemas"]["Plan"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     patchPlansByPlanIdCredits: {
@@ -33663,20 +30197,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanRecord"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -33743,20 +30263,6 @@ export interface operations {
                     "application/json": components["schemas"]["SubscriptionUpdateResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postBillingCheckoutSessions: {
@@ -33781,20 +30287,6 @@ export interface operations {
                     "application/json": components["schemas"]["CheckoutSessionResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postBillingPortalSessions: {
@@ -33817,20 +30309,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingPortalResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -33901,20 +30379,6 @@ export interface operations {
                     "application/json": components["schemas"]["AuthoredSkillList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSkillsDocuments: {
@@ -33941,15 +30405,6 @@ export interface operations {
                     "application/json": components["schemas"]["AuthoredSkillDocument"] | components["schemas"]["AuthoredSkillVersionedDocument"];
                 };
             };
-            /** @description Teaching drafts are personal */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getSkillsDocumentsByDocumentId: {
@@ -33974,29 +30429,6 @@ export interface operations {
                     "application/json": components["schemas"]["AuthoredSkillDocument"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Skill not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteSkillsDocumentsByDocumentId: {
@@ -34019,20 +30451,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34063,20 +30481,6 @@ export interface operations {
                     "application/json": components["schemas"]["AuthoredSkillDocument"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSkillsDocumentsByDocumentIdRevisions: {
@@ -34099,20 +30503,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthoredSkillRevisionList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34138,20 +30528,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthoredSkillVersionedDocument"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34182,20 +30558,6 @@ export interface operations {
                     "application/json": components["schemas"]["AuthoredSkillVersionedDocument"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSkillsDocumentsByDocumentIdPromote: {
@@ -34222,20 +30584,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthoredSkillVersionedDocument"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34266,20 +30614,6 @@ export interface operations {
                     "application/json": components["schemas"]["AuthoredSkillVersionedDocument"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     patchSkillsBySkillId: {
@@ -34306,20 +30640,6 @@ export interface operations {
                     "application/json": components["schemas"]["SkillAvailability"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     patchSourcesProjectContext: {
@@ -34344,20 +30664,6 @@ export interface operations {
                     "application/json": components["schemas"]["SourceListResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesKnowledgeSettings: {
@@ -34378,20 +30684,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeSettings"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34418,20 +30710,6 @@ export interface operations {
                     "application/json": components["schemas"]["KnowledgeSettings"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSources: {
@@ -34455,20 +30733,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScopedSourceListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34512,20 +30776,6 @@ export interface operations {
                     "application/json": components["schemas"]["Source"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesSearch: {
@@ -34559,20 +30809,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectKnowledgeSearchResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesKnowledgeDescriptors: {
@@ -34593,20 +30829,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeDescriptorList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34633,20 +30855,6 @@ export interface operations {
                     "application/json": components["schemas"]["GenerateNotesFromMediaResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesPodcasts: {
@@ -34669,20 +30877,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Source"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34712,20 +30906,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesGenerationsModels: {
@@ -34746,20 +30926,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudioModelList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34815,20 +30981,6 @@ export interface operations {
                     "application/json": components["schemas"]["Source"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesDrawingsGuess: {
@@ -34858,20 +31010,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesCollections: {
@@ -34893,20 +31031,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceCollectionListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -34933,20 +31057,6 @@ export interface operations {
                     "application/json": components["schemas"]["SourceCollection"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesCollectionsSharedByToken: {
@@ -34967,20 +31077,6 @@ export interface operations {
                 };
                 content: {
                     "application/rss+xml": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35006,20 +31102,6 @@ export interface operations {
                     "audio/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesCollectionsSharedByTokenBySourceIdCover: {
@@ -35043,20 +31125,6 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteSourcesCollectionsByCollectionId: {
@@ -35077,20 +31145,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35119,20 +31173,6 @@ export interface operations {
                     "application/json": components["schemas"]["SourceCollection"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesCollectionsByCollectionIdStudio: {
@@ -35159,20 +31199,6 @@ export interface operations {
                     "application/json": components["schemas"]["NotebookStudioResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesCollectionsByCollectionIdFeed: {
@@ -35193,20 +31219,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnablePodcastFeedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35231,20 +31243,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesCollectionsByCollectionIdSources: {
@@ -35265,20 +31263,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35309,20 +31293,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesCollectionsByCollectionIdOutputs: {
@@ -35343,20 +31313,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OutputListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35387,20 +31343,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesKnowledgeSyncs: {
@@ -35422,20 +31364,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeSyncList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35462,20 +31390,6 @@ export interface operations {
                     "application/json": components["schemas"]["KnowledgeSync"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteSourcesKnowledgeSyncsBySyncId: {
@@ -35496,20 +31410,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35538,20 +31438,6 @@ export interface operations {
                     "application/json": components["schemas"]["KnowledgeSync"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesBySourceId: {
@@ -35574,20 +31460,6 @@ export interface operations {
                     "application/json": components["schemas"]["Source"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteSourcesBySourceId: {
@@ -35608,20 +31480,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35650,20 +31508,6 @@ export interface operations {
                     "application/json": components["schemas"]["Source"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesBySourceIdKnowledge: {
@@ -35684,20 +31528,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KnowledgeDocumentState"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35726,20 +31556,6 @@ export interface operations {
                     "application/json": components["schemas"]["KnowledgeDocumentState"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesBySourceIdKnowledgeEnrich: {
@@ -35766,20 +31582,6 @@ export interface operations {
                     "application/json": components["schemas"]["Source"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesBySourceIdKnowledgeReprocess: {
@@ -35802,20 +31604,6 @@ export interface operations {
                     "application/json": components["schemas"]["KnowledgeDocumentState"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesBySourceIdRevisions: {
@@ -35836,20 +31624,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceRevisionList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35876,20 +31650,6 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentCommentList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesBySourceIdComments: {
@@ -35914,20 +31674,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentComment"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -35957,20 +31703,6 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentComment"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesBySourceIdRestore: {
@@ -35995,20 +31727,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Source"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -36037,20 +31755,6 @@ export interface operations {
                     "application/json": components["schemas"]["FormatSourceResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesBySourceIdTranscribe: {
@@ -36071,20 +31775,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Source"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -36113,20 +31803,6 @@ export interface operations {
                     "application/json": components["schemas"]["Source"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSourcesBySourceIdListen: {
@@ -36149,20 +31825,6 @@ export interface operations {
                     "application/json": components["schemas"]["Source"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesBySourceIdCover: {
@@ -36183,20 +31845,6 @@ export interface operations {
                 };
                 content: {
                     "image/*": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -36225,20 +31873,6 @@ export interface operations {
                     "application/json": components["schemas"]["Source"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesBySourceIdListenByPassage: {
@@ -36262,20 +31896,6 @@ export interface operations {
                     "audio/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSourcesBySourceIdContent: {
@@ -36296,20 +31916,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -36336,29 +31942,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverDayProfile"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Your preferences changed on another device */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getDiscoverFeed: {
@@ -36380,20 +31963,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverFeedPage"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -36420,20 +31989,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverMutationResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postDiscoverFeedByItemIdDismiss: {
@@ -36454,20 +32009,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverMutationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -36514,20 +32055,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverRefreshResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteDiscoverCurrentLocation: {
@@ -36564,15 +32091,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -36619,29 +32137,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverEdition"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description No edition that day */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getDiscoverCoversByCoverId: {
@@ -36664,20 +32159,6 @@ export interface operations {
                     "image/png": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getDiscoverFeedByItemIdImage: {
@@ -36698,20 +32179,6 @@ export interface operations {
                 };
                 content: {
                     "image/*": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -36738,29 +32205,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverSettings"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postDiscoverRefresh: {
@@ -36779,15 +32223,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverRefreshResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -36814,29 +32249,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverFeedbackResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your cards */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postDiscoverEditionsByEditionIdCardsByCardIdFraming: {
@@ -36858,47 +32270,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Source"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description This month's Discover budget is spent */
-            402: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not one of your read cards */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description The article was not kept */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -36924,29 +32295,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverWindDown"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your story cards */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postDiscoverEditionsByEditionIdListen: {
@@ -36967,29 +32315,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverListenResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your editions */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37014,20 +32339,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverHealthSummaryOutput"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -37070,29 +32381,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverQueuedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your editions */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getDiscoverEditionsByEditionIdRecordingsByRecording: {
@@ -37114,29 +32402,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Source"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your editions, or nothing recorded yet */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37162,20 +32427,6 @@ export interface operations {
                     "audio/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postDiscoverEditionsByEditionIdEpisode: {
@@ -37198,29 +32449,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverQueuedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your editions */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getDiscoverEpisodesByEpisodeId: {
@@ -37241,29 +32469,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverEpisode"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your episodes */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37292,29 +32497,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverEpisodeProgressResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your episodes */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getDiscoverEpisodesByEpisodeIdChaptersByChapterAudio: {
@@ -37338,20 +32520,6 @@ export interface operations {
                     "audio/mpeg": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postDiscoverEpisodesByEpisodeIdChaptersByChapterRetry: {
@@ -37373,29 +32541,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverQueuedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description The chapter has not failed */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37423,20 +32568,6 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postDiscoverSeasonsBySeasonIdListen: {
@@ -37457,29 +32588,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverQueuedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your seasons */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37506,38 +32614,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverWindDown"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Nothing to read back yet */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getDiscoverWindDownTonight: {
@@ -37556,15 +32632,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverWindDownTonight"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37589,29 +32656,6 @@ export interface operations {
                     "audio/mpeg": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not made yet */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getDiscoverWindDownByWindDownId: {
@@ -37632,29 +32676,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverWindDown"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not one of your sessions */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37678,20 +32699,6 @@ export interface operations {
                 };
                 content: {
                     "audio/mpeg": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -37718,29 +32725,6 @@ export interface operations {
                     "application/json": components["schemas"]["DiscoverFollow"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     deleteDiscoverFollowsByNotebookId: {
@@ -37761,29 +32745,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverUnfollowResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not your notebook */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37808,20 +32769,6 @@ export interface operations {
                     "application/json": components["schemas"]["CoverageTracker"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postStoriesRecluster: {
@@ -37840,15 +32787,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryReclusterResponse"];
-                };
-            };
-            /** @description Not available outside development */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37873,29 +32811,6 @@ export interface operations {
                     "application/json": components["schemas"]["EntityPage"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description No such entity */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getStoriesByStoryIdWorld: {
@@ -37916,29 +32831,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryWorld"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description No such story */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -37963,29 +32855,6 @@ export interface operations {
                     "application/json": components["schemas"]["StoryPage"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description No such story */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getNotebooks: {
@@ -38006,20 +32875,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotebookListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -38046,27 +32901,6 @@ export interface operations {
                     "application/json": components["schemas"]["Notebook"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description A notebook with the same name already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     getNotebooksByNotebookId: {
@@ -38089,20 +32923,6 @@ export interface operations {
                     "application/json": components["schemas"]["NotebookDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteNotebooksByNotebookId: {
@@ -38123,20 +32943,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -38165,27 +32971,6 @@ export interface operations {
                     "application/json": components["schemas"]["Notebook"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description A notebook with the same name already exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     postNotebooksByNotebookIdResearch: {
@@ -38210,20 +32995,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotebookResearchResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -38252,20 +33023,6 @@ export interface operations {
                     "application/json": components["schemas"]["NotebookStudioResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postNotebooksByNotebookIdSources: {
@@ -38292,20 +33049,6 @@ export interface operations {
                     "application/json": components["schemas"]["NotebookDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteNotebooksByNotebookIdSourcesBySourceId: {
@@ -38327,20 +33070,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotebookDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -38369,20 +33098,6 @@ export interface operations {
                     "application/json": components["schemas"]["SourceSummary"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postNotebooksByNotebookIdNotesByNoteIdPromote: {
@@ -38404,20 +33119,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotebookDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -38444,20 +33145,6 @@ export interface operations {
                     "image/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getNotebooksByNotebookIdOutputsByOutputIdProgress: {
@@ -38479,20 +33166,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyProgressOutput"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -38520,20 +33193,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyProgressOutput"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -38593,24 +33252,6 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedRealtimeSession"];
                 };
             };
-            /** @description Bad request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Model access denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getRealtimeTranscription: {
@@ -38638,20 +33279,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
             };
         };
     };
@@ -38682,20 +33309,6 @@ export interface operations {
                     "application/sdp": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSyncGrant: {
@@ -38720,29 +33333,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeviceSyncGrantResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not authenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getSyncWs: {
@@ -38763,15 +33353,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Not a websocket upgrade */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
             };
         };
     };
@@ -38794,20 +33375,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GlobalSearchResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -38834,15 +33401,6 @@ export interface operations {
                     "application/json": components["schemas"]["DecisionResponse"];
                 };
             };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     postExtractions: {
@@ -38865,15 +33423,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtractionResponse"];
-                };
-            };
-            /** @description Bad request or validation error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -38918,20 +33467,6 @@ export interface operations {
                     "application/json": components["schemas"]["BenchmarkRunList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postBenchmarksRuns: {
@@ -38956,20 +33491,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BenchmarkRunsResponse"] | components["schemas"]["BenchmarkEstimate"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39016,20 +33537,6 @@ export interface operations {
                     "application/json": components["schemas"]["BenchmarkQueueResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getBenchmarksRunsSharedByToken: {
@@ -39050,20 +33557,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BenchmarkRunDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39088,20 +33581,6 @@ export interface operations {
                     "application/json": components["schemas"]["BenchmarkRunDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteBenchmarksRunsByRunId: {
@@ -39122,20 +33601,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39164,20 +33629,6 @@ export interface operations {
                     "application/json": components["schemas"]["BenchmarkRun"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postBenchmarksRunsByRunIdCancel: {
@@ -39198,20 +33649,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BenchmarkRun"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39240,20 +33677,6 @@ export interface operations {
                     "application/json": components["schemas"]["BenchmarkRun"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postBenchmarksVotes: {
@@ -39278,20 +33701,6 @@ export interface operations {
                     "application/json": components["schemas"]["BenchmarkVoteResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getBenchmarksByBenchmarkId: {
@@ -39312,20 +33721,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BenchmarkBoard"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39354,20 +33749,6 @@ export interface operations {
                     "application/json": components["schemas"]["BenchmarkPlayStart"] | components["schemas"]["BenchmarkPlayResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getBenchmarksByBenchmarkIdArena: {
@@ -39388,20 +33769,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BenchmarkArenaResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39427,20 +33794,6 @@ export interface operations {
                     "application/json": components["schemas"]["BenchmarkRunDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getBenchmarksByBenchmarkIdPhotosByPhotoId: {
@@ -39464,20 +33817,6 @@ export interface operations {
                     "image/jpeg": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSites: {
@@ -39499,20 +33838,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39539,20 +33864,6 @@ export interface operations {
                     "text/event-stream": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSitesSharedByTokenImagesByImageId: {
@@ -39574,20 +33885,6 @@ export interface operations {
                 };
                 content: {
                     "image/*": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39614,20 +33911,6 @@ export interface operations {
                     "application/json": components["schemas"]["SiteResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteSitesBySiteId: {
@@ -39650,20 +33933,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39692,20 +33961,6 @@ export interface operations {
                     "application/json": components["schemas"]["SiteResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSitesBySiteIdVerify: {
@@ -39730,20 +33985,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteBrowserEvidence"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39772,20 +34013,6 @@ export interface operations {
                     "application/json": components["schemas"]["SiteBuildResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSitesBySiteIdImages: {
@@ -39810,20 +34037,6 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39852,20 +34065,6 @@ export interface operations {
                     "application/json": components["schemas"]["SitePullRequestResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getSitesBySiteIdFiles: {
@@ -39889,20 +34088,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteFilesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -39930,20 +34115,6 @@ export interface operations {
                     "application/json": components["schemas"]["SiteDataResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     patchSitesBySiteIdData: {
@@ -39968,20 +34139,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteDataResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40011,20 +34168,6 @@ export interface operations {
                     "application/json": components["schemas"]["SiteResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postSitesBySiteIdRuntime: {
@@ -40049,20 +34192,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteRuntimeStatus"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40091,20 +34220,6 @@ export interface operations {
                     "application/json": components["schemas"]["SiteRuntimeStatus"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getMemoryDocuments: {
@@ -40126,20 +34241,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryDocumentList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40164,20 +34265,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryDocument"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40205,20 +34292,6 @@ export interface operations {
                     "application/json": components["schemas"]["MemoryDocument"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteMemoryDocumentsByDocumentId: {
@@ -40242,20 +34315,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40287,20 +34346,6 @@ export interface operations {
                     "application/json": components["schemas"]["MemoryDocument"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getMemoryDocumentsByDocumentIdRevisions: {
@@ -40326,20 +34371,6 @@ export interface operations {
                     "application/json": components["schemas"]["MemoryDocumentRevisionList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postMemoryImports: {
@@ -40362,20 +34393,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemoryImportResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40420,20 +34437,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeletedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getMemorySyntheses: {
@@ -40455,20 +34458,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemorySynthesisList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40493,20 +34482,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreateTaskResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40553,20 +34528,6 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelBinding"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteChannelsBindingsByBindingId: {
@@ -40587,20 +34548,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40625,20 +34572,6 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelPairingChallenge"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getChannelsBindingsByBindingIdSenders: {
@@ -40659,20 +34592,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListChannelSendersResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40700,20 +34619,6 @@ export interface operations {
                     "application/json": components["schemas"]["RevokedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postTeammatesMarketplaceByListingIdInstallation: {
@@ -40734,20 +34639,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstalledSharedTeammate"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40772,20 +34663,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateUninstalledResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTeammatesMarketplace: {
@@ -40798,7 +34675,7 @@ export interface operations {
                 /** @description Search query */
                 search?: string;
                 /** @description Show only featured teammates */
-                featured?: boolean;
+                featured?: components["schemas"]["QueryBoolean"];
                 /** @description Number of results to return */
                 limit?: number;
                 /** @description Number of results to skip */
@@ -40821,20 +34698,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SharedTeammateList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40861,20 +34724,6 @@ export interface operations {
                     "application/json": components["schemas"]["SharedTeammate"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTeammatesMarketplaceByListingId: {
@@ -40897,20 +34746,6 @@ export interface operations {
                     "application/json": components["schemas"]["SharedTeammate"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteTeammatesMarketplaceByListingId: {
@@ -40931,20 +34766,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -40973,20 +34794,6 @@ export interface operations {
                     "application/json": components["schemas"]["SharedTeammate"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postTeammatesMarketplaceByListingIdRate: {
@@ -41011,20 +34818,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeammateRating"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -41053,20 +34846,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateFeaturedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postTeammatesMarketplaceByListingIdModerate: {
@@ -41093,20 +34872,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModerateTeammate"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTeammatesMarketplaceByListingIdRatings: {
@@ -41130,20 +34895,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeammateRatingList"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -41222,20 +34973,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateGroup"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTeammates: {
@@ -41286,20 +35023,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postTeammatesHire: {
@@ -41322,20 +35045,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeammateResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -41371,20 +35080,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateContext"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTeammatesContextsByContextIdSpend: {
@@ -41407,20 +35102,6 @@ export interface operations {
                     "application/json": components["schemas"]["SpendLedger"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTeammatesContextsByContextIdConnections: {
@@ -41441,20 +35122,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeammateConnectionGrantListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -41483,20 +35150,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateConnectionGrant"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTeammatesByTeammateId: {
@@ -41519,20 +35172,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteTeammatesByTeammateId: {
@@ -41553,20 +35192,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -41595,20 +35220,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postTeammatesByTeammateIdFeedback: {
@@ -41635,20 +35246,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateFeedbackResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postTeammatesByTeammateIdPublish: {
@@ -41673,20 +35270,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeammateResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -41718,20 +35301,6 @@ export interface operations {
                     "application/json": components["schemas"]["RemovedResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getTeammatesByTeammateIdContexts: {
@@ -41757,20 +35326,6 @@ export interface operations {
                         data: components["schemas"]["TeammateContext"][];
                         has_more: boolean;
                         last_id: string | null;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
                     };
                 };
             };
@@ -41800,20 +35355,6 @@ export interface operations {
                     "application/json": components["schemas"]["TeammateContext"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getPolyAgenda: {
@@ -41832,15 +35373,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PolyAgenda"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -41863,38 +35395,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PolyHandoffDisagreement"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Not in your Poly thread */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Poly already told you */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -41921,29 +35421,6 @@ export interface operations {
                     "application/json": components["schemas"]["PolyLookAround"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     getAdminTasks: {
@@ -41965,20 +35442,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminTasksResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42003,20 +35466,6 @@ export interface operations {
                     "application/json": components["schemas"]["AdminTaskDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postAdminTasksByTaskIdRetry: {
@@ -42039,20 +35488,6 @@ export interface operations {
                     "application/json": components["schemas"]["AdminTaskDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postAdminTasksByTaskIdCancel: {
@@ -42073,20 +35508,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminTaskDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42132,20 +35553,6 @@ export interface operations {
                     "*/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWebhooksComposio: {
@@ -42188,20 +35595,6 @@ export interface operations {
                     "*/*": string;
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWebhooksRecipesByToken: {
@@ -42222,20 +35615,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42281,20 +35660,6 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookEndpointList"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWebhookEndpoints: {
@@ -42319,20 +35684,6 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookEndpointWithSecret"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getWebhookEndpointsByWebhookEndpointId: {
@@ -42355,20 +35706,6 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookEndpoint"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteWebhookEndpointsByWebhookEndpointId: {
@@ -42389,20 +35726,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42431,20 +35754,6 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookEndpoint"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWebhookEndpointsByWebhookEndpointIdRotate: {
@@ -42467,20 +35776,6 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookEndpointWithSecret"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWebhookEndpointsByWebhookEndpointIdTest: {
@@ -42501,20 +35796,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebhookTestResult"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42544,20 +35825,6 @@ export interface operations {
                     "application/json": components["schemas"]["SourceSearchResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdLibrary: {
@@ -42582,20 +35849,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibraryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42624,20 +35877,6 @@ export interface operations {
                     "application/json": components["schemas"]["VersionDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdUploads: {
@@ -42664,20 +35903,6 @@ export interface operations {
                     "application/json": components["schemas"]["UploadSession"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdUploadsByUploadId: {
@@ -42701,20 +35926,6 @@ export interface operations {
                     "application/json": components["schemas"]["UploadSession"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteModelPlatformWorkspacesByWorkspaceIdUploadsByUploadId: {
@@ -42736,20 +35947,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadSession"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42777,20 +35974,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadSession"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42822,20 +36005,6 @@ export interface operations {
                     "application/json": components["schemas"]["UploadPartResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdVersions: {
@@ -42860,20 +36029,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -42901,20 +36056,6 @@ export interface operations {
                     "application/json": components["schemas"]["VersionDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdVersionsByVersionIdReinspect: {
@@ -42938,20 +36079,6 @@ export interface operations {
                     "application/json": components["schemas"]["VersionDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdPolicies: {
@@ -42972,20 +36099,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoliciesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43014,20 +36127,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelPolicy"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdPoliciesDryRun: {
@@ -43052,20 +36151,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PolicyDryRunResult"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43093,20 +36178,6 @@ export interface operations {
                     "application/json": components["schemas"]["DecisionsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdDecisions: {
@@ -43131,20 +36202,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelDecision"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43174,20 +36231,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelDecision"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdDatasets: {
@@ -43210,20 +36253,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43252,20 +36281,6 @@ export interface operations {
                     "application/json": components["schemas"]["DatasetSummary"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdUploadsByUploadIdPreview: {
@@ -43289,20 +36304,6 @@ export interface operations {
                     "application/json": components["schemas"]["UploadPreview"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdDatasetsByVersionId: {
@@ -43324,20 +36325,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43368,20 +36355,6 @@ export interface operations {
                     "application/json": components["schemas"]["DatasetRowsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdDatasetsByVersionIdExclusions: {
@@ -43407,20 +36380,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetSummary"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43450,20 +36409,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErasureResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdTrainingRecommend: {
@@ -43488,20 +36433,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainingRecommendation"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43530,20 +36461,6 @@ export interface operations {
                     "application/json": components["schemas"]["TrainingPlan"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdTrainingRuns: {
@@ -43566,20 +36483,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainingRunsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43608,20 +36511,6 @@ export interface operations {
                     "application/json": components["schemas"]["TrainingStartResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdTrainingRunsByRunId: {
@@ -43645,20 +36534,6 @@ export interface operations {
                     "application/json": components["schemas"]["TrainingRun"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdTrainingRunsByRunIdCancel: {
@@ -43680,20 +36555,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainingRun"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43722,20 +36583,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeploymentPlan"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdDeployments: {
@@ -43758,20 +36605,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeploymentsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43800,20 +36633,6 @@ export interface operations {
                     "application/json": components["schemas"]["DeploymentStartResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdDeploymentsByDeploymentId: {
@@ -43835,20 +36654,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeploymentDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43878,20 +36683,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelDeployment"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdDeploymentsByDeploymentIdPlayground: {
@@ -43917,20 +36708,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaygroundResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -43960,20 +36737,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelDeployment"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdAliases: {
@@ -43996,20 +36759,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AliasesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44038,20 +36787,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelAlias"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdAliasesByAliasId: {
@@ -44073,20 +36808,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AliasDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44112,20 +36833,6 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         deleted: true;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
                     };
                 };
             };
@@ -44156,20 +36863,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelAlias"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdAliasesByAliasIdPromote: {
@@ -44197,20 +36890,6 @@ export interface operations {
                     "application/json": components["schemas"]["PromotionResult"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdAliasesByAliasIdRollback: {
@@ -44232,20 +36911,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelAlias"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44270,20 +36935,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoutesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44312,20 +36963,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelRoute"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteModelPlatformWorkspacesByWorkspaceIdRoutesByRouteId: {
@@ -44347,20 +36984,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelRoute"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44386,20 +37009,6 @@ export interface operations {
                     "application/json": components["schemas"]["RouteHealth"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdVersionsByVersionIdRouteSuggestions: {
@@ -44421,20 +37030,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RouteSuggestionsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44481,20 +37076,6 @@ export interface operations {
                     "application/json": components["schemas"]["GradersResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdGraders: {
@@ -44521,20 +37102,6 @@ export interface operations {
                     "application/json": components["schemas"]["Grader"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteModelPlatformWorkspacesByWorkspaceIdGradersByGraderId: {
@@ -44558,20 +37125,6 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         deleted: true;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
                     };
                 };
             };
@@ -44602,20 +37155,6 @@ export interface operations {
                     "application/json": components["schemas"]["Grader"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postModelPlatformWorkspacesByWorkspaceIdGradersByGraderIdPreview: {
@@ -44643,20 +37182,6 @@ export interface operations {
                     "application/json": components["schemas"]["GraderPreview"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdEvalSuites: {
@@ -44679,20 +37204,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvalSuitesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44721,20 +37232,6 @@ export interface operations {
                     "application/json": components["schemas"]["EvalSuite"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteModelPlatformWorkspacesByWorkspaceIdEvalSuitesBySuiteId: {
@@ -44761,20 +37258,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdEvalSuitesBySuiteIdRuns: {
@@ -44796,20 +37279,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvalRunsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44839,20 +37308,6 @@ export interface operations {
                     "application/json": components["schemas"]["EvalRunsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdEvalRunsByRunIdResults: {
@@ -44874,20 +37329,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvalCaseResultsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44914,20 +37355,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelsOverview"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdProviders: {
@@ -44948,20 +37375,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProviderCatalogueResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -44991,20 +37404,6 @@ export interface operations {
                     "application/json": components["schemas"]["ConnectionCheck"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteModelPlatformWorkspacesByWorkspaceIdProvidersByProviderId: {
@@ -45027,20 +37426,6 @@ export interface operations {
                 content: {
                     "application/json": {
                         deleted: boolean;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
                     };
                 };
             };
@@ -45071,20 +37456,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelConnection"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdPermissions: {
@@ -45105,20 +37476,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelPermissions"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45147,20 +37504,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelPermissions"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdPermissionsMe: {
@@ -45183,20 +37526,6 @@ export interface operations {
                     "application/json": components["schemas"]["MyModelPermissions"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdSpend: {
@@ -45217,20 +37546,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpendSummary"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45260,20 +37575,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     patchModelPlatformWorkspacesByWorkspaceIdBudgets: {
@@ -45300,20 +37601,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelBudget"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdSpendRequests: {
@@ -45334,20 +37621,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpendRequestsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45377,20 +37650,6 @@ export interface operations {
                     "application/json": components["schemas"]["SpendRequest"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdAudit: {
@@ -45417,20 +37676,6 @@ export interface operations {
                     "application/json": components["schemas"]["ModelAuditResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdInventory: {
@@ -45451,20 +37696,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelInventoryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45492,20 +37723,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevocationResult"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45536,20 +37753,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdVersionsByVersionIdCard: {
@@ -45575,20 +37778,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getModelPlatformWorkspacesByWorkspaceIdVersionsByVersionIdTrainingContent: {
@@ -45610,20 +37799,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainingContentSummary"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45670,20 +37845,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWorkspacesOnboardingStart: {
@@ -45706,20 +37867,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OnboardingState"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45746,20 +37893,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getWorkspacesByWorkspaceId: {
@@ -45782,20 +37915,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteWorkspacesByWorkspaceId: {
@@ -45816,20 +37935,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SucceededResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45858,20 +37963,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWorkspacesByWorkspaceIdSaveTeamTemplate: {
@@ -45898,20 +37989,6 @@ export interface operations {
                     "application/json": components["schemas"]["Template"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWorkspacesByWorkspaceIdLeave: {
@@ -45932,20 +38009,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SucceededResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -45974,20 +38037,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getWorkspacesByWorkspaceIdTeam: {
@@ -46010,20 +38059,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceTeamResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getWorkspacesByWorkspaceIdTeamDirectory: {
@@ -46044,20 +38079,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceTeamDirectoryResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -46087,20 +38108,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceTeammate"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWorkspacesByWorkspaceIdTeamByTeammateIdDecision: {
@@ -46126,20 +38133,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceTeamResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -46168,20 +38161,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceTeammate"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getWorkspacesByWorkspaceIdInitiatives: {
@@ -46202,20 +38181,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InitiativeListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -46244,20 +38209,6 @@ export interface operations {
                     "application/json": components["schemas"]["Initiative"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteWorkspacesByWorkspaceIdInitiativesByInitiativeId: {
@@ -46278,20 +38229,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
             };
         };
     };
@@ -46320,27 +38257,13 @@ export interface operations {
                     "application/json": components["schemas"]["Initiative"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getWorkspacesByWorkspaceIdTasks: {
         parameters: {
             query?: {
                 owner_teammate_id?: string;
-                include_done?: boolean;
+                include_done?: components["schemas"]["QueryBoolean"];
             };
             header?: never;
             path: {
@@ -46357,20 +38280,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkTaskListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -46397,20 +38306,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkCostsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getWorkspacesByWorkspaceIdRails: {
@@ -46435,20 +38330,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkRailsResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getWorkspacesByWorkspaceIdSetup: {
@@ -46471,20 +38352,6 @@ export interface operations {
                     "application/json": components["schemas"]["OnboardingState"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWorkspacesByWorkspaceIdSetup: {
@@ -46505,20 +38372,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OnboardingState"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -46547,20 +38400,6 @@ export interface operations {
                     "application/json": components["schemas"]["SetupPlanState"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWorkspacesByWorkspaceIdSetupApprove: {
@@ -46587,20 +38426,6 @@ export interface operations {
                     "application/json": components["schemas"]["SetupPlanState"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postWorkspacesByWorkspaceIdSetupArchive: {
@@ -46620,20 +38445,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
             };
         };
     };
@@ -46658,20 +38469,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceAuditListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -46700,20 +38497,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceInvitationDelivery"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteWorkspacesByWorkspaceIdInvitationsByInvitationId: {
@@ -46737,20 +38520,6 @@ export interface operations {
                     "application/json": components["schemas"]["SucceededResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteWorkspacesByWorkspaceIdMembersByMemberId: {
@@ -46772,20 +38541,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceDetail"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -46815,20 +38570,6 @@ export interface operations {
                     "application/json": components["schemas"]["WorkspaceDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjects: {
@@ -46853,20 +38594,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectId: {
@@ -46889,20 +38616,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteProjectsByProjectId: {
@@ -46923,20 +38636,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SucceededResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -46965,20 +38664,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdEnvironmentCache: {
@@ -47001,20 +38686,6 @@ export interface operations {
                     "application/json": components["schemas"]["SandboxEnvironmentCacheActionResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteProjectsByProjectIdEnvironmentCache: {
@@ -47035,20 +38706,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SandboxEnvironmentCacheActionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47079,20 +38736,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdEnvironmentVariables: {
@@ -47119,20 +38762,6 @@ export interface operations {
                     "application/json": components["schemas"]["SandboxEnvironmentVariablesResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteProjectsByProjectIdEnvironmentVariablesByVariableId: {
@@ -47154,20 +38783,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SandboxEnvironmentVariablesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47196,20 +38811,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteProjectsByProjectIdCapabilitiesByCapabilityId: {
@@ -47233,20 +38834,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectDetail"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectIdFlow: {
@@ -47267,20 +38854,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectFlowResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47309,20 +38882,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectFlowResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectIdTasks: {
@@ -47330,7 +38889,7 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["ProjectTaskStatus"];
                 assignee_user_id?: number;
-                include_done?: boolean;
+                include_done?: components["schemas"]["QueryBoolean"];
                 kind?: components["schemas"]["ProjectTaskKind"];
             };
             header?: never;
@@ -47348,20 +38907,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTaskListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47390,20 +38935,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectIdTasksByTaskId: {
@@ -47427,20 +38958,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskDetailResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteProjectsByProjectIdTasksByTaskId: {
@@ -47462,20 +38979,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SucceededResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47505,20 +39008,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdTasksByTaskIdStart: {
@@ -47540,20 +39029,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47579,20 +39054,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectIdTasksByTaskIdReview: {
@@ -47614,20 +39075,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTaskReviewResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47662,20 +39109,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdTasksByTaskIdComment: {
@@ -47705,20 +39138,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdTasksByTaskIdAssign: {
@@ -47744,20 +39163,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47791,20 +39196,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdTasksByTaskIdBlock: {
@@ -47835,20 +39226,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdTasksByTaskIdAcceptBreakdown: {
@@ -47874,20 +39251,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -47919,20 +39282,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdTasksByTaskIdSendAgain: {
@@ -47956,20 +39305,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdTasksByTaskIdClearEscalation: {
@@ -47991,20 +39326,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -48034,20 +39355,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdTasksByTaskIdSendReply: {
@@ -48073,20 +39380,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -48116,20 +39409,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectIdTasksByTaskIdThread: {
@@ -48153,20 +39432,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskThreadResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectIdTasksByTaskIdStandupDraft: {
@@ -48188,20 +39453,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnswerStandup"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -48233,20 +39484,6 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     deleteProjectsByProjectIdTasksByTaskIdLinksByLinkId: {
@@ -48268,20 +39505,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
             };
         };
     };
@@ -48309,20 +39532,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTaskResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectIdStandup: {
@@ -48343,20 +39552,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StandupSettingsOutput"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -48385,20 +39580,6 @@ export interface operations {
                     "application/json": components["schemas"]["StandupSettingsOutput"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     getProjectsByProjectIdReviews: {
@@ -48419,20 +39600,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectReviewListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -48461,20 +39628,6 @@ export interface operations {
                     "application/json": components["schemas"]["CreatePullRequestReviewResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdReviewsByReviewIdPreparePublication: {
@@ -48496,20 +39649,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreparedReviewPublication"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -48539,20 +39678,6 @@ export interface operations {
                     "application/json": components["schemas"]["PublishedReviewResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdReviewsByReviewIdCheckPublication: {
@@ -48574,20 +39699,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishedReviewResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };
@@ -48616,20 +39727,6 @@ export interface operations {
                     "application/json": components["schemas"]["ReviewPolicyResponse"];
                 };
             };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
-                };
-            };
         };
     };
     postProjectsByProjectIdImports: {
@@ -48654,20 +39751,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectIssueImportResponse"] | components["schemas"]["IssuePreviewResponse"];
-                };
-            };
-            /** @description Validation Error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        success: false;
-                        error: unknown[];
-                        data: unknown;
-                    };
                 };
             };
         };

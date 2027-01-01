@@ -184,8 +184,11 @@ export class ModelSpendRepository extends BaseRepository<Pick<IEnv, "DB">> {
     await this.database.batch([
       this.database.run(sql`INSERT INTO model_record
         (kind, id, workspace_id, project_id, subject_type, subject_id, provider, usd, data, period_start, period_end)
-        SELECT 'cost', ${generateId()}, workspace_id, project_id, 'deployment', id, provider, ${input.usd}, json_object('basis', 'estimate'), ${input.periodStart}, ${input.periodEnd}
-        FROM model_operation WHERE kind = 'deployment' AND workspace_id = ${input.workspaceId} AND id = ${input.deploymentId} AND billed_until IS ${input.expectedBilledUntil} AND ${input.usd} > 0`),
+        SELECT 'cost', ${generateId()}, workspace_id, project_id, 'deployment', id, provider,
+          ${input.usd}, json_object('basis', 'estimate'), ${input.periodStart}, ${input.periodEnd}
+        FROM model_operation WHERE kind = 'deployment' AND workspace_id = ${input.workspaceId}
+          AND id = ${input.deploymentId} AND billed_until IS ${input.expectedBilledUntil}
+          AND ${input.usd} > 0`),
       this.database
         .update(modelOperation)
         .set({ billed_until: input.periodEnd })

@@ -2,6 +2,7 @@ import z from "zod/v4";
 
 import { recipeConnectorProviderSchema } from "./apps.js";
 import { listSchema } from "./platform/list.js";
+import { queryBooleanSchema } from "./platform/query.js";
 import {
   projectTaskPrioritySchema,
   projectTaskSchema,
@@ -373,7 +374,7 @@ export type WorkTaskListResponse = z.infer<typeof workTaskListResponseSchema>;
 
 export const workTaskQuerySchema = z.object({
   owner_teammate_id: z.string().min(1).optional(),
-  include_done: z.coerce.boolean().optional(),
+  include_done: queryBooleanSchema.optional(),
 });
 
 export const workSpendRowSchema = z.object({

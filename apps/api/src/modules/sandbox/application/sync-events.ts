@@ -1,6 +1,9 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { SANDBOX_RUNS_CAPABILITY_ID } from "@ngriffin_uk/polychat-schemas";
+import { and, eq } from "drizzle-orm";
 
+import { createDatabaseClient } from "~/infrastructure/database/client";
+import { activityRecord } from "~/infrastructure/database/schema";
 import { projectAudience } from "~/modules/sync/application/audience";
 import { publishSyncEvents, syncTopic, type SyncEnv } from "~/modules/sync/application/publish";
 
@@ -10,15 +13,21 @@ export async function publishSandboxRunChanged(env: SyncEnv, runId: string): Pro
   }
 
   try {
-    const record = await env.DB.prepare(
-      "SELECT project_id, conversation_id, created_by_user_id FROM activity_record WHERE capability_id = ? AND group_id = ? LIMIT 1",
-    )
-      .bind(SANDBOX_RUNS_CAPABILITY_ID, runId)
-      .first<{
-        project_id: string | null;
-        conversation_id: string | null;
-        created_by_user_id: number;
-      }>();
+    const record = await createDatabaseClient(env.DB)
+      .select({
+        project_id: activityRecord.project_id,
+        conversation_id: activityRecord.conversation_id,
+        created_by_user_id: activityRecord.created_by_user_id,
+      })
+      .from(activityRecord)
+      .where(
+        and(
+          eq(activityRecord.capability_id, SANDBOX_RUNS_CAPABILITY_ID),
+          eq(activityRecord.group_id, runId),
+        ),
+      )
+      .limit(1)
+      .get();
 
     if (!record) {
       return;

@@ -9,7 +9,7 @@ enum ProjectTaskInteractionSubmission: Equatable {
 }
 
 struct ProjectTaskInteractionControl: Equatable {
-    let task: ProjectTaskControlTask
+    let task: ProjectTask
     let interaction: ProjectTaskInteraction
     var submission: ProjectTaskInteractionSubmission
 

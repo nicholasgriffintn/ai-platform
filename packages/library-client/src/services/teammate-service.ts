@@ -57,8 +57,10 @@ function toTeammatePayload(data: CreateTeammateInput | UpdateTeammateInput) {
   };
 }
 
-function listMarketplace(query?: SharedTeammateFilters) {
-  return requestApi("get", "/teammates/marketplace", { query });
+function listMarketplace({ featured, ...filters }: SharedTeammateFilters = {}) {
+  return requestApi("get", "/teammates/marketplace", {
+    query: { ...filters, featured: featured ? "true" : undefined },
+  });
 }
 
 export class TeammateService {
@@ -274,10 +276,10 @@ export class TeammateService {
     });
   }
 
-  unshareTeammate(sharedTeammateId: string): Promise<void> {
-    return requestApi("delete", "/teammates/marketplace/{listing_id}", {
+  async unshareTeammate(sharedTeammateId: string): Promise<void> {
+    await requestApi("delete", "/teammates/marketplace/{listing_id}", {
       path: { listing_id: sharedTeammateId },
-    }).then(() => undefined);
+    });
   }
 
   async getSharedCategories(): Promise<string[]> {
@@ -309,9 +311,9 @@ export class TeammateService {
     });
   }
 
-  deleteTeammate(teammateId: string): Promise<void> {
-    return requestApi("delete", "/teammates/{teammate_id}", {
+  async deleteTeammate(teammateId: string): Promise<void> {
+    await requestApi("delete", "/teammates/{teammate_id}", {
       path: { teammate_id: teammateId },
-    }).then(() => undefined);
+    });
   }
 }

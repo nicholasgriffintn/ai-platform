@@ -12,22 +12,34 @@ enum DiscoverLivePresentation {
         guard let id = items.first?.editionId ?? (feedUpdatedAt != nil ? reference?.id : nil) else { return nil }
         let curated = (reference?.cards ?? []).filter { !$0.isLiveFeedCard }
         let muted = Set(mutedTopics.map { $0.lowercased() })
-        var feedback = reference?.feedback ?? [:]
-        for item in items { feedback[item.card.id] = item.signals }
-        return DiscoverEdition(
-            id: id,
-            date: now?.context.date ?? reference?.date ?? "",
-            greeting: now?.title ?? reference?.greeting ?? "Discover",
-            interests: reference?.interests,
+        var edition = reference ?? emptyEdition(id: id)
+
+        edition.id = id
+        edition.date = now?.context.date ?? edition.date
+        edition.greeting = now?.title ?? edition.greeting
+        edition.brief = []
+        edition.cards = (curated + items.map(\.card)).filter { !muted.contains($0.topic?.lowercased() ?? "") }
+
+        for item in items {
+            edition.feedback.additionalProperties[item.card.id] = item.signals
+        }
+
+        return edition
+    }
+
+    private static func emptyEdition(id: String) -> DiscoverEdition {
+        DiscoverEdition(
+            version: 1,
+            date: "",
+            timezone: TimeZone.current.identifier,
+            greeting: "Discover",
+            interests: [],
             brief: [],
-            cards: (curated + items.map(\.card)).filter { !muted.contains($0.topic?.lowercased() ?? "") },
-            feedback: feedback,
-            listenSourceId: reference?.listenSourceId,
-            weekSourceId: reference?.weekSourceId,
-            edition: reference?.edition,
-            episodeId: reference?.episodeId,
-            episodeOverBudget: reference?.episodeOverBudget,
-            episodeFailed: reference?.episodeFailed
+            cards: [],
+            generatedAt: "",
+            id: id,
+            revision: 0,
+            feedback: .init()
         )
     }
 

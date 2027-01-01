@@ -43,7 +43,7 @@ struct TVCardView: View {
                 Text(card.reason)
                     .font(.callout)
                     .foregroundStyle(Color.polychat.textMuted)
-                let meta = [card.source, card.when, card.where].compactMap { $0 }
+                let meta = [card.source, card.when, card._where].compactMap { $0 }
                 if !meta.isEmpty {
                     Text(meta.joined(separator: " · "))
                         .font(.callout)

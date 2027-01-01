@@ -1,9 +1,49 @@
 import { paginate } from "@ngriffin_uk/polychat-utility-server/arrays";
+import {
+  type SQL,
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+  exists,
+  gte,
+  ne,
+  notExists,
+} from "drizzle-orm";
+import { unionAll } from "drizzle-orm/sqlite-core";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import type { DatabaseClient } from "~/infrastructure/database/client";
+import {
+  searchChunk,
+  searchDocument,
+  resource,
+  resourceLink,
+} from "~/infrastructure/database/schema";
+import {
+  currentTimestamp,
+  keepValue,
+  requiredColumn,
+  isInList,
+  typedColumn,
+} from "~/infrastructure/database/sql";
 import type { PendingEmbeddingDocument } from "~/modules/knowledge/application/index/chunks";
-import { sourceVisibilitySql } from "~/modules/sources/infrastructure/source-visibility";
+import { sourceIsVisible } from "~/modules/sources/infrastructure/source-visibility";
 import type { EmbeddingRuntimeTarget, IEnv } from "~/types";
+
+const knowledgeIndexDocumentColumns = {
+  ...getTableColumns(searchDocument),
+  user_id: requiredColumn(searchDocument.user_id),
+  source_id: requiredColumn(searchDocument.source_id),
+  source_revision: requiredColumn(searchDocument.source_revision),
+  status: requiredColumn(searchDocument.status),
+  target: requiredColumn(searchDocument.target),
+};
 
 export type IndexedResourceType = "source" | "output" | "memory";
 
@@ -92,230 +132,422 @@ export const INDEXED_MEMORY_KINDS = ["memory", "teammate_context"] as const;
 
 const CHUNKS_PER_STATEMENT = 50;
 
-const knowledgeResourceSql = `(SELECT 'source' AS resource_type, id, created_by_user_id, project_id, connection_id, kind,
-    title, status, content, provider, external_uri, metadata, updated_at, search_revision, sensitivity, mime_type
-  FROM resource WHERE resource_type = 'source'
-  UNION ALL
-  SELECT 'output', id, created_by_user_id, project_id, NULL, kind, title,
-    CASE WHEN status = 'ready' AND deleted_at IS NULL THEN 'available' ELSE 'archived' END,
-    content, NULL, NULL, '{}', updated_at, search_revision, sensitivity, mime_type
-  FROM resource WHERE resource_type = 'output'
-  UNION ALL
-  SELECT 'memory', id,
-    CASE WHEN scope_type = 'personal' THEN CAST(scope_id AS INTEGER) ELSE created_by_user_id END,
-    project_id, NULL, kind, title,
-    CASE WHEN deleted_at IS NULL THEN 'available' ELSE 'archived' END,
-    content, NULL, NULL, COALESCE(metadata, '{}'), updated_at, search_revision, sensitivity, mime_type
-  FROM resource WHERE resource_type = 'memory')`;
+function indexedResources(database: DatabaseClient) {
+  const sources = database
+    .select({
+      resource_type: resource.resource_type,
+      id: resource.id,
+      created_by_user_id: resource.created_by_user_id,
+      project_id: resource.project_id,
+      connection_id: resource.connection_id,
+      kind: resource.kind,
+      title: resource.title,
+      status: resource.status,
+      content: resource.content,
+      provider: resource.provider,
+      external_uri: resource.external_uri,
+      metadata: resource.metadata,
+      updated_at: resource.updated_at,
+      search_revision: resource.search_revision,
+      sensitivity: resource.sensitivity,
+      mime_type: resource.mime_type,
+    })
+    .from(resource)
+    .where(sql`${resource.resource_type} = 'source'`);
+  const outputs = database
+    .select({
+      resource_type: resource.resource_type,
+      id: resource.id,
+      created_by_user_id: resource.created_by_user_id,
+      project_id: resource.project_id,
+      connection_id: sql<string | null>`NULL`.as("connection_id"),
+      kind: resource.kind,
+      title: resource.title,
+      status: sql<
+        string | null
+      >`CASE WHEN ${resource.status} = 'ready' AND ${resource.deleted_at} IS NULL THEN 'available'
+        ELSE 'archived' END`.as("status"),
+      content: resource.content,
+      provider: sql<string | null>`NULL`.as("provider"),
+      external_uri: sql<string | null>`NULL`.as("external_uri"),
+      metadata: sql<Record<string, unknown> | null>`'{}'`.as("metadata"),
+      updated_at: resource.updated_at,
+      search_revision: resource.search_revision,
+      sensitivity: resource.sensitivity,
+      mime_type: resource.mime_type,
+    })
+    .from(resource)
+    .where(sql`${resource.resource_type} = 'output'`);
+  const memories = database
+    .select({
+      resource_type: resource.resource_type,
+      id: resource.id,
+      created_by_user_id: sql<number>`CASE WHEN ${resource.scope_type} = 'personal'
+          THEN CAST(${resource.scope_id} AS INTEGER) ELSE ${resource.created_by_user_id} END`.as(
+        "created_by_user_id",
+      ),
+      project_id: resource.project_id,
+      connection_id: sql<string | null>`NULL`.as("connection_id"),
+      kind: resource.kind,
+      title: resource.title,
+      status: sql<
+        string | null
+      >`CASE WHEN ${resource.deleted_at} IS NULL THEN 'available' ELSE 'archived' END`.as("status"),
+      content: resource.content,
+      provider: sql<string | null>`NULL`.as("provider"),
+      external_uri: sql<string | null>`NULL`.as("external_uri"),
+      metadata: sql<Record<string, unknown> | null>`COALESCE(${resource.metadata}, '{}')`.as(
+        "metadata",
+      ),
+      updated_at: resource.updated_at,
+      search_revision: resource.search_revision,
+      sensitivity: resource.sensitivity,
+      mime_type: resource.mime_type,
+    })
+    .from(resource)
+    .where(sql`${resource.resource_type} = 'memory'`);
 
-const PASSAGE_COLUMNS = `c.id, s.resource_type AS resourceType, s.id AS sourceId, d.source_revision AS sourceRevision,
-  c.chunk_index AS chunkIndex, s.title, c.content, s.kind AS type, s.provider, s.external_uri AS externalUri,
-  s.updated_at AS updatedAt, d.target, d.user_id AS userId,
-  CASE WHEN json_extract(s.metadata, '$.retrieval') = 'excluded' THEN 'excluded' ELSE 'included' END AS retrieval,
-  COALESCE(s.sensitivity, '') AS sensitivity,
-  CASE WHEN json_type(s.metadata, '$.origin') = 'text' THEN json_extract(s.metadata, '$.origin') ELSE NULL END AS origin,
-  CASE WHEN json_type(s.metadata, '$.upstream.revision') IN ('integer', 'real', 'text') THEN json_extract(s.metadata, '$.upstream.revision') ELSE NULL END AS upstreamRevision,
-  CASE WHEN json_type(s.metadata, '$.upstream.syncedAt') = 'text' THEN json_extract(s.metadata, '$.upstream.syncedAt') ELSE NULL END AS lastSyncedAt`;
-
-const CURRENT_RESOURCE = `d.document_type = 'source' AND s.resource_type = d.resource_type AND s.id = d.source_id
-  AND s.search_revision = d.source_revision AND s.status = 'available'
-  AND NOT (s.resource_type = 'source' AND s.kind = 'memory') AND ${sourceVisibilitySql("s")}`;
-
-const RETRIEVABLE = `json_extract(s.metadata, '$.retrieval') IS NOT 'excluded'`;
-
-function jsonList(values: readonly unknown[]): string {
-  return JSON.stringify(values);
+  return unionAll(sources, outputs, memories).as("s");
 }
 
-function scopeFilter(scope: KnowledgeScope): { sql: string; values: unknown[] } {
-  const clauses = [
-    scope.projectId ? "s.project_id = ?" : "s.project_id IS NULL AND s.created_by_user_id = ?",
-  ];
-  const values: unknown[] = [scope.projectId ?? scope.userId];
+type IndexedResources = ReturnType<typeof indexedResources>;
+
+function passageColumns(indexed: IndexedResources) {
+  const metadataText = (path: string) =>
+    sql`CASE WHEN json_type(${indexed.metadata}, ${path}) = 'text' THEN json_extract(${indexed.metadata}, ${path}) END`;
+
+  return {
+    id: searchChunk.id,
+    resourceType: typedColumn<IndexedResourceType>(indexed.resource_type),
+    sourceId: indexed.id,
+    sourceRevision: requiredColumn(searchDocument.source_revision),
+    chunkIndex: searchChunk.chunk_index,
+    title: requiredColumn(indexed.title),
+    content: searchChunk.content,
+    type: requiredColumn(indexed.kind),
+    provider: indexed.provider,
+    externalUri: indexed.external_uri,
+    updatedAt: indexed.updated_at,
+    target: requiredColumn(searchDocument.target),
+    userId: requiredColumn(searchDocument.user_id),
+    retrieval: sql<
+      KnowledgePassage["retrieval"]
+    >`CASE WHEN json_extract(${indexed.metadata}, '$.retrieval') = 'excluded' THEN 'excluded' ELSE 'included' END`,
+    sensitivity: sql<KnowledgePassage["sensitivity"]>`COALESCE(${indexed.sensitivity}, '')`,
+    origin: sql<KnowledgePassage["origin"]>`${metadataText("$.origin")}`,
+    upstreamRevision: sql<
+      KnowledgePassage["upstreamRevision"]
+    >`CASE WHEN json_type(${indexed.metadata}, '$.upstream.revision') IN ('integer', 'real', 'text')
+      THEN json_extract(${indexed.metadata}, '$.upstream.revision') ELSE NULL END`,
+    lastSyncedAt: sql<KnowledgePassage["lastSyncedAt"]>`${metadataText("$.upstream.syncedAt")}`,
+  };
+}
+
+function isCurrent(indexed: IndexedResources): SQL | undefined {
+  return and(
+    eq(searchDocument.document_type, "source"),
+    eq(indexed.resource_type, searchDocument.resource_type),
+    eq(indexed.id, searchDocument.source_id),
+    eq(indexed.search_revision, searchDocument.source_revision),
+    eq(indexed.status, "available"),
+    or(ne(indexed.resource_type, "source"), ne(indexed.kind, "memory")),
+    sourceIsVisible(indexed),
+  );
+}
+
+function isRetrievable(indexed: IndexedResources): SQL {
+  return sql`json_extract(${indexed.metadata}, '$.retrieval') IS NOT 'excluded'`;
+}
+
+const chunkDocument = and(
+  eq(searchDocument.document_type, searchChunk.document_type),
+  eq(searchDocument.id, searchChunk.document_id),
+);
+
+function matchesScope(
+  database: DatabaseClient,
+  indexed: IndexedResources,
+  scope: KnowledgeScope,
+): SQL | undefined {
   const filters = scope.filters ?? {};
 
-  if (scope.sourceIds) {
-    clauses.push("s.id IN (SELECT value FROM json_each(?))");
-    values.push(jsonList(scope.sourceIds));
-  }
-
-  if (filters.kinds?.length) {
-    clauses.push("s.kind IN (SELECT value FROM json_each(?))");
-    values.push(jsonList(filters.kinds));
-  }
-
-  if (filters.resourceTypes?.length) {
-    clauses.push("s.resource_type IN (SELECT value FROM json_each(?))");
-    values.push(jsonList(filters.resourceTypes));
-  } else {
-    clauses.push("s.resource_type != 'memory'");
-  }
-
-  if (filters.origins?.length) {
-    clauses.push("json_extract(s.metadata, '$.origin') IN (SELECT value FROM json_each(?))");
-    values.push(jsonList(filters.origins));
-  }
-
-  if (filters.providers?.length) {
-    clauses.push("s.provider IN (SELECT value FROM json_each(?))");
-    values.push(jsonList(filters.providers));
-  }
-
-  if (filters.collectionIds?.length) {
-    clauses.push(`EXISTS (SELECT 1 FROM resource_link l WHERE l.collection_id IN (SELECT value FROM json_each(?))
-      AND ((s.resource_type = 'source' AND l.kind = 'source_collection' AND l.source_id = s.id)
-        OR (s.resource_type = 'output' AND l.kind = 'output_collection' AND l.output_id = s.id)))`);
-    values.push(jsonList(filters.collectionIds));
-  }
-
-  if (filters.syncIds?.length) {
-    clauses.push(`(json_extract(s.metadata, '$.syncId') IN (SELECT value FROM json_each(?))
-      OR json_extract(s.metadata, '$.knowledgeFeed.syncId') IN (SELECT value FROM json_each(?)))`);
-    values.push(jsonList(filters.syncIds), jsonList(filters.syncIds));
-  }
-
-  if (filters.since) {
-    clauses.push("s.updated_at >= datetime(?)");
-    values.push(filters.since);
-  }
-
-  if (filters.until) {
-    clauses.push("s.updated_at <= datetime(?)");
-    values.push(filters.until);
-  }
-
-  if (filters.excludeConfidential) {
-    clauses.push("s.sensitivity IS NOT 'confidential'");
-  }
-
-  return { sql: clauses.join(" AND "), values };
+  return and(
+    scope.projectId
+      ? eq(indexed.project_id, scope.projectId)
+      : and(isNull(indexed.project_id), eq(indexed.created_by_user_id, scope.userId)),
+    scope.sourceIds ? isInList(indexed.id, scope.sourceIds) : undefined,
+    filters.kinds?.length ? isInList(indexed.kind, filters.kinds) : undefined,
+    filters.resourceTypes?.length
+      ? isInList(indexed.resource_type, filters.resourceTypes)
+      : ne(indexed.resource_type, "memory"),
+    filters.origins?.length
+      ? isInList(sql`json_extract(${indexed.metadata}, '$.origin')`, filters.origins)
+      : undefined,
+    filters.providers?.length ? isInList(indexed.provider, filters.providers) : undefined,
+    filters.collectionIds?.length
+      ? exists(
+          database
+            .select({ found: sql`1` })
+            .from(resourceLink)
+            .where(
+              and(
+                isInList(resourceLink.collection_id, filters.collectionIds),
+                or(
+                  and(
+                    eq(indexed.resource_type, "source"),
+                    eq(resourceLink.kind, "source_collection"),
+                    eq(resourceLink.source_id, indexed.id),
+                  ),
+                  and(
+                    eq(indexed.resource_type, "output"),
+                    eq(resourceLink.kind, "output_collection"),
+                    eq(resourceLink.output_id, indexed.id),
+                  ),
+                ),
+              ),
+            ),
+        )
+      : undefined,
+    filters.syncIds?.length
+      ? or(
+          isInList(sql`json_extract(${indexed.metadata}, '$.syncId')`, filters.syncIds),
+          isInList(
+            sql`json_extract(${indexed.metadata}, '$.knowledgeFeed.syncId')`,
+            filters.syncIds,
+          ),
+        )
+      : undefined,
+    filters.since ? sql`${indexed.updated_at} >= datetime(${filters.since})` : undefined,
+    filters.until ? sql`${indexed.updated_at} <= datetime(${filters.until})` : undefined,
+    filters.excludeConfidential ? sql`${indexed.sensitivity} IS NOT 'confidential'` : undefined,
+  );
 }
 
 export class KnowledgeIndexRepository extends BaseRepository<Pick<IEnv, "DB">> {
-  getResource(resourceType: IndexedResourceType, id: string): Promise<IndexableResource | null> {
-    return this.runQuery<IndexableResource>(
-      `SELECT * FROM ${knowledgeResourceSql} s WHERE s.resource_type = ? AND s.id = ?`,
-      [resourceType, id],
-      true,
-    );
+  async getResource(
+    resourceType: IndexedResourceType,
+    id: string,
+  ): Promise<IndexableResource | null> {
+    const indexed = indexedResources(this.database);
+    const row = await this.database
+      .select({
+        resource_type: typedColumn<IndexedResourceType>(indexed.resource_type),
+        id: indexed.id,
+        created_by_user_id: indexed.created_by_user_id,
+        project_id: indexed.project_id,
+        connection_id: indexed.connection_id,
+        kind: requiredColumn(indexed.kind),
+        title: requiredColumn(indexed.title),
+        status: requiredColumn(indexed.status),
+        content: indexed.content,
+        provider: indexed.provider,
+        external_uri: indexed.external_uri,
+        metadata: typedColumn<string>(indexed.metadata),
+        updated_at: indexed.updated_at,
+        search_revision: requiredColumn(indexed.search_revision),
+        sensitivity: indexed.sensitivity,
+        mime_type: indexed.mime_type,
+      })
+      .from(indexed)
+      .where(and(eq(indexed.resource_type, resourceType), eq(indexed.id, id)))
+      .get();
+
+    return row ?? null;
   }
 
-  getDocument(
+  async getDocument(
     resourceType: IndexedResourceType,
     sourceId: string,
     revision: number,
   ): Promise<KnowledgeIndexDocument | null> {
-    return this.runQuery<KnowledgeIndexDocument>(
-      `SELECT * FROM search_document WHERE document_type = 'source' AND resource_type = ?
-         AND source_id = ? AND source_revision = ?`,
-      [resourceType, sourceId, revision],
-      true,
+    return (
+      (await this.database
+        .select(knowledgeIndexDocumentColumns)
+        .from(searchDocument)
+        .where(
+          and(
+            eq(searchDocument.document_type, "source"),
+            eq(searchDocument.resource_type, resourceType),
+            eq(searchDocument.source_id, sourceId),
+            eq(searchDocument.source_revision, revision),
+          ),
+        )
+        .get()) ?? null
     );
   }
 
-  latestDocument(
+  async latestDocument(
     resourceType: IndexedResourceType,
     sourceId: string,
   ): Promise<KnowledgeIndexDocument | null> {
-    return this.runQuery<KnowledgeIndexDocument>(
-      `SELECT * FROM search_document WHERE document_type = 'source' AND resource_type = ? AND source_id = ?
-       ORDER BY source_revision DESC LIMIT 1`,
-      [resourceType, sourceId],
-      true,
+    return (
+      (await this.database
+        .select(knowledgeIndexDocumentColumns)
+        .from(searchDocument)
+        .where(
+          and(
+            eq(searchDocument.document_type, "source"),
+            eq(searchDocument.resource_type, resourceType),
+            eq(searchDocument.source_id, sourceId),
+          ),
+        )
+        .orderBy(desc(searchDocument.source_revision))
+        .limit(1)
+        .get()) ?? null
     );
   }
 
   async prepare(
-    resource: IndexableResource,
+    indexable: IndexableResource,
     document: PendingEmbeddingDocument,
     target: EmbeddingRuntimeTarget,
     userId: number,
   ): Promise<void> {
-    const guard = `EXISTS (SELECT 1 FROM ${knowledgeResourceSql} s WHERE s.resource_type = ? AND s.id = ?
-      AND s.search_revision = ? AND s.status = 'available' AND ${sourceVisibilitySql("s")})`;
-    const guardValues = [resource.resource_type, resource.id, resource.search_revision];
+    const indexed = indexedResources(this.database);
+    const isStillCurrent = exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(indexed)
+        .where(
+          and(
+            eq(indexed.resource_type, indexable.resource_type),
+            eq(indexed.id, indexable.id),
+            eq(indexed.search_revision, indexable.search_revision),
+            eq(indexed.status, "available"),
+            sourceIsVisible(indexed),
+          ),
+        ),
+    );
 
-    await this.env.DB.prepare(
-      `INSERT INTO search_document
+    await this.database.run(sql`INSERT INTO search_document
          (document_type, resource_type, id, source_id, source_revision, user_id, project_id, target)
-       SELECT 'source', ?, ?, ?, ?, ?, ?, ? WHERE ${guard}
-       ON CONFLICT(resource_type, source_id, source_revision) WHERE document_type = 'source' DO NOTHING`,
-    )
-      .bind(
-        resource.resource_type,
-        document.documentId,
-        resource.id,
-        resource.search_revision,
-        userId,
-        resource.project_id,
-        JSON.stringify(target),
-        ...guardValues,
-      )
-      .run();
+       SELECT 'source', ${indexable.resource_type}, ${document.documentId}, ${indexable.id}, ${indexable.search_revision},
+         ${userId}, ${indexable.project_id}, ${JSON.stringify(target)}
+       WHERE ${isStillCurrent}
+       ON CONFLICT(resource_type, source_id, source_revision) WHERE document_type = 'source' DO NOTHING`);
+
+    const isNotStale = exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(searchDocument)
+        .where(
+          and(
+            eq(searchDocument.document_type, "source"),
+            eq(searchDocument.id, document.documentId),
+            ne(searchDocument.status, "stale"),
+          ),
+        ),
+    );
 
     for (const chunks of paginate(document.chunks, CHUNKS_PER_STATEMENT)) {
-      await this.env.DB.prepare(
-        `INSERT INTO search_chunk (document_type, id, document_id, chunk_index, title, content, metadata)
-         SELECT 'source', json_extract(value, '$.vectorId'), ?, json_extract(value, '$.index'), ?,
-                json_extract(value, '$.content'), json_extract(value, '$.metadata')
-         FROM json_each(?)
-         WHERE ${guard}
-           AND EXISTS (SELECT 1 FROM search_document WHERE document_type = 'source' AND id = ? AND status != 'stale')
-         ON CONFLICT(document_type, id) DO NOTHING`,
-      )
-        .bind(
-          document.documentId,
-          resource.title,
-          JSON.stringify(
-            chunks.map((chunk) => ({
-              ...chunk,
-              metadata: chunk.metadata ? JSON.stringify(chunk.metadata) : null,
-            })),
-          ),
-          ...guardValues,
-          document.documentId,
-        )
-        .run();
+      const rows = JSON.stringify(
+        chunks.map((chunk) => ({
+          ...chunk,
+          metadata: chunk.metadata ? JSON.stringify(chunk.metadata) : null,
+        })),
+      );
+
+      await this.database
+        .run(sql`INSERT INTO search_chunk (document_type, id, document_id, chunk_index, title, content, metadata)
+         SELECT 'source', json_extract(value, '$.vectorId'), ${document.documentId}, json_extract(value, '$.index'),
+                ${indexable.title}, json_extract(value, '$.content'), json_extract(value, '$.metadata')
+         FROM json_each(${rows})
+         WHERE ${isStillCurrent} AND ${isNotStale}
+         ON CONFLICT(document_type, id) DO NOTHING`);
     }
   }
 
   async claim(documentId: string, token: string, status: "lexical" | "stale"): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE search_document SET lease_token = ?, lease_expires_at = datetime('now', '+10 minutes')
-       WHERE document_type = 'source' AND id = ? AND status = ? AND (lease_token IS NULL OR lease_expires_at < CURRENT_TIMESTAMP)`,
-      [token, documentId, status],
-    );
+    const result = await this.database
+      .update(searchDocument)
+      .set({
+        lease_token: token,
+        lease_expires_at: sql`datetime('now', '+10 minutes')`,
+        updated_at: keepValue(searchDocument.updated_at),
+      })
+      .where(
+        and(
+          eq(searchDocument.document_type, "source"),
+          eq(searchDocument.id, documentId),
+          eq(searchDocument.status, status),
+          or(
+            isNull(searchDocument.lease_token),
+            lt(searchDocument.lease_expires_at, currentTimestamp),
+          ),
+        ),
+      );
 
     return result.meta.changes === 1;
   }
 
   async release(documentId: string, token: string): Promise<void> {
-    await this.executeRun(
-      "UPDATE search_document SET lease_token = NULL, lease_expires_at = NULL WHERE document_type = 'source' AND id = ? AND lease_token = ?",
-      [documentId, token],
+    await this.database
+      .update(searchDocument)
+      .set({
+        lease_token: null,
+        lease_expires_at: null,
+        updated_at: keepValue(searchDocument.updated_at),
+      })
+      .where(
+        and(
+          eq(searchDocument.document_type, "source"),
+          eq(searchDocument.id, documentId),
+          eq(searchDocument.lease_token, token),
+        ),
+      );
+  }
+
+  private isLeased(documentId: string, token: string): SQL | undefined {
+    const indexed = indexedResources(this.database);
+
+    return and(
+      eq(searchDocument.document_type, "source"),
+      eq(searchDocument.id, documentId),
+      eq(searchDocument.status, "lexical"),
+      eq(searchDocument.lease_token, token),
+      gte(searchDocument.lease_expires_at, currentTimestamp),
+      exists(
+        this.database
+          .select({ found: sql`1` })
+          .from(indexed)
+          .where(isCurrent(indexed)),
+      ),
     );
   }
 
   async renew(documentId: string, token: string): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE search_document AS d SET lease_expires_at = datetime('now', '+10 minutes')
-       WHERE document_type = 'source' AND id = ? AND status = 'lexical' AND lease_token = ? AND lease_expires_at >= CURRENT_TIMESTAMP
-         AND EXISTS (SELECT 1 FROM ${knowledgeResourceSql} s WHERE ${CURRENT_RESOURCE})`,
-      [documentId, token],
-    );
+    const result = await this.database
+      .update(searchDocument)
+      .set({
+        lease_expires_at: sql`datetime('now', '+10 minutes')`,
+        updated_at: keepValue(searchDocument.updated_at),
+      })
+      .where(this.isLeased(documentId, token));
 
     return result.meta.changes === 1;
   }
 
   async activate(documentId: string, token: string): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE search_document AS d SET status = 'active'
-       WHERE document_type = 'source' AND id = ? AND status = 'lexical' AND lease_token = ? AND lease_expires_at >= CURRENT_TIMESTAMP
-         AND NOT EXISTS (SELECT 1 FROM search_chunk c WHERE c.document_type = 'source' AND c.document_id = d.id
-           AND c.lifecycle_status IS NOT 'active')
-         AND EXISTS (SELECT 1 FROM ${knowledgeResourceSql} s WHERE ${CURRENT_RESOURCE})`,
-      [documentId, token],
-    );
+    const result = await this.database
+      .update(searchDocument)
+      .set({ status: "active", updated_at: keepValue(searchDocument.updated_at) })
+      .where(
+        and(
+          this.isLeased(documentId, token),
+          notExists(
+            this.database
+              .select({ found: sql`1` })
+              .from(searchChunk)
+              .where(
+                and(
+                  eq(searchChunk.document_type, "source"),
+                  eq(searchChunk.document_id, searchDocument.id),
+                  sql`${searchChunk.lifecycle_status} IS NOT 'active'`,
+                ),
+              ),
+          ),
+        ),
+      );
 
     return result.meta.changes === 1;
   }
@@ -323,36 +555,55 @@ export class KnowledgeIndexRepository extends BaseRepository<Pick<IEnv, "DB">> {
   pendingChunks(
     documentId: string,
   ): Promise<{ id: string; content: string; chunk_index: number }[]> {
-    return this.runQuery(
-      `SELECT id, content, chunk_index FROM search_chunk
-       WHERE document_type = 'source' AND document_id = ? AND lifecycle_status IS NOT 'active'
-       ORDER BY chunk_index`,
-      [documentId],
-    );
+    return this.database
+      .select({
+        id: searchChunk.id,
+        content: searchChunk.content,
+        chunk_index: searchChunk.chunk_index,
+      })
+      .from(searchChunk)
+      .where(
+        and(
+          eq(searchChunk.document_type, "source"),
+          eq(searchChunk.document_id, documentId),
+          sql`${searchChunk.lifecycle_status} IS NOT 'active'`,
+        ),
+      )
+      .orderBy(searchChunk.chunk_index);
   }
 
   async markChunksEmbedded(documentId: string, ids: readonly string[]): Promise<void> {
-    await this.executeRun(
-      `UPDATE search_chunk SET lifecycle_status = 'active'
-       WHERE document_type = 'source' AND document_id = ? AND id IN (SELECT value FROM json_each(?))`,
-      [documentId, jsonList(ids)],
-    );
+    await this.database
+      .update(searchChunk)
+      .set({ lifecycle_status: "active", updated_at: keepValue(searchChunk.updated_at) })
+      .where(
+        and(
+          eq(searchChunk.document_type, "source"),
+          eq(searchChunk.document_id, documentId),
+          inArray(searchChunk.id, sql`(SELECT value FROM json_each(${JSON.stringify(ids)}))`),
+        ),
+      );
   }
 
   lexical(scope: KnowledgeScope, query: string): Promise<KnowledgePassage[]> {
-    const filter = scopeFilter(scope);
+    const indexed = indexedResources(this.database);
 
-    return this.runQuery<KnowledgePassage>(
-      `SELECT ${PASSAGE_COLUMNS}
-       FROM search_fts
-       JOIN search_chunk c ON c.rowid = search_fts.rowid
-       JOIN search_document d ON d.document_type = c.document_type AND d.id = c.document_id
-       JOIN ${knowledgeResourceSql} s ON ${CURRENT_RESOURCE}
-       WHERE search_fts MATCH ? AND ${filter.sql} AND ${RETRIEVABLE}
-         AND d.status IN ('lexical', 'active')
-       ORDER BY bm25(search_fts, 3.0, 1.0), c.id LIMIT 30`,
-      [query, ...filter.values],
-    );
+    return this.database
+      .select(passageColumns(indexed))
+      .from(sql`search_fts`)
+      .innerJoin(searchChunk, sql`${searchChunk}.rowid = search_fts.rowid`)
+      .innerJoin(searchDocument, chunkDocument)
+      .innerJoin(indexed, isCurrent(indexed))
+      .where(
+        and(
+          sql`search_fts MATCH ${query}`,
+          matchesScope(this.database, indexed, scope),
+          isRetrievable(indexed),
+          inArray(searchDocument.status, ["lexical", "active"]),
+        ),
+      )
+      .orderBy(sql`bm25(search_fts, 3.0, 1.0)`, searchChunk.id)
+      .limit(30);
   }
 
   hydrate(
@@ -360,49 +611,87 @@ export class KnowledgeIndexRepository extends BaseRepository<Pick<IEnv, "DB">> {
     vectorIds: string[],
     activeOnly = false,
   ): Promise<KnowledgePassage[]> {
-    const filter = scopeFilter(scope);
+    const indexed = indexedResources(this.database);
 
-    return this.runQuery<KnowledgePassage>(
-      `SELECT ${PASSAGE_COLUMNS}
-       FROM search_chunk c
-       JOIN search_document d ON d.document_type = c.document_type AND d.id = c.document_id AND ${activeOnly ? "d.status = 'active'" : "d.status IN ('lexical', 'active')"}
-       JOIN ${knowledgeResourceSql} s ON ${CURRENT_RESOURCE}
-       WHERE ${filter.sql} AND ${RETRIEVABLE} AND c.id IN (SELECT value FROM json_each(?))`,
-      [...filter.values, jsonList(vectorIds)],
-    );
+    return this.database
+      .select(passageColumns(indexed))
+      .from(searchChunk)
+      .innerJoin(
+        searchDocument,
+        and(
+          chunkDocument,
+          inArray(searchDocument.status, activeOnly ? ["active"] : ["lexical", "active"]),
+        ),
+      )
+      .innerJoin(indexed, isCurrent(indexed))
+      .where(
+        and(
+          matchesScope(this.database, indexed, scope),
+          isRetrievable(indexed),
+          isInList(searchChunk.id, vectorIds),
+        ),
+      );
   }
 
   getTargets(scope: KnowledgeScope): Promise<{ target: string; userId: number }[]> {
-    const filter = scopeFilter({ userId: scope.userId, projectId: scope.projectId });
+    const indexed = indexedResources(this.database);
 
-    return this.runQuery<{ target: string; userId: number }>(
-      `SELECT DISTINCT d.target, d.user_id AS userId FROM search_document d
-       JOIN ${knowledgeResourceSql} s ON ${CURRENT_RESOURCE}
-       WHERE ${filter.sql} AND d.status = 'active' LIMIT 9`,
-      filter.values,
-    );
+    return this.database
+      .selectDistinct({
+        target: requiredColumn(searchDocument.target),
+        userId: requiredColumn(searchDocument.user_id),
+      })
+      .from(searchDocument)
+      .innerJoin(indexed, isCurrent(indexed))
+      .where(
+        and(
+          matchesScope(this.database, indexed, {
+            userId: scope.userId,
+            projectId: scope.projectId,
+          }),
+          eq(searchDocument.status, "active"),
+        ),
+      )
+      .limit(9);
   }
 
   stale(resourceType: IndexedResourceType, sourceId: string): Promise<KnowledgeIndexDocument[]> {
-    return this.runQuery<KnowledgeIndexDocument>(
-      `SELECT * FROM search_document WHERE document_type = 'source' AND resource_type = ?
-         AND source_id = ? AND status = 'stale'`,
-      [resourceType, sourceId],
-    );
+    return this.database
+      .select(knowledgeIndexDocumentColumns)
+      .from(searchDocument)
+      .where(
+        and(
+          eq(searchDocument.document_type, "source"),
+          eq(searchDocument.resource_type, resourceType),
+          eq(searchDocument.source_id, sourceId),
+          eq(searchDocument.status, "stale"),
+        ),
+      );
   }
 
   chunks(documentId: string): Promise<{ id: string; content: string; chunk_index: number }[]> {
-    return this.runQuery(
-      "SELECT id, content, chunk_index FROM search_chunk WHERE document_type = 'source' AND document_id = ? ORDER BY chunk_index",
-      [documentId],
-    );
+    return this.database
+      .select({
+        id: searchChunk.id,
+        content: searchChunk.content,
+        chunk_index: searchChunk.chunk_index,
+      })
+      .from(searchChunk)
+      .where(and(eq(searchChunk.document_type, "source"), eq(searchChunk.document_id, documentId)))
+      .orderBy(searchChunk.chunk_index);
   }
 
   async removeStale(documentId: string, token: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM search_document WHERE document_type = 'source' AND id = ? AND status = 'stale' AND lease_token = ?",
-      [documentId, token],
-    );
+    await this.database
+      .delete(searchDocument)
+      .where(
+        and(
+          eq(searchDocument.document_type, "source"),
+          eq(searchDocument.id, documentId),
+          eq(searchDocument.status, "stale"),
+          eq(searchDocument.lease_token, token),
+        ),
+      );
   }
 
   maintenance(
@@ -410,19 +699,23 @@ export class KnowledgeIndexRepository extends BaseRepository<Pick<IEnv, "DB">> {
     includeCleanup: boolean,
     semanticPlanIds: readonly string[],
   ): Promise<KnowledgeIndexCandidate[]> {
-    return this.runQuery(
-      `WITH candidates AS (
+    const s = indexedResources(this.database);
+
+    return this.database.all<KnowledgeIndexCandidate>(sql`WITH candidates AS (
          SELECT s.resource_type, s.id, s.created_by_user_id AS user_id, s.project_id,
-           d.status AS document_status FROM ${knowledgeResourceSql} s
+           d.status AS document_status FROM ${s}
          LEFT JOIN search_document d ON d.document_type = 'source' AND d.resource_type = s.resource_type
            AND d.source_id = s.id AND d.source_revision = s.search_revision
-         WHERE s.status = 'available' AND ${sourceVisibilitySql("s")}
+         WHERE s.status = 'available' AND ${sourceIsVisible(s)}
            AND ((s.resource_type = 'source' AND s.kind != 'memory')
-             OR (s.resource_type = 'output' AND s.kind IN (SELECT value FROM json_each(?)))
-             OR (s.resource_type = 'memory' AND s.kind IN (SELECT value FROM json_each(?))))
-           AND length(trim(COALESCE(s.content, ''))) > 0 AND (d.id IS NULL OR (? = 1 AND d.status = 'lexical'))
+             OR (s.resource_type = 'output' AND s.kind IN (SELECT value
+               FROM json_each(${JSON.stringify(INDEXED_OUTPUT_KINDS)})))
+             OR (s.resource_type = 'memory' AND s.kind IN (SELECT value
+               FROM json_each(${JSON.stringify(INDEXED_MEMORY_KINDS)}))))
+           AND length(trim(COALESCE(s.content, ''))) > 0 AND (d.id IS NULL
+             OR (${includeSemantic ? 1 : 0} = 1 AND d.status = 'lexical'))
          UNION SELECT resource_type, source_id AS id, user_id, project_id, status AS document_status
-           FROM search_document WHERE document_type = 'source' AND status = 'stale' AND ? = 1),
+           FROM search_document WHERE document_type = 'source' AND status = 'stale' AND ${includeCleanup ? 1 : 0} = 1),
        resolved AS (
        SELECT c.resource_type, c.id, c.document_status,
          (SELECT id FROM project WHERE id = c.project_id) AS project_id,
@@ -443,15 +736,7 @@ export class KnowledgeIndexRepository extends BaseRepository<Pick<IEnv, "DB">> {
          AND json_extract(t.task_data, '$.sourceId') = c.id))
        SELECT r.resource_type, r.id, r.project_id, r.search_revision, r.user_id FROM resolved r
        WHERE r.document_status IS NOT 'lexical' OR EXISTS (SELECT 1 FROM user u
-         WHERE u.id = r.user_id AND u.plan_id IN (SELECT value FROM json_each(?)))
-       LIMIT 100`,
-      [
-        jsonList(INDEXED_OUTPUT_KINDS),
-        jsonList(INDEXED_MEMORY_KINDS),
-        includeSemantic ? 1 : 0,
-        includeCleanup ? 1 : 0,
-        jsonList(semanticPlanIds),
-      ],
-    );
+         WHERE u.id = r.user_id AND u.plan_id IN (SELECT value FROM json_each(${JSON.stringify(semanticPlanIds)})))
+       LIMIT 100`);
   }
 }

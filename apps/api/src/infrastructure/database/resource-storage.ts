@@ -1,22 +1,14 @@
-import { resource } from "~/infrastructure/database/schema";
+import { sql } from "drizzle-orm";
+
+import { resource, resourceCollection } from "~/infrastructure/database/schema";
 import { requiredColumn, typedColumn } from "~/infrastructure/database/sql";
+import type { OutputRecord } from "~/modules/outputs/infrastructure/OutputRepository";
+import type { SourceRecord } from "~/modules/sources/infrastructure/SourceRepository";
 
-export const sourceResourceColumns =
-  "id, created_by_user_id, project_id, conversation_id, connection_id, kind, title, status, content, provider, external_uri, vector_id, metadata, storage_key, mime_type, filename, byte_size, revision, created_at, updated_at, search_revision";
-
-export const sourceResourceSql = `(SELECT ${sourceResourceColumns} FROM resource WHERE resource_type = 'source')`;
-
-export const outputResourceColumns =
-  "id, created_by_user_id, project_id, conversation_id, parent_output_id, capability_id, group_id, collection_id, kind, title, status, sensitivity, content, storage_key, mime_type, filename, byte_size, revision, created_at, updated_at, provenance_json, revision_created_by_user_id, revision_created_at, revision_operation, restored_from_revision";
-
-export const outputResourceSql = `(SELECT ${outputResourceColumns} FROM resource WHERE resource_type = 'output')`;
-
-export const synthesisResourceColumns =
-  "id, created_by_user_id AS user_id, content AS synthesis_text, revision AS synthesis_version, memory_ids, memory_count, tokens_used, namespace, is_active, superseded_by, created_at, updated_at";
-
-export const synthesisResourceSql = `(SELECT ${synthesisResourceColumns} FROM resource WHERE resource_type = 'synthesis')`;
-
-export function resourceScope(userId: number, projectId?: string | null) {
+export function resourceScope(
+  userId: number,
+  projectId?: string | null,
+): { scope_type: "project" | "personal"; scope_id: string } {
   return {
     scope_type: projectId ? "project" : "personal",
     scope_id: projectId ?? String(userId),
@@ -52,3 +44,64 @@ export const synthesisColumns = {
   created_at: resource.created_at,
   updated_at: resource.updated_at,
 };
+
+export const sourceColumns = {
+  id: resource.id,
+  created_by_user_id: resource.created_by_user_id,
+  project_id: resource.project_id,
+  conversation_id: resource.conversation_id,
+  connection_id: resource.connection_id,
+  kind: typedColumn<SourceRecord["kind"]>(resource.kind),
+  title: requiredColumn(resource.title),
+  status: typedColumn<SourceRecord["status"]>(resource.status),
+  content: resource.content,
+  provider: resource.provider,
+  external_uri: resource.external_uri,
+  vector_id: resource.vector_id,
+  metadata: typedColumn<SourceRecord["metadata"]>(resource.metadata),
+  storage_key: resource.storage_key,
+  mime_type: resource.mime_type,
+  filename: resource.filename,
+  byte_size: resource.byte_size,
+  revision: requiredColumn(resource.revision),
+  created_at: resource.created_at,
+  updated_at: resource.updated_at,
+  search_revision: resource.search_revision,
+};
+
+export const outputColumns = {
+  id: resource.id,
+  created_by_user_id: resource.created_by_user_id,
+  project_id: resource.project_id,
+  conversation_id: resource.conversation_id,
+  parent_output_id: resource.parent_output_id,
+  capability_id: requiredColumn(resource.capability_id),
+  group_id: resource.group_id,
+  collection_id: resource.collection_id,
+  kind: requiredColumn(resource.kind),
+  title: requiredColumn(resource.title),
+  status: typedColumn<OutputRecord["status"]>(resource.status),
+  sensitivity: typedColumn<OutputRecord["sensitivity"]>(resource.sensitivity),
+  content: requiredColumn(resource.content),
+  storage_key: resource.storage_key,
+  mime_type: resource.mime_type,
+  filename: resource.filename,
+  byte_size: resource.byte_size,
+  revision: requiredColumn(resource.revision),
+  created_at: resource.created_at,
+  updated_at: resource.updated_at,
+  provenance_json: typedColumn<string | null>(resource.provenance_json),
+  revision_created_by_user_id: resource.revision_created_by_user_id,
+  revision_created_at: resource.revision_created_at,
+  revision_operation: resource.revision_operation,
+  restored_from_revision: resource.restored_from_revision,
+};
+
+export const collectionReference = sql<string>`json_object(
+  'id', ${resourceCollection.id},
+  'name', ${resourceCollection.title},
+  'scope', CASE WHEN ${resourceCollection.project_id} IS NULL
+    THEN json_object('kind', 'personal')
+    ELSE json_object('kind', 'project', 'projectId', ${resourceCollection.project_id})
+  END
+)`;

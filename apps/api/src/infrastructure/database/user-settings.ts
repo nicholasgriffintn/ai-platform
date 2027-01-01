@@ -165,7 +165,8 @@ export function selectUserSettings(userId: number): SQL {
     const fallback = sql.raw(`'${JSON.stringify(value).replaceAll("'", "''")}'`);
     const stored = sql`json_extract(${scopedConfiguration.payload}, ${path})`;
 
-    return sql`CASE WHEN json_type(${scopedConfiguration.payload}, ${path}) IS NULL THEN json_extract(${fallback}, '$') ELSE ${stored} END AS ${sql.identifier(field)}`;
+    return sql`CASE WHEN json_type(${scopedConfiguration.payload}, ${path}) IS NULL
+      THEN json_extract(${fallback}, '$') ELSE ${stored} END AS ${sql.identifier(field)}`;
   });
 
   return sql`SELECT ${scopedConfiguration.id} AS id, ${sql.join(columns, sql`, `)}

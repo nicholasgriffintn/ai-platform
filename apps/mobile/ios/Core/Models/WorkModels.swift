@@ -153,6 +153,7 @@ struct SandboxRunInstructionResponse: Decodable {
     }
 }
 
+typealias MobilePushEnvironment = Components.Schemas.MobilePushEnvironment
 typealias MobilePushRegistration = Components.Schemas.MobilePushDevice
 
 struct SubmitSandboxRunInstructionRequest: Encodable {
@@ -212,7 +213,8 @@ extension BackgroundTask: @retroactive Identifiable {
     }
 
     var title: String {
-        metadata?["title"]?.stringValue ?? taskType.replacingOccurrences(of: "_", with: " ").capitalized
+        metadata.flatMap { JSONObjectDecoding.decode([String: JSONValue].self, fromJSONString: $0) }?["title"]?.stringValue
+            ?? taskType.replacingOccurrences(of: "_", with: " ").capitalized
     }
 }
 

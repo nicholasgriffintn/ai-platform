@@ -1,4 +1,30 @@
+import {
+  and,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  gte,
+  inArray,
+  lt,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
+
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import {
+  articleFact,
+  quote,
+  story as storyTable,
+  storyEdge,
+  storyVersion,
+  entityMention,
+  entity,
+  coverageDaily,
+  termDaily,
+} from "~/infrastructure/database/schema";
 
 export interface StoryRecord {
   id: string;
@@ -65,72 +91,86 @@ export interface NewStoryVersion {
 
 export class StoryRepository extends BaseRepository {
   async get(storyId: string): Promise<StoryRecord | null> {
-    return this.runQuery<StoryRecord>("SELECT * FROM story WHERE id = ?", [storyId], true);
+    return (
+      (await this.database.select().from(storyTable).where(eq(storyTable.id, storyId)).get()) ??
+      null
+    );
   }
 
   async listByIds(ids: readonly string[]): Promise<StoryRecord[]> {
     return this.selectInChunks(ids, (chunk) =>
-      this.runQuery<StoryRecord>(
-        `SELECT * FROM story WHERE id IN (${chunk.map(() => "?").join(", ")})`,
-        chunk,
-      ),
+      this.database.select().from(storyTable).where(inArray(storyTable.id, chunk)),
     );
   }
 
   async setLeadEntities(storyId: string, entityIds: readonly string[]): Promise<void> {
-    await this.executeRun("UPDATE story SET lead_entity_ids = ? WHERE id = ?", [
-      JSON.stringify(entityIds),
-      storyId,
-    ]);
+    await this.database
+      .update(storyTable)
+      .set({ lead_entity_ids: JSON.stringify(entityIds) })
+      .where(eq(storyTable.id, storyId));
   }
 
   async closeQuiet(quietSince: string, closedAt: string): Promise<number> {
-    const result = await this.executeRun(
-      `UPDATE story SET status = 'closed', closed_at = ?
-       WHERE status = 'open' AND last_article_at < ?`,
-      [closedAt, quietSince],
-    );
+    const result = await this.database
+      .update(storyTable)
+      .set({ status: "closed", closed_at: closedAt })
+      .where(and(eq(storyTable.status, "open"), lt(storyTable.last_article_at, quietSince)));
 
     return result.meta.changes ?? 0;
   }
 
   async open(story: NewStory): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO story (id, slug, title, status, opened_at, last_article_at, primary_topic_key)
-       VALUES (?, ?, ?, 'open', ?, ?, ?)
-       ON CONFLICT (id) DO NOTHING`,
-      [story.id, story.slug, story.title, story.openedAt, story.openedAt, story.topicKey],
-    );
+    await this.database
+      .insert(storyTable)
+      .values({
+        id: story.id,
+        slug: story.slug,
+        title: story.title,
+        status: "open",
+        opened_at: story.openedAt,
+        last_article_at: story.openedAt,
+        primary_topic_key: story.topicKey,
+      })
+      .onConflictDoNothing({ target: storyTable.id });
   }
 
   async recount(storyId: string): Promise<StoryRecord | null> {
-    await this.executeRun(
-      `UPDATE story SET
-         article_count = (SELECT COUNT(*) FROM article_fact WHERE story_id = story.id),
-         outlet_count = (SELECT COUNT(DISTINCT outlet_id) FROM article_fact WHERE story_id = story.id),
-         last_article_at = COALESCE(
-           (SELECT MAX(published_at) FROM article_fact WHERE story_id = story.id), last_article_at)
-       WHERE id = ?`,
-      [storyId],
-    );
+    await this.database
+      .update(storyTable)
+      .set({
+        article_count: sql`(SELECT COUNT(*) FROM ${articleFact} WHERE ${articleFact.story_id} = ${storyId})`,
+        outlet_count: sql`(SELECT COUNT(DISTINCT ${articleFact.outlet_id}) FROM ${articleFact}
+          WHERE ${articleFact.story_id} = ${storyId})`,
+        last_article_at: sql`COALESCE((SELECT MAX(${articleFact.published_at}) FROM ${articleFact}
+          WHERE ${articleFact.story_id} = ${storyId}), ${storyTable.last_article_at})`,
+      })
+      .where(eq(storyTable.id, storyId));
 
     return this.get(storyId);
   }
 
   async listVersions(storyId: string, limit: number): Promise<StoryVersionRecord[]> {
-    return this.runQuery<StoryVersionRecord>(
-      "SELECT * FROM story_version WHERE story_id = ? ORDER BY version DESC LIMIT ?",
-      [storyId, limit],
-    );
+    return this.database
+      .select()
+      .from(storyVersion)
+      .where(eq(storyVersion.story_id, storyId))
+      .orderBy(desc(storyVersion.version))
+      .limit(limit);
   }
 
   async listLatestVersions(storyIds: readonly string[]): Promise<StoryVersionRecord[]> {
     return this.selectInChunks(storyIds, (chunk) =>
-      this.runQuery<StoryVersionRecord>(
-        `SELECT v.* FROM story_version v JOIN story s ON s.id = v.story_id AND v.version = s.version
-         WHERE v.story_id IN (${chunk.map(() => "?").join(", ")})`,
-        chunk,
-      ),
+      this.database
+        .select(getTableColumns(storyVersion))
+        .from(storyVersion)
+        .innerJoin(
+          storyTable,
+          and(
+            eq(storyTable.id, storyVersion.story_id),
+            eq(storyVersion.version, storyTable.version),
+          ),
+        )
+        .where(inArray(storyVersion.story_id, chunk)),
     );
   }
 
@@ -139,124 +179,120 @@ export class StoryRepository extends BaseRepository {
   }
 
   async listAwaitingVersion(limit: number): Promise<StoryRecord[]> {
-    return this.runQuery<StoryRecord>(
-      `SELECT * FROM story
-       WHERE status = 'open' AND (outlet_count >= 2 OR article_count >= 3)
-         AND (outlet_count > versioned_outlet_count OR article_count > versioned_article_count)
-       ORDER BY last_article_at DESC LIMIT ?`,
-      [limit],
-    );
+    return this.database
+      .select()
+      .from(storyTable)
+      .where(
+        and(
+          eq(storyTable.status, "open"),
+          or(gte(storyTable.outlet_count, 2), gte(storyTable.article_count, 3)),
+          or(
+            gt(storyTable.outlet_count, storyTable.versioned_outlet_count),
+            gt(storyTable.article_count, storyTable.versioned_article_count),
+          ),
+        ),
+      )
+      .orderBy(desc(storyTable.last_article_at))
+      .limit(limit);
   }
 
   async mergeInto(fromStoryId: string, intoStoryId: string, leadEntityIds: readonly string[]) {
-    await this.executeBatch([
-      this.env.DB.prepare("UPDATE article_fact SET story_id = ? WHERE story_id = ?").bind(
-        intoStoryId,
-        fromStoryId,
-      ),
-      this.env.DB.prepare("UPDATE quote SET story_id = ? WHERE story_id = ?").bind(
-        intoStoryId,
-        fromStoryId,
-      ),
-      this.env.DB.prepare(
-        `INSERT INTO entity_mention (entity_id, story_id, role, first_seen_at, last_seen_at, mention_count)
-         SELECT entity_id, ?, role, first_seen_at, last_seen_at, mention_count
-         FROM entity_mention WHERE story_id = ?
+    await this.database.batch([
+      this.database
+        .update(articleFact)
+        .set({ story_id: intoStoryId })
+        .where(eq(articleFact.story_id, fromStoryId)),
+      this.database
+        .update(quote)
+        .set({ story_id: intoStoryId })
+        .where(eq(quote.story_id, fromStoryId)),
+      this.database
+        .run(sql`INSERT INTO entity_mention (entity_id, story_id, role, first_seen_at, last_seen_at, mention_count)
+         SELECT entity_id, ${intoStoryId}, role, first_seen_at, last_seen_at, mention_count
+         FROM entity_mention WHERE story_id = ${fromStoryId}
          ON CONFLICT (entity_id, story_id) DO UPDATE SET
            mention_count = entity_mention.mention_count + excluded.mention_count,
-           last_seen_at = MAX(entity_mention.last_seen_at, excluded.last_seen_at)`,
-      ).bind(intoStoryId, fromStoryId),
-      this.env.DB.prepare(
-        "UPDATE OR IGNORE story_edge SET from_story_id = ? WHERE from_story_id = ?",
-      ).bind(intoStoryId, fromStoryId),
-      this.env.DB.prepare(
-        "UPDATE OR IGNORE story_edge SET to_story_id = ? WHERE to_story_id = ?",
-      ).bind(intoStoryId, fromStoryId),
-      this.env.DB.prepare(
-        "DELETE FROM story_edge WHERE from_story_id = to_story_id OR from_story_id = ? OR to_story_id = ?",
-      ).bind(fromStoryId, fromStoryId),
-      this.env.DB.prepare("UPDATE story SET lead_entity_ids = ? WHERE id = ?").bind(
-        JSON.stringify(leadEntityIds),
-        intoStoryId,
+           last_seen_at = MAX(entity_mention.last_seen_at, excluded.last_seen_at)`),
+      this.database.run(
+        sql`UPDATE OR IGNORE story_edge SET from_story_id = ${intoStoryId} WHERE from_story_id = ${fromStoryId}`,
       ),
-      this.env.DB.prepare("DELETE FROM story WHERE id = ?").bind(fromStoryId),
+      this.database.run(
+        sql`UPDATE OR IGNORE story_edge SET to_story_id = ${intoStoryId} WHERE to_story_id = ${fromStoryId}`,
+      ),
+      this.database
+        .delete(storyEdge)
+        .where(
+          or(
+            eq(storyEdge.from_story_id, storyEdge.to_story_id),
+            eq(storyEdge.from_story_id, fromStoryId),
+            eq(storyEdge.to_story_id, fromStoryId),
+          ),
+        ),
+      this.database
+        .update(storyTable)
+        .set({ lead_entity_ids: JSON.stringify(leadEntityIds) })
+        .where(eq(storyTable.id, intoStoryId)),
+      this.database.delete(storyTable).where(eq(storyTable.id, fromStoryId)),
     ]);
 
     return this.recount(intoStoryId);
   }
 
   async listOpenWithLeads(limit: number): Promise<StoryRecord[]> {
-    return this.runQuery<StoryRecord>(
-      `SELECT * FROM story WHERE status = 'open' AND lead_entity_ids != '[]'
-       ORDER BY article_count DESC, opened_at LIMIT ?`,
-      [limit],
-    );
+    return this.database
+      .select()
+      .from(storyTable)
+      .where(and(eq(storyTable.status, "open"), ne(storyTable.lead_entity_ids, "[]")))
+      .orderBy(desc(storyTable.article_count), storyTable.opened_at)
+      .limit(limit);
   }
 
   async clearGraph(): Promise<void> {
-    await this.executeBatch(
-      [
-        "DELETE FROM story_edge",
-        "DELETE FROM quote",
-        "DELETE FROM entity_mention",
-        "DELETE FROM entity",
-        "DELETE FROM story_version",
-        "DELETE FROM article_fact",
-        "DELETE FROM story",
-        "DELETE FROM coverage_daily",
-        "DELETE FROM term_daily",
-      ].map((statement) => this.env.DB.prepare(statement)),
-    );
+    await this.database.batch([
+      this.database.delete(storyEdge),
+      this.database.delete(quote),
+      this.database.delete(entityMention),
+      this.database.delete(entity),
+      this.database.delete(storyVersion),
+      this.database.delete(articleFact),
+      this.database.delete(storyTable),
+      this.database.delete(coverageDaily),
+      this.database.delete(termDaily),
+    ]);
   }
 
   async countVersionsSince(since: string): Promise<number> {
-    const row = await this.runQuery<{ total: number }>(
-      "SELECT COUNT(*) AS total FROM story_version WHERE written_at >= ?",
-      [since],
-      true,
-    );
+    const row = await this.database
+      .select({ total: count() })
+      .from(storyVersion)
+      .where(gte(storyVersion.written_at, since))
+      .get();
 
     return row?.total ?? 0;
   }
 
   async writeVersion(version: NewStoryVersion): Promise<boolean> {
-    const insert = this.env.DB.prepare(
-      `INSERT INTO story_version (story_id, version, written_at, overview, agreed, disputed, gaps,
+    const insert = this.database
+      .run(sql`INSERT INTO story_version (story_id, version, written_at, overview, agreed, disputed, gaps,
          outlet_angles, article_ids, model, input_tokens, output_tokens, cost_micros, body_count)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-       WHERE EXISTS (SELECT 1 FROM story WHERE id = ? AND version = ?)`,
-    ).bind(
-      version.storyId,
-      version.version,
-      version.writtenAt,
-      JSON.stringify(version.overview),
-      JSON.stringify(version.agreed),
-      JSON.stringify(version.disputed),
-      JSON.stringify(version.gaps),
-      JSON.stringify(version.outlets),
-      JSON.stringify(version.articleIds),
-      version.model,
-      version.inputTokens,
-      version.outputTokens,
-      version.costMicros,
-      version.bodyCount,
-      version.storyId,
-      version.version - 1,
-    );
-    const advance = this.env.DB.prepare(
-      `UPDATE story SET version = ?, title = ?, versioned_at = ?, versioned_article_count = ?,
-         versioned_outlet_count = ?
-       WHERE id = ? AND version = ?`,
-    ).bind(
-      version.version,
-      version.title,
-      version.writtenAt,
-      version.articleCount,
-      version.outletCount,
-      version.storyId,
-      version.version - 1,
-    );
-    const [inserted] = await this.executeBatch([insert, advance]);
+       SELECT ${version.storyId}, ${version.version}, ${version.writtenAt},
+         ${JSON.stringify(version.overview)}, ${JSON.stringify(version.agreed)},
+         ${JSON.stringify(version.disputed)}, ${JSON.stringify(version.gaps)},
+         ${JSON.stringify(version.outlets)}, ${JSON.stringify(version.articleIds)},
+         ${version.model}, ${version.inputTokens}, ${version.outputTokens}, ${version.costMicros},
+         ${version.bodyCount}
+       WHERE EXISTS (SELECT 1 FROM story WHERE id = ${version.storyId} AND version = ${version.version - 1})`);
+    const advance = this.database
+      .update(storyTable)
+      .set({
+        version: version.version,
+        title: version.title,
+        versioned_at: version.writtenAt,
+        versioned_article_count: version.articleCount,
+        versioned_outlet_count: version.outletCount,
+      })
+      .where(and(eq(storyTable.id, version.storyId), eq(storyTable.version, version.version - 1)));
+    const [inserted] = await this.database.batch([insert, advance]);
 
     return (inserted?.meta.changes ?? 0) > 0;
   }

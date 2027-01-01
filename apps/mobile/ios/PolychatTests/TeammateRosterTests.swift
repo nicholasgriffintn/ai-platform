@@ -4,20 +4,18 @@ import Testing
 
 struct TeammateRosterTests {
     private let teammates = [
-        TeammateSummary(id: "t-ada", name: "Ada", description: "Research lead", avatarUrl: nil),
-        TeammateSummary(id: "t-bo", name: "Bo", description: "Writes the copy", avatarUrl: nil),
-        TeammateSummary(id: "t-cy", name: "Cy", description: "", avatarUrl: nil),
+        makeTeammate(id: "t-ada", name: "Ada", description: "Research lead"),
+        makeTeammate(id: "t-bo", name: "Bo", description: "Writes the copy"),
+        makeTeammate(id: "t-cy", name: "Cy", description: ""),
     ]
 
     private func roster() throws -> [TeammateRosterEntry] {
-        let json = """
-        {"data": [
+        try JSONDecoder().decode([TeammateRosterEntry].self, from: Data("""
+        [
             {"kind":"teammate","teammateId":"t-ada","conversationId":"c-ada","lastActivityAt":"2026-10-21T09:00:00Z","unread":true},
             {"kind":"group","name":"Launch","teammateIds":["t-bo","t-ada"],"conversationId":"c-launch","lastActivityAt":"2026-10-20T09:00:00Z","unread":false}
-        ], "has_more": false}
-        """
-
-        return try JSONDecoder().decode(TeammateRosterResponse.self, from: Data(json.utf8)).data
+        ]
+        """.utf8))
     }
 
     @Test func routesEachConversationToItsTeammateAndGroupsToTheirLead() throws {

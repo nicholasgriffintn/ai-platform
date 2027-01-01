@@ -1,10 +1,23 @@
 import { sql } from "drizzle-orm";
 
-import { scopedConfiguration } from "~/infrastructure/database/schema";
+import { resourceGrant, scopedConfiguration } from "~/infrastructure/database/schema";
 import { requiredColumn, typedColumn } from "~/infrastructure/database/sql";
+import type { WorkspaceInvitationRow } from "~/modules/workspaces/infrastructure/WorkspaceRepository";
 
-export const WORKSPACE_INVITATION_COLUMNS = `id, workspace_id, email, role, token_hash,
-  status, created_by_user_id AS invited_by, accepted_by, expires_at, accepted_at, created_at, updated_at`;
+export const workspaceInvitationColumns = {
+  id: resourceGrant.id,
+  workspace_id: requiredColumn(resourceGrant.workspace_id),
+  email: requiredColumn(resourceGrant.email),
+  role: typedColumn<WorkspaceInvitationRow["role"]>(resourceGrant.role),
+  token_hash: requiredColumn(resourceGrant.token_hash),
+  status: requiredColumn(resourceGrant.status),
+  invited_by: requiredColumn(resourceGrant.created_by_user_id),
+  accepted_by: resourceGrant.accepted_by,
+  expires_at: requiredColumn(resourceGrant.expires_at),
+  accepted_at: resourceGrant.accepted_at,
+  created_at: resourceGrant.created_at,
+  updated_at: resourceGrant.updated_at,
+};
 
 export const reviewPolicyColumns = {
   id: scopedConfiguration.id,

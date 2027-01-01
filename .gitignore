@@ -201,3 +201,7 @@ __pycache__/
 
 apps/mobile/**/.build
 apps/mobile/**/.swiftpm
+
+# OpenAPI document exported by the API build
+
+packages/schemas/generated/

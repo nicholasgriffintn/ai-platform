@@ -46,8 +46,8 @@ struct OutputRevisionReviewView: View {
     }
 
     private func revisionContent(_ history: OutputHistoryResponse) -> some View {
-        let selected = history.revisions.first(where: { $0.revision == selectedRevision })
-            ?? history.revisions.first
+        let selected = history.data.first(where: { $0.revision == selectedRevision })
+            ?? history.data.first
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -63,7 +63,7 @@ struct OutputRevisionReviewView: View {
 
                 if let selected {
                     Picker("Compare with", selection: selectedRevisionBinding(default: selected.revision)) {
-                        ForEach(history.revisions) { revision in
+                        ForEach(history.data) { revision in
                             Text("Revision \(revision.revision) · \(revision.operation)")
                                 .tag(Optional(revision.revision))
                         }
@@ -159,10 +159,10 @@ struct OutputRevisionReviewView: View {
         do {
             let loaded = try await apiClient.fetchOutputHistory(id: outputId)
             history = loaded
-            if selectedRevision == nil || !loaded.revisions.contains(where: {
+            if selectedRevision == nil || !loaded.data.contains(where: {
                 $0.revision == selectedRevision
             }) {
-                selectedRevision = loaded.revisions.first?.revision
+                selectedRevision = loaded.data.first?.revision
             }
             if clearError {
                 error = nil

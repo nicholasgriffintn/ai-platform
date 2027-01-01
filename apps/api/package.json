@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "main": "src/index.ts",
   "scripts": {
-    "build": "pnpm run build:deps",
+    "build": "pnpm run build:deps && pnpm run openapi:export",
     "build:deps": "vp run --filter=\"@assistant/api^...\" build",
     "cf-typegen": "wrangler types",
     "coverage": "vitest run --coverage",
@@ -25,6 +25,7 @@
     "dev:pass": "WRANGLER_BUILD_CONDITIONS=polychat-source,workerd,worker,browser CLOUDFLARE_INCLUDE_PROCESS_ENV=true pass-cli run --env-file .dev.vars -- wrangler dev src/index.ts --env development --env-file .dev.vars",
     "env:check": "node --no-warnings ./scripts/env-example.mjs --check",
     "env:example": "node --no-warnings ./scripts/env-example.mjs",
+    "openapi:export": "node scripts/export-openapi.mjs",
     "start": "wrangler dev src/index.ts --env development",
     "test": "vitest run",
     "test:watch": "vitest",

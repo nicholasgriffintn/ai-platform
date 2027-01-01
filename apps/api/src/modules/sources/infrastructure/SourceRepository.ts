@@ -1,23 +1,48 @@
 import {
   KNOWLEDGE_FEED_METADATA_KEY,
-  SOURCE_SUMMARY_METADATA_KEY,
   type SourceCollectionKind,
   type SourceGenerationType,
   type SourceKind,
   type SourceStatus,
   type SourceContentSummary,
+  SOURCE_SUMMARY_METADATA_KEY,
 } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { generateId, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import {
+  type SQL,
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  sql,
+  count,
+  or,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { resourceScope, sourceColumns } from "~/infrastructure/database/resource-storage";
 import {
-  sourceResourceSql,
-  sourceResourceColumns,
-  resourceScope,
-} from "~/infrastructure/database/resource-storage";
+  projectTaskIntegration,
+  resource,
+  resourceCollection,
+  resourceLink,
+  conversation,
+} from "~/infrastructure/database/schema";
+import { keepValue, typedColumn } from "~/infrastructure/database/sql";
 
-import { sourceVisibilitySql } from "./source-visibility";
+import { sourceIsVisible } from "./source-visibility";
+
+const sourceCollectionColumns = {
+  ...getTableColumns(resourceCollection),
+  settings: typedColumn<SourceCollectionRecord["settings"]>(resourceCollection.settings),
+};
 
 export interface SourceRecord {
   id: string;
@@ -42,27 +67,19 @@ export interface SourceRecord {
   updated_at: string | null;
 }
 
-export const SOURCE_SUMMARY_COLUMNS = [
-  "id",
-  "created_by_user_id",
-  "project_id",
-  "conversation_id",
-  "connection_id",
-  "kind",
-  "title",
-  "status",
-  "provider",
-  "external_uri",
-  "vector_id",
-  "metadata",
-  "storage_key",
-  "mime_type",
-  "filename",
-  "byte_size",
-  "revision",
-  "created_at",
-  "updated_at",
-] as const;
+const {
+  content: _content,
+  search_revision: _searchRevision,
+  ...sourceSummaryColumns
+} = sourceColumns;
+
+const isSource = eq(resource.resource_type, "source");
+const outputLink = alias(resourceLink, "output_link");
+const FEED_PUBLISHED_AT_PATH = `$.${KNOWLEDGE_FEED_METADATA_KEY}.publishedAt`;
+
+function isPersonalSource(userId: number): SQL | undefined {
+  return and(eq(resource.created_by_user_id, userId), isNull(resource.project_id));
+}
 
 export type SourceSummaryRecord = Omit<SourceRecord, "content">;
 
@@ -107,9 +124,9 @@ export interface SourceFileRecord {
 
 export class SourceRepository extends BaseRepository {
   async insertMemorySource(input: CreateMemorySourceRecord): Promise<SourceRecord> {
-    const insert = this.buildInsertQuery(
-      "resource",
-      {
+    const memory = await this.database
+      .insert(resource)
+      .values({
         resource_type: "source",
         id: generateId(),
         created_by_user_id: input.createdByUserId,
@@ -122,12 +139,9 @@ export class SourceRepository extends BaseRepository {
         provider: input.provider,
         vector_id: input.vectorId,
         metadata: input.metadata,
-      },
-      { jsonFields: ["metadata"], returning: sourceResourceColumns },
-    );
-    const memory = insert
-      ? await this.runQuery<SourceRecord>(insert.query, insert.values, true)
-      : null;
+      })
+      .returning(sourceColumns)
+      .get();
 
     if (!memory) {
       throw new AssistantError("Failed to create memory", ErrorType.DATABASE_ERROR);
@@ -137,70 +151,76 @@ export class SourceRepository extends BaseRepository {
   }
 
   async getSource(sourceId: string): Promise<SourceRecord | null> {
-    return this.selectOne({ id: sourceId });
+    return this.selectOne(eq(resource.id, sourceId));
   }
 
   async getSourcesByIds(sourceIds: readonly string[]): Promise<SourceRecord[]> {
     return this.selectInChunks(sourceIds, (page) =>
-      this.runQuery<SourceRecord>(
-        `SELECT * FROM ${sourceResourceSql} source WHERE id IN (${page.map(() => "?").join(", ")}) AND ${sourceVisibilitySql("source")}`,
-        page,
-      ),
+      this.database
+        .select(sourceColumns)
+        .from(resource)
+        .where(and(isSource, inArray(resource.id, page), sourceIsVisible(resource))),
     );
   }
 
   async getSourceByVectorId(vectorId: string): Promise<SourceRecord | null> {
-    return this.selectOne({ vector_id: vectorId });
+    return this.selectOne(eq(resource.vector_id, vectorId));
   }
 
   async getPersonalSource(userId: number, sourceId: string): Promise<SourceRecord | null> {
-    return this.selectOne({ id: sourceId, created_by_user_id: userId, project_id: null });
+    return this.selectOne(and(eq(resource.id, sourceId), isPersonalSource(userId)));
   }
 
   async getProjectSource(projectId: string, sourceId: string): Promise<SourceRecord | null> {
-    return this.selectOne({ id: sourceId, project_id: projectId });
+    return this.selectOne(and(eq(resource.id, sourceId), eq(resource.project_id, projectId)));
   }
 
   async listPersonalSources(userId: number, kind?: SourceKind): Promise<SourceRecord[]> {
-    return this.selectMany({ created_by_user_id: userId, project_id: null, kind });
+    return this.selectMany(isPersonalSource(userId), kind);
   }
 
   async listProjectSources(projectId: string, kind?: SourceKind): Promise<SourceRecord[]> {
-    return this.selectMany({ project_id: projectId, kind });
+    return this.selectMany(eq(resource.project_id, projectId), kind);
   }
 
   async listPersonalSourceSummaries(
     userId: number,
     filters: SourceSummaryFilters = {},
   ): Promise<SourceSummaryRecord[]> {
-    return this.selectSummaries(
-      { created_by_user_id: userId, project_id: null, kind: filters.kind },
-      filters.generation,
-    );
+    return this.selectSummaries(isPersonalSource(userId), filters);
   }
 
   listFeedArticleIds(
     scope: { userId: number; projectId: string | null },
     publishedSince: string,
   ): Promise<{ id: string }[]> {
-    return this.runQuery<{ id: string }>(
-      `SELECT id FROM ${sourceResourceSql} s
-       WHERE s.kind = 'url' AND s.status = 'available'
-         AND (CASE WHEN ? IS NULL THEN s.project_id IS NULL AND s.created_by_user_id = ? ELSE s.project_id = ? END)
-         AND json_type(s.metadata, '$.${KNOWLEDGE_FEED_METADATA_KEY}.publishedAt') = 'text'
-         AND json_extract(s.metadata, '$.${KNOWLEDGE_FEED_METADATA_KEY}.publishedAt') >= ?
-         AND ${sourceVisibilitySql("s")}
-       ORDER BY json_extract(s.metadata, '$.${KNOWLEDGE_FEED_METADATA_KEY}.publishedAt') DESC
-       LIMIT 500`,
-      [scope.projectId, scope.userId, scope.projectId, publishedSince],
-    );
+    const publishedAt = sql`json_extract(${resource.metadata}, ${FEED_PUBLISHED_AT_PATH})`;
+
+    return this.database
+      .select({ id: resource.id })
+      .from(resource)
+      .where(
+        and(
+          isSource,
+          eq(resource.kind, "url"),
+          eq(resource.status, "available"),
+          scope.projectId === null
+            ? isPersonalSource(scope.userId)
+            : eq(resource.project_id, scope.projectId),
+          sql`json_type(${resource.metadata}, ${FEED_PUBLISHED_AT_PATH}) = 'text'`,
+          sql`${publishedAt} >= ${publishedSince}`,
+          sourceIsVisible(resource),
+        ),
+      )
+      .orderBy(desc(publishedAt))
+      .limit(500);
   }
 
   async listProjectSourceSummaries(
     projectId: string,
     filters: SourceSummaryFilters = {},
   ): Promise<SourceSummaryRecord[]> {
-    return this.selectSummaries({ project_id: projectId, kind: filters.kind }, filters.generation);
+    return this.selectSummaries(eq(resource.project_id, projectId), filters);
   }
 
   async updateSource(
@@ -211,28 +231,37 @@ export class SourceRepository extends BaseRepository {
       metadata?: Record<string, unknown>;
     },
   ): Promise<void> {
-    const result = this.buildUpdateQuery(
-      "resource",
-      updates,
-      ["title", "status", "metadata"],
-      "resource_type = 'source' AND id = ?",
-      [sourceId],
-      { jsonFields: ["metadata"] },
-    );
-
-    if (result) {
-      await this.executeRun(result.query, result.values);
+    if (!hasDefinedValue(updates)) {
+      return;
     }
+
+    await this.database
+      .update(resource)
+      .set({ title: updates.title, status: updates.status, metadata: updates.metadata })
+      .where(and(isSource, eq(resource.id, sourceId)));
   }
 
   async setSourceSummary(sourceId: string, summary: SourceContentSummary): Promise<void> {
-    await this.executeRun(
-      `UPDATE resource SET metadata = json_set(COALESCE(metadata, '{}'), '$.${SOURCE_SUMMARY_METADATA_KEY}', json(?))
-       WHERE resource_type = 'source' AND id = ?
-         AND json_extract(metadata, '$.immutableSnapshot') IS NOT 1
-         AND NOT EXISTS (SELECT 1 FROM project_task_integration WHERE source_id = resource.id)`,
-      [JSON.stringify(summary), sourceId],
-    );
+    await this.database
+      .update(resource)
+      .set({
+        metadata: sql`json_set(COALESCE(${resource.metadata}, '{}'),
+          ${`$.${SOURCE_SUMMARY_METADATA_KEY}`}, json(${JSON.stringify(summary)}))`,
+        updated_at: keepValue(resource.updated_at),
+      })
+      .where(
+        and(
+          isSource,
+          eq(resource.id, sourceId),
+          sql`json_extract(${resource.metadata}, '$.immutableSnapshot') IS NOT 1`,
+          notExists(
+            this.database
+              .select({ found: sql`1` })
+              .from(projectTaskIntegration)
+              .where(eq(projectTaskIntegration.source_id, resource.id)),
+          ),
+        ),
+      );
   }
 
   async attachSourceFile(
@@ -240,24 +269,16 @@ export class SourceRepository extends BaseRepository {
     file: SourceFileRecord,
     updates: { status?: SourceStatus; metadata?: Record<string, unknown> } = {},
   ): Promise<void> {
-    const result = this.buildUpdateQuery(
-      "resource",
-      {
+    await this.database
+      .update(resource)
+      .set({
         storage_key: file.storageKey,
         mime_type: file.mimeType,
         filename: file.filename,
         byte_size: file.byteSize,
         ...updates,
-      },
-      ["storage_key", "mime_type", "filename", "byte_size", "status", "metadata"],
-      "resource_type = 'source' AND id = ?",
-      [sourceId],
-      { jsonFields: ["metadata"] },
-    );
-
-    if (result) {
-      await this.executeRun(result.query, result.values);
-    }
+      })
+      .where(and(isSource, eq(resource.id, sourceId)));
   }
 
   async transitionSourceStatus(
@@ -269,12 +290,10 @@ export class SourceRepository extends BaseRepository {
       return false;
     }
 
-    const result = await this.executeRun(
-      `UPDATE resource
-          SET status = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE resource_type = 'source' AND id = ? AND status IN (${expectedStatuses.map(() => "?").join(", ")})`,
-      [status, sourceId, ...expectedStatuses],
-    );
+    const result = await this.database
+      .update(resource)
+      .set({ status })
+      .where(and(isSource, eq(resource.id, sourceId), inArray(resource.status, expectedStatuses)));
 
     return (result.meta.changes ?? 0) >= 1;
   }
@@ -283,27 +302,23 @@ export class SourceRepository extends BaseRepository {
     collectionId: string,
     updates: { title?: string; description?: string | null; settings?: Record<string, unknown> },
   ): Promise<void> {
-    const result = this.buildUpdateQuery(
-      "resource_collection",
-      updates,
-      ["title", "description", "settings"],
-      "collection_type = 'source' AND id = ?",
-      [collectionId],
-      { jsonFields: ["settings"] },
-    );
-
-    if (result) {
-      await this.executeRun(result.query, result.values);
+    if (!hasDefinedValue(updates)) {
+      return;
     }
+
+    await this.database
+      .update(resourceCollection)
+      .set({ title: updates.title, description: updates.description, settings: updates.settings })
+      .where(
+        and(
+          eq(resourceCollection.collection_type, "source"),
+          eq(resourceCollection.id, collectionId),
+        ),
+      );
   }
 
   async deleteSource(sourceId: string): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("resource", {
-      resource_type: "source",
-      id: sourceId,
-    });
-
-    await this.executeRun(query, values);
+    await this.database.delete(resource).where(and(isSource, eq(resource.id, sourceId)));
   }
 
   async createCollection(input: {
@@ -313,29 +328,20 @@ export class SourceRepository extends BaseRepository {
     description?: string | null;
     kind?: SourceCollectionKind;
   }): Promise<SourceCollectionRecord> {
-    const insert = this.buildInsertQuery(
-      "resource_collection",
-      {
-        collection_type: "source",
-        id: generateId(),
-        created_by_user_id: input.createdByUserId,
-        project_id: input.projectId ?? null,
-        title: input.title,
-        description: input.description ?? null,
-        kind: input.kind ?? "general",
-      },
-      { returning: "*" },
-    );
-
-    if (!insert) {
-      throw new AssistantError("Failed to build source collection", ErrorType.INTERNAL_ERROR);
-    }
-
-    const collection = await this.runQuery<SourceCollectionRecord>(
-      insert.query,
-      insert.values,
-      true,
-    );
+    const collection =
+      (await this.database
+        .insert(resourceCollection)
+        .values({
+          collection_type: "source",
+          id: generateId(),
+          created_by_user_id: input.createdByUserId,
+          project_id: input.projectId ?? null,
+          title: input.title,
+          description: input.description ?? null,
+          kind: input.kind ?? "general",
+        })
+        .returning(sourceCollectionColumns)
+        .get()) ?? null;
 
     if (!collection) {
       throw new AssistantError("Failed to create source collection", ErrorType.DATABASE_ERROR);
@@ -349,8 +355,7 @@ export class SourceRepository extends BaseRepository {
     kinds?: readonly SourceCollectionKind[],
   ): Promise<SourceCollectionRecord[]> {
     return this.listCollections(
-      "sc.created_by_user_id = ? AND sc.project_id IS NULL",
-      [userId],
+      and(eq(resourceCollection.created_by_user_id, userId), isNull(resourceCollection.project_id)),
       kinds,
     );
   }
@@ -359,30 +364,42 @@ export class SourceRepository extends BaseRepository {
     projectId: string,
     kinds?: readonly SourceCollectionKind[],
   ): Promise<SourceCollectionRecord[]> {
-    return this.listCollections("sc.project_id = ?", [projectId], kinds);
+    return this.listCollections(eq(resourceCollection.project_id, projectId), kinds);
   }
 
   async getCollectionSummary(collectionId: string): Promise<SourceCollectionRecord | null> {
-    return (await this.listCollections("sc.id = ?", [collectionId]))[0] ?? null;
+    return (await this.listCollections(eq(resourceCollection.id, collectionId)))[0] ?? null;
   }
 
   async getCollection(collectionId: string): Promise<SourceCollectionRecord | null> {
-    const { query, values } = this.buildSelectQuery("resource_collection", {
-      collection_type: "source",
-      id: collectionId,
-    });
-
-    return this.runQuery<SourceCollectionRecord>(query, values, true);
+    return (
+      (await this.database
+        .select(sourceCollectionColumns)
+        .from(resourceCollection)
+        .where(
+          and(
+            eq(resourceCollection.collection_type, "source"),
+            eq(resourceCollection.id, collectionId),
+          ),
+        )
+        .get()) ?? null
+    );
   }
 
   async getProjectContextCollection(projectId: string): Promise<SourceCollectionRecord | null> {
-    const { query, values } = this.buildSelectQuery("resource_collection", {
-      collection_type: "source",
-      project_id: projectId,
-      kind: "context",
-    });
-
-    return this.runQuery<SourceCollectionRecord>(query, values, true);
+    return (
+      (await this.database
+        .select(sourceCollectionColumns)
+        .from(resourceCollection)
+        .where(
+          and(
+            eq(resourceCollection.collection_type, "source"),
+            eq(resourceCollection.project_id, projectId),
+            eq(resourceCollection.kind, "context"),
+          ),
+        )
+        .get()) ?? null
+    );
   }
 
   async ensureProjectContextCollection(params: {
@@ -391,12 +408,17 @@ export class SourceRepository extends BaseRepository {
   }): Promise<SourceCollectionRecord> {
     const id = `project-context:${params.projectId}`;
 
-    await this.executeRun(
-      `INSERT OR IGNORE INTO resource_collection
-			 (id, created_by_user_id, project_id, title, description, kind)
-			 VALUES (?, ?, ?, 'Project context', 'Sources attached to new project conversations.', 'context')`,
-      [id, params.createdByUserId, params.projectId],
-    );
+    await this.database
+      .insert(resourceCollection)
+      .values({
+        id,
+        created_by_user_id: params.createdByUserId,
+        project_id: params.projectId,
+        title: "Project context",
+        description: "Sources attached to new project conversations.",
+        kind: "context",
+      })
+      .onConflictDoNothing();
     const collection = await this.getCollection(id);
 
     if (!collection) {
@@ -414,14 +436,20 @@ export class SourceRepository extends BaseRepository {
     externalUris: readonly string[],
   ): Promise<SourceRecord[]> {
     return this.selectInChunks(externalUris, (chunk) =>
-      this.runQuery<SourceRecord>(
-        `SELECT ${sourceResourceColumns} FROM resource
-         WHERE resource_type = 'source' AND external_uri IN (${chunk.map(() => "?").join(", ")})
-           AND kind = 'url' AND project_id IS NULL AND connection_id IS NULL
-           AND json_type(metadata, ?) = 'object'
-         ORDER BY updated_at DESC`,
-        [...chunk, `$.${metadataKey}`],
-      ),
+      this.database
+        .select(sourceColumns)
+        .from(resource)
+        .where(
+          and(
+            isSource,
+            inArray(resource.external_uri, chunk),
+            eq(resource.kind, "url"),
+            isNull(resource.project_id),
+            isNull(resource.connection_id),
+            sql`json_type(${resource.metadata}, ${`$.${metadataKey}`}) = 'object'`,
+          ),
+        )
+        .orderBy(desc(resource.updated_at)),
     );
   }
 
@@ -429,82 +457,125 @@ export class SourceRepository extends BaseRepository {
     metadataKey: string,
     page: { after?: string; limit: number },
   ): Promise<SourceRecord[]> {
-    return this.runQuery<SourceRecord>(
-      `SELECT ${sourceResourceColumns} FROM resource
-       WHERE resource_type = 'source' AND kind = 'url' AND project_id IS NULL
-         AND connection_id IS NULL AND external_uri IS NOT NULL
-         AND json_type(metadata, ?) = 'object' AND id > ?
-       ORDER BY id LIMIT ?`,
-      [`$.${metadataKey}`, page.after ?? "", page.limit],
-    );
+    return this.database
+      .select(sourceColumns)
+      .from(resource)
+      .where(
+        and(
+          isSource,
+          eq(resource.kind, "url"),
+          isNull(resource.project_id),
+          isNull(resource.connection_id),
+          isNotNull(resource.external_uri),
+          sql`json_type(${resource.metadata}, ${`$.${metadataKey}`}) = 'object'`,
+          gt(resource.id, page.after ?? ""),
+        ),
+      )
+      .orderBy(resource.id)
+      .limit(page.limit);
   }
 
   async listCollectionSources(collectionId: string): Promise<SourceRecord[]> {
-    return this.runQuery<SourceRecord>(
-      `SELECT s.* FROM ${sourceResourceSql} s
-			 JOIN resource_link scm ON scm.kind = 'source_collection' AND scm.source_id = s.id
-			 WHERE scm.collection_id = ? AND ${sourceVisibilitySql("s")}
-			 ORDER BY s.updated_at DESC, s.created_at DESC`,
-      [collectionId],
-    );
+    return this.database
+      .select(sourceColumns)
+      .from(resource)
+      .innerJoin(
+        resourceLink,
+        and(eq(resourceLink.kind, "source_collection"), eq(resourceLink.source_id, resource.id)),
+      )
+      .where(and(isSource, eq(resourceLink.collection_id, collectionId), sourceIsVisible(resource)))
+      .orderBy(desc(resource.updated_at), desc(resource.created_at));
   }
 
   async listCollectionSourcesWithMetadata(
     collectionId: string,
     metadataKeys: readonly string[],
   ): Promise<SourceRecord[]> {
-    const hasKey = metadataKeys
-      .map(() => "CASE WHEN json_valid(s.metadata) THEN json_type(s.metadata, ?) END IS NOT NULL")
-      .join(" OR ");
+    if (metadataKeys.length === 0) {
+      return [];
+    }
 
-    return this.runQuery<SourceRecord>(
-      `SELECT s.* FROM ${sourceResourceSql} s
-			 JOIN resource_link scm ON scm.kind = 'source_collection' AND scm.source_id = s.id
-			 WHERE scm.collection_id = ? AND ${sourceVisibilitySql("s")} AND (${hasKey})
-			 ORDER BY s.updated_at DESC, s.created_at DESC`,
-      [collectionId, ...metadataKeys.map((key) => `$.${key}`)],
-    );
+    return this.database
+      .select(sourceColumns)
+      .from(resource)
+      .innerJoin(
+        resourceLink,
+        and(eq(resourceLink.kind, "source_collection"), eq(resourceLink.source_id, resource.id)),
+      )
+      .where(
+        and(
+          isSource,
+          eq(resourceLink.collection_id, collectionId),
+          sourceIsVisible(resource),
+          or(
+            ...metadataKeys.map(
+              (key) =>
+                sql`CASE WHEN json_valid(${resource.metadata}) THEN json_type(${resource.metadata},
+                  ${`$.${key}`}) END IS NOT NULL`,
+            ),
+          ),
+        ),
+      )
+      .orderBy(desc(resource.updated_at), desc(resource.created_at));
   }
 
   async listCollectionSourceSummaries(collectionId: string): Promise<SourceSummaryRecord[]> {
-    return this.runQuery<SourceSummaryRecord>(
-      `SELECT ${SOURCE_SUMMARY_COLUMNS.map((column) => `s.${column}`).join(", ")}
-       FROM ${sourceResourceSql} s
-       JOIN resource_link scm ON scm.kind = 'source_collection' AND scm.source_id = s.id
-       WHERE scm.collection_id = ? AND ${sourceVisibilitySql("s")}
-       ORDER BY s.created_at DESC`,
-      [collectionId],
-    );
+    return this.database
+      .select(sourceSummaryColumns)
+      .from(resource)
+      .innerJoin(
+        resourceLink,
+        and(eq(resourceLink.kind, "source_collection"), eq(resourceLink.source_id, resource.id)),
+      )
+      .where(and(isSource, eq(resourceLink.collection_id, collectionId), sourceIsVisible(resource)))
+      .orderBy(desc(resource.created_at));
   }
 
   async listConversationGroupGenerations(groupId: string): Promise<SourceSummaryRecord[]> {
-    return this.runQuery<SourceSummaryRecord>(
-      `SELECT ${SOURCE_SUMMARY_COLUMNS.map((column) => `s.${column}`).join(", ")}
-       FROM ${sourceResourceSql} s
-       WHERE s.conversation_id IN (SELECT id FROM conversation WHERE group_id = ?)
-         AND json_type(s.metadata, '$.generation') = 'object' AND ${sourceVisibilitySql("s")}
-       ORDER BY s.created_at DESC LIMIT 100`,
-      [groupId],
-    );
+    return this.database
+      .select(sourceSummaryColumns)
+      .from(resource)
+      .where(
+        and(
+          isSource,
+          inArray(
+            resource.conversation_id,
+            this.database
+              .select({ id: conversation.id })
+              .from(conversation)
+              .where(eq(conversation.group_id, groupId)),
+          ),
+          sql`json_type(${resource.metadata}, '$.generation') = 'object'`,
+          sourceIsVisible(resource),
+        ),
+      )
+      .orderBy(desc(resource.created_at))
+      .limit(100);
   }
 
   async removeCollectionSource(collectionId: string, sourceId: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM resource_link WHERE kind = 'source_collection' AND collection_id = ? AND source_id = ?",
-      [collectionId, sourceId],
-    );
+    await this.database
+      .delete(resourceLink)
+      .where(
+        and(
+          eq(resourceLink.kind, "source_collection"),
+          eq(resourceLink.collection_id, collectionId),
+          eq(resourceLink.source_id, sourceId),
+        ),
+      );
   }
 
   async addCollectionSources(collectionId: string, sourceIds: string[]): Promise<number> {
-    if (!this.env.DB || sourceIds.length === 0) {
+    if (sourceIds.length === 0) {
       return 0;
     }
 
-    const results = await this.env.DB.batch(
+    const results = await this.executeStatements(
       sourceIds.map((sourceId) =>
-        this.env.DB.prepare(
-          "INSERT OR IGNORE INTO resource_link (kind, collection_id, source_id) VALUES ('source_collection', ?, ?)",
-        ).bind(collectionId, sourceId),
+        this.database
+          .insert(resourceLink)
+          .values({ kind: "source_collection", collection_id: collectionId, source_id: sourceId })
+          .onConflictDoNothing(),
       ),
     );
 
@@ -512,126 +583,152 @@ export class SourceRepository extends BaseRepository {
   }
 
   async replaceCollectionSources(collectionId: string, sourceIds: string[]): Promise<void> {
-    if (!this.env.DB) {
-      return;
-    }
-
-    await this.env.DB.batch([
-      this.env.DB.prepare(
-        "DELETE FROM resource_link WHERE kind = 'source_collection' AND collection_id = ?",
-      ).bind(collectionId),
+    await this.executeStatements([
+      this.database
+        .delete(resourceLink)
+        .where(
+          and(
+            eq(resourceLink.kind, "source_collection"),
+            eq(resourceLink.collection_id, collectionId),
+          ),
+        ),
       ...sourceIds.map((sourceId) =>
-        this.env.DB.prepare(
-          "INSERT INTO resource_link (kind, collection_id, source_id) VALUES ('source_collection', ?, ?)",
-        ).bind(collectionId, sourceId),
+        this.database
+          .insert(resourceLink)
+          .values({ kind: "source_collection", collection_id: collectionId, source_id: sourceId }),
       ),
     ]);
   }
 
   async removeSourceFromCollections(sourceId: string): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("resource_link", {
-      kind: "source_collection",
-      source_id: sourceId,
-    });
-
-    await this.executeRun(query, values);
+    await this.database
+      .delete(resourceLink)
+      .where(and(eq(resourceLink.kind, "source_collection"), eq(resourceLink.source_id, sourceId)));
   }
 
   async setCollectionFeedTokenHash(collectionId: string, tokenHash: string | null): Promise<void> {
-    await this.executeRun(
-      "UPDATE resource_collection SET feed_token_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE collection_type = 'source' AND id = ?",
-      [tokenHash, collectionId],
-    );
+    await this.database
+      .update(resourceCollection)
+      .set({ feed_token_hash: tokenHash })
+      .where(
+        and(
+          eq(resourceCollection.collection_type, "source"),
+          eq(resourceCollection.id, collectionId),
+        ),
+      );
   }
 
   async getCollectionByFeedTokenHash(tokenHash: string): Promise<SourceCollectionRecord | null> {
-    const { query, values } = this.buildSelectQuery("resource_collection", {
-      collection_type: "source",
-      kind: "podcast",
-      feed_token_hash: tokenHash,
-    });
-
-    return this.runQuery<SourceCollectionRecord>(query, values, true);
+    return (
+      (await this.database
+        .select(sourceCollectionColumns)
+        .from(resourceCollection)
+        .where(
+          and(
+            eq(resourceCollection.collection_type, "source"),
+            eq(resourceCollection.kind, "podcast"),
+            eq(resourceCollection.feed_token_hash, tokenHash),
+          ),
+        )
+        .get()) ?? null
+    );
   }
 
   async deleteCollection(collectionId: string): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("resource_collection", {
-      collection_type: "source",
-      id: collectionId,
-    });
-
-    await this.executeRun(query, values);
+    await this.database
+      .delete(resourceCollection)
+      .where(
+        and(
+          eq(resourceCollection.collection_type, "source"),
+          eq(resourceCollection.id, collectionId),
+        ),
+      );
   }
 
-  private async selectOne(conditions: Record<string, unknown>): Promise<SourceRecord | null> {
-    const { query, values } = this.buildSelectQuery(
-      "resource",
-      { ...conditions, resource_type: "source" },
-      { columns: sourceResourceColumns.split(", ") },
-    );
+  private async selectOne(condition: SQL | undefined): Promise<SourceRecord | null> {
+    const source = await this.database
+      .select(sourceColumns)
+      .from(resource)
+      .where(and(isSource, condition, sourceIsVisible(resource)))
+      .get();
 
-    return this.runQuery<SourceRecord>(
-      `SELECT source.* FROM (${query}) source WHERE ${sourceVisibilitySql("source")}`,
-      values,
-      true,
-    );
+    return source ?? null;
   }
 
-  private async selectMany(conditions: Record<string, unknown>): Promise<SourceRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "resource",
-      { ...conditions, resource_type: "source" },
-      {
-        columns: sourceResourceColumns.split(", "),
-        orderBy: "updated_at DESC, created_at DESC",
-      },
-    );
-
-    return this.runQuery<SourceRecord>(
-      `SELECT source.* FROM (${query}) source WHERE ${sourceVisibilitySql("source")} ORDER BY source.updated_at DESC, source.created_at DESC`,
-      values,
-    );
+  private selectMany(condition: SQL | undefined, kind?: SourceKind): Promise<SourceRecord[]> {
+    return this.database
+      .select(sourceColumns)
+      .from(resource)
+      .where(
+        and(
+          isSource,
+          condition,
+          kind ? eq(resource.kind, kind) : undefined,
+          sourceIsVisible(resource),
+        ),
+      )
+      .orderBy(desc(resource.updated_at), desc(resource.created_at));
   }
 
-  private async selectSummaries(
-    conditions: Record<string, unknown>,
-    generation?: SourceGenerationType,
+  private selectSummaries(
+    condition: SQL | undefined,
+    filters: SourceSummaryFilters,
   ): Promise<SourceSummaryRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "resource",
-      { ...conditions, resource_type: "source" },
-      {
-        columns: [...SOURCE_SUMMARY_COLUMNS],
-        orderBy: "updated_at DESC, created_at DESC",
-      },
-    );
-    const generationFilter = generation
-      ? " AND json_extract(source.metadata, '$.generation.type') = ?"
-      : "";
-
-    return this.runQuery<SourceSummaryRecord>(
-      `SELECT ${SOURCE_SUMMARY_COLUMNS.join(", ")} FROM (${query}) source WHERE ${sourceVisibilitySql("source")}${generationFilter} ORDER BY source.updated_at DESC, source.created_at DESC`,
-      generation ? [...values, generation] : values,
-    );
+    return this.database
+      .select(sourceSummaryColumns)
+      .from(resource)
+      .where(
+        and(
+          isSource,
+          condition,
+          filters.kind ? eq(resource.kind, filters.kind) : undefined,
+          filters.generation
+            ? sql`json_extract(${resource.metadata}, '$.generation.type') = ${filters.generation}`
+            : undefined,
+          sourceIsVisible(resource),
+        ),
+      )
+      .orderBy(desc(resource.updated_at), desc(resource.created_at));
   }
 
-  private async listCollections(
-    where: string,
-    values: unknown[],
+  private listCollections(
+    condition: SQL | undefined,
     kinds?: readonly SourceCollectionKind[],
   ): Promise<SourceCollectionRecord[]> {
-    const kindFilter = kinds?.length ? ` AND sc.kind IN (${kinds.map(() => "?").join(", ")})` : "";
-
-    return this.runQuery<SourceCollectionRecord>(
-      `SELECT sc.*, COUNT(s.id) AS source_count,
-         (SELECT COUNT(*) FROM resource_link ol WHERE ol.kind = 'output_collection' AND ol.collection_id = sc.id) AS output_count
-			 FROM resource_collection sc
-			 LEFT JOIN resource_link scm ON scm.kind = 'source_collection' AND scm.collection_id = sc.id
-         LEFT JOIN ${sourceResourceSql} s ON s.id = scm.source_id AND ${sourceVisibilitySql("s")}
-			 WHERE sc.collection_type = 'source' AND ${where}${kindFilter}
-			 GROUP BY sc.id
-			 ORDER BY sc.updated_at DESC, sc.created_at DESC`,
-      kinds?.length ? [...values, ...kinds] : values,
-    );
+    return this.database
+      .select({
+        ...sourceCollectionColumns,
+        source_count: count(resource.id),
+        output_count: sql<number>`${this.database
+          .select({ value: count() })
+          .from(outputLink)
+          .where(
+            and(
+              eq(outputLink.kind, "output_collection"),
+              eq(outputLink.collection_id, resourceCollection.id),
+            ),
+          )}`,
+      })
+      .from(resourceCollection)
+      .leftJoin(
+        resourceLink,
+        and(
+          eq(resourceLink.kind, "source_collection"),
+          eq(resourceLink.collection_id, resourceCollection.id),
+        ),
+      )
+      .leftJoin(
+        resource,
+        and(isSource, eq(resource.id, resourceLink.source_id), sourceIsVisible(resource)),
+      )
+      .where(
+        and(
+          eq(resourceCollection.collection_type, "source"),
+          condition,
+          kinds?.length ? inArray(resourceCollection.kind, kinds) : undefined,
+        ),
+      )
+      .groupBy(resourceCollection.id)
+      .orderBy(desc(resourceCollection.updated_at), desc(resourceCollection.created_at));
   }
 }

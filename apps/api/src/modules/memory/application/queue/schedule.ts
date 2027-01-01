@@ -1,6 +1,13 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
+import { and, count, eq, gt, isNull, or, sql } from "drizzle-orm";
 
-import { synthesisResourceSql } from "~/infrastructure/database/resource-storage";
+import { createDatabaseClient } from "~/infrastructure/database/client";
+import {
+  resource,
+  resourceRevision,
+  scopedConfiguration,
+  user,
+} from "~/infrastructure/database/schema";
 import { TaskService } from "~/modules/queue/application/TaskService";
 import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
 import type { IEnv } from "~/types";
@@ -11,30 +18,55 @@ const MIN_NEW_MEMORIES_FOR_SYNTHESIS = 5;
 
 export async function scheduleDailySynthesis(env: IEnv): Promise<void> {
   try {
-    const result = await env.DB.prepare(
-      `SELECT u.id AS id, COUNT(s.id) AS new_memory_count
-       FROM user u
-       INNER JOIN scoped_configuration us ON u.id = us.user_id AND us.kind = 'preferences'
-       LEFT JOIN (
-         SELECT user_id, MAX(created_at) AS created_at
-         FROM ${synthesisResourceSql} memory_syntheses
-         WHERE namespace = 'global' AND is_active = 1
-         GROUP BY user_id
-       ) ms ON ms.user_id = u.id
-       LEFT JOIN resource memory_document
-         ON memory_document.resource_type = 'memory' AND memory_document.kind = 'memory'
-        AND memory_document.scope_type = 'personal' AND memory_document.scope_id = CAST(u.id AS TEXT)
-        AND memory_document.deleted_at IS NULL
-       LEFT JOIN resource_revision s
-         ON s.resource_type = 'memory' AND s.document_id = memory_document.id
-        AND (ms.created_at IS NULL OR s.created_at > ms.created_at)
-       WHERE json_extract(us.payload, '$.memories_save_enabled') = 1
-       GROUP BY u.id`,
-    ).all();
+    const database = createDatabaseClient(env.DB);
+    const latestSynthesis = database
+      .select({
+        user_id: resource.created_by_user_id,
+        created_at: sql<string>`MAX(${resource.created_at})`.as("latest_synthesis_at"),
+      })
+      .from(resource)
+      .where(
+        and(
+          eq(resource.resource_type, "synthesis"),
+          eq(resource.namespace, "global"),
+          eq(resource.is_active, true),
+        ),
+      )
+      .groupBy(resource.created_by_user_id)
+      .as("latest_synthesis");
+    const users = await database
+      .select({ id: user.id, new_memory_count: count(resourceRevision.id) })
+      .from(user)
+      .innerJoin(
+        scopedConfiguration,
+        and(eq(scopedConfiguration.user_id, user.id), eq(scopedConfiguration.kind, "preferences")),
+      )
+      .leftJoin(latestSynthesis, eq(latestSynthesis.user_id, user.id))
+      .leftJoin(
+        resource,
+        and(
+          eq(resource.resource_type, "memory"),
+          eq(resource.kind, "memory"),
+          eq(resource.scope_type, "personal"),
+          eq(resource.scope_id, sql`CAST(${user.id} AS TEXT)`),
+          isNull(resource.deleted_at),
+        ),
+      )
+      .leftJoin(
+        resourceRevision,
+        and(
+          eq(resourceRevision.resource_type, "memory"),
+          eq(resourceRevision.document_id, resource.id),
+          or(
+            isNull(latestSynthesis.created_at),
+            gt(resourceRevision.created_at, latestSynthesis.created_at),
+          ),
+        ),
+      )
+      .where(sql`json_extract(${scopedConfiguration.payload}, '$.memories_save_enabled') = 1`)
+      .groupBy(user.id);
 
-    const users = result.results as Array<{ id: number; new_memory_count: number }>;
-
-    if (!users || users.length === 0) {
+    if (users.length === 0) {
       logger.info("No users with memories enabled for daily synthesis");
 
       return;
@@ -43,22 +75,22 @@ export async function scheduleDailySynthesis(env: IEnv): Promise<void> {
     const taskService = new TaskService(env, new TaskRepository(env));
     let scheduledCount = 0;
 
-    for (const user of users) {
-      if (user.new_memory_count < MIN_NEW_MEMORIES_FOR_SYNTHESIS) {
+    for (const { id, new_memory_count: newMemoryCount } of users) {
+      if (newMemoryCount < MIN_NEW_MEMORIES_FOR_SYNTHESIS) {
         continue;
       }
 
       try {
         await taskService.enqueueTask({
           task_type: "memory_synthesis",
-          user_id: user.id,
+          user_id: id,
           task_data: {},
           priority: 5,
         });
 
         scheduledCount++;
       } catch (error) {
-        logger.error(`Failed to schedule synthesis for user ${user.id}:`, error);
+        logger.error(`Failed to schedule synthesis for user ${id}:`, error);
       }
     }
 

@@ -91,7 +91,7 @@ export async function shareConversation(
   const updated = await scope.repositories
     .get(ConversationRepository)
     .updateConversation(conversationId, {
-      is_public: 1,
+      is_public: true,
       share_id,
       shared_through: now,
     });
@@ -112,7 +112,7 @@ export async function unshareConversation(
   const updated = await scope.repositories
     .get(ConversationRepository)
     .updateConversation(conversationId, {
-      is_public: 0,
+      is_public: false,
       share_id: null,
       shared_through: null,
     });

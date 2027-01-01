@@ -34,10 +34,10 @@ export function updateNotebook(notebookId: string, input: UpdateNotebookInput): 
   });
 }
 
-export function deleteNotebook(notebookId: string): Promise<void> {
-  return requestApi("delete", "/notebooks/{notebook_id}", {
+export async function deleteNotebook(notebookId: string): Promise<void> {
+  await requestApi("delete", "/notebooks/{notebook_id}", {
     path: { notebook_id: notebookId },
-  }).then(() => undefined);
+  });
 }
 
 export function addNotebookSources(

@@ -68,10 +68,7 @@ struct DiscoverDaySheet: View {
                         DiscoverDaySummaryRow(title: "Weather and travel", summary: draft.weatherLocation?.label ?? (draft.commute == nil ? "Off" : "Public transport"))
                     }
                     NavigationLink {
-                        DiscoverDayLinesEditor(lineStatus: Binding(
-                            get: { draft.lineStatus ?? .off },
-                            set: { draft.lineStatus = $0 }
-                        ))
+                        DiscoverDayLinesEditor(lineStatus: $draft.lineStatus)
                     } label: {
                         DiscoverDaySummaryRow(title: "Line status", summary: draft.lineStatusSummary)
                     }
@@ -111,7 +108,7 @@ struct DiscoverDaySheet: View {
         }
     }
 
-    private func save(override: DiscoverDayProfile.Override? = nil, removing: String? = nil) {
+    private func save(override: DiscoverDayOverride? = nil, removing: String? = nil) {
         let request = DiscoverDayForm.request(profile: draft, topics: topics, mutes: mutes, override: override, removing: removing)
         saving = true
         Task {

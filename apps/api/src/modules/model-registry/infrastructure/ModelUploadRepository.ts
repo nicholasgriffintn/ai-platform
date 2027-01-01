@@ -93,7 +93,8 @@ export class ModelUploadRepository extends BaseRepository<Pick<IEnv, "DB">> {
       .set(
         modelUploadChanges({
           files: sql`json_set(${modelUpload.files}, ${etagPath}, ${input.etag}, ${partsPath}, json(
-          CASE WHEN EXISTS (SELECT 1 FROM json_each(json_extract(${modelUpload.files}, ${partsPath})) WHERE value = ${input.partNumber})
+          CASE WHEN EXISTS (SELECT 1 FROM json_each(json_extract(${modelUpload.files},
+            ${partsPath})) WHERE value = ${input.partNumber})
           THEN json_extract(${modelUpload.files}, ${partsPath})
           ELSE json_insert(json_extract(${modelUpload.files}, ${partsPath}), '$[#]', ${input.partNumber}) END
         ))`,

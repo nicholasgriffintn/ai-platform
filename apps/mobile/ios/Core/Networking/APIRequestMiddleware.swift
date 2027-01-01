@@ -29,14 +29,16 @@ struct APIRequestMiddleware: ClientMiddleware {
             return (response, responseBody)
         }
 
-        let message = try await readErrorMessage(from: responseBody)
+        let message = await readErrorMessage(from: responseBody)
             ?? HTTPURLResponse.localizedString(forStatusCode: response.status.code)
         throw APIClientError.httpStatus(response.status.code, message)
     }
 
-    private func readErrorMessage(from body: HTTPBody?) async throws -> String? {
-        guard let body else { return nil }
+    private func readErrorMessage(from body: HTTPBody?) async -> String? {
+        guard let body, let data = try? await Data(collecting: body, upTo: Self.maximumErrorBodyBytes) else {
+            return nil
+        }
 
-        return errorMessage(try await Data(collecting: body, upTo: Self.maximumErrorBodyBytes))
+        return errorMessage(data)
     }
 }

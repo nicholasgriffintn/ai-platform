@@ -6,7 +6,7 @@ enum DiscoverMediaPresentation {
             let status = edition.episodeOverBudget == true
                 ? "Over budget"
                 : edition.episodeFailed == true ? "Didn't take" : "Not made yet"
-            return DiscoverMediaState(title: edition.interests?.first?.topic ?? "Today's episode", status: status, isReady: false)
+            return DiscoverMediaState(title: edition.interests.first?.topic ?? "Today's episode", status: status, isReady: false)
         }
 
         guard let episode else {

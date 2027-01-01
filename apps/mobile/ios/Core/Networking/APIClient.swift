@@ -640,7 +640,7 @@ final class APIClient: ObservableObject {
         try await generated {
             try await $0.getProjectsByProjectIdTasks(
                 path: .init(projectId: projectId),
-                query: .init(includeDone: includeDone ? true : nil)
+                query: .init(includeDone: includeDone ? ._true : nil)
             ).ok.body.json.data
         }
     }
@@ -798,7 +798,7 @@ final class APIClient: ObservableObject {
             path: "/conversations/\(id)/items",
             method: "GET",
             queryItems: [
-                URLQueryItem(name: "after", value: before),
+                URLQueryItem(name: "before", value: before),
                 URLQueryItem(name: "limit", value: String(limit))
             ]
         )

@@ -430,7 +430,7 @@ public enum Operations {
                 /// - Remark: Generated from `#/paths/attention/tasks/GET/query/owner_teammate_id`.
                 public var ownerTeammateId: Swift.String?
                 /// - Remark: Generated from `#/paths/attention/tasks/GET/query/include_done`.
-                public var includeDone: Swift.Bool?
+                public var includeDone: Components.Schemas.QueryBoolean?
                 /// Creates a new `Query`.
                 ///
                 /// - Parameters:
@@ -438,7 +438,7 @@ public enum Operations {
                 ///   - includeDone:
                 public init(
                     ownerTeammateId: Swift.String? = nil,
-                    includeDone: Swift.Bool? = nil
+                    includeDone: Components.Schemas.QueryBoolean? = nil
                 ) {
                     self.ownerTeammateId = ownerTeammateId
                     self.includeDone = includeDone
@@ -8547,7 +8547,7 @@ public enum Operations {
                 /// - Remark: Generated from `#/paths/projects/{project_id}/tasks/GET/query/assignee_user_id`.
                 public var assigneeUserId: Swift.Int?
                 /// - Remark: Generated from `#/paths/projects/{project_id}/tasks/GET/query/include_done`.
-                public var includeDone: Swift.Bool?
+                public var includeDone: Components.Schemas.QueryBoolean?
                 /// - Remark: Generated from `#/paths/projects/{project_id}/tasks/GET/query/kind`.
                 public var kind: Components.Schemas.ProjectTaskKind?
                 /// Creates a new `Query`.
@@ -8560,7 +8560,7 @@ public enum Operations {
                 public init(
                     status: Components.Schemas.ProjectTaskStatus? = nil,
                     assigneeUserId: Swift.Int? = nil,
-                    includeDone: Swift.Bool? = nil,
+                    includeDone: Components.Schemas.QueryBoolean? = nil,
                     kind: Components.Schemas.ProjectTaskKind? = nil
                 ) {
                     self.status = status

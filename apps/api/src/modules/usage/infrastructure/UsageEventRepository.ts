@@ -157,9 +157,17 @@ const totalCreditMicros = sql<number>`COALESCE(SUM(${usageEvent.credit_micros}),
 const distinctRunCount = sql<number>`COUNT(DISTINCT ${usageEvent.run_id})`;
 
 const creditsEnforced = gt(usageBalance.included_credit_micros, 0);
+const creditCeiling = sql`(${usageBalance.included_credit_micros} + ${usageBalance.grace_credit_micros})`;
+
+function whenOverageIs(enabled: boolean, creditMicros: SQL): SQL {
+  return sql`CASE WHEN ${creditsEnforced} AND ${eq(usageBalance.overage_enabled, enabled)}
+    THEN ${creditMicros} ELSE 0 END`;
+}
 
 function spendPastCeiling(creditMicros: number) {
-  return sql`MAX(0, ${usageBalance.spent_credit_micros} + ${creditMicros} - MAX(${usageBalance.spent_credit_micros}, ${usageBalance.included_credit_micros} + ${usageBalance.grace_credit_micros}))`;
+  return sql`MAX(0,
+    ${usageBalance.spent_credit_micros} + ${creditMicros} - MAX(${usageBalance.spent_credit_micros},
+    ${creditCeiling}))`;
 }
 
 function eventNotRecorded(database: DatabaseClient, idempotencyKey: string) {
@@ -172,7 +180,7 @@ function eventNotRecorded(database: DatabaseClient, idempotencyKey: string) {
 }
 
 function spendReturnedFromPastCeiling(creditMicros: number) {
-  return sql`MIN(${creditMicros}, MAX(0, ${usageBalance.spent_credit_micros} - ${usageBalance.included_credit_micros} - ${usageBalance.grace_credit_micros}))`;
+  return sql`MIN(${creditMicros}, MAX(0, ${usageBalance.spent_credit_micros} - ${creditCeiling}))`;
 }
 
 function runChargeUnchanged(database: DatabaseClient, runId: string, chargedCreditMicros: number) {
@@ -223,22 +231,24 @@ export class UsageEventRepository extends BaseRepository {
       return this.insertEvent(event);
     }
 
+    const pastCeiling = spendPastCeiling(event.credit_micros);
     const results = await this.database.batch([
       this.database.run(sql`INSERT INTO usage_balance (
-				id, user_id, period, plan_id, included_credit_micros, grace_credit_micros
-			 ) SELECT ${`${event.user_id}:${event.period}`}, ${event.user_id}, ${event.period}, ${seed.planId}, ${seed.includedCreditMicros}, ${seed.graceCreditMicros}
-			 WHERE NOT EXISTS (SELECT 1 FROM usage_event WHERE idempotency_key = ${event.idempotency_key})
-			 ON CONFLICT (user_id, period) DO UPDATE SET
-			   plan_id = excluded.plan_id,
-			   included_credit_micros = excluded.included_credit_micros,
-			   grace_credit_micros = excluded.grace_credit_micros,
-			   updated_at = CURRENT_TIMESTAMP`),
+        id, user_id, period, plan_id, included_credit_micros, grace_credit_micros
+        ) SELECT ${`${event.user_id}:${event.period}`}, ${event.user_id}, ${event.period},
+          ${seed.planId}, ${seed.includedCreditMicros}, ${seed.graceCreditMicros}
+        WHERE NOT EXISTS (SELECT 1 FROM usage_event WHERE idempotency_key = ${event.idempotency_key})
+        ON CONFLICT (user_id, period) DO UPDATE SET
+          plan_id = excluded.plan_id,
+          included_credit_micros = excluded.included_credit_micros,
+          grace_credit_micros = excluded.grace_credit_micros,
+          updated_at = CURRENT_TIMESTAMP`),
       this.database
         .update(usageBalance)
         .set({
           spent_credit_micros: sql`${usageBalance.spent_credit_micros} + ${event.credit_micros}`,
-          overrun_credit_micros: sql`${usageBalance.overrun_credit_micros} + CASE WHEN ${creditsEnforced} AND ${usageBalance.overage_enabled} = 0 THEN ${spendPastCeiling(event.credit_micros)} ELSE 0 END`,
-          overage_credit_micros: sql`${usageBalance.overage_credit_micros} + CASE WHEN ${creditsEnforced} AND ${usageBalance.overage_enabled} = 1 THEN ${spendPastCeiling(event.credit_micros)} ELSE 0 END`,
+          overrun_credit_micros: sql`${usageBalance.overrun_credit_micros} + ${whenOverageIs(false, pastCeiling)}`,
+          overage_credit_micros: sql`${usageBalance.overage_credit_micros} + ${whenOverageIs(true, pastCeiling)}`,
           last_event_at: sql`MAX(COALESCE(${usageBalance.last_event_at}, ''), ${event.occurred_at})`,
         })
         .where(
@@ -322,6 +332,7 @@ export class UsageEventRepository extends BaseRepository {
     const statements = events.flatMap((event) => {
       const returned = -event.credit_micros;
       const chargeIsUnchanged = runChargeUnchanged(this.database, runId, expected);
+      const returnedFromPastCeiling = spendReturnedFromPastCeiling(returned);
 
       expected -= returned;
 
@@ -329,8 +340,10 @@ export class UsageEventRepository extends BaseRepository {
         this.database
           .update(usageBalance)
           .set({
-            overrun_credit_micros: sql`MAX(0, ${usageBalance.overrun_credit_micros} - CASE WHEN ${creditsEnforced} AND ${usageBalance.overage_enabled} = 0 THEN ${spendReturnedFromPastCeiling(returned)} ELSE 0 END)`,
-            overage_credit_micros: sql`MAX(0, ${usageBalance.overage_credit_micros} - CASE WHEN ${creditsEnforced} AND ${usageBalance.overage_enabled} = 1 THEN ${spendReturnedFromPastCeiling(returned)} ELSE 0 END)`,
+            overrun_credit_micros: sql`MAX(0,
+              ${usageBalance.overrun_credit_micros} - ${whenOverageIs(false, returnedFromPastCeiling)})`,
+            overage_credit_micros: sql`MAX(0,
+              ${usageBalance.overage_credit_micros} - ${whenOverageIs(true, returnedFromPastCeiling)})`,
             spent_credit_micros: sql`MAX(0, ${usageBalance.spent_credit_micros} - ${returned})`,
           })
           .where(
@@ -430,9 +443,12 @@ export class UsageEventRepository extends BaseRepository {
   }> {
     const row = await this.database
       .select({
-        requests: sql<number>`COUNT(DISTINCT COALESCE(${usageEvent.message_id}, ${usageEvent.completion_id}, ${usageEvent.id}))`,
-        input_tokens: sql<number>`COALESCE(SUM(CASE WHEN ${usageEvent.unit} LIKE '%input_tokens' THEN ${usageEvent.quantity} ELSE 0 END), 0)`,
-        output_tokens: sql<number>`COALESCE(SUM(CASE WHEN ${usageEvent.unit} LIKE '%output_tokens' THEN ${usageEvent.quantity} ELSE 0 END), 0)`,
+        requests: sql<number>`COUNT(DISTINCT COALESCE(${usageEvent.message_id},
+          ${usageEvent.completion_id}, ${usageEvent.id}))`,
+        input_tokens: sql<number>`COALESCE(SUM(CASE WHEN ${usageEvent.unit} LIKE '%input_tokens'
+          THEN ${usageEvent.quantity} ELSE 0 END), 0)`,
+        output_tokens: sql<number>`COALESCE(SUM(CASE WHEN ${usageEvent.unit} LIKE '%output_tokens'
+          THEN ${usageEvent.quantity} ELSE 0 END), 0)`,
         cost_micros: totalCostMicros,
       })
       .from(usageEvent)
@@ -608,10 +624,12 @@ export class UsageEventRepository extends BaseRepository {
         >`COALESCE(SUM(CASE WHEN ${usageEvent.unit} LIKE '%input_tokens' THEN ${usageEvent.quantity} ELSE 0 END), 0)`,
         refunded_credit_micros: sql<
           ChatRunUsageEventSummaryRow["refunded_credit_micros"]
-        >`COALESCE(SUM(CASE WHEN ${usageEvent.reason} = 'platform_failure_refund' THEN -${usageEvent.credit_micros} ELSE 0 END), 0)`,
+        >`COALESCE(SUM(CASE WHEN ${usageEvent.reason} = 'platform_failure_refund'
+          THEN -${usageEvent.credit_micros} ELSE 0 END), 0)`,
         absorbed_credit_micros: sql<
           ChatRunUsageEventSummaryRow["absorbed_credit_micros"]
-        >`COALESCE(SUM(CASE WHEN ${usageEvent.reason} = 'run_cap_absorbed' THEN -${usageEvent.credit_micros} ELSE 0 END), 0)`,
+        >`COALESCE(SUM(CASE WHEN ${usageEvent.reason} = 'run_cap_absorbed'
+          THEN -${usageEvent.credit_micros} ELSE 0 END), 0)`,
       })
       .from(usageEvent)
       .where(inArray(usageEvent.run_id, runIds))
