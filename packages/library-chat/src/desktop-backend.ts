@@ -1,10 +1,8 @@
 import type {
   AgentBranchChanges,
-  AgentSessionEvent,
   AgentTurnChanges,
   AgentWorktree,
   AgentThreadBinding,
-  DesktopAgentProcessRunRequest,
   AgentDirectory,
   DesktopLocalToolRequest,
   DesktopToolResult,
@@ -28,14 +26,6 @@ export interface DesktopRun {
   cancel: () => void;
 }
 
-export interface AgentSessionSpec {
-  sessionId: string;
-  resume: boolean;
-  isolated?: boolean;
-  sandboxed?: boolean;
-  mcpConfig?: string | null;
-}
-
 export interface AgentWorkspaceOptions {
   worktree: boolean;
 }
@@ -44,11 +34,12 @@ export interface DesktopAgentSession {
   sessionKey: string;
   clientVersion?: string;
   directoryPath: string;
+  homePath: string;
   head: string | null;
   adopted: boolean;
   worktree: AgentWorktree | null;
-  events: AsyncIterable<AgentSessionEvent>;
-  transport: AsyncIterable<string>;
+  messages: AsyncIterable<string>;
+  lastDiagnostic: () => string | null;
   send: (payload: string) => Promise<void>;
   stop: () => Promise<void>;
 }
@@ -63,15 +54,12 @@ export interface DesktopBackend {
   ) => Promise<DesktopRuntimeReadiness>;
   discoverModels: (endpointId: string) => Promise<DiscoveredModel[]>;
   startModelRun: (request: DesktopModelRunRequest) => Promise<DesktopRun>;
-  startAgentProcessRun: (request: DesktopAgentProcessRunRequest) => Promise<DesktopRun>;
   probeAgentTool: (driver: AgentRuntimeVendor) => Promise<AgentToolState>;
-  agentSupportsSessions: (driver: AgentRuntimeVendor) => Promise<boolean>;
   startAgentSession: (
     driver: AgentRuntimeVendor,
     directoryId: string,
     conversationId: string,
-    session?: AgentSessionSpec,
-    workspace?: AgentWorkspaceOptions,
+    workspace: AgentWorkspaceOptions,
   ) => Promise<DesktopAgentSession>;
   agentWorktree: (directoryId: string, conversationId: string) => Promise<AgentWorktree | null>;
   snapshotAgentWorkspace: (directoryId: string, conversationId: string) => Promise<string | null>;

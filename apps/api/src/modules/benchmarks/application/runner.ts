@@ -567,7 +567,7 @@ async function claimBenchmarkRun(
     return failRun(repositories, run.id, "The benchmark changed version before this run finished");
   }
 
-  const refusal = officialRunRefusal(run);
+  const refusal = await officialRunRefusal(run);
 
   if (refusal) {
     await runs.update(run.id, { status: "cancelled", failure_reason: refusal });

@@ -173,6 +173,9 @@
       "path": "packages/library-model-catalogue/tsconfig.json"
     },
     {
+      "path": "packages/library-model-catalogue/tsconfig.typecheck.json"
+    },
+    {
       "path": "packages/library-model-registry/tsconfig.json"
     },
     {

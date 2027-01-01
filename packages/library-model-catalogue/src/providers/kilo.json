@@ -1,0 +1,101 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://kilo.ai/privacy"
+    },
+    "dataLocation": {
+      "kind": "routed",
+      "source": "https://kilo.ai/privacy"
+    },
+    "supportsResponseFormat": true
+  },
+  "overrides": {
+    "anthropic/claude-opus-4.1": {
+      "supportsTopP": false
+    },
+    "anthropic/claude-opus-4.5": {
+      "supportsTopP": false
+    },
+    "anthropic/claude-opus-4.6": {
+      "supportsTopP": false
+    }
+  },
+  "models": {
+    "gemini-2.5-pro": {
+      "name": "Gemini 2.5 Pro",
+      "description": "Google's proven reasoning model for coding, math, and multimodal analysis",
+      "contextWindow": 1048576,
+      "knowledgeCutoffDate": "January 2025",
+      "supportsToolCalls": true,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "releaseDate": "June 17, 2025",
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "thinking"],
+        "defaultEffort": "none"
+      },
+      "maxTokens": 65536,
+      "strengths": ["document", "tool_use"],
+      "lastUpdated": "June 17, 2025",
+      "costPer1kInputTokens": 0.00125,
+      "costPer1kOutputTokens": 0.01,
+      "matchingModel": "gemini-2.5-pro",
+      "family": "gemini-pro"
+    },
+    "google/gemini-3-pro-image-preview": {
+      "name": "Nano Banana Pro Preview",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "contextWindow": 65536,
+      "maxTokens": 32768,
+      "knowledgeCutoffDate": "January 2025",
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "modalities": {
+        "input": ["image", "text", "pdf"],
+        "output": ["text", "image"]
+      },
+      "strengths": ["vision", "document", "image", "creative"],
+      "releaseDate": "November 20, 2025",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["high"],
+        "defaultEffort": "high"
+      },
+      "lastUpdated": "November 20, 2025",
+      "costPer1kInputTokens": 0.002,
+      "costPer1kOutputTokens": 0.012,
+      "costPer1kReasoningTokens": 0.012,
+      "matchingModel": "google/gemini-3-pro-image-preview",
+      "family": "nano-banana-pro"
+    },
+    "google/gemini-3.1-flash-image-preview": {
+      "name": "Nano Banana 2 Preview",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "contextWindow": 65536,
+      "knowledgeCutoffDate": "January 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "maxTokens": 65536,
+      "modalities": {
+        "input": ["text", "image", "pdf"],
+        "output": ["text", "image"]
+      },
+      "strengths": ["vision", "document", "image", "creative"],
+      "releaseDate": "February 26, 2026",
+      "supportsResponseFormat": true,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "minimal", "high"],
+        "defaultEffort": "none"
+      },
+      "lastUpdated": "February 26, 2026",
+      "costPer1kInputTokens": 0.0005,
+      "costPer1kOutputTokens": 0.003,
+      "matchingModel": "google/gemini-3.1-flash-image-preview",
+      "family": "nano-banana"
+    }
+  }
+}

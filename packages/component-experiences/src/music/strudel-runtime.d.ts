@@ -60,10 +60,3 @@ declare module "@strudel/midi" {
 
   export default strudelMidi;
 }
-
-declare module "@strudel/soundfonts" {
-  export function registerSoundfonts(): Promise<void>;
-  const strudelSoundfonts: Record<string, unknown>;
-
-  export default strudelSoundfonts;
-}

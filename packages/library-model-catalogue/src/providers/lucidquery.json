@@ -1,0 +1,20 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://lucidquery.com/terms"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://lucidquery.com/privacy"
+    }
+  },
+  "overrides": {
+    "lucidquery-agi-01-frontier": {
+      "isFeatured": true
+    },
+    "lucidquery-agi-01-swift": {
+      "isFeatured": true
+    }
+  }
+}

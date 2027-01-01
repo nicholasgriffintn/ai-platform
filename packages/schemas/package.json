@@ -93,6 +93,7 @@
   },
   "dependencies": {
     "@ngriffin_uk/polychat-utility-core": "workspace:^",
+    "croner": "11.2.2",
     "zod": "catalog:"
   },
   "devDependencies": {

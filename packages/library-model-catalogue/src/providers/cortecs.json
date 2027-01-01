@@ -1,0 +1,28 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "account_setting",
+      "source": "https://docs.cortecs.ai/security-and-compliance/zero-data-retention-zdr.md"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["eu"],
+      "source": "https://docs.cortecs.ai/security-and-compliance/data-governance-and-controls.md"
+    }
+  },
+  "overrides": {
+    "claude-opus4-8": {
+      "isFeatured": true
+    },
+    "claude-opus-5.5": {
+      "isFeatured": true
+    },
+    "gpt-6-luna": {
+      "isFeatured": true
+    },
+    "gpt-6.1-sol": {
+      "isFeatured": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://inference.net/terms-of-service"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.inference.net/"
+    }
+  }
+}

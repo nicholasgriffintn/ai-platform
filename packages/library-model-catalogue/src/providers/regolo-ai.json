@@ -1,0 +1,25 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://regolo.ai/zero-data-retention/"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["eu"],
+      "source": "https://regolo.ai/zero-data-retention/"
+    }
+  },
+  "overrides": {
+    "mistral-small-4-119b": {
+      "isFeatured": true
+    },
+    "qwen-image": {
+      "isFeatured": true
+    },
+    "qwen3.8-27b": {
+      "isFeatured": true
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { hostManifest } from "@ngriffin_uk/polychat-ai-model-providers";
+import { hostDefinition, loadHostManifest } from "@ngriffin_uk/polychat-ai-model-providers";
 import { estimateMonthlyHostingCost } from "@ngriffin_uk/polychat-library-model-registry";
 import { authorise } from "@ngriffin_uk/polychat-library-policy";
 import {
@@ -23,6 +23,7 @@ import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import type { Repositories } from "~/infrastructure/database/repositories";
 import { AuditRepository } from "~/modules/audit/infrastructure/AuditRepository";
 import { requireHostingBudgetCompatibility } from "~/modules/model-governance/application/hosting-budgets";
+import { withProviderErrors } from "~/modules/model-governance/application/provider-errors";
 import {
   accrueDeploymentCost,
   preflightWorkspaceSpend,
@@ -108,7 +109,9 @@ async function prepareDeployment(
   const repositories = context.repositories;
   const projectId = await requireWorkspaceProject(context, workspaceId, request.projectId);
   const { spec } = request;
-  const host = hostManifest(spec.target.provider, spec.target.target);
+  const host = await withProviderErrors(() =>
+    loadHostManifest(spec.target.provider, spec.target.target),
+  );
 
   await requireHostingBudgetCompatibility(repositories, workspaceId, projectId, host);
 
@@ -497,7 +500,7 @@ export async function scaleDeployment(
   if (
     scaling.minReplicas === 0 &&
     deployment.spec.shape === "dedicated" &&
-    !hostManifest(deployment.provider, deployment.host).scaleToZero
+    !hostDefinition(deployment.provider, deployment.host).scaleToZero
   ) {
     throw badRequest("This host requires at least one replica");
   }
@@ -561,7 +564,7 @@ export async function applyDeploymentState(
 ): Promise<ModelDeploymentRecord> {
   if (
     action === "pause" &&
-    hostManifest(deployment.provider, deployment.host).pauseSupported === false
+    hostDefinition(deployment.provider, deployment.host).pauseSupported === false
   ) {
     throw conflict(
       "This provider cannot pause deployments. Delete the deployment to stop its compute costs.",

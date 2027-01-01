@@ -1,16 +1,8 @@
 import type { MemoryEvidence } from "@ngriffin_uk/polychat-schemas";
 
-import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import type { IEnv, IUser, IUserSettings } from "~/types";
+import type { IUserSettings } from "~/types";
 
 export type MemoryProviderId = "documents" | "hindsight" | "honcho";
-
-export interface MemoryProviderContext {
-  env: IEnv;
-  user?: IUser;
-  userSettings?: IUserSettings | null;
-  serviceContext?: ServiceContext;
-}
 
 export interface MemoryStoreInput {
   text: string;

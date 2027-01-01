@@ -1,6 +1,5 @@
 import type {
   BenchmarkCategory,
-  BenchmarkEntrant,
   BenchmarkId,
   BenchmarkItemDetail,
   BenchmarkMetricDefinition,
@@ -145,10 +144,6 @@ export function standingReadout(
   }
 
   return { primary: standingLabel(benchmark, standing), secondary: null };
-}
-
-export function entrantModelId(entrant: BenchmarkEntrant): string | null {
-  return entrant.kind === "model" ? entrant.modelId : null;
 }
 
 export function rankLabel(standing: Pick<BenchmarkStanding, "rank" | "tied">): string {

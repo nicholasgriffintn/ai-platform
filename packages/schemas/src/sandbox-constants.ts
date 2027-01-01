@@ -1,14 +1,6 @@
 import type { ContainerInstanceType } from "./pricing/cloudflare.js";
 import type { ReasoningEffort } from "./reasoning.js";
 
-export const SANDBOX_PROMPT_STRATEGIES = [
-  "auto",
-  "feature-delivery",
-  "bug-fix",
-  "refactor",
-  "test-hardening",
-] as const;
-
 export const SANDBOX_RUNS_CAPABILITY_ID = "sandbox_runs";
 export const SANDBOX_WORKSPACE_INSTANCE_TYPE = "standard-1" satisfies ContainerInstanceType;
 export const SANDBOX_RUN_PROOF_MAX_CHANGED_FILES = 200;
@@ -28,7 +20,6 @@ export const SANDBOX_TIMEOUT_DEFAULT_SECONDS = 900;
 export const SANDBOX_TIMEOUT_MAX_SECONDS = 7200;
 export const SANDBOX_TRUST_LEVELS = ["strict", "balanced", "trusted"] as const;
 
-export type SandboxPromptStrategy = (typeof SANDBOX_PROMPT_STRATEGIES)[number];
 export type SandboxTaskType = (typeof SANDBOX_TASK_TYPES)[number];
 export type SandboxTrustLevel = (typeof SANDBOX_TRUST_LEVELS)[number];
 

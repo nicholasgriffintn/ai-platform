@@ -89,28 +89,3 @@ export interface IUserSettings {
   tool_rules: ToolRule[];
   onboarding_seen: string[];
 }
-
-export interface UserSettings {
-  id: string;
-  user_id: number;
-  nickname: string | null;
-  job_role: string | null;
-  location: string | null;
-  traits: string | null;
-  preferences: string | null;
-  tracking_enabled: boolean;
-  public_key: string | null;
-  private_key: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ModelSettings {
-  id: string;
-  user_id: number;
-  model_id: string;
-  enabled: boolean;
-  api_key: string | null;
-  created_at: string;
-  updated_at: string;
-}

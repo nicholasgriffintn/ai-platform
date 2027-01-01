@@ -76,7 +76,7 @@ export async function resolveExecutableModelForRequest({
   config: ModelConfigItem;
   credentialAuthority: CredentialAuthority;
 }> {
-  const visibleModels = await filterModelsForUserAccess(getModels(), env, user?.id, {
+  const visibleModels = await filterModelsForUserAccess(await getModels(), env, user?.id, {
     shouldUseCache: false,
     includePlatformModels: true,
   });

@@ -1,16 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { parseServerSentEventBuffer } from "./server-sent-events.js";
+import { createServerSentEventParser, encodeServerSentEvent } from "./server-sent-events.js";
 
-describe("parseServerSentEventBuffer", () => {
-  it("returns an incomplete trailing event for the next parse cycle", () => {
+describe("createServerSentEventParser", () => {
+  it("joins events split mid-character and reads an unterminated final event", () => {
     const onEvent = vi.fn();
-    const remaining = parseServerSentEventBuffer<{ type: string }>(
-      `data: {"type":"run_started"}\n\ndata: {"type":"run`,
-      { onEvent },
-    );
+    const onError = vi.fn();
+    const parser = createServerSentEventParser({ onEvent, onError });
+    const bytes = encodeServerSentEvent({ text: "🦜" });
 
-    expect(onEvent).toHaveBeenCalledOnce();
-    expect(remaining).toBe(`data: {"type":"run`);
+    parser.push(bytes.slice(0, 18));
+    parser.push(bytes.slice(18));
+    parser.push(new TextEncoder().encode('data: not json\n\ndata: [DONE]\n\ndata: {"last":true}'));
+    parser.finish();
+
+    expect(onEvent.mock.calls).toEqual([[{ text: "🦜" }], [{ last: true }]]);
+    expect(onError).toHaveBeenCalledOnce();
   });
 });

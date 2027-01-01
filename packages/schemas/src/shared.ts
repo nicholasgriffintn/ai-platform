@@ -113,12 +113,3 @@ export const statusResponseSchema = z.object({
   responseTime: z.number().meta({ example: 100 }),
   checks: z.record(z.string(), z.any()).meta({ example: { database: { status: "healthy" } } }),
 });
-
-export const metricsParamsSchema = z.object({
-  environment: z.string().optional(),
-  app: z.string().optional(),
-  status: z.string().optional(),
-  type: z.string().optional(),
-  limit: z.string().optional(),
-  timeframe: z.string().optional(),
-});

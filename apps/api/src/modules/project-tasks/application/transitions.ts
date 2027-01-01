@@ -58,7 +58,3 @@ export function assertProjectTaskTransition(params: {
     throw isTaskError(error) ? fromTaskError(error) : error;
   }
 }
-
-export function isRunnableStatus(status: ProjectTaskStatus): boolean {
-  return status === "backlog" || status === "blocked" || status === "review";
-}

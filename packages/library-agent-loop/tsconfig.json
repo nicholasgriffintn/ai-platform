@@ -26,9 +26,6 @@
       "path": "../library-tools"
     },
     {
-      "path": "../utility-core"
-    },
-    {
       "path": "../utility-server"
     }
   ]

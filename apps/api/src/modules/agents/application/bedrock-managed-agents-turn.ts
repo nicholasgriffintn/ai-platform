@@ -43,7 +43,7 @@ export async function resolveBedrockManagedAgentModel(params: {
     undefined,
     params.user.id,
   );
-  const models = Object.values(getModels()).filter(
+  const models = Object.values(await getModels()).filter(
     (model) => model.provider === "bedrock-mantle" && model.matchingModel.startsWith("openai."),
   );
   const selected =

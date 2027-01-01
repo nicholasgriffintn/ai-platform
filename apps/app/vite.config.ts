@@ -118,21 +118,7 @@ const chunkGroups = [
   },
   {
     name: "ui-vendor",
-    packages: [
-      "@radix-ui/react-checkbox",
-      "@radix-ui/react-dialog",
-      "@radix-ui/react-dropdown-menu",
-      "@radix-ui/react-label",
-      "@radix-ui/react-popover",
-      "@radix-ui/react-select",
-      "@radix-ui/react-slider",
-      "@radix-ui/react-slot",
-      "@radix-ui/react-switch",
-      "@radix-ui/react-tabs",
-      "@radix-ui/react-toggle",
-      "@radix-ui/react-toggle-group",
-      "virtua",
-    ],
+    packages: ["@radix-ui", "virtua"],
   },
   {
     name: "icons-vendor",
@@ -156,18 +142,7 @@ const chunkGroups = [
   },
   {
     name: "strudel-vendor",
-    packages: [
-      "@strudel/codemirror",
-      "@strudel/core",
-      "@strudel/draw",
-      "@strudel/hydra",
-      "@strudel/midi",
-      "@strudel/mini",
-      "@strudel/soundfonts",
-      "@strudel/tonal",
-      "@strudel/transpiler",
-      "@strudel/webaudio",
-    ],
+    packages: ["@strudel"],
   },
 ];
 

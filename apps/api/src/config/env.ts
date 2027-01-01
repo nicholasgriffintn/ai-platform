@@ -13,16 +13,15 @@ import type { TaskMessage } from "@ngriffin_uk/polychat-ai-workflows";
 import type { FlagshipBinding } from "@ngriffin_uk/polychat-library-flags";
 import type { AgentHarnessRpc, TaskType } from "@ngriffin_uk/polychat-schemas";
 
-export type RequireAtLeastOne<T, Keys extends keyof T = keyof T> = Pick<T, Exclude<keyof T, Keys>> &
-  {
-    [K in Keys]-?: Required<Pick<T, K>> & Partial<Pick<T, Exclude<Keys, K>>>;
-  }[Keys];
+import type { DurableObjectBinding } from "~/infrastructure/durable-objects/client";
+import type { ConversationCoordinatorRpc } from "~/modules/conversations/infrastructure/coordinator/object";
+import type { MachineRunCoordinatorRpc } from "~/modules/machines/infrastructure/run-coordinator";
+import type { RealtimeProxyCoordinatorRpc } from "~/modules/realtime/infrastructure/proxy-coordinator/object";
+import type { SandboxRunCoordinatorRpc } from "~/modules/sandbox/infrastructure/run-coordinator/object";
+import type { SiteRuntimeRpc } from "~/modules/sites/infrastructure/runtime";
+import type { UserSyncCoordinatorRpc } from "~/modules/sync/infrastructure/coordinator/object";
 
-export type {
-  CredentialAuthority,
-  ReasoningEffortLevel,
-  VerbosityLevel,
-} from "@ngriffin_uk/polychat-ai-models";
+export type { CredentialAuthority } from "@ngriffin_uk/polychat-ai-models";
 
 export type IEnv = {
   TELEMETRY_STREAM?: TelemetryStream;
@@ -54,14 +53,14 @@ export type IEnv = {
   CLOUDFLARE_AI_SEARCH_INSTANCE?: string;
   SANDBOX_WORKER?: Fetcher;
   AGENT_WORKER?: Fetcher & AgentHarnessRpc;
-  SITES_RUNTIME?: DurableObjectNamespace;
+  SITES_RUNTIME?: DurableObjectBinding<SiteRuntimeRpc>;
   LOADER?: WorkerLoader;
   FLAGS?: FlagshipBinding;
-  SANDBOX_RUN_COORDINATOR?: DurableObjectNamespace;
-  MACHINE_RUN_COORDINATOR?: DurableObjectNamespace;
-  CONVERSATION_COORDINATOR?: DurableObjectNamespace;
-  USER_SYNC_COORDINATOR?: DurableObjectNamespace;
-  REALTIME_PROXY_COORDINATOR?: DurableObjectNamespace;
+  SANDBOX_RUN_COORDINATOR?: DurableObjectBinding<SandboxRunCoordinatorRpc>;
+  MACHINE_RUN_COORDINATOR?: DurableObjectBinding<MachineRunCoordinatorRpc>;
+  CONVERSATION_COORDINATOR?: DurableObjectBinding<ConversationCoordinatorRpc>;
+  USER_SYNC_COORDINATOR?: DurableObjectBinding<UserSyncCoordinatorRpc>;
+  REALTIME_PROXY_COORDINATOR?: DurableObjectBinding<RealtimeProxyCoordinatorRpc>;
   GROK_API_KEY?: string;
   HUGGINGFACE_TOKEN?: string;
   REPLICATE_API_TOKEN?: string;
@@ -98,8 +97,6 @@ export type IEnv = {
   OPENAI_API_KEY?: string;
   GOOGLE_STUDIO_API_KEY?: string;
   GROQ_API_KEY?: string;
-  BASIN_SQL_API_TOKEN?: string;
-  TELEMETRY_CATALOG_BUCKET?: string;
   ARTIFICIAL_ANALYSIS_API_KEY?: string;
   AI_OBSERVABILITY_ENABLED?: string;
   OLLAMA_CLOUD_API_KEY?: string;

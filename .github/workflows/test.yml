@@ -100,7 +100,7 @@ jobs:
             "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
             --jq '.[].filename')"
 
-          if printf '%s\n' "$changed_files" | grep -Eq '^(apps/(api|app|sandbox-worker|training)/|packages/|\.github/workflows/test\.yml$|package\.json$|playwright\.config\.ts$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.playwright\.json$)'; then
+          if printf '%s\n' "$changed_files" | grep -Eq '^(apps/(api|app|sandbox-worker)/|packages/|\.github/workflows/test\.yml$|package\.json$|playwright\.config\.ts$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.playwright\.json$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

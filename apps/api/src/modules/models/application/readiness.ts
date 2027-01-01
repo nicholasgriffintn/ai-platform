@@ -7,16 +7,10 @@ import {
   requiresPaidPlan,
 } from "@ngriffin_uk/polychat-schemas";
 
-import {
-  MODEL_READINESS_TTL_MS,
-  MODEL_RUNTIME_READINESS_STATUSES,
-  type ModelRuntimeReadinessStatus,
-} from "~/config/models";
+import { MODEL_READINESS_TTL_MS, type ModelRuntimeReadinessStatus } from "~/config/models";
 import type { IUser } from "~/types";
 
 export type { ModelRuntimeReadinessStatus } from "~/config/models";
-
-export { MODEL_RUNTIME_READINESS_STATUSES };
 
 export interface ModelReadinessOptions {
   runtimeStatus?: ModelRuntimeReadinessStatus;

@@ -46,10 +46,3 @@ export async function loadModelPermissions(
     updatedBy: record?.updated_by ?? null,
   };
 }
-
-export function actionsForRole(
-  permissions: ResolvedPermissions,
-  role: WorkspaceRole,
-): ModelPlatformAction[] {
-  return permissions.grants[role];
-}

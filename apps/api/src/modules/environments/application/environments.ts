@@ -123,11 +123,3 @@ export async function actOnEnvironment(
 
   return definition.act(scope, id, action);
 }
-
-export async function requireEnvironmentKind(
-  scope: EnvironmentScope,
-  id: string,
-  kind: EnvironmentKind,
-): Promise<void> {
-  await resolve(scope, id, kind);
-}

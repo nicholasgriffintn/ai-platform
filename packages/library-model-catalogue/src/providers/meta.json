@@ -1,0 +1,17 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://dev.meta.ai/legal/terms-of-service"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://dev.meta.ai/legal/terms-of-service"
+    }
+  },
+  "overrides": {
+    "muse-spark-1.3": {
+      "isFeatured": true
+    }
+  }
+}

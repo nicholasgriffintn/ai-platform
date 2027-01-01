@@ -94,12 +94,6 @@ export const sandboxPreviewAuthorisationRequestSchema = z
   })
   .strict();
 
-export const sandboxPreviewConsumeRequestSchema = z
-  .object({
-    bootstrapJti: sandboxPreviewIdSchema,
-  })
-  .strict();
-
 export const sandboxPreviewAuthorisationResponseSchema = z
   .object({
     expiresAt: z.string().trim().min(1),

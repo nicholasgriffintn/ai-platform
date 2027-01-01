@@ -1,0 +1,13 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://thinkingmachines.ai/legal/privacy/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://thinkingmachines.ai/tinker/"
+    },
+    "supportsResponseFormat": true
+  }
+}

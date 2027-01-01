@@ -244,5 +244,3 @@ export function useDrawingStudio(enabled: boolean, projectId?: string) {
     showDrawingList,
   };
 }
-
-export type DrawingStudioState = ReturnType<typeof useDrawingStudio>;

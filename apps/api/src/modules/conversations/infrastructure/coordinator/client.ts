@@ -1,25 +1,18 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import {
   THREAD_LEASE_RENEWAL_INTERVAL_MS,
-  threadLeaseAcquisitionSchema,
-  threadLeaseOwnershipSchema,
-  threadLeaseReleaseSchema,
-  threadLeaseRenewalSchema,
-  threadStatusSchema,
   type ThreadOperation,
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import {
-  getDurableObjectStub,
-  postDurableObjectJson,
-} from "~/infrastructure/durable-objects/client";
+import { callDurableObject, getDurableObjectStub } from "~/infrastructure/durable-objects/client";
 import type { ConversationWriteFence } from "~/modules/conversations/domain/write-fence";
 import type { IEnv } from "~/types";
 
+import type { ConversationCoordinatorRpc } from "./object";
+
 const logger = getLogger({ prefix: "services/conversations/coordinator/client" });
-const COORDINATOR_ORIGIN = "https://conversation-coordinator";
 
 type CoordinatorOutcome<T> =
   | { status: "ok"; data: T }
@@ -29,8 +22,7 @@ type CoordinatorOutcome<T> =
 async function callCoordinator<T>(
   env: IEnv | undefined,
   conversationId: string,
-  path: string,
-  body?: unknown,
+  call: (coordinator: ConversationCoordinatorRpc) => Promise<T>,
 ): Promise<CoordinatorOutcome<T>> {
   const stub = getDurableObjectStub(env?.CONVERSATION_COORDINATOR, conversationId);
 
@@ -39,21 +31,9 @@ async function callCoordinator<T>(
   }
 
   try {
-    const response = await postDurableObjectJson(stub, `${COORDINATOR_ORIGIN}${path}`, body);
-
-    if (!response.ok) {
-      logger.error("Conversation coordinator refused a call", {
-        conversationId,
-        path,
-        status: response.status,
-      });
-
-      return { status: "failed" };
-    }
-
-    return { status: "ok", data: (await response.json()) as T };
+    return { status: "ok", data: await callDurableObject(() => call(stub)) };
   } catch (error) {
-    logger.error("Conversation coordinator call failed", { error, path, conversationId });
+    logger.error("Conversation coordinator call failed", { error, conversationId });
 
     return { status: "failed" };
   }
@@ -117,26 +97,24 @@ function createThreadLease(
     stopRenewal();
   };
 
-  const renew = async () => {
-    if (released || lost) {
-      return;
-    }
+  const extend = async (): Promise<boolean> => {
+    const outcome = await callCoordinator(request.env, request.conversationId, (coordinator) =>
+      coordinator.renewLease(ownerToken),
+    );
 
-    const outcome = await callCoordinator<unknown>(request.env, request.conversationId, "/renew", {
-      ownerToken,
-    });
-    const parsed =
-      outcome.status === "ok" ? threadLeaseRenewalSchema.safeParse(outcome.data) : null;
-
-    if (!parsed?.success || !parsed.data.renewed) {
+    if (outcome.status !== "ok" || !outcome.data) {
       markLost();
 
-      return;
+      return false;
     }
 
-    expiresAt = parsed.data.expiresAt;
+    expiresAt = outcome.data;
 
-    if (!released) {
+    return true;
+  };
+
+  const renew = async () => {
+    if (!released && !lost && (await extend()) && !released) {
       scheduleRenewal();
     }
   };
@@ -153,22 +131,10 @@ function createThreadLease(
   };
 
   const assertOwned = async () => {
-    if (released || lost) {
+    if (released || lost || !(await extend())) {
       throw leaseOwnershipLostError();
     }
 
-    const outcome = await callCoordinator<unknown>(request.env, request.conversationId, "/assert", {
-      ownerToken,
-    });
-    const parsed =
-      outcome.status === "ok" ? threadLeaseOwnershipSchema.safeParse(outcome.data) : null;
-
-    if (!parsed?.success || !parsed.data.owned) {
-      markLost();
-      throw leaseOwnershipLostError();
-    }
-
-    expiresAt = parsed.data.expiresAt;
     scheduleRenewal();
   };
 
@@ -181,16 +147,11 @@ function createThreadLease(
     stopRenewal();
     await renewalInFlight;
 
-    const outcome = await callCoordinator<unknown>(
-      request.env,
-      request.conversationId,
-      "/release",
-      { ownerToken },
+    const outcome = await callCoordinator(request.env, request.conversationId, (coordinator) =>
+      coordinator.releaseLease(ownerToken),
     );
-    const parsed =
-      outcome.status === "ok" ? threadLeaseReleaseSchema.safeParse(outcome.data) : null;
 
-    if (!parsed?.success) {
+    if (outcome.status !== "ok") {
       logger.error("Conversation lease release could not be confirmed", {
         conversationId: request.conversationId,
         kind: request.kind,
@@ -214,55 +175,41 @@ function createThreadLease(
 
 export async function acquireThread(params: ThreadLockRequest): Promise<ThreadLockAcquisition> {
   const ownerToken = generateId();
-  const outcome = await callCoordinator<unknown>(params.env, params.conversationId, "/acquire", {
-    kind: params.kind,
-    ownerToken,
-  });
-  const parsed =
-    outcome.status === "ok" ? threadLeaseAcquisitionSchema.safeParse(outcome.data) : null;
+  const outcome = await callCoordinator(params.env, params.conversationId, (coordinator) =>
+    coordinator.acquireLease(params.kind, ownerToken),
+  );
 
-  if (!parsed?.success) {
-    return {
-      acquired: false,
-      currentOperation: null,
-      reason: "unavailable",
-    };
+  if (outcome.status !== "ok") {
+    return { acquired: false, currentOperation: null, reason: "unavailable" };
   }
 
-  if (!parsed.data.acquired) {
-    return {
-      acquired: false,
-      currentOperation: parsed.data.currentOperation,
-      reason: "busy",
-    };
-  }
+  const { data } = outcome;
 
-  return {
-    acquired: true,
-    lease: createThreadLease(params, ownerToken, parsed.data.expiresAt),
-  };
+  return data.acquired === false
+    ? { acquired: false, currentOperation: data.currentOperation, reason: "busy" }
+    : { acquired: true, lease: createThreadLease(params, ownerToken, data.expiresAt) };
 }
 
 export async function getActiveThreadOperation(params: {
   env: IEnv | undefined;
   conversationId: string;
 }): Promise<ThreadOperation | null | undefined> {
-  const outcome = await callCoordinator<unknown>(params.env, params.conversationId, "/status");
+  const outcome = await callCoordinator(params.env, params.conversationId, (coordinator) =>
+    coordinator.readOperation(),
+  );
 
   if (outcome.status === "unavailable") {
     return undefined;
   }
 
-  const parsed = outcome.status === "ok" ? threadStatusSchema.safeParse(outcome.data) : null;
-
-  if (!parsed?.success) {
+  if (outcome.status === "failed") {
     throw new AssistantError(
       "Conversation status is temporarily unavailable",
       ErrorType.EXTERNAL_API_ERROR,
     );
   }
 
-  return parsed.data.status === "running" ? parsed.data.currentOperation : null;
+  return outcome.data;
 }
 
 export function threadBusyError(currentOperation?: ThreadOperation | null): AssistantError {

@@ -23,9 +23,6 @@
       "path": "./tsconfig.json"
     },
     {
-      "path": "../ai-models"
-    },
-    {
       "path": "../ai-prompts"
     },
     {

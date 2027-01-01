@@ -1,4 +1,4 @@
-import { availableModalities } from "@ngriffin_uk/polychat-ai-models";
+import { availableModalities, getAvailableStrengths } from "@ngriffin_uk/polychat-ai-models";
 import {
   artificialAnalysisModelsResponseSchema,
   errorResponseSchema,
@@ -26,7 +26,6 @@ import {
   listModelsByModality,
   listModelsByOutputModality,
   listModelsByStrength,
-  listStrengths,
 } from "~/modules/models/application";
 import {
   getSystemModelChoices,
@@ -102,7 +101,9 @@ defineResource(app, { idParam: "model_id", tags: ["models"] }, (models) => {
       querySchema: listModelsQuerySchema,
       responses: { 400: { description: "Unknown capability", schema: errorResponseSchema } },
       handler: async ({ query, serviceContext, user }) => {
-        if (query.capability && !listStrengths().includes(query.capability)) {
+        const capabilities = await getAvailableStrengths();
+
+        if (query.capability && !capabilities.includes(query.capability)) {
           throw new AssistantError("Invalid capability parameter", ErrorType.PARAMS_ERROR, 400);
         }
 
@@ -116,7 +117,7 @@ defineResource(app, { idParam: "model_id", tags: ["models"] }, (models) => {
 
         return {
           ...modelPage(listed),
-          capabilities: listStrengths(),
+          capabilities,
           modalities: listModalities(),
         };
       },
@@ -127,7 +128,7 @@ defineResource(app, { idParam: "model_id", tags: ["models"] }, (models) => {
       description:
         "Every model the platform knows about, without filtering by the caller's access. Intended for public catalogue surfaces.",
       cache: { maxAge: 1800, staleWhileRevalidate: 3600 },
-      handler: async () => modelPage(listModelCatalogue()),
+      handler: async () => modelPage(await listModelCatalogue()),
     })
     .view("artificial_analysis", {
       auth: false,

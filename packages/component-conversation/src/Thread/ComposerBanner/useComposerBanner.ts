@@ -18,12 +18,9 @@ export const STEALTH_MODEL_WARNING =
 const CONNECTOR_SUGGESTION_MIN_MESSAGES = 10;
 const WORK_SUGGESTION_MIN_MESSAGES = 20;
 
-import type {
-  ComposerBannerDescriptor,
-  ComposerBannerTone,
-} from "../../Composer/ComposerBannerCard.js";
+import type { ComposerBannerDescriptor } from "../../Composer/ComposerBannerCard.js";
 
-export type { ComposerBannerDescriptor, ComposerBannerTone };
+export type { ComposerBannerDescriptor };
 
 interface ComposerBannerOptions {
   model?: ModelConfigItem;

@@ -113,7 +113,6 @@ export class PolychatSandboxChatProvider implements AIProvider {
         task,
         taskType: options.data.taskType,
         model: options.data.model,
-        promptStrategy: options.data.promptStrategy,
         deliveryPolicy: options.data.deliveryPolicy,
         shouldCommit: options.data.shouldCommit,
         environmentSetup: options.data.environmentSetup,

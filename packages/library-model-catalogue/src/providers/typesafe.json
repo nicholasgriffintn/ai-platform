@@ -1,0 +1,78 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://typesafe.ai/privacy"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["us"],
+      "source": "https://typesafe.ai/privacy"
+    }
+  },
+  "models": {
+    "jev-latest": {
+      "name": "Jev",
+      "description": "TypeSafe's System One decision model. Answers choice, score and yes/no questions about a state with calibrated probabilities in around 150ms. Text only.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis"],
+      "releaseDate": "September 10, 2026",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "isFree": true,
+      "costPer1kInputTokens": 0.000042,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "jev-latest",
+      "family": "typesafe/jev"
+    },
+    "jev-1.13.0": {
+      "name": "Jev 1.13",
+      "description": "Pinned Jev 1.13.0 release of TypeSafe's System One decision model.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis"],
+      "releaseDate": "September 10, 2026",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "hiddenFromDefaultList": true,
+      "isFree": true,
+      "costPer1kInputTokens": 0.000042,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "jev-1.13.0",
+      "family": "typesafe/jev"
+    },
+    "jev-preview": {
+      "name": "Jev Preview",
+      "description": "Preview of the next Jev release. Should be better in most ways, but may change without notice.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis"],
+      "releaseDate": "September 10, 2026",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "hiddenFromDefaultList": true,
+      "status": "beta",
+      "isFree": true,
+      "costPer1kInputTokens": 0.000042,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "jev-preview",
+      "family": "typesafe/jev"
+    }
+  }
+}

@@ -1,4 +1,7 @@
-import { SANDBOX_PACKAGE_REGISTRY_HOSTS } from "@ngriffin_uk/polychat-library-sandbox";
+import {
+  SANDBOX_PACKAGE_REGISTRY_HOSTS,
+  type WorkspaceTool,
+} from "@ngriffin_uk/polychat-library-sandbox";
 import {
   agentHarnessAnswerRequestSchema,
   agentHarnessTurnRequestSchema,
@@ -13,7 +16,6 @@ import { generateId, truncateText } from "@ngriffin_uk/polychat-utility-core";
 import { createInternalServiceDelegationToken } from "@ngriffin_uk/polychat-utility-server/internal-service-auth";
 import { DurableObject } from "cloudflare:workers";
 
-import type { HarnessTool } from "../tools/workspace-tools";
 import type { Env, WorkspaceRpc } from "../types";
 import { toolNeedsApproval } from "./approval-policy";
 import { HarnessEventLog } from "./event-log";
@@ -152,7 +154,7 @@ export abstract class HarnessHost extends DurableObject<Env> {
     return answer.finally(() => this.approvals.delete(approvalId));
   }
 
-  readonly runTool = async (tool: HarnessTool, rawInput: unknown): Promise<string> => {
+  readonly runTool = async (tool: WorkspaceTool, rawInput: unknown): Promise<string> => {
     const call = tool.prepare(rawInput);
     const toolCallId = generateId();
 

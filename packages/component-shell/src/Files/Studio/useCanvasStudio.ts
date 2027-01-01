@@ -407,5 +407,3 @@ export function useCanvasStudio({ enabled = true, projectId }: UseCanvasStudioOp
     handleGenerate,
   };
 }
-
-export type CanvasStudioState = ReturnType<typeof useCanvasStudio>;

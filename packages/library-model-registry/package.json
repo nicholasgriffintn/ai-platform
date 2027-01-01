@@ -31,6 +31,7 @@
     "typecheck": "tsc -b tsconfig.typecheck.json"
   },
   "dependencies": {
+    "@huggingface/gguf": "0.4.6",
     "@ngriffin_uk/polychat-library-policy": "workspace:^",
     "@ngriffin_uk/polychat-schemas": "workspace:^",
     "@ngriffin_uk/polychat-utility-core": "workspace:^"

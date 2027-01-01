@@ -1,0 +1,58 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 30,
+      "zeroRetention": "on_request",
+      "source": "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data"
+    },
+    "dataLocation": {
+      "kind": "multiple",
+      "source": "https://platform.claude.com/docs/en/build-with-claude/data-residency"
+    }
+  },
+  "rules": [
+    {
+      "match": "^claude-",
+      "values": {
+        "supportsDocuments": true,
+        "supportsTokenCounting": true
+      }
+    },
+    {
+      "match": "^claude-[a-z]+-(4-[6-9]|[5-9])",
+      "values": {
+        "supportsCodeExecution": true,
+        "costPerCodeExecutionHour": 0.05,
+        "hostedToolCosts": {
+          "web_search": 0.01
+        },
+        "supportsSearchGrounding": true,
+        "supportsWebFetch": true
+      }
+    }
+  ],
+  "overrides": {
+    "claude-4.6-opus": {
+      "matchingModel": "claude-opus-4-6",
+      "supportsTopP": false
+    },
+    "claude-haiku-4-5": {
+      "restrictsCombinedTopPAndTemperature": true
+    },
+    "claude-sonnet-4-6": {
+      "restrictsCombinedTopPAndTemperature": true
+    },
+    "claude-fable-5": {
+      "isFeatured": true
+    },
+    "claude-opus-5-5": {
+      "isFeatured": true
+    },
+    "claude-sonnet-5-5": {
+      "isFeatured": true
+    },
+    "claude-haiku-5-5": {
+      "isFeatured": true
+    }
+  }
+}

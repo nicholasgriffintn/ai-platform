@@ -15,11 +15,6 @@ export const jsonRpcRequestSchema = z.object({
   params: z.unknown().optional(),
 });
 
-export const jsonRpcPayloadSchema = z.union([
-  z.record(z.string(), z.unknown()),
-  z.array(z.record(z.string(), z.unknown())).min(1).max(50),
-]);
-
 export const jsonRpcResponseSchema = z.object({
   jsonrpc: z.literal("2.0"),
   id: z.union([z.number(), z.string(), z.null()]),
@@ -30,5 +25,4 @@ export const jsonRpcResponseSchema = z.object({
 });
 
 export type JsonRpcRequest = z.infer<typeof jsonRpcRequestSchema>;
-export type JsonRpcPayload = z.infer<typeof jsonRpcPayloadSchema>;
 export type JsonRpcResponse = z.infer<typeof jsonRpcResponseSchema>;

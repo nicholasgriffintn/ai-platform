@@ -1,6 +1,5 @@
 import {
   availableModalities,
-  getAvailableStrengths,
   getModels,
   getModelsByCapability,
   getModelsByModality,
@@ -53,9 +52,9 @@ const CATALOGUE_EXCLUDED_MODALITIES = [
   "speech",
 ] as const;
 
-export function listModelCatalogue() {
+export async function listModelCatalogue() {
   return includeModelIds(
-    getModels({
+    await getModels({
       excludeModalities: [...CATALOGUE_EXCLUDED_MODALITIES],
       chatSurfaceOnly: true,
     }),
@@ -63,7 +62,7 @@ export function listModelCatalogue() {
 }
 
 export async function listModels(env: IEnv, user?: IUser): Promise<ModelConfig> {
-  const allModels = getModels({
+  const allModels = await getModels({
     excludeModalities: [...CATALOGUE_EXCLUDED_MODALITIES],
     chatSurfaceOnly: true,
   });
@@ -92,12 +91,8 @@ export async function listModels(env: IEnv, user?: IUser): Promise<ModelConfig> 
   );
 }
 
-export function listStrengths() {
-  return getAvailableStrengths();
-}
-
 export async function listModelsByStrength(env: IEnv, capability: string, userId?: number) {
-  const models = getModelsByCapability(capability);
+  const models = await getModelsByCapability(capability);
   const filteredModels = await filterModelsForUserAccess(models, env, userId, {
     shouldUseCache: false,
     includePlatformModels: false,
@@ -111,7 +106,7 @@ export function listModalities() {
 }
 
 export async function listModelsByModality(env: IEnv, modality: string, userId?: number) {
-  const models = getModelsByModality(modality as (typeof availableModalities)[number]);
+  const models = await getModelsByModality(modality as (typeof availableModalities)[number]);
   const filteredModels = await filterModelsForUserAccess(models, env, userId, {
     shouldUseCache: false,
     includePlatformModels: modality === "text",
@@ -121,7 +116,7 @@ export async function listModelsByModality(env: IEnv, modality: string, userId?:
 }
 
 export async function listModelsByOutputModality(env: IEnv, modality: string, userId?: number) {
-  const models = getModelsByOutputModality(modality as (typeof availableModalities)[number]);
+  const models = await getModelsByOutputModality(modality as (typeof availableModalities)[number]);
   const filteredModels = await filterModelsForUserAccess(models, env, userId, {
     shouldUseCache: false,
     includePlatformModels: modality === "text",
@@ -129,8 +124,6 @@ export async function listModelsByOutputModality(env: IEnv, modality: string, us
 
   return includeModelIds(filteredModels);
 }
-
-export { resolveTierLineup } from "./tiers";
 
 export async function getModelDetails(env: IEnv, id: string, userId?: number) {
   const model = await getModelConfig(id, env, undefined, userId);

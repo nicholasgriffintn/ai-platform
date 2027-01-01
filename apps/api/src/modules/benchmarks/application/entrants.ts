@@ -119,7 +119,7 @@ function hasKey(config: ModelConfigItem): boolean {
 }
 
 export async function listOfficialModels(env: IEnv, user: IUser | null): Promise<OfficialModels> {
-  const catalogue = getModels();
+  const catalogue = await getModels();
   const accessible = await filterModelsForUserAccess(catalogue, env, user?.id, {
     shouldUseCache: false,
   });
@@ -166,15 +166,15 @@ export function findOfficialModel(models: OfficialModels, modelId: string): Offi
   return models[modelId] ?? null;
 }
 
-export function officialRunRefusal(run: {
+export async function officialRunRefusal(run: {
   scope: BenchmarkScope;
   entrant: BenchmarkEntrant;
-}): string | null {
+}): Promise<string | null> {
   if (run.scope !== "official" || run.entrant.kind !== "model") {
     return null;
   }
 
-  const config = getModels()[run.entrant.modelId];
+  const config = (await getModels())[run.entrant.modelId];
 
   return config && !isOfficialLabModel(config)
     ? `Official runs only go to approved labs on their own APIs, not ${run.entrant.provider}`

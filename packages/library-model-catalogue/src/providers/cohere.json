@@ -1,0 +1,108 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 30,
+      "zeroRetention": "on_request",
+      "source": "https://cohere.com/data-usage-policy"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://cohere.com/data-usage-policy"
+    }
+  },
+  "overrides": {
+    "command-a-03-2025": {
+      "isFree": true
+    },
+    "command-a-plus-05-2026": {
+      "isFree": true
+    },
+    "command-a-reasoning-08-2025": {
+      "isFree": true
+    },
+    "command-a-translate-08-2025": {
+      "isFree": true
+    },
+    "command-a-vision-07-2025": {
+      "isFree": true
+    },
+    "command-r-08-2024": {
+      "isFree": true
+    },
+    "command-r-plus-08-2024": {
+      "isFree": true
+    },
+    "command-r7b-12-2024": {
+      "isFree": true
+    },
+    "north-mini-code-1-0": {
+      "isFree": true
+    },
+    "north-small-translate-09-2026": {
+      "isFeatured": true
+    },
+    "tiny-aya-global": {
+      "isFeatured": true,
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0
+    }
+  },
+  "models": {
+    "rerank-v3.5": {
+      "name": "Cohere Rerank 3.5",
+      "description": "Reranking model for improving retrieval quality in search and recommendation systems",
+      "supportsTemperature": false,
+      "contextWindow": 4096,
+      "maxTokens": 4096,
+      "modalities": {
+        "input": ["text"],
+        "output": ["reranking"]
+      },
+      "strengths": ["reranking"],
+      "releaseDate": "December 2, 2024",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "lastUpdated": "December 2, 2024",
+      "matchingModel": "rerank-v3.5",
+      "family": "o"
+    },
+    "rerank-v4.0-fast": {
+      "name": "Cohere Rerank 4 Fast",
+      "description": "Reranking model for improving retrieval quality in search and recommendation systems",
+      "supportsTemperature": false,
+      "contextWindow": 32000,
+      "maxTokens": 32000,
+      "modalities": {
+        "input": ["text"],
+        "output": ["reranking"]
+      },
+      "strengths": ["reranking"],
+      "releaseDate": "December 11, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "lastUpdated": "December 11, 2025",
+      "costPer1kSearchUnits": 2,
+      "matchingModel": "rerank-v4.0-fast",
+      "family": "o"
+    },
+    "rerank-v4.0-pro": {
+      "name": "Cohere Rerank 4 Pro",
+      "description": "Reranking model for improving retrieval quality in search and recommendation systems",
+      "supportsTemperature": false,
+      "contextWindow": 32000,
+      "maxTokens": 32000,
+      "modalities": {
+        "input": ["text"],
+        "output": ["reranking"]
+      },
+      "strengths": ["reranking"],
+      "releaseDate": "December 11, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "lastUpdated": "December 11, 2025",
+      "costPer1kSearchUnits": 2.5,
+      "matchingModel": "rerank-v4.0-pro",
+      "family": "o"
+    }
+  }
+}

@@ -415,7 +415,10 @@ export function findModelByReference<T extends ModelConfigItem>(
   }
 
   const matchingEntry = Object.entries(models).find(
-    ([, model]) => model.provider === reference.provider && model.matchingModel === reference.model,
+    ([, model]) =>
+      model.provider === reference.provider &&
+      (model.matchingModel === reference.model ||
+        `${model.provider}/${model.matchingModel}` === reference.model),
   );
 
   return matchingEntry ? { id: matchingEntry[0], config: matchingEntry[1] } : null;

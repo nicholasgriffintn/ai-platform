@@ -6,14 +6,14 @@ import {
 } from "~/modules/realtime/application/proxy-grant";
 import type { IEnv, IUser } from "~/types";
 
-const coordinatorFetch = vi.fn().mockResolvedValue(Response.json({ acquired: true }));
+const reserveSession = vi.fn().mockResolvedValue({ acquired: true });
 const env = {
   API_BASE_URL: "https://api.polychat.test",
   APP_BASE_URL: "https://polychat.test",
   JWT_SECRET: "a-test-secret-that-is-long-enough-for-hmac",
   REALTIME_PROXY_COORDINATOR: {
     idFromName: vi.fn(() => "user-42"),
-    get: vi.fn(() => ({ fetch: coordinatorFetch })),
+    get: vi.fn(() => ({ reserveSession })),
   },
 } as unknown as IEnv;
 
@@ -41,7 +41,7 @@ function proxyRequest(origin = "https://polychat.test") {
 describe("realtime proxy grants", () => {
   afterEach(() => {
     vi.useRealTimers();
-    coordinatorFetch.mockClear();
+    reserveSession.mockClear();
   });
 
   it("accepts a grant only for its exact user, provider, model and session", async () => {
@@ -102,6 +102,6 @@ describe("realtime proxy grants", () => {
         user: { ...user, id: 7 },
       }),
     ).rejects.toMatchObject({ statusCode: 403 });
-    expect(coordinatorFetch).not.toHaveBeenCalled();
+    expect(reserveSession).not.toHaveBeenCalled();
   });
 });

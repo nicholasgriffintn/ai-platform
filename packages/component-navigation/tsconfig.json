@@ -29,9 +29,6 @@
       "path": "../schemas"
     },
     {
-      "path": "../utility-core"
-    },
-    {
       "path": "../utility-react"
     }
   ]

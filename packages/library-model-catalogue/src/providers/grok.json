@@ -1,0 +1,45 @@
+{
+  "upstream": "xai",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 30,
+      "zeroRetention": "account_setting",
+      "source": "https://docs.x.ai/developers/faq/security"
+    },
+    "dataLocation": {
+      "kind": "multiple",
+      "source": "https://docs.x.ai/docs/key-information/regions"
+    }
+  },
+  "overrides": {
+    "grok-imagine-video": {
+      "isFeatured": true
+    },
+    "grok-4.7": {
+      "isFeatured": true
+    },
+    "grok-imagine-video-1.5-lite": {
+      "isFeatured": true
+    }
+  },
+  "models": {
+    "grok-imagine-image-2.0": {
+      "name": "Grok Imagine Image 2.0",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "supportsToolCalls": false,
+      "supportsTemperature": false,
+      "maxTokens": 0,
+      "releaseDate": "August 7, 2026",
+      "supportsAttachments": true,
+      "contextWindow": 64000,
+      "modalities": {
+        "input": ["text", "image", "pdf"],
+        "output": ["image", "pdf"]
+      },
+      "strengths": ["vision", "document", "image", "creative"],
+      "lastUpdated": "August 7, 2026",
+      "matchingModel": "grok-imagine-image-2.0",
+      "family": "grok"
+    }
+  }
+}

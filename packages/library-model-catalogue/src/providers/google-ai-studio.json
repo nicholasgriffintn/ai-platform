@@ -1,0 +1,262 @@
+{
+  "upstream": "google",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 55,
+      "source": "https://aistudio.google.com/docs/usage-policies"
+    },
+    "dataLocation": {
+      "kind": "multiple",
+      "source": "https://aistudio.google.com/docs/terms"
+    }
+  },
+  "rules": [
+    {
+      "match": "^gemini-(\\d|flash|pro)(?!.*(image|tts|live|embedding))",
+      "values": {
+        "supportsUrlContext": true,
+        "supportsWebFetch": true,
+        "supportsSearchGrounding": true,
+        "supportsCodeExecution": true
+      }
+    }
+  ],
+  "overrides": {
+    "gemini-3-flash-preview": {
+      "isFree": true,
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      }
+    },
+    "gemini-flash-lite-latest": {
+      "isFree": true
+    },
+    "gemini-2.5-flash-lite": {
+      "isFree": true,
+      "hostedToolCosts": {
+        "grounding": 0.035
+      }
+    },
+    "gemini-flash-latest": {
+      "isFree": true,
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      }
+    },
+    "gemini-3.1-pro-preview": {
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      },
+      "isFree": true
+    },
+    "gemini-3.1-pro-preview-customtools": {
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      },
+      "isFree": true
+    },
+    "gemma-4-26b-a4b-it": {
+      "isFree": true
+    },
+    "gemma-4-31b-it": {
+      "isFree": true
+    },
+    "gemini-3.5-live-translate-preview": {
+      "supportsAudio": true,
+      "supportsRealtimeTranslationSession": true
+    },
+    "lyria-3-clip-preview": {
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0
+    },
+    "lyria-3-pro-preview": {
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0
+    },
+    "gemini-3.8-flash": {
+      "isFeatured": true
+    }
+  },
+  "models": {
+    "gemini-3.8-live": {
+      "name": "Gemini 3.8 Live",
+      "description": "Speech generation model for controllable voice, narration, and audio delivery",
+      "contextWindow": 0,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text", "image", "audio", "video"],
+        "output": ["text", "audio"]
+      },
+      "strengths": ["audio", "vision", "video", "document", "tool_use", "search"],
+      "releaseDate": "September 15, 2026",
+      "lastUpdated": "September 15, 2026",
+      "costPer1kInputTokens": 0.00075,
+      "costPer1kOutputTokens": 0.0045,
+      "supportsSearchGrounding": true,
+      "supportsAudio": true,
+      "supportsRealtimeSession": true,
+      "matchingModel": "gemini-3.8-live",
+      "family": "gemini"
+    },
+    "gemini-3.8-live-extended-thinking": {
+      "name": "Gemini 3.8 Live Extended Thinking",
+      "description": "Speech generation model for controllable voice, narration, and audio delivery",
+      "contextWindow": 0,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text", "image", "audio", "video"],
+        "output": ["text", "audio"]
+      },
+      "strengths": ["audio", "vision", "video", "document", "tool_use", "search"],
+      "releaseDate": "September 15, 2026",
+      "lastUpdated": "September 15, 2026",
+      "costPer1kInputTokens": 0.00075,
+      "costPer1kOutputTokens": 0.0045,
+      "supportsSearchGrounding": true,
+      "supportsAudio": true,
+      "supportsRealtimeSession": true,
+      "matchingModel": "gemini-3.8-live-extended-thinking",
+      "family": "gemini"
+    },
+    "gemini-3.5-transcribe-live": {
+      "name": "Gemini 3.5 Transcribe Live",
+      "description": "Speech transcription model for accurate audio-to-text and captioning workflows",
+      "contextWindow": 0,
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "releaseDate": "August 26, 2026",
+      "hiddenFromDefaultList": true,
+      "lastUpdated": "August 26, 2026",
+      "costPer1kInputTokens": 0.0035,
+      "costPer1kOutputTokens": 0.021,
+      "supportsStreaming": true,
+      "supportsAudio": true,
+      "matchingModel": "gemini-3.5-transcribe-live",
+      "family": "gemini"
+    },
+    "gemini-3.5-transcribe": {
+      "name": "Gemini 3.5 Transcribe",
+      "description": "Speech-to-text model with language detection, speaker diarization, word timestamps, and custom vocabulary",
+      "contextWindow": 98304,
+      "supportsToolCalls": false,
+      "supportsResponseFormat": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "maxTokens": 32768,
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "strengths": ["audio", "transcription", "document"],
+      "releaseDate": "September 25, 2026",
+      "lastUpdated": "September 25, 2026",
+      "costPer1kInputTokens": 0.002,
+      "costPer1kOutputTokens": 0.012,
+      "matchingModel": "gemini-3.5-transcribe",
+      "family": "gemini"
+    },
+    "gemini-3.8-flash-lite-tts": {
+      "name": "Gemini 3.8 Flash Lite TTS",
+      "description": "Gemini 3.8 Flash Lite TTS accepts text and produces audio.",
+      "contextWindow": 32768,
+      "supportsToolCalls": false,
+      "supportsResponseFormat": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["audio"]
+      },
+      "strengths": ["audio", "creative"],
+      "releaseDate": "September 23, 2026",
+      "lastUpdated": "September 23, 2026",
+      "costPer1kInputTokens": 0.0005,
+      "costPer1kOutputTokens": 0.006,
+      "matchingModel": "gemini-3.8-flash-lite-tts",
+      "family": "gemini"
+    },
+    "gemini-3.8-flash-tts": {
+      "name": "Gemini 3.8 Flash TTS",
+      "description": "Gemini 3.8 Flash TTS accepts text and produces audio.",
+      "contextWindow": 32768,
+      "supportsToolCalls": false,
+      "supportsResponseFormat": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["audio"]
+      },
+      "strengths": ["audio", "creative"],
+      "releaseDate": "September 23, 2026",
+      "lastUpdated": "September 23, 2026",
+      "costPer1kInputTokens": 0.0005,
+      "costPer1kOutputTokens": 0.009,
+      "matchingModel": "gemini-3.8-flash-tts",
+      "family": "gemini"
+    },
+    "gemini-nano-banana-2.1": {
+      "name": "Nano Banana 2.1",
+      "description": "Nano Banana 2.1 accepts image, text and produces text, image.",
+      "contextWindow": 65536,
+      "supportsToolCalls": true,
+      "supportsResponseFormat": false,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "maxTokens": 58982,
+      "modalities": {
+        "input": ["image", "text"],
+        "output": ["text", "image"]
+      },
+      "strengths": ["image", "creative", "vision", "document", "tool_use"],
+      "releaseDate": "October 6, 2026",
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "thinking"],
+        "defaultEffort": "none"
+      },
+      "lastUpdated": "October 6, 2026",
+      "costPer1kInputTokens": 0.0015,
+      "costPer1kOutputTokens": 0.0075,
+      "matchingModel": "gemini-nano-banana-2.1",
+      "family": "gemini"
+    },
+    "gemini-omni-1.2-flash": {
+      "name": "Gemini Omni 1.2 Flash",
+      "description": "Omni-modal model for text, vision, audio, and multimodal agent tasks",
+      "contextWindow": 131072,
+      "supportsToolCalls": false,
+      "supportsResponseFormat": false,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "maxTokens": 65536,
+      "modalities": {
+        "input": ["text", "image", "video"],
+        "output": ["text", "video"]
+      },
+      "releaseDate": "November 5, 2026",
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "thinking"],
+        "defaultEffort": "none"
+      },
+      "lastUpdated": "November 5, 2026",
+      "costPer1kInputTokens": 0.0015,
+      "costPer1kOutputTokens": 0.009,
+      "matchingModel": "gemini-omni-1.2-flash",
+      "family": "gemini"
+    }
+  }
+}

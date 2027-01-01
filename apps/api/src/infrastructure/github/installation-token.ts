@@ -31,7 +31,7 @@ export async function getGitHubAppInstallationToken(params: {
   const { appId, privateKey, repo, installationId } = params;
 
   try {
-    const appJwt = createGitHubAppJwt({ appId, privateKey });
+    const appJwt = await createGitHubAppJwt({ appId, privateKey });
     const resolvedInstallationId = installationId
       ? installationId
       : repo

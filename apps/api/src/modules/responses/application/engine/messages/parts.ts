@@ -1,5 +1,4 @@
 import {
-  hasCompactionPart as hasCompactionMessagePart,
   isCompactionMarkerMessage as isSchemaCompactionMarkerMessage,
   normaliseMessageParts as normaliseSchemaMessageParts,
 } from "@ngriffin_uk/polychat-schemas";
@@ -181,10 +180,6 @@ export function normaliseMessageParts(
 
 export function hasSnapshotPart(message: Pick<Message, "parts">): boolean {
   return Array.isArray(message.parts) && message.parts.some((part) => part.type === "snapshot");
-}
-
-export function hasCompactionPart(message: { parts?: unknown }): boolean {
-  return hasCompactionMessagePart(message.parts);
 }
 
 export function isCompactionMarkerMessage(message: { role?: unknown; parts?: unknown }): boolean {

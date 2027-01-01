@@ -13,27 +13,24 @@ use crate::timestamp;
 pub enum AgentDriver {
     ClaudeCode,
     Codex,
+    Copilot,
     Cursor,
+    Gemini,
     Grok,
+    MistralVibe,
     #[serde(rename = "opencode")]
     OpenCode,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
-#[serde(rename_all = "snake_case")]
-pub enum PermissionMode {
-    Supervised,
-    AutoAcceptEdits,
-    Auto,
-    FullAccess,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-pub struct RunParams {
-    pub prompt: String,
-    pub session: Option<String>,
-    pub permission_mode: PermissionMode,
-    pub model: Option<String>,
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AgentLaunch {
+    Direct {
+        args: &'static [&'static str],
+    },
+    Adapter {
+        package: &'static str,
+        executable_variable: &'static str,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -43,6 +40,7 @@ pub struct AgentProgram {
     pub version_args: &'static [&'static str],
     pub readiness_args: Option<&'static [&'static str]>,
     pub min_version: &'static str,
+    pub launch: AgentLaunch,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -146,18 +144,6 @@ impl DirectoryGrants {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ProcessRunRequest {
-    pub driver: AgentDriver,
-    pub directory_id: String,
-    pub prompt: String,
-    pub session: Option<String>,
-    pub permission_mode: PermissionMode,
-    pub model: Option<String>,
-    pub acknowledge_dirty: bool,
-}
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentBilling {
@@ -180,6 +166,10 @@ pub enum AgentToolState {
         checked_at: String,
         version: Option<String>,
     },
+    RuntimeMissing {
+        checked_at: String,
+        version: String,
+    },
     SignedOut {
         checked_at: String,
         version: Option<String>,
@@ -198,109 +188,15 @@ pub enum AgentToolState {
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum ProcessRefusal {
-    InvalidPrompt,
-    UnsupportedPermissionMode,
     InvalidDirectory,
     DirectoryOutsideGrant,
     UnsafeDirectory,
-    DirtyTree,
     MissingHead,
-    AlreadyRunning,
     NotInstalled,
-    SessionsUnsupported,
+    NodeMissing,
 }
 
-pub struct SessionSpec<'a> {
-    pub id: &'a str,
-    pub resume: bool,
-    pub isolated: bool,
-    pub sandboxed: bool,
-    pub mcp_config: Option<&'a Path>,
-}
-
-fn isolated_claude_settings(sandboxed: bool) -> String {
-    let mut settings = serde_json::json!({
-        "claudeMdExcludes": [format!("{}/.claude/**", dirs_home().to_string_lossy())],
-    });
-
-    if sandboxed {
-        settings["sandbox"] = serde_json::json!({
-            "enabled": true,
-            "autoAllowBashIfSandboxed": true,
-        });
-    }
-
-    settings.to_string()
-}
-
-const CLAUDE_SESSION_ARGS: &[&str] = &[
-    "-p",
-    "--input-format",
-    "stream-json",
-    "--output-format",
-    "stream-json",
-    "--verbose",
-    "--include-partial-messages",
-    "--permission-prompt-tool",
-    "stdio",
-];
-
-fn is_session_id(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 64
-        && !value.starts_with('-')
-        && value
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || character == '-')
-}
-
-pub fn session_argv(driver: AgentDriver, session: Option<&SessionSpec>) -> Option<Vec<String>> {
-    match driver {
-        AgentDriver::Codex => Some(vec!["app-server".to_string()]),
-        AgentDriver::ClaudeCode => {
-            let session = session.filter(|session| is_session_id(session.id))?;
-            let mut argv: Vec<String> = CLAUDE_SESSION_ARGS
-                .iter()
-                .map(|value| value.to_string())
-                .collect();
-            argv.push(
-                if session.resume {
-                    "--resume"
-                } else {
-                    "--session-id"
-                }
-                .to_string(),
-            );
-            argv.push(session.id.to_string());
-
-            if session.isolated {
-                argv.extend([
-                    "--setting-sources".to_string(),
-                    "project,local".to_string(),
-                    "--settings".to_string(),
-                    isolated_claude_settings(session.sandboxed),
-                ]);
-            }
-
-            if let Some(path) = session.mcp_config {
-                argv.extend([
-                    "--mcp-config".to_string(),
-                    path.to_string_lossy().into_owned(),
-                    "--strict-mcp-config".to_string(),
-                    "--allowedTools".to_string(),
-                    "mcp__polychat".to_string(),
-                ]);
-            }
-
-            Some(argv)
-        }
-        _ => None,
-    }
-}
-
-pub fn supports_sessions(driver: AgentDriver) -> bool {
-    matches!(driver, AgentDriver::Codex | AgentDriver::ClaudeCode)
-}
+const MIN_NODE_MAJOR: u64 = 22;
 
 pub fn read_billing(driver: AgentDriver, readiness: &str) -> AgentBilling {
     match driver {
@@ -328,7 +224,11 @@ pub fn program_for(driver: AgentDriver) -> AgentProgram {
             program: "claude",
             version_args: &["--version"],
             readiness_args: Some(&["auth", "status"]),
-            min_version: "1.0.0",
+            min_version: "2.1.327",
+            launch: AgentLaunch::Adapter {
+                package: "@agentclientprotocol/claude-agent-acp@0.120.1",
+                executable_variable: "CLAUDE_CODE_EXECUTABLE",
+            },
         },
         AgentDriver::Codex => AgentProgram {
             driver,
@@ -336,6 +236,18 @@ pub fn program_for(driver: AgentDriver) -> AgentProgram {
             version_args: &["--version"],
             readiness_args: Some(&["login", "status"]),
             min_version: "0.153.4",
+            launch: AgentLaunch::Adapter {
+                package: "@agentclientprotocol/codex-acp@2.18.0",
+                executable_variable: "CODEX_PATH",
+            },
+        },
+        AgentDriver::Copilot => AgentProgram {
+            driver,
+            program: "copilot",
+            version_args: &["--version"],
+            readiness_args: None,
+            min_version: "1.0.129",
+            launch: AgentLaunch::Direct { args: &["--acp"] },
         },
         AgentDriver::Cursor => AgentProgram {
             driver,
@@ -343,6 +255,15 @@ pub fn program_for(driver: AgentDriver) -> AgentProgram {
             version_args: &["--version"],
             readiness_args: Some(&["status"]),
             min_version: "1.0.0",
+            launch: AgentLaunch::Direct { args: &["acp"] },
+        },
+        AgentDriver::Gemini => AgentProgram {
+            driver,
+            program: "gemini",
+            version_args: &["--version"],
+            readiness_args: None,
+            min_version: "0.74.1",
+            launch: AgentLaunch::Direct { args: &["--acp"] },
         },
         AgentDriver::Grok => AgentProgram {
             driver,
@@ -350,6 +271,17 @@ pub fn program_for(driver: AgentDriver) -> AgentProgram {
             version_args: &["--version"],
             readiness_args: Some(&["models"]),
             min_version: "0.1.42",
+            launch: AgentLaunch::Direct {
+                args: &["agent", "stdio"],
+            },
+        },
+        AgentDriver::MistralVibe => AgentProgram {
+            driver,
+            program: "vibe-acp",
+            version_args: &["--version"],
+            readiness_args: None,
+            min_version: "3.2.9",
+            launch: AgentLaunch::Direct { args: &[] },
         },
         AgentDriver::OpenCode => AgentProgram {
             driver,
@@ -357,6 +289,7 @@ pub fn program_for(driver: AgentDriver) -> AgentProgram {
             version_args: &["--version"],
             readiness_args: Some(&["auth", "list"]),
             min_version: "1.0.0",
+            launch: AgentLaunch::Direct { args: &["acp"] },
         },
     }
 }
@@ -385,6 +318,7 @@ pub async fn probe(driver: AgentDriver, checked_at: String) -> AgentToolState {
                 .is_some_and(|value| value.is_ascii_digit())
         })
         .unwrap_or_default()
+        .trim_end_matches('.')
         .to_string();
 
     if !output.status.success() {
@@ -413,6 +347,13 @@ pub async fn probe(driver: AgentDriver, checked_at: String) -> AgentToolState {
             checked_at,
             version,
             minimum: program.min_version.to_string(),
+        };
+    }
+
+    if matches!(program.launch, AgentLaunch::Adapter { .. }) && !has_supported_node().await {
+        return AgentToolState::RuntimeMissing {
+            checked_at,
+            version,
         };
     }
 
@@ -451,6 +392,30 @@ pub async fn probe(driver: AgentDriver, checked_at: String) -> AgentToolState {
     }
 }
 
+async fn has_supported_node() -> bool {
+    if !crate::programs::resolve_program("npx").is_file() {
+        return false;
+    }
+
+    match crate::programs::probe_output("node", &["--version"]).await {
+        Ok(output) if output.status.success() => {
+            node_major(&String::from_utf8_lossy(&output.stdout))
+                .is_some_and(|major| major >= MIN_NODE_MAJOR)
+        }
+        _ => false,
+    }
+}
+
+fn node_major(version: &str) -> Option<u64> {
+    version
+        .trim()
+        .strip_prefix('v')?
+        .split('.')
+        .next()?
+        .parse()
+        .ok()
+}
+
 fn opencode_has_credentials(output: &str) -> bool {
     output
         .split_whitespace()
@@ -473,128 +438,6 @@ fn compare_versions(left: &str, right: &str) -> std::cmp::Ordering {
         .map(|(left, right)| left.cmp(&right))
         .find(|ordering| !ordering.is_eq())
         .unwrap_or_else(|| left.split('.').count().cmp(&right.split('.').count()))
-}
-
-fn permission_argument(mode: PermissionMode) -> &'static str {
-    match mode {
-        PermissionMode::Supervised => "default",
-        PermissionMode::AutoAcceptEdits => "acceptEdits",
-        PermissionMode::Auto => "auto",
-        PermissionMode::FullAccess => "bypassPermissions",
-    }
-}
-
-pub fn build_argv(driver: AgentDriver, params: &RunParams) -> Result<Vec<String>, ProcessRefusal> {
-    if params.prompt.trim().is_empty() {
-        return Err(ProcessRefusal::InvalidPrompt);
-    }
-
-    let mut argv = match driver {
-        AgentDriver::Codex => vec![
-            "exec".to_string(),
-            "--json".to_string(),
-            "--sandbox".to_string(),
-            codex_sandbox_argument(params.permission_mode).to_string(),
-        ],
-        AgentDriver::Cursor => {
-            if !matches!(
-                params.permission_mode,
-                PermissionMode::Supervised | PermissionMode::FullAccess
-            ) {
-                return Err(ProcessRefusal::UnsupportedPermissionMode);
-            }
-
-            let mut argv = vec![
-                "-p".to_string(),
-                "--output-format".to_string(),
-                "stream-json".to_string(),
-            ];
-            if params.permission_mode == PermissionMode::FullAccess {
-                argv.push("--force".to_string());
-            }
-            argv
-        }
-        AgentDriver::Grok => {
-            if !matches!(
-                params.permission_mode,
-                PermissionMode::Supervised | PermissionMode::Auto
-            ) {
-                return Err(ProcessRefusal::UnsupportedPermissionMode);
-            }
-            let mut argv = vec![
-                "--no-auto-update".to_string(),
-                "-p".to_string(),
-                params.prompt.clone(),
-                "--output-format".to_string(),
-                "json".to_string(),
-            ];
-            if params.permission_mode == PermissionMode::Auto {
-                argv.push("--always-approve".to_string());
-            }
-            argv
-        }
-        AgentDriver::OpenCode => {
-            if !matches!(
-                params.permission_mode,
-                PermissionMode::Supervised | PermissionMode::Auto
-            ) {
-                return Err(ProcessRefusal::UnsupportedPermissionMode);
-            }
-
-            vec![
-                "run".to_string(),
-                "--format".to_string(),
-                "json".to_string(),
-            ]
-        }
-        AgentDriver::ClaudeCode => vec![
-            "-p".to_string(),
-            params.prompt.clone(),
-            "--output-format".to_string(),
-            "stream-json".to_string(),
-            "--verbose".to_string(),
-            "--permission-mode".to_string(),
-            permission_argument(params.permission_mode).to_string(),
-        ],
-    };
-
-    if let Some(session) = params
-        .session
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        match driver {
-            AgentDriver::Codex => argv.extend(["resume".to_string(), session.to_string()]),
-            AgentDriver::OpenCode => argv.extend(["--session".to_string(), session.to_string()]),
-            _ => argv.extend(["--resume".to_string(), session.to_string()]),
-        }
-    }
-
-    if let Some(model) = params
-        .model
-        .as_deref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        argv.extend(["--model".to_string(), model.to_string()]);
-    }
-
-    if matches!(
-        driver,
-        AgentDriver::Codex | AgentDriver::Cursor | AgentDriver::OpenCode
-    ) {
-        argv.push(params.prompt.clone());
-    }
-
-    Ok(argv)
-}
-
-fn codex_sandbox_argument(mode: PermissionMode) -> &'static str {
-    match mode {
-        PermissionMode::Supervised | PermissionMode::AutoAcceptEdits | PermissionMode::Auto => {
-            "workspace-write"
-        }
-        PermissionMode::FullAccess => "danger-full-access",
-    }
 }
 
 pub fn work_folder_name(name: &str) -> Option<String> {
@@ -651,7 +494,7 @@ pub fn canonical_directory(path: &Path) -> Result<PathBuf, ProcessRefusal> {
     Ok(canonical)
 }
 
-fn dirs_home() -> PathBuf {
+pub fn dirs_home() -> PathBuf {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/nonexistent"))
@@ -688,20 +531,6 @@ pub fn git_head(path: &Path) -> Result<String, ProcessRefusal> {
         .ok_or(ProcessRefusal::MissingHead)
 }
 
-pub fn is_dirty(path: &Path) -> Result<bool, ProcessRefusal> {
-    let output = Command::new("git")
-        .args(["status", "--porcelain"])
-        .current_dir(path)
-        .output()
-        .map_err(|_| ProcessRefusal::MissingHead)?;
-
-    if !output.status.success() {
-        return Err(ProcessRefusal::MissingHead);
-    }
-
-    Ok(!output.stdout.is_empty())
-}
-
 #[cfg(test)]
 mod tests {
     #[test]
@@ -736,23 +565,6 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn builds_one_argument_per_value_without_a_shell() {
-        let params = RunParams {
-            prompt: "inspect && echo unsafe".to_string(),
-            session: Some("session id".to_string()),
-            permission_mode: PermissionMode::AutoAcceptEdits,
-            model: Some("model --bad".to_string()),
-        };
-
-        let argv = build_argv(AgentDriver::ClaudeCode, &params).expect("argv");
-
-        assert_eq!(argv[0..2], ["-p", "inspect && echo unsafe"]);
-        assert!(argv.contains(&"session id".to_string()));
-        assert!(argv.contains(&"model --bad".to_string()));
-        assert!(!argv.iter().any(|value| value == "sh" || value == "-c"));
-    }
-
-    #[test]
     fn reads_which_login_an_agent_bills_against() {
         assert_eq!(
             read_billing(
@@ -779,89 +591,6 @@ mod tests {
     }
 
     #[test]
-    fn starts_or_resumes_a_claude_session_with_stdio_permissions() {
-        let id = "0c1cf83d-5060-4e59";
-        let fresh = session_argv(
-            AgentDriver::ClaudeCode,
-            Some(&SessionSpec {
-                id,
-                resume: false,
-                isolated: false,
-                sandboxed: false,
-                mcp_config: None,
-            }),
-        )
-        .expect("argv");
-        assert!(!fresh.contains(&"--setting-sources".to_string()));
-        assert!(fresh
-            .windows(2)
-            .any(|pair| pair == ["--permission-prompt-tool", "stdio"]));
-        assert!(fresh.ends_with(&["--session-id".to_string(), id.to_string()]));
-
-        let resumed = session_argv(
-            AgentDriver::ClaudeCode,
-            Some(&SessionSpec {
-                id,
-                resume: true,
-                isolated: false,
-                sandboxed: false,
-                mcp_config: None,
-            }),
-        )
-        .expect("argv");
-        assert!(resumed.ends_with(&["--resume".to_string(), id.to_string()]));
-
-        let config = Path::new("/tmp/polychat-mcp.json");
-        let work = session_argv(
-            AgentDriver::ClaudeCode,
-            Some(&SessionSpec {
-                id,
-                resume: false,
-                isolated: true,
-                sandboxed: true,
-                mcp_config: Some(config),
-            }),
-        )
-        .expect("argv");
-        assert!(work
-            .windows(2)
-            .any(|pair| pair == ["--setting-sources", "project,local"]));
-        let settings = work
-            .windows(2)
-            .find(|pair| pair[0] == "--settings")
-            .map(|pair| serde_json::from_str::<serde_json::Value>(&pair[1]).expect("settings"))
-            .expect("settings");
-        assert_eq!(
-            settings["claudeMdExcludes"][0],
-            format!("{}/.claude/**", dirs_home().to_string_lossy())
-        );
-        assert_eq!(settings["sandbox"]["autoAllowBashIfSandboxed"], true);
-        assert!(!fresh.contains(&"--settings".to_string()));
-        assert!(work.ends_with(&[
-            "--mcp-config".to_string(),
-            "/tmp/polychat-mcp.json".to_string(),
-            "--strict-mcp-config".to_string(),
-            "--allowedTools".to_string(),
-            "mcp__polychat".to_string()
-        ]));
-
-        assert_eq!(session_argv(AgentDriver::ClaudeCode, None), None);
-        assert_eq!(
-            session_argv(
-                AgentDriver::ClaudeCode,
-                Some(&SessionSpec {
-                    id: "--dangerously-skip-permissions",
-                    resume: false,
-                    isolated: false,
-                    sandboxed: false,
-                    mcp_config: None,
-                })
-            ),
-            None
-        );
-    }
-
-    #[test]
     fn keeps_work_folders_inside_one_named_folder() {
         assert_eq!(
             work_folder_name("Northstar Studio").as_deref(),
@@ -870,127 +599,6 @@ mod tests {
         assert_eq!(work_folder_name("../../etc").as_deref(), Some("etc"));
         assert_eq!(work_folder_name("a/b\\c").as_deref(), Some("a-b-c"));
         assert_eq!(work_folder_name(" .. "), None);
-    }
-
-    #[test]
-    fn rejects_empty_prompts() {
-        let params = RunParams {
-            prompt: "  ".to_string(),
-            session: None,
-            permission_mode: PermissionMode::Supervised,
-            model: None,
-        };
-
-        assert_eq!(
-            build_argv(AgentDriver::ClaudeCode, &params),
-            Err(ProcessRefusal::InvalidPrompt)
-        );
-    }
-
-    #[test]
-    fn builds_codex_exec_arguments_from_typed_values() {
-        let params = RunParams {
-            prompt: "inspect the repo".to_string(),
-            session: Some("thread-1".to_string()),
-            permission_mode: PermissionMode::AutoAcceptEdits,
-            model: Some("gpt-5-codex".to_string()),
-        };
-
-        let argv = build_argv(AgentDriver::Codex, &params).expect("argv");
-
-        assert_eq!(
-            argv,
-            [
-                "exec",
-                "--json",
-                "--sandbox",
-                "workspace-write",
-                "resume",
-                "thread-1",
-                "--model",
-                "gpt-5-codex",
-                "inspect the repo",
-            ]
-        );
-    }
-
-    #[test]
-    fn builds_cursor_headless_arguments() {
-        let params = RunParams {
-            prompt: "inspect the repo".to_string(),
-            session: Some("chat-1".to_string()),
-            permission_mode: PermissionMode::Supervised,
-            model: Some("gpt-5".to_string()),
-        };
-
-        let argv = build_argv(AgentDriver::Cursor, &params).expect("argv");
-
-        assert_eq!(
-            argv,
-            [
-                "-p",
-                "--output-format",
-                "stream-json",
-                "--resume",
-                "chat-1",
-                "--model",
-                "gpt-5",
-                "inspect the repo",
-            ]
-        );
-    }
-
-    #[test]
-    fn builds_grok_headless_arguments() {
-        let params = RunParams {
-            prompt: "inspect the repo".to_string(),
-            session: Some("session-1".to_string()),
-            permission_mode: PermissionMode::Supervised,
-            model: Some("grok-build".to_string()),
-        };
-
-        let argv = build_argv(AgentDriver::Grok, &params).expect("argv");
-
-        assert_eq!(
-            argv,
-            [
-                "--no-auto-update",
-                "-p",
-                "inspect the repo",
-                "--output-format",
-                "json",
-                "--resume",
-                "session-1",
-                "--model",
-                "grok-build",
-            ]
-        );
-    }
-
-    #[test]
-    fn builds_opencode_json_arguments() {
-        let params = RunParams {
-            prompt: "inspect the repo".to_string(),
-            session: Some("session-1".to_string()),
-            permission_mode: PermissionMode::Auto,
-            model: Some("anthropic/claude-sonnet".to_string()),
-        };
-
-        let argv = build_argv(AgentDriver::OpenCode, &params).expect("argv");
-
-        assert_eq!(
-            argv,
-            [
-                "run",
-                "--format",
-                "json",
-                "--session",
-                "session-1",
-                "--model",
-                "anthropic/claude-sonnet",
-                "inspect the repo",
-            ]
-        );
     }
 
     #[test]

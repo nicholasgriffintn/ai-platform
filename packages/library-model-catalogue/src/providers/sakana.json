@@ -1,0 +1,20 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://sakana.ai/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://sakana.ai/"
+    }
+  },
+  "overrides": {
+    "fugu-ultra": {
+      "isFeatured": true
+    },
+    "sakana-namazu": {
+      "isFeatured": true
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["cn"],
+      "source": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html"
+    }
+  },
+  "overrides": {
+    "deepseek-v4-pro": {
+      "isFree": true,
+      "isFeatured": true,
+      "supportsToolChoice": false,
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      }
+    },
+    "deepseek-flash": {
+      "isFeatured": true
+    }
+  }
+}

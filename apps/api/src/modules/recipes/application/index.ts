@@ -58,9 +58,6 @@ import { buildRecipeScheduleState } from "./scheduleState";
 import { createRecipeExecutionTaskData } from "./task-data";
 import { normaliseRecipeInstallationTriggers } from "./triggers";
 
-export const RECIPE_INSTALLATION_APP_ID = "assistant_recipe_installation";
-export const RECIPE_INSTALLATION_ITEM_TYPE = "recipe_installation";
-
 export function listRecipeCatalogueSummaries(): RecipeCatalogueSummary[] {
   const summaries: RecipeCatalogueSummary[] = [];
 

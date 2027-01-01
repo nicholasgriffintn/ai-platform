@@ -144,11 +144,3 @@ export async function deleteChannelBinding(
   await requireChannelBindingAccess(context, bindingId, true);
   await context.repositories.get(ChannelBindingRepository).delete(bindingId, user.id);
 }
-
-export async function resolveChannelBinding(
-  context: ServiceContext,
-  channel: string,
-  externalId: string,
-): Promise<ChannelBindingRow | null> {
-  return context.repositories.get(ChannelBindingRepository).getByExternalId(channel, externalId);
-}

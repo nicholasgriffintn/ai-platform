@@ -3,7 +3,7 @@ import {
   type SandboxRunDispatchMessage,
 } from "@ngriffin_uk/polychat-schemas";
 import { isPlainObject } from "@ngriffin_uk/polychat-utility-server/objects";
-import type { FiberRecoveryContext, StartFiberResult } from "agents";
+import type { FiberRecoveryContext } from "agents";
 
 export const SANDBOX_RUN_DISPATCH_FIBER_NAME = "sandbox-run-dispatch";
 
@@ -14,7 +14,7 @@ export interface SandboxDispatchFiberSnapshot {
   error?: string;
 }
 
-export function parseSandboxDispatchFiberMessage(value: unknown): SandboxRunDispatchMessage | null {
+function parseSandboxDispatchFiberMessage(value: unknown): SandboxRunDispatchMessage | null {
   const direct = sandboxRunDispatchMessageSchema.safeParse(value);
 
   if (direct.success) {
@@ -36,19 +36,5 @@ export function parseSandboxDispatchRecoveryMessage(
   return (
     parseSandboxDispatchFiberMessage(context.metadata) ??
     parseSandboxDispatchFiberMessage(context.snapshot)
-  );
-}
-
-export function isStartFiberResult(value: unknown): value is StartFiberResult {
-  if (!isPlainObject(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.fiberId === "string" &&
-    typeof value.name === "string" &&
-    typeof value.status === "string" &&
-    typeof value.accepted === "boolean" &&
-    typeof value.createdAt === "number"
   );
 }

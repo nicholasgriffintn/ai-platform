@@ -1,117 +1,7 @@
-import type {
-  HardwareOption,
-  HostManifest,
-  ProviderManifest,
-  RegionOption,
-  TrainerManifest,
-} from "@ngriffin_uk/polychat-schemas";
+import type { HostManifest, RegionOption } from "@ngriffin_uk/polychat-schemas";
 
-export const HF_JOB_FLAVOURS: HardwareOption[] = [
-  {
-    id: "t4-medium",
-    label: "T4 (16 GB)",
-    accelerator: "nvidia-t4",
-    count: 1,
-    memoryGb: 16,
-    hourlyUsd: 0.6,
-  },
-  {
-    id: "a10g-large",
-    label: "A10G (24 GB)",
-    accelerator: "nvidia-a10g",
-    count: 1,
-    memoryGb: 24,
-    hourlyUsd: 1.5,
-  },
-  {
-    id: "a10g-largex4",
-    label: "4× A10G (96 GB)",
-    accelerator: "nvidia-a10g",
-    count: 4,
-    memoryGb: 96,
-    hourlyUsd: 5,
-  },
-  {
-    id: "l4x1",
-    label: "L4 (24 GB)",
-    accelerator: "nvidia-l4",
-    count: 1,
-    memoryGb: 24,
-    hourlyUsd: 0.8,
-  },
-  {
-    id: "l40sx1",
-    label: "L40S (48 GB)",
-    accelerator: "nvidia-l40s",
-    count: 1,
-    memoryGb: 48,
-    hourlyUsd: 1.8,
-  },
-  {
-    id: "l40sx4",
-    label: "4× L40S (192 GB)",
-    accelerator: "nvidia-l40s",
-    count: 4,
-    memoryGb: 192,
-    hourlyUsd: 8.3,
-  },
-  {
-    id: "a100-large",
-    label: "A100 (80 GB)",
-    accelerator: "nvidia-a100",
-    count: 1,
-    memoryGb: 80,
-    hourlyUsd: 2.5,
-  },
-  {
-    id: "a100x4",
-    label: "4× A100 (320 GB)",
-    accelerator: "nvidia-a100",
-    count: 4,
-    memoryGb: 320,
-    hourlyUsd: 10,
-  },
-  {
-    id: "a100x8",
-    label: "8× A100 (640 GB)",
-    accelerator: "nvidia-a100",
-    count: 8,
-    memoryGb: 640,
-    hourlyUsd: 20,
-  },
-  {
-    id: "rtx-pro-6000",
-    label: "RTX PRO 6000 (96 GB)",
-    accelerator: "nvidia-rtx-pro-6000",
-    count: 1,
-    memoryGb: 96,
-    hourlyUsd: 2.75,
-  },
-  {
-    id: "h200",
-    label: "H200 (141 GB)",
-    accelerator: "nvidia-h200",
-    count: 1,
-    memoryGb: 141,
-    hourlyUsd: 5,
-  },
-  {
-    id: "h200x4",
-    label: "4× H200 (564 GB)",
-    accelerator: "nvidia-h200",
-    count: 4,
-    memoryGb: 564,
-    hourlyUsd: 20,
-  },
-  {
-    id: "h200x8",
-    label: "8× H200 (1128 GB)",
-    accelerator: "nvidia-h200",
-    count: 8,
-    memoryGb: 1128,
-    hourlyUsd: 40,
-  },
-];
+import type { HostDefinition, ProviderDefinition, TrainerDefinition } from "../types.js";
+import { hubEndpointHardware, hubJobHardware } from "./hardware.js";
 
 export const HF_ENDPOINT_REGIONS: RegionOption[] = [
   { id: "aws:eu-west-1", label: "AWS Ireland", jurisdiction: "eu" },
@@ -121,90 +11,7 @@ export const HF_ENDPOINT_REGIONS: RegionOption[] = [
   { id: "azure:eastus", label: "Azure East US", jurisdiction: "us" },
 ];
 
-export const HF_ENDPOINT_INSTANCES: HardwareOption[] = [
-  {
-    id: "nvidia-t4:x1",
-    label: "T4 (16 GB)",
-    accelerator: "nvidia-t4",
-    count: 1,
-    memoryGb: 16,
-    hourlyUsd: 0.5,
-  },
-  {
-    id: "nvidia-l4:x1",
-    label: "L4 (24 GB)",
-    accelerator: "nvidia-l4",
-    count: 1,
-    memoryGb: 24,
-    hourlyUsd: 0.8,
-  },
-  {
-    id: "nvidia-a10g:x1",
-    label: "A10G (24 GB)",
-    accelerator: "nvidia-a10g",
-    count: 1,
-    memoryGb: 24,
-    hourlyUsd: 1,
-  },
-  {
-    id: "nvidia-l4:x4",
-    label: "4× L4 (96 GB)",
-    accelerator: "nvidia-l4",
-    count: 4,
-    memoryGb: 96,
-    hourlyUsd: 3.8,
-  },
-  {
-    id: "nvidia-l40s:x1",
-    label: "L40S (48 GB)",
-    accelerator: "nvidia-l40s",
-    count: 1,
-    memoryGb: 48,
-    hourlyUsd: 1.8,
-  },
-  {
-    id: "nvidia-l40s:x4",
-    label: "4× L40S (192 GB)",
-    accelerator: "nvidia-l40s",
-    count: 4,
-    memoryGb: 192,
-    hourlyUsd: 8.3,
-  },
-  {
-    id: "nvidia-a100:x1",
-    label: "A100 (80 GB)",
-    accelerator: "nvidia-a100",
-    count: 1,
-    memoryGb: 80,
-    hourlyUsd: 2.5,
-  },
-  {
-    id: "nvidia-a100:x4",
-    label: "4× A100 (320 GB)",
-    accelerator: "nvidia-a100",
-    count: 4,
-    memoryGb: 320,
-    hourlyUsd: 10,
-  },
-  {
-    id: "nvidia-h200:x1",
-    label: "H200 (141 GB)",
-    accelerator: "nvidia-h200",
-    count: 1,
-    memoryGb: 141,
-    hourlyUsd: 5,
-  },
-  {
-    id: "nvidia-h200:x8",
-    label: "8× H200 (1128 GB)",
-    accelerator: "nvidia-h200",
-    count: 8,
-    memoryGb: 1128,
-    hourlyUsd: 40,
-  },
-];
-
-export const HF_JOBS_TRAINER: TrainerManifest = {
+export const HF_JOBS_TRAINER: TrainerDefinition = {
   id: "huggingface-jobs",
   name: "Hugging Face Jobs",
   description:
@@ -224,13 +31,13 @@ export const HF_JOBS_TRAINER: TrainerManifest = {
   datasetShapes: ["messages", "preference", "prompt_grader", "text", "retrieval", "image_text"],
   graderKinds: ["exact", "contains", "regex", "json_schema", "numeric"],
   bases: { kind: "hub", models: ["*"], maxParameters: null },
-  hardware: HF_JOB_FLAVOURS,
+  hardware: hubJobHardware,
   regions: [{ id: "us", label: "Hugging Face (US)", jurisdiction: "us" }],
   output: "hub",
   pricing: { unit: "gpu_hour", usd: null, note: "Per-second billing at the flavour's hourly rate" },
 };
 
-export const HF_ENDPOINTS_HOST: HostManifest = {
+export const HF_ENDPOINTS_HOST: HostDefinition = {
   id: "huggingface-endpoints",
   name: "Inference Endpoints",
   description:
@@ -243,7 +50,7 @@ export const HF_ENDPOINTS_HOST: HostManifest = {
   retention: "zero",
   engines: ["vllm", "sglang"],
   quantisations: ["none", "fp8", "awq", "gptq"],
-  hardware: HF_ENDPOINT_INSTANCES,
+  hardware: hubEndpointHardware,
   regions: HF_ENDPOINT_REGIONS,
   architectures: ["*"],
   maxParameters: null,
@@ -270,7 +77,7 @@ export const HF_INFERENCE_HOST: HostManifest = {
   pricing: { unit: "million_tokens", usd: null, note: "Billed per token by the routed provider" },
 };
 
-export const HUGGINGFACE_MANIFEST: ProviderManifest = {
+export const HUGGINGFACE_MANIFEST: ProviderDefinition = {
   id: "huggingface",
   name: "Hugging Face",
   vendor: "Hugging Face",

@@ -1,7 +1,7 @@
 import type { SandboxRunInstruction } from "@ngriffin_uk/polychat-schemas";
 import { describe, expect, it, vi } from "vitest";
 
-import { resolveCommandApproval } from "../feature-implementation/command-approval";
+import { resolveCommandApproval } from "../coding-agent/command-approval";
 import { RunControlClient } from "../run-control-client";
 
 const createdAt = "2026-06-07T12:00:00.000Z";

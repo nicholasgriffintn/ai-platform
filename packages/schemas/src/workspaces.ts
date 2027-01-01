@@ -30,14 +30,6 @@ export const projectCapabilityKindSchema = z.enum([
   "teammate",
   "connector",
 ]);
-export const projectCodingPromptStrategySchema = z.enum([
-  "auto",
-  "feature-delivery",
-  "bug-fix",
-  "refactor",
-  "test-hardening",
-]);
-
 export const projectCodingEnvironmentSchema = z
   .object({
     executionProvider: sandboxExecutionProviderSchema.default(DEFAULT_SANDBOX_EXECUTION_PROVIDER),
@@ -47,7 +39,6 @@ export const projectCodingEnvironmentSchema = z
       .trim()
       .min(1)
       .regex(/^[\w.-]+\/[\w.-]+$/, "Repository must be in owner/repository format"),
-    promptStrategy: projectCodingPromptStrategySchema.default("auto"),
     deliveryPolicy: sandboxDeliveryPolicySchema.optional(),
     environmentSetup: sandboxEnvironmentSetupSchema.optional(),
     timeoutSeconds: z.number().int().min(30).max(7200).default(900),

@@ -3,7 +3,7 @@ import {
   SandboxTimeoutError,
 } from "@ngriffin_uk/polychat-library-sandbox";
 
-import { PolychatApiError } from "./polychat-client";
+import { ModelRequestError } from "./coding-agent/model";
 
 export type SandboxErrorType =
   | "cancelled"
@@ -53,7 +53,7 @@ export function classifySandboxError(error: unknown): ClassifiedSandboxError {
     };
   }
 
-  if (error instanceof PolychatApiError) {
+  if (error instanceof ModelRequestError) {
     const message = error.retryable
       ? "The AI model is temporarily unavailable. Please retry this run."
       : "The AI model request failed. Check the configured model and request details.";
@@ -101,13 +101,7 @@ export function classifySandboxError(error: unknown): ClassifiedSandboxError {
       };
     }
 
-    if (
-      messageIncludes(message, [
-        "Invalid agent decision",
-        "Agent exceeded",
-        "No executable commands were returned",
-      ])
-    ) {
+    if (messageIncludes(message, ["Agent exceeded", "Agent returned neither"])) {
       return {
         type: "model_response_error",
         message,

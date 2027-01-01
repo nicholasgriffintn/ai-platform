@@ -38,13 +38,7 @@
   },
   "references": [
     {
-      "path": "../../packages/ai-prompts"
-    },
-    {
       "path": "../../packages/component-account"
-    },
-    {
-      "path": "../../packages/component-capabilities"
     },
     {
       "path": "../../packages/component-content"
@@ -68,9 +62,6 @@
       "path": "../../packages/component-ui"
     },
     {
-      "path": "../../packages/component-workspaces"
-    },
-    {
       "path": "../../packages/library-chat"
     },
     {
@@ -80,19 +71,10 @@
       "path": "../../packages/library-react"
     },
     {
-      "path": "../../packages/library-realtime"
-    },
-    {
-      "path": "../../packages/library-surface"
-    },
-    {
       "path": "../../packages/schemas"
     },
     {
       "path": "../../packages/utility-core"
-    },
-    {
-      "path": "../../packages/utility-react"
     }
   ]
 }

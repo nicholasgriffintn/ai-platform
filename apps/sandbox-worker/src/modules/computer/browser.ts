@@ -171,10 +171,6 @@ export async function startComputer(sandbox: ComputerSandbox): Promise<void> {
   throw new Error(lastError);
 }
 
-export async function stopScreenServer(sandbox: ComputerSandbox): Promise<void> {
-  await sandbox.exec("pkill -f '[w]ebsockify.*6080' || true").catch(() => null);
-}
-
 export async function observeComputer(sandbox: ComputerSandbox): Promise<Record<string, unknown>> {
   await startComputer(sandbox);
 

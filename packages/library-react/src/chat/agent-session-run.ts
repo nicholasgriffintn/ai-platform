@@ -1,4 +1,8 @@
-import type { DesktopBackend } from "@ngriffin_uk/polychat-library-chat";
+import {
+  isAgentRequestError,
+  type AgentMcpServer,
+  type DesktopBackend,
+} from "@ngriffin_uk/polychat-library-chat";
 import {
   agentRuntimeVendorSchema,
   type AgentApproval,
@@ -10,12 +14,10 @@ import {
   type PermissionMode,
   type ReasoningEffort,
 } from "@ngriffin_uk/polychat-schemas";
-import { reverseCopy } from "@ngriffin_uk/polychat-utility-core";
-
-export { AgentSessionUnavailableError } from "./agent-session-host.js";
+import { abortable, reverseCopy } from "@ngriffin_uk/polychat-utility-core";
 
 import { toRunMessages } from "../lib/run-messages.js";
-import { AgentSessionUnavailableError, agentSessions } from "./agent-session-host.js";
+import { agentSessions, type AgentSessionHost } from "./agent-session-host.js";
 import type { DeviceModelRunOptions } from "./device-run.js";
 
 export interface AgentSessionRunOptions extends Omit<DeviceModelRunOptions, "backend"> {
@@ -29,16 +31,13 @@ export interface AgentSessionRunOptions extends Omit<DeviceModelRunOptions, "bac
     requireBinding: boolean;
   };
   defaultDirectoryId?: string | null;
-  isolation?: { mcpConfig: string | null };
+  isolation?: { mcpServers: readonly AgentMcpServer[] };
   clientVersion?: string;
   onStatus: (message: string) => void;
   onItem?: (item: AgentItem) => void;
   onReasoning?: (delta: string) => void;
-  onPlan?: (text: string) => void;
-  onDiff?: (diff: string) => void;
   onChanges?: (changes: AgentTurnChanges) => void;
   onUsage?: (usage: AgentTokenUsage) => void;
-  onDiagnostic?: (message: string) => void;
   onApproval?: (
     approval: AgentApproval,
     answer: (decision: AgentApprovalDecision) => Promise<void>,
@@ -48,7 +47,6 @@ export interface AgentSessionRunOptions extends Omit<DeviceModelRunOptions, "bac
 
 export type SessionBackend = Pick<
   DesktopBackend,
-  | "agentSupportsSessions"
   | "startAgentSession"
   | "readAgentThread"
   | "saveAgentThread"
@@ -59,10 +57,6 @@ export type SessionBackend = Pick<
   | "agentTurnChanges"
 >;
 
-function sessionStartsWithProcess(driver: AgentThreadBinding["driver"]): boolean {
-  return driver === "claude-code";
-}
-
 function turnPrompt(messages: DeviceModelRunOptions["messages"], resumed: boolean): string {
   const runMessages = toRunMessages(messages);
   const latest = reverseCopy(runMessages).find((message) => message.role === "user");
@@ -70,24 +64,6 @@ function turnPrompt(messages: DeviceModelRunOptions["messages"], resumed: boolea
   return resumed && latest
     ? latest.content
     : runMessages.map((message) => message.content).join("\n\n");
-}
-
-function isAgentThreadBindingCompatible(
-  binding: AgentThreadBinding | null,
-  params: {
-    conversationId: string;
-    driver: AgentThreadBinding["driver"];
-    model: string | null;
-    permissionMode: PermissionMode;
-  },
-): binding is AgentThreadBinding {
-  return Boolean(
-    binding &&
-    binding.conversationId === params.conversationId &&
-    binding.driver === params.driver &&
-    binding.model === params.model &&
-    binding.permissionMode === params.permissionMode,
-  );
 }
 
 async function resolveDirectoryId(
@@ -144,76 +120,91 @@ async function reportTurnChanges(
   }
 }
 
+async function openThread(
+  host: AgentSessionHost,
+  options: AgentSessionRunOptions,
+  storedThreadId: string | null,
+): Promise<{ threadId: string; resumed: boolean }> {
+  const input = {
+    cwd: host.directoryPath,
+    permissionMode: options.permissionMode,
+    model: options.selectedModel,
+    reasoningEffort: options.reasoningEffort,
+    ...(options.isolation
+      ? {
+          mcpServers: options.isolation.mcpServers,
+          isolation: {
+            homePath: host.homePath,
+            sandboxed: options.permissionMode === "auto_accept_edits",
+          },
+        }
+      : {}),
+  };
+
+  if (storedThreadId) {
+    try {
+      await host.adapter.resumeThread(storedThreadId, input);
+
+      return { threadId: storedThreadId, resumed: true };
+    } catch (cause) {
+      if (options.sessionContinuation?.requireBinding || !isAgentRequestError(cause)) {
+        throw cause;
+      }
+    }
+  }
+
+  return { threadId: await host.adapter.startThread(input), resumed: false };
+}
+
 export async function streamAgentSessionRun(options: AgentSessionRunOptions): Promise<string> {
   const driver = agentRuntimeVendorSchema.parse(options.model.matchingModel);
   const modelName = options.model.name ?? driver;
   const probe = await options.backend.probeAgentTool(driver);
 
+  if (probe.state === "runtime_missing") {
+    throw new Error(`Install Node.js 22 or later to run ${modelName}.`);
+  }
+
   if (probe.state !== "ready") {
     throw new Error(`Configure and sign in to ${modelName} before sending.`);
   }
 
-  if (!(await options.backend.agentSupportsSessions(driver))) {
-    throw new AgentSessionUnavailableError(modelName);
-  }
-
   options.signal.throwIfAborted();
-  const bindingConversationId =
-    options.sessionContinuation?.bindingConversationId ?? options.conversationId;
+  const continuation = options.sessionContinuation;
+  const bindingConversationId = continuation?.bindingConversationId ?? options.conversationId;
   const stored = await options.backend.readAgentThread(bindingConversationId);
-  const directoryBinding = stored?.conversationId === bindingConversationId ? stored : null;
-  const resumableBinding = isAgentThreadBindingCompatible(stored, {
-    conversationId: bindingConversationId,
-    driver,
-    model: options.selectedModel,
-    permissionMode: options.permissionMode,
-  })
-    ? stored
-    : null;
+  const binding = stored?.conversationId === bindingConversationId ? stored : null;
+  const storedThreadId = binding?.driver === driver ? binding.threadId : null;
 
-  if (options.sessionContinuation?.requireBinding && !directoryBinding) {
+  if (continuation?.requireBinding && !binding) {
     throw new Error("The native workspace binding is unavailable.");
   }
 
-  if (
-    options.sessionContinuation?.mode === "resume" &&
-    options.sessionContinuation.requireBinding &&
-    !resumableBinding
-  ) {
+  if (continuation?.mode === "resume" && continuation.requireBinding && !storedThreadId) {
     throw new Error("The native session binding is no longer compatible.");
   }
 
   const directoryId = await resolveDirectoryId(
     options.backend,
-    directoryBinding,
+    binding,
     options.onStatus,
     modelName,
     options.defaultDirectoryId ?? null,
   );
 
   options.signal.throwIfAborted();
-  let threadId =
-    options.sessionContinuation?.mode === "fresh" ? null : (resumableBinding?.threadId ?? null);
-  const resumed = threadId !== null;
+  options.onStatus(`Starting ${modelName}…`);
   const host = await agentSessions.acquire(
     options.backend,
     {
       conversationId: options.conversationId,
       driver,
       directoryId,
-      worktree: !options.isolation,
-      ...(sessionStartsWithProcess(driver)
+      ...(options.isolation
         ? {
-            session: {
-              sessionId: threadId ?? crypto.randomUUID(),
-              resume: resumed,
-              ...(options.isolation
-                ? {
-                    isolated: true,
-                    sandboxed: options.permissionMode === "auto_accept_edits",
-                    mcpConfig: options.isolation.mcpConfig,
-                  }
-                : {}),
+            isolation: {
+              sandboxed: options.permissionMode === "auto_accept_edits",
+              mcpServers: options.isolation.mcpServers,
             },
           }
         : {}),
@@ -222,30 +213,8 @@ export async function streamAgentSessionRun(options: AgentSessionRunOptions): Pr
   );
 
   let text = "";
-  let failure: string | null = null;
-  let settled = false;
-  let resolveTurn: (() => void) | undefined;
-  const turnSettled = new Promise<void>((resolve) => {
-    resolveTurn = resolve;
-  });
-
-  const settle = (reason?: string) => {
-    if (settled) {
-      return;
-    }
-
-    settled = true;
-    failure = reason ?? failure;
-    resolveTurn?.();
-  };
-
   const stopListening = host.listen((event) => {
     switch (event.type) {
-      case "thread.started":
-        threadId = event.threadId;
-        break;
-      case "turn.started":
-        break;
       case "message.delta":
         text += event.delta;
         options.onContent(text);
@@ -253,20 +222,11 @@ export async function streamAgentSessionRun(options: AgentSessionRunOptions): Pr
       case "reasoning.delta":
         options.onReasoning?.(event.delta);
         break;
-      case "plan.updated":
-        options.onPlan?.(event.text);
-        break;
       case "item.updated":
         options.onItem?.(event.item);
         break;
-      case "diff.updated":
-        options.onDiff?.(event.diff);
-        break;
       case "usage.updated":
         options.onUsage?.(event.usage);
-        break;
-      case "diagnostic":
-        options.onDiagnostic?.(event.message);
         break;
       case "approval.resolved":
         options.onApprovalResolved?.(event.requestId);
@@ -276,41 +236,14 @@ export async function streamAgentSessionRun(options: AgentSessionRunOptions): Pr
           host.adapter.answerApproval(event.approval.requestId, decision),
         );
         break;
-      case "turn.completed":
-        settle();
-        break;
-      case "turn.failed":
-        settle(event.message);
-        break;
-      case "session.exited":
-        settle(event.reason);
-        break;
-      default:
-        break;
     }
   });
 
-  const abort = () => {
-    if (threadId) {
-      void host.adapter.interrupt(threadId).catch(() => undefined);
-    }
-
-    settle("The turn was cancelled.");
-  };
-
-  options.signal.addEventListener("abort", abort, { once: true });
-
   try {
-    const startInput = {
-      cwd: host.directoryPath,
-      permissionMode: options.permissionMode,
-      model: options.selectedModel,
-      reasoningEffort: options.reasoningEffort,
-    };
-
-    threadId = threadId
-      ? await host.adapter.resumeThread(threadId, startInput)
-      : await host.adapter.startThread(startInput);
+    const { threadId, resumed } = await abortable(
+      openThread(host, options, continuation?.mode === "fresh" ? null : storedThreadId),
+      options.signal,
+    );
 
     await options.backend.saveAgentThread({
       conversationId: options.conversationId,
@@ -326,22 +259,25 @@ export async function streamAgentSessionRun(options: AgentSessionRunOptions): Pr
     options.onStatus(`${modelName} is working in ${host.directoryPath}.`);
     const before = await snapshotWorkspace(options, directoryId);
 
-    await host.adapter.sendTurn(
-      threadId,
-      turnPrompt(options.messages, resumed),
-      options.reasoningEffort,
-    );
+    options.signal.throwIfAborted();
+    const interrupt = () => {
+      void host.adapter.interrupt(threadId).catch(() => undefined);
+    };
 
-    await turnSettled;
-    await reportTurnChanges(options, directoryId, before);
+    options.signal.addEventListener("abort", interrupt, { once: true });
 
-    if (failure) {
-      throw new Error(failure);
+    try {
+      await abortable(
+        host.adapter.runTurn(threadId, turnPrompt(options.messages, resumed)),
+        options.signal,
+      );
+    } finally {
+      options.signal.removeEventListener("abort", interrupt);
+      await reportTurnChanges(options, directoryId, before);
     }
 
     return text;
   } finally {
-    options.signal.removeEventListener("abort", abort);
     stopListening();
   }
 }

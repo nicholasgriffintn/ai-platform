@@ -1,4 +1,4 @@
-import { getCronMatchingDatesInRange } from "@ngriffin_uk/polychat-utility-server/cron";
+import { nextCronOccurrence } from "@ngriffin_uk/polychat-utility-server/cron";
 
 export type ScheduleDefinition = { every: string | number } | { cron: string; timezone?: string };
 
@@ -33,14 +33,5 @@ export function nextRunAt(schedule: ScheduleDefinition, after: Date): Date | nul
     return new Date(after.getTime() + parseInterval(schedule.every));
   }
 
-  const [next] = getCronMatchingDatesInRange({
-    cronExpression: schedule.cron,
-    start: new Date(after.getTime() + 60_000),
-    end: new Date(after.getTime() + 366 * 86_400_000),
-    includeStart: true,
-    timezone: schedule.timezone,
-    maximumMatches: 1,
-  });
-
-  return next ?? null;
+  return nextCronOccurrence(schedule.cron, after, schedule.timezone);
 }

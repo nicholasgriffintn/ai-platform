@@ -1,0 +1,27 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://parallel.ai/privacy-policy"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://parallel.ai/privacy-policy"
+    }
+  },
+  "models": {
+    "parallel-speed": {
+      "name": "Parallel Speed",
+      "description": "Parallel's speed-optimized model for fast, comprehensive research and analysis tasks. Uses OpenAI-compatible chat completions by default.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["research", "search", "analysis"],
+      "isFree": false,
+      "isFeatured": true,
+      "matchingModel": "speed",
+      "family": "parallel/speed"
+    }
+  }
+}

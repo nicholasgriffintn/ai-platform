@@ -13,7 +13,6 @@ import {
   readMediaScore,
   rankSystemRoleModels,
   resolveSystemRoleModels,
-  resolveTierModel,
   TEXT_TO_SPEECH_ARENA_SCORE,
 } from "@ngriffin_uk/polychat-ai-models";
 import {
@@ -36,8 +35,6 @@ import {
   resolveLineupCandidates,
   type ModelConfigItem,
   type ModelModality,
-  type ModelTier,
-  type ModelTierRole,
   type ReasoningEffort,
   type SpeechProvider,
   type SystemModelRole,
@@ -151,7 +148,7 @@ export async function getModelConfig(
     return undefined;
   }
 
-  const staticConfig = findStaticModelConfig(model, provider);
+  const staticConfig = await findStaticModelConfig(model, provider);
 
   if (staticConfig) {
     return staticConfig;
@@ -160,15 +157,18 @@ export async function getModelConfig(
   return findSourcedModel(model, { env, userId, provider });
 }
 
-function findStaticModelConfig(model: string, provider?: string): ModelConfigItem | undefined {
-  const config = getModelConfigById(model);
+async function findStaticModelConfig(
+  model: string,
+  provider?: string,
+): Promise<ModelConfigItem | undefined> {
+  const config = await getModelConfigById(model);
 
   if (config && (!provider || config.provider === provider)) {
     return config;
   }
 
   if (provider) {
-    return findModelConfigByMatchingModel(model, provider) ?? undefined;
+    return (await findModelConfigByMatchingModel(model, provider)) ?? undefined;
   }
 
   return config;
@@ -184,7 +184,7 @@ export async function getModelConfigByMatchingModel(
   provider?: string,
   userId?: number,
 ) {
-  const staticConfig = findModelConfigByMatchingModel(matchingModel, provider);
+  const staticConfig = await findModelConfigByMatchingModel(matchingModel, provider);
 
   if (staticConfig) {
     return staticConfig;
@@ -261,7 +261,7 @@ export async function getLineupModelsForUser(
 ): Promise<Record<string, ModelConfigItem>> {
   if (!user?.id) {
     const visibleModels = await filterModelsForUserAccess(
-      getLineupFreeModels(),
+      await getLineupFreeModels(),
       env,
       undefined,
       options,
@@ -270,7 +270,7 @@ export async function getLineupModelsForUser(
     return getExecutableModelsForAccount(visibleModels, user);
   }
 
-  const lineupModels = getLineupModels();
+  const lineupModels = await getLineupModels();
   const visibleModels = await filterModelsForUserAccess(lineupModels, env, user.id, options);
 
   return getExecutableModelsForAccount(visibleModels, user);
@@ -282,7 +282,7 @@ export async function filterModelsForUserAccess(
   userId?: number,
   options: ModelAccessOptions = { shouldUseCache: true },
 ): Promise<Record<string, ModelConfigItem>> {
-  const allFreeModels = getFreeModels();
+  const allFreeModels = await getFreeModels();
 
   const freeModels: Record<string, ModelConfigItem> = {};
 
@@ -389,7 +389,7 @@ export async function listSystemRoleModels(
   options: SystemModelOptions = {},
 ): Promise<Record<string, ModelConfigItem>> {
   const accessible = await filterModelsForUserAccess(
-    listRoleSourceModels(role, user),
+    await listRoleSourceModels(role, user),
     env,
     user?.id,
     { shouldUseCache: true, ...options },
@@ -492,30 +492,6 @@ export async function requireSystemModel(
   }
 
   return selected;
-}
-
-export async function getTierModel(
-  env: IEnv,
-  user: IUser,
-  tier: ModelTier,
-  role: ModelTierRole = "agent",
-): Promise<ResolvedSystemModel> {
-  const selected = resolveTierModel(await getLineupModelsForUser(env, user), user, tier, role);
-
-  if (!selected) {
-    throw new AssistantError(
-      `No model in the ${tier} tier is available for this account`,
-      ErrorType.CONFIGURATION_ERROR,
-    );
-  }
-
-  return {
-    id: selected.id,
-    name: getModelDisplayName(selected.config),
-    model: selected.config.matchingModel,
-    provider: selected.config.provider,
-    effort: selected.effort,
-  };
 }
 
 export const getAuxiliaryModel = (env: IEnv, user?: IUser, scope?: SystemModelScope) =>

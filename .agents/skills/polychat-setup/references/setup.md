@@ -12,4 +12,4 @@ Dev servers and tests resolve workspace packages from source. `pnpm install` bui
 
 Magic-link sign-in sends email through the API's `SEND_EMAIL` binding. Configure it and `SES_EMAIL_FROM` for the local environment before relying on email sign-in.
 
-Refresh the native model fixture with `pnpm refresh:mobile-model-fixture` only when a task needs current catalogue data. See [configuration](configuration.md) for bindings and [E2E checks](../../../../apps/app/tests/e2e/README.md) for browser journeys.
+See [configuration](configuration.md) for bindings and [E2E checks](../../../../apps/app/tests/e2e/README.md) for browser journeys.

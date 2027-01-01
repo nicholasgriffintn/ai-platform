@@ -8,103 +8,65 @@ interface StoredProxySession {
   sessionId: string;
 }
 
-interface ConsumeRequest {
+export interface RealtimeProxyReservationRequest {
   expiresAt: number;
   jti: string;
   sessionExpiresAt: number;
   sessionId: string;
 }
 
+export type RealtimeProxyReservationResult =
+  | { acquired: true }
+  | { acquired: false; reason: "replayed" | "concurrency" };
+
+export interface RealtimeProxyCoordinatorRpc {
+  reserveSession(request: RealtimeProxyReservationRequest): Promise<RealtimeProxyReservationResult>;
+  releaseSession(jti: string): Promise<void>;
+}
+
 const GRANT_PREFIX = "grant:";
 const SESSION_PREFIX = "session:";
 
-function isConsumeRequest(value: unknown): value is ConsumeRequest {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
+export class RealtimeProxyCoordinator extends Agent<IEnv> implements RealtimeProxyCoordinatorRpc {
+  async reserveSession(
+    request: RealtimeProxyReservationRequest,
+  ): Promise<RealtimeProxyReservationResult> {
+    const { storage } = this.ctx;
+    const now = Date.now();
+    const grants = await storage.list<number>({ prefix: GRANT_PREFIX });
+    const sessions = await storage.list<StoredProxySession>({ prefix: SESSION_PREFIX });
+    const grantKey = `${GRANT_PREFIX}${request.jti}`;
 
-  const candidate = value as Record<string, unknown>;
+    if ((grants.get(grantKey) ?? 0) > now) {
+      return { acquired: false, reason: "replayed" };
+    }
 
-  return (
-    typeof candidate.jti === "string" &&
-    candidate.jti.length > 0 &&
-    typeof candidate.sessionId === "string" &&
-    candidate.sessionId.length > 0 &&
-    typeof candidate.expiresAt === "number" &&
-    Number.isFinite(candidate.expiresAt) &&
-    typeof candidate.sessionExpiresAt === "number" &&
-    Number.isFinite(candidate.sessionExpiresAt)
-  );
-}
-
-export class RealtimeProxyCoordinator extends Agent<IEnv> {
-  private get storage(): DurableObjectStorage {
-    return this.ctx.storage;
-  }
-
-  private async consume(request: ConsumeRequest): Promise<Response> {
-    return Response.json(
-      await this.ctx.blockConcurrencyWhile(async () => {
-        const now = Date.now();
-        const grantKey = `${GRANT_PREFIX}${request.jti}`;
-        const consumedUntil = await this.storage.get<number>(grantKey);
-
-        if (consumedUntil && consumedUntil > now) {
-          return { acquired: false, reason: "replayed" } as const;
-        }
-
-        const storedSessions = await this.storage.list<StoredProxySession>({
-          prefix: SESSION_PREFIX,
-        });
-        const expiredKeys = [...storedSessions]
-          .filter(([, session]) => session.expiresAt <= now)
-          .map(([key]) => key);
-
-        if (expiredKeys.length > 0) {
-          await this.storage.delete(expiredKeys);
-        }
-
-        await this.storage.put(grantKey, request.expiresAt);
-
-        if (storedSessions.size - expiredKeys.length >= MAX_REALTIME_PROXY_SESSIONS_PER_USER) {
-          return { acquired: false, reason: "concurrency" } as const;
-        }
-
-        await this.storage.put(`${SESSION_PREFIX}${request.jti}`, {
-          expiresAt: request.sessionExpiresAt,
-          sessionId: request.sessionId,
-        } satisfies StoredProxySession);
-
-        return { acquired: true } as const;
-      }),
+    const expiredSessions = [...sessions].flatMap(([key, session]) =>
+      session.expiresAt <= now ? [key] : [],
     );
+    const expiredGrants = [...grants].flatMap(([key, expiresAt]) =>
+      expiresAt <= now ? [key] : [],
+    );
+
+    for (const key of [...expiredSessions, ...expiredGrants]) {
+      await storage.delete(key);
+    }
+
+    await storage.put(grantKey, request.expiresAt);
+
+    if (sessions.size - expiredSessions.length >= MAX_REALTIME_PROXY_SESSIONS_PER_USER) {
+      return { acquired: false, reason: "concurrency" };
+    }
+
+    await storage.put(`${SESSION_PREFIX}${request.jti}`, {
+      expiresAt: request.sessionExpiresAt,
+      sessionId: request.sessionId,
+    } satisfies StoredProxySession);
+
+    return { acquired: true };
   }
 
-  async fetch(request: Request): Promise<Response> {
-    const { pathname } = new URL(request.url);
-
-    if (pathname === "/consume" && request.method === "POST") {
-      const body = await request.json().catch(() => undefined);
-
-      if (!isConsumeRequest(body)) {
-        return Response.json({ error: "Invalid reservation" }, { status: 400 });
-      }
-
-      return this.consume(body);
-    }
-
-    if (pathname === "/release" && request.method === "POST") {
-      const body = (await request.json().catch(() => undefined)) as { jti?: unknown } | undefined;
-
-      if (typeof body?.jti !== "string" || !body.jti) {
-        return Response.json({ error: "Invalid reservation" }, { status: 400 });
-      }
-
-      await this.storage.delete(`${SESSION_PREFIX}${body.jti}`);
-
-      return Response.json({ released: true });
-    }
-
-    return Response.json({ error: "Not found" }, { status: 404 });
+  async releaseSession(jti: string): Promise<void> {
+    await this.ctx.storage.delete(`${SESSION_PREFIX}${jti}`);
   }
 }

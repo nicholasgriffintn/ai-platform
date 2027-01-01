@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
@@ -19,8 +18,6 @@ pub enum StreamEvent {
     #[serde(rename_all = "camelCase")]
     Text { run_id: String, delta: String },
     #[serde(rename_all = "camelCase")]
-    RawOutput { run_id: String, data: String },
-    #[serde(rename_all = "camelCase")]
     Failed {
         run_id: String,
         failure: String,
@@ -37,56 +34,13 @@ pub enum StreamEvent {
 #[derive(Default)]
 pub struct RunRegistry {
     active: Mutex<HashSet<String>>,
-    active_directories: Mutex<HashSet<String>>,
     cancelled: Mutex<HashSet<String>>,
 }
 
-pub struct DirectoryRunGuard<'a> {
-    registry: &'a RunRegistry,
-    directory: PathBuf,
-    run_id: String,
-}
-
-impl Drop for DirectoryRunGuard<'_> {
-    fn drop(&mut self) {
-        self.registry.finish_directory(&self.directory);
-        self.registry.forget(&self.run_id);
-    }
-}
-
 impl RunRegistry {
-    pub fn acquire_directory(
-        &self,
-        directory: &Path,
-        run_id: &str,
-    ) -> Option<DirectoryRunGuard<'_>> {
-        if !self.begin_directory(directory) {
-            return None;
-        }
-        self.begin(run_id);
-        Some(DirectoryRunGuard {
-            registry: self,
-            directory: directory.to_path_buf(),
-            run_id: run_id.to_string(),
-        })
-    }
     pub fn begin(&self, run_id: &str) {
         if let Ok(mut active) = self.active.lock() {
             active.insert(run_id.to_string());
-        }
-    }
-
-    pub fn begin_directory(&self, directory: &Path) -> bool {
-        let Ok(mut active) = self.active_directories.lock() else {
-            return false;
-        };
-
-        active.insert(directory.to_string_lossy().into_owned())
-    }
-
-    pub fn finish_directory(&self, directory: &Path) {
-        if let Ok(mut active) = self.active_directories.lock() {
-            active.remove(directory.to_string_lossy().as_ref());
         }
     }
 
@@ -127,18 +81,6 @@ impl RunRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn releases_a_directory_and_cancellation_when_a_run_exits_early() {
-        let registry = RunRegistry::default();
-        let directory = Path::new("/tmp/polychat-run");
-        let guard = registry.acquire_directory(directory, "run-1").unwrap();
-        assert!(registry.acquire_directory(directory, "run-2").is_none());
-        registry.cancel("run-1");
-        drop(guard);
-        assert!(!registry.is_cancelled("run-1"));
-        assert!(registry.acquire_directory(directory, "run-2").is_some());
-    }
 
     #[test]
     fn reports_only_the_run_that_was_cancelled() {

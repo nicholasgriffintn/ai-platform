@@ -1,34 +1,16 @@
 import z from "zod/v4";
 
-export const PROVIDER_DRIVERS = [
-  "anthropic",
-  "ollama",
-  "lmstudio",
-  "llamacpp",
-  "claude-code",
-  "codex",
-  "cursor",
-  "grok",
-  "opencode",
-  "antigravity",
-  "polychat-sandbox",
-] as const;
+import type { AgentRuntimeVendor } from "./desktop-runtimes.js";
 
-export const providerDriverSchema = z.enum(PROVIDER_DRIVERS);
+export type AgentDriver = AgentRuntimeVendor | "polychat-sandbox";
 
 export const providerCapabilitiesSchema = z
   .object({
-    streamsText: z.boolean(),
-    streamsReasoning: z.boolean(),
     picksOwnModel: z.boolean(),
-    listsModels: z.boolean(),
     writesFiles: z.boolean(),
     runsCommands: z.boolean(),
     reportsApprovals: z.boolean(),
-    autoReview: z.boolean(),
     resumesSessions: z.boolean(),
-    checkpoints: z.boolean(),
-    rollsBack: z.boolean(),
     runsUnattended: z.boolean(),
   })
   .strict();
@@ -58,33 +40,10 @@ export const agentDirectorySchema = z
   })
   .strict();
 
-export const providerInstanceSchema = z
-  .object({
-    id: z.string().min(1),
-    driver: providerDriverSchema,
-    label: z.string().min(1).max(120),
-    accountId: z.string().min(1).nullable(),
-    capabilities: providerCapabilitiesSchema,
-    createdAt: z.string(),
-    lastUsedAt: z.string().nullable(),
-  })
-  .strict();
-
-export const providerAdapterSchema = z
-  .object({
-    driver: providerDriverSchema,
-    instanceId: z.string().min(1),
-    capabilities: providerCapabilitiesSchema,
-  })
-  .strict();
-
-export type ProviderDriver = z.infer<typeof providerDriverSchema>;
 export type ProviderCapabilities = z.infer<typeof providerCapabilitiesSchema>;
 export type AgentWorkspaceRequirement = z.infer<typeof agentWorkspaceRequirementSchema>;
 export type PermissionMode = z.infer<typeof permissionModeSchema>;
 export type AgentDirectory = z.infer<typeof agentDirectorySchema>;
-export type ProviderInstance = z.infer<typeof providerInstanceSchema>;
-export type ProviderAdapter = z.infer<typeof providerAdapterSchema>;
 
 export function resolveEffectivePermissionMode(
   requested: PermissionMode | undefined,
@@ -120,7 +79,7 @@ const APPROVAL_DEPENDENT_MODES: ReadonlySet<PermissionMode> = new Set<Permission
 ]);
 
 export function getPermissionModeUnavailableReason(
-  capabilities: Pick<ProviderCapabilities, "autoReview" | "reportsApprovals"> | undefined,
+  capabilities: Pick<ProviderCapabilities, "reportsApprovals"> | undefined,
   mode: PermissionMode,
   supportedModes: readonly PermissionMode[] = [
     "supervised",
@@ -133,7 +92,7 @@ export function getPermissionModeUnavailableReason(
     return undefined;
   }
 
-  if (mode === "auto" && !capabilities.autoReview) {
+  if (mode === "auto" && !supportedModes.includes(mode)) {
     return "Auto is unavailable because this provider does not report its own review.";
   }
 
@@ -148,78 +107,15 @@ export function getPermissionModeUnavailableReason(
   return undefined;
 }
 
-const MODEL_CAPABILITIES: ProviderCapabilities = {
-  streamsText: true,
-  streamsReasoning: true,
-  picksOwnModel: false,
-  listsModels: false,
-  writesFiles: false,
-  runsCommands: false,
-  reportsApprovals: false,
-  autoReview: false,
-  resumesSessions: false,
-  checkpoints: false,
-  rollsBack: false,
-  runsUnattended: false,
-};
-
-const LOCAL_MODEL_CAPABILITIES: ProviderCapabilities = {
-  ...MODEL_CAPABILITIES,
-  listsModels: true,
-};
-
-const AGENT_CAPABILITIES: ProviderCapabilities = {
-  streamsText: true,
-  streamsReasoning: true,
+const LOCAL_AGENT_CAPABILITIES: ProviderCapabilities = {
   picksOwnModel: true,
-  listsModels: false,
   writesFiles: true,
   runsCommands: true,
   reportsApprovals: true,
-  autoReview: true,
   resumesSessions: true,
-  checkpoints: true,
-  rollsBack: true,
   runsUnattended: true,
 };
 
-const SESSION_AGENT_CAPABILITIES: ProviderCapabilities = {
-  ...AGENT_CAPABILITIES,
-  listsModels: true,
-};
-
-const BATCH_AGENT_CAPABILITIES: ProviderCapabilities = {
-  ...AGENT_CAPABILITIES,
-  reportsApprovals: false,
-  resumesSessions: false,
-  checkpoints: false,
-  rollsBack: false,
-};
-
-const PROVIDER_CAPABILITIES: Record<ProviderDriver, ProviderCapabilities> = {
-  anthropic: MODEL_CAPABILITIES,
-  ollama: LOCAL_MODEL_CAPABILITIES,
-  lmstudio: LOCAL_MODEL_CAPABILITIES,
-  llamacpp: LOCAL_MODEL_CAPABILITIES,
-  "claude-code": SESSION_AGENT_CAPABILITIES,
-  codex: SESSION_AGENT_CAPABILITIES,
-  cursor: BATCH_AGENT_CAPABILITIES,
-  grok: BATCH_AGENT_CAPABILITIES,
-  opencode: BATCH_AGENT_CAPABILITIES,
-  antigravity: {
-    ...AGENT_CAPABILITIES,
-    streamsText: false,
-    reportsApprovals: false,
-    rollsBack: false,
-    runsUnattended: false,
-  },
-  "polychat-sandbox": {
-    ...AGENT_CAPABILITIES,
-    picksOwnModel: false,
-    runsUnattended: true,
-  },
-};
-
-export function getProviderCapabilities(driver: ProviderDriver): ProviderCapabilities {
-  return { ...PROVIDER_CAPABILITIES[driver] };
+export function getAgentCapabilities(driver: AgentDriver): ProviderCapabilities {
+  return { ...LOCAL_AGENT_CAPABILITIES, picksOwnModel: driver !== "polychat-sandbox" };
 }

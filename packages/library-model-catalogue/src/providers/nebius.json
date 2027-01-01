@@ -1,0 +1,21 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.tokenfactory.nebius.com/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.tokenfactory.nebius.com/"
+    },
+    "supportsResponseFormat": true
+  },
+  "overrides": {
+    "google/gemma-3-27b-it": {
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "thinking"],
+        "defaultEffort": "none"
+      }
+    }
+  }
+}

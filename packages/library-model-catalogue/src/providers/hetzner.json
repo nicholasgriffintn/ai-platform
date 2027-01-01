@@ -1,0 +1,14 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://www.hetzner.com/legal/privacy-policy/"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["eu"],
+      "source": "https://www.hetzner.com/legal/privacy-policy/"
+    }
+  }
+}

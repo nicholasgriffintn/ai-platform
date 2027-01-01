@@ -1,0 +1,32 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://ollama.com/privacy"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://ollama.com/privacy"
+    }
+  },
+  "overrides": {
+    "deepseek-v4-pro": {
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      }
+    },
+    "glm-5.2": {
+      "isFeatured": true
+    },
+    "glm-5.3": {
+      "isFeatured": true
+    },
+    "deepseek-v4.1-flash": {
+      "isFeatured": true
+    },
+    "mistral-large-4": {
+      "isFeatured": true
+    }
+  }
+}

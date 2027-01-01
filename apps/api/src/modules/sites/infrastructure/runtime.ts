@@ -1,71 +1,96 @@
-import { siteRuntimeRequestSchema } from "@ngriffin_uk/polychat-schemas";
+import type {
+  SiteCollection,
+  SiteCollectionRecord,
+  SiteDataAction,
+  SiteRuntimeActor,
+  SiteRuntimeStatus,
+} from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { DurableObject } from "cloudflare:workers";
 import z from "zod/v4";
 
+import type { DurableObjectRefusal } from "~/infrastructure/durable-objects/client";
 import type { IEnv } from "~/types";
 
 import { SiteCollectionStore } from "./collection-store";
 
-export class SiteRuntime extends DurableObject<IEnv> {
+export type SiteRuntimeResult<T> =
+  | { ok: true; value: T }
+  | (DurableObjectRefusal & { type: ErrorType });
+
+export interface SiteRuntimeRpc {
+  readStatus(): Promise<SiteRuntimeResult<SiteRuntimeStatus>>;
+  readRecords(
+    revision: number,
+    collectionId: string,
+  ): Promise<SiteRuntimeResult<SiteCollectionRecord[]>>;
+  activate(
+    revision: number,
+    collections: Record<string, SiteCollection>,
+  ): Promise<SiteRuntimeResult<SiteRuntimeStatus>>;
+  applyAction(
+    revision: number,
+    action: SiteDataAction,
+    actor: SiteRuntimeActor,
+  ): Promise<SiteRuntimeResult<void>>;
+  disable(revision: number): Promise<SiteRuntimeResult<SiteRuntimeStatus>>;
+  deleteData(): Promise<SiteRuntimeResult<void>>;
+}
+
+export class SiteRuntime extends DurableObject<IEnv> implements SiteRuntimeRpc {
   private readonly store = new SiteCollectionStore(this.ctx.storage.sql);
 
-  async fetch(request: Request): Promise<Response> {
-    if (request.method !== "POST") {
-      return new Response(null, { status: 405 });
-    }
-
-    const parsed = siteRuntimeRequestSchema.safeParse(await request.json().catch(() => null));
-
-    if (!parsed.success) {
-      return Response.json(
-        { error: "Invalid app storage request", type: ErrorType.PARAMS_ERROR },
-        { status: 400 },
-      );
-    }
-
-    const input = parsed.data;
-
+  private attempt<T>(operation: () => T): SiteRuntimeResult<T> {
     try {
-      const result = this.ctx.storage.transactionSync(() => {
-        switch (input.operation) {
-          case "status":
-            return this.store.status();
-          case "read":
-            return this.store.read(input.revision, input.collectionId);
-          case "activate":
-            return this.store.activate(input.revision, input.collections);
-          case "operate":
-            this.store.operate(input.revision, input.action, input.actor);
-            break;
-          case "disable":
-            this.store.disable(input.revision);
-            break;
-          case "deleteData":
-            this.store.deleteData();
-            break;
-        }
-
-        return this.store.status();
-      });
-
-      return Response.json(result);
+      return { ok: true, value: this.ctx.storage.transactionSync(operation) };
     } catch (error) {
       if (error instanceof AssistantError) {
-        return Response.json(
-          { error: error.message, type: error.type },
-          { status: error.statusCode },
-        );
+        return {
+          ok: false,
+          status: error.statusCode ?? 500,
+          error: error.message,
+          type: error.type,
+        };
       }
 
       if (error instanceof z.ZodError) {
-        return Response.json(
-          { error: "Invalid app storage data", type: ErrorType.PARAMS_ERROR },
-          { status: 400 },
-        );
+        return {
+          ok: false,
+          status: 400,
+          error: "Invalid app storage data",
+          type: ErrorType.PARAMS_ERROR,
+        };
       }
 
       throw error;
     }
+  }
+
+  async readStatus() {
+    return this.attempt(() => this.store.status());
+  }
+
+  async readRecords(revision: number, collectionId: string) {
+    return this.attempt(() => this.store.read(revision, collectionId));
+  }
+
+  async activate(revision: number, collections: Record<string, SiteCollection>) {
+    return this.attempt(() => this.store.activate(revision, collections));
+  }
+
+  async applyAction(revision: number, action: SiteDataAction, actor: SiteRuntimeActor) {
+    return this.attempt(() => this.store.operate(revision, action, actor));
+  }
+
+  async disable(revision: number) {
+    return this.attempt(() => {
+      this.store.disable(revision);
+
+      return this.store.status();
+    });
+  }
+
+  async deleteData() {
+    return this.attempt(() => this.store.deleteData());
   }
 }

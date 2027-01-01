@@ -116,19 +116,6 @@ export class AwsRequester {
     return text ? (JSON.parse(text) as Record<string, unknown>) : {};
   }
 
-  async presignS3Get(bucket: string, key: string, expiresInSeconds: number): Promise<string> {
-    const url = new URL(s3ObjectUrl(bucket, this.settings.region, key));
-
-    url.searchParams.set("X-Amz-Expires", String(expiresInSeconds));
-
-    const signed = await this.client("s3").sign(url.toString(), {
-      method: "GET",
-      aws: { signQuery: true },
-    });
-
-    return signed.url;
-  }
-
   async putS3Object(
     bucket: string,
     key: string,

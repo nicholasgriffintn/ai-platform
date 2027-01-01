@@ -28,8 +28,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@hono/standard-validator": "0.4.3",
-    "@hono/zod-validator": "0.9.2",
+    "@modelcontextprotocol/server": "2.6.0",
     "@ngriffin_uk/auth-core": "^0.5.1",
     "@ngriffin_uk/auth-encoding": "^0.2.4",
     "@ngriffin_uk/auth-jwt": "^2.0.0",
@@ -57,9 +56,9 @@
     "@ngriffin_uk/polychat-library-flags": "workspace:^",
     "@ngriffin_uk/polychat-library-goals": "workspace:^",
     "@ngriffin_uk/polychat-library-interactions": "workspace:^",
+    "@ngriffin_uk/polychat-library-model-catalogue": "workspace:^",
     "@ngriffin_uk/polychat-library-model-registry": "workspace:^",
     "@ngriffin_uk/polychat-library-policy": "workspace:^",
-    "@ngriffin_uk/polychat-library-registry": "workspace:^",
     "@ngriffin_uk/polychat-library-sandbox": "workspace:^",
     "@ngriffin_uk/polychat-library-sites": "workspace:^",
     "@ngriffin_uk/polychat-library-skills-catalogue": "workspace:^",
@@ -78,6 +77,7 @@
     "hono-openapi": "1.7.0",
     "hyparquet": "1.35.3",
     "isbot": "5.2.8",
+    "jose": "6.3.1",
     "postal-mime": "4.3.0",
     "stripe": "23.4.0",
     "zod": "catalog:",
@@ -89,7 +89,6 @@
     "@types/node": "catalog:",
     "better-sqlite3": "13.2.0",
     "drizzle-kit": "0.31.11",
-    "fflate": "^0.8.4",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"

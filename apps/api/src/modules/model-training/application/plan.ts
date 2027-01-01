@@ -141,7 +141,7 @@ export async function planTraining(
     .get(ModelConnectionRepository)
     .listConnections(workspaceId);
   const options = resolveTrainerOptions({
-    manifests: listProviderManifests(),
+    manifests: await listProviderManifests(),
     connections: connections.map((connection) => ({
       provider: connection.provider,
       capabilities: connection.capabilities,

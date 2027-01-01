@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 30,
+      "zeroRetention": "on_request",
+      "source": "https://www.morphllm.com/privacy"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://www.morphllm.com/privacy"
+    }
+  },
+  "overrides": {
+    "morph-auto": {
+      "matchingModel": "auto"
+    }
+  }
+}

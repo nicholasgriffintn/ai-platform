@@ -1,18 +1,14 @@
-import { errorResponseSchema, type SiteRuntimeRequest } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-import z from "zod/v4";
 
-import {
-  getDurableObjectStub,
-  postDurableObjectJson,
-} from "~/infrastructure/durable-objects/client";
+import { callDurableObject, getDurableObjectStub } from "~/infrastructure/durable-objects/client";
 import type { IEnv } from "~/types";
 
-export async function requestSiteRuntime<T>(
+import type { SiteRuntimeResult, SiteRuntimeRpc } from "./runtime";
+
+export async function callSiteRuntime<T>(
   env: IEnv,
   siteId: string,
-  request: SiteRuntimeRequest,
-  schema: z.ZodType<T>,
+  call: (runtime: SiteRuntimeRpc) => Promise<SiteRuntimeResult<T>>,
 ): Promise<T> {
   const stub = getDurableObjectStub(env.SITES_RUNTIME, siteId);
 
@@ -20,14 +16,11 @@ export async function requestSiteRuntime<T>(
     throw new AssistantError("App storage is not configured", ErrorType.CONFIGURATION_ERROR, 503);
   }
 
-  const response = await postDurableObjectJson(stub, "https://sites-runtime", request);
-  const body: unknown = await response.json();
+  const result = await callDurableObject(() => call(stub));
 
-  if (!response.ok) {
-    const error = errorResponseSchema.parse(body);
-
-    throw new AssistantError(error.error, z.enum(ErrorType).parse(error.type), response.status);
+  if (result.ok === false) {
+    throw new AssistantError(result.error, result.type, result.status);
   }
 
-  return schema.parse(body);
+  return result.value;
 }

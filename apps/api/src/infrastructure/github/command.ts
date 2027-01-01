@@ -42,33 +42,6 @@ export function extractSandboxCommand(text: string): ParsedSandboxCommand | null
   };
 }
 
-export function extractSandboxPushCommand(commitMessage: string): ParsedSandboxCommand | null {
-  const slashCommand = extractSandboxCommand(commitMessage);
-
-  if (slashCommand) {
-    return slashCommand;
-  }
-
-  const inlineMatch = commitMessage.match(
-    /\[sandbox\s+(implement|review|test|fix)(?::\s*([^\]]+))?\]/i,
-  );
-
-  if (!inlineMatch) {
-    return null;
-  }
-
-  const command = normaliseCommandName(inlineMatch[1]);
-
-  if (!command) {
-    return null;
-  }
-
-  return {
-    command,
-    task: (inlineMatch[2] || "").trim(),
-  };
-}
-
 export function getSandboxFunctionName(command: SandboxWebhookCommand): string {
   switch (command) {
     case "review":
@@ -99,14 +72,4 @@ export function defaultTaskForSandboxCommand(command: SandboxWebhookCommand): st
 
 export function defaultShouldCommitForSandboxCommand(command: SandboxWebhookCommand): boolean {
   return command === "implement" || command === "fix";
-}
-
-export function extractImplementTask(commentBody: string): string | null {
-  const parsed = extractSandboxCommand(commentBody);
-
-  if (!parsed || parsed.command !== "implement") {
-    return null;
-  }
-
-  return parsed.task || null;
 }

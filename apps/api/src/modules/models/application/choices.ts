@@ -94,7 +94,7 @@ export async function getSystemModelChoices(
     ? readWorkspaceSystemModelChoices(target.workspace.system_models)
     : null;
   const stored = workspaceChoices ?? userChoices;
-  const catalogue = getModels();
+  const catalogue = await getModels();
   const models: Record<string, SystemModelOption> = {};
   const roles = await Promise.all(
     SYSTEM_MODEL_LINEUP.map(async (definition): Promise<SystemModelRoleView> => {
@@ -296,7 +296,7 @@ async function describeOutdatedChoices(
   stored: SystemModelChoices,
 ): Promise<string[]> {
   const user = context.requireUser();
-  const catalogue = getModels();
+  const catalogue = await getModels();
   const roles = SYSTEM_MODEL_LINEUP.filter((definition) => stored[definition.id]?.length);
   const notes = await Promise.all(
     roles.map(async (definition) => {

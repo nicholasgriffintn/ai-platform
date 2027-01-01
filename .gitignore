@@ -198,3 +198,4 @@ TestResults/
 
 
 .tmp
+__pycache__/

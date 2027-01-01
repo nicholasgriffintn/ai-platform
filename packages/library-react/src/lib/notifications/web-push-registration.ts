@@ -5,16 +5,6 @@ import {
 
 import { decodeWebPushPublicKey, notificationPermission } from "./web-push.js";
 
-export async function currentPushSubscription() {
-  if (!("serviceWorker" in navigator)) {
-    return null;
-  }
-
-  const registration = await navigator.serviceWorker.ready;
-
-  return registration.pushManager.getSubscription();
-}
-
 export async function registerWebPushSubscription(publicKey: string, requestPermission: boolean) {
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
     throw new Error("Push notifications are not supported in this browser");

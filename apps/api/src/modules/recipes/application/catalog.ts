@@ -17,16 +17,7 @@ import { podcastRecipes } from "./catalog/podcasts";
 import type { CatalogRecipe } from "./catalog/shared";
 import { wellbeingRecipes } from "./catalog/wellbeing";
 import { workspaceRecipes } from "./catalog/workspace";
-export {
-  IMAGE_TOOL,
-  QR_TOOL,
-  RECIPE_CONNECTOR_TOOL,
-  RECIPE_LOOKUP_TOOL,
-  RECIPE_SETUP_TOOL,
-  RECIPE_TRIGGER_TOOL,
-  WEATHER_TOOL,
-  WEB_SEARCH_TOOL,
-} from "./catalog/shared";
+export { RECIPE_LOOKUP_TOOL, RECIPE_SETUP_TOOL } from "./catalog/shared";
 
 let assistantRecipes: AssistantRecipe[] | undefined;
 

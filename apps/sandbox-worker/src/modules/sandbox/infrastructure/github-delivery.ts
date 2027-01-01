@@ -7,8 +7,8 @@ import { isSandboxPullRequestUrl, sandboxReviewBranchName } from "@ngriffin_uk/p
 import { quoteShellArgument } from "@ngriffin_uk/polychat-utility-core";
 
 import type { TaskEvent } from "../../../types";
+import { resolveCommandApproval } from "./coding-agent/command-approval";
 import { execOrThrow, type SandboxExecInstance } from "./commands";
-import { resolveCommandApproval } from "./feature-implementation/command-approval";
 import { pushBranchToRemote } from "./push-branch";
 import type { RunControlClient } from "./run-control-client";
 

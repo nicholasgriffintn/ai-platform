@@ -19,7 +19,6 @@ import {
   type GitHubConnectionRecordData,
 } from "./connection-parser";
 
-export const GITHUB_CONNECTION_APP_ID = "github_app_connection";
 export const GITHUB_CONNECTION_KIND = "github_app";
 
 export type GitHubAppConnectionSummary = SandboxConnection;

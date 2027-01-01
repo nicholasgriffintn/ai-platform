@@ -46,12 +46,6 @@ export function forgetWorkspaceAudience(workspaceId: string): void {
   workspaceMembersCache.delete(workspaceId);
 }
 
-export function clearAudienceCache(): void {
-  workspaceMembersCache.clear();
-  projectWorkspaceCache.clear();
-  conversationScopeCache.clear();
-}
-
 export async function workspaceAudience(
   env: SyncEnv | undefined,
   workspaceId: string,

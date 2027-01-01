@@ -1,0 +1,285 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://developer.nvidia.com/legal/terms"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://developer.nvidia.com/legal/terms"
+    },
+    "supportsResponseFormat": true
+  },
+  "models": {
+    "baai/bge-m3": {
+      "name": "BGE M3",
+      "description": "Flagship model for demanding analysis, coding, and production agent workflows",
+      "contextWindow": 8192,
+      "maxTokens": 1024,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "releaseDate": "January 30, 2024",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "lastUpdated": "April 30, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "baai/bge-m3",
+      "family": "bge"
+    },
+    "black-forest-labs/flux_1-kontext-dev": {
+      "name": "FLUX.1-Kontext-dev",
+      "description": "Open-weight FLUX.1 Kontext model for instruction-based image editing",
+      "contextWindow": 0,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["image"]
+      },
+      "strengths": ["image", "vision", "document"],
+      "releaseDate": "May 29, 2025",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "lastUpdated": "May 29, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "apiBaseUrl": "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-kontext-dev",
+      "matchingModel": "black-forest-labs/flux_1-kontext-dev",
+      "family": "flux-kontext-dev"
+    },
+    "black-forest-labs/flux_1-schnell": {
+      "name": "FLUX.1-schnell",
+      "description": "Fast few-step FLUX.1 text-to-image model under Apache 2.0",
+      "contextWindow": 0,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["image"]
+      },
+      "strengths": ["image"],
+      "knowledgeCutoffDate": "July 2024",
+      "releaseDate": "August 1, 2024",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "lastUpdated": "August 1, 2024",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "apiBaseUrl": "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell",
+      "matchingModel": "black-forest-labs/flux_1-schnell",
+      "family": "flux-schnell"
+    },
+    "black-forest-labs/flux.1-dev": {
+      "name": "FLUX.1-dev",
+      "description": "Open-weight FLUX.1 text-to-image model for high-quality guidance-distilled generation",
+      "contextWindow": 0,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["image"]
+      },
+      "strengths": ["image"],
+      "knowledgeCutoffDate": "August 2024",
+      "releaseDate": "August 1, 2024",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "lastUpdated": "August 1, 2024",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "apiBaseUrl": "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-dev",
+      "matchingModel": "black-forest-labs/flux.1-dev",
+      "family": "flux-dev"
+    },
+    "nvidia/cosmos-predict1-5b": {
+      "name": "cosmos-predict1-5b",
+      "description": "Video model for prompt-guided generation, editing, and motion workflows",
+      "contextWindow": 0,
+      "maxTokens": 4096,
+      "modalities": {
+        "input": ["text", "image", "video"],
+        "output": ["video"]
+      },
+      "releaseDate": "March 18, 2025",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "lastUpdated": "March 18, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "nvidia/cosmos-predict1-5b",
+      "family": "nvidia/nvidia/cosmos-predict1-5b"
+    },
+    "nvidia/cosmos-transfer1-7b": {
+      "name": "cosmos-transfer1-7b",
+      "description": "Video model for prompt-guided generation, editing, and motion workflows",
+      "contextWindow": 0,
+      "maxTokens": 4096,
+      "modalities": {
+        "input": ["text", "image", "video"],
+        "output": ["video"]
+      },
+      "releaseDate": "June 13, 2025",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "lastUpdated": "June 30, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "nvidia/cosmos-transfer1-7b",
+      "family": "nvidia/nvidia/cosmos-transfer1-7b"
+    },
+    "nvidia/cosmos-transfer2_5-2b": {
+      "name": "cosmos-transfer2.5-2b",
+      "description": "Generates physics-aware video world states from text and spatial control videos",
+      "contextWindow": 0,
+      "maxTokens": 4096,
+      "modalities": {
+        "input": ["text", "image", "video"],
+        "output": ["video"]
+      },
+      "releaseDate": "February 26, 2026",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "lastUpdated": "February 26, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "nvidia/cosmos-transfer2_5-2b",
+      "family": "nvidia/nvidia/cosmos-transfer2_5-2b"
+    },
+    "nvidia/llama-3_2-nemoretriever-300m-embed-v1": {
+      "name": "llama-3_2-nemoretriever-300m-embed-v1",
+      "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "contextWindow": 32768,
+      "maxTokens": 2048,
+      "releaseDate": "July 24, 2025",
+      "supportsResponseFormat": true,
+      "lastUpdated": "July 24, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "nvidia/llama-3_2-nemoretriever-300m-embed-v1",
+      "family": "llama"
+    },
+    "nvidia/llama-nemotron-embed-vl-1b-v2": {
+      "name": "llama-nemotron-embed-vl-1b-v2",
+      "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["text"]
+      },
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "contextWindow": 8192,
+      "maxTokens": 2048,
+      "releaseDate": "December 18, 2025",
+      "lastUpdated": "December 18, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "nvidia/llama-nemotron-embed-vl-1b-v2",
+      "family": "nemotron"
+    },
+    "nvidia/llama-nemotron-rerank-vl-1b-v2": {
+      "name": "llama-nemotron-rerank-vl-1b-v2",
+      "description": "Reranking model for improving retrieval quality in search and recommendation systems",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["text"]
+      },
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "contextWindow": 10240,
+      "maxTokens": 4096,
+      "releaseDate": "December 18, 2025",
+      "lastUpdated": "December 18, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "apiBaseUrl": "https://ai.api.nvidia.com/v1/retrieval/nvidia/llama-nemotron-rerank-vl-1b-v2/reranking",
+      "matchingModel": "nvidia/llama-nemotron-rerank-vl-1b-v2",
+      "family": "nemotron"
+    },
+    "nvidia/nv-embed-v1": {
+      "name": "nv-embed-v1",
+      "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
+      "contextWindow": 32768,
+      "maxTokens": 2048,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "releaseDate": "June 7, 2024",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "lastUpdated": "July 22, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "nvidia/nv-embed-v1",
+      "family": "nvidia/nvidia/nv-embed-v1"
+    },
+    "nvidia/nv-embedcode-7b-v1": {
+      "name": "nv-embedcode-7b-v1",
+      "description": "Nemotron model for efficient reasoning, coding, and specialized AI agents",
+      "contextWindow": 32768,
+      "maxTokens": 2048,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "releaseDate": "March 17, 2025",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "lastUpdated": "May 29, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "nvidia/nv-embedcode-7b-v1",
+      "family": "nvidia/nvidia/nv-embedcode-7b-v1"
+    },
+    "openai/whisper-large-v3": {
+      "name": "Whisper Large v3",
+      "description": "Open Whisper checkpoint for robust multilingual transcription and captioning",
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "supportsToolCalls": false,
+      "contextWindow": 448,
+      "maxTokens": 448,
+      "knowledgeCutoffDate": "September 2023",
+      "releaseDate": "November 6, 2023",
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "lastUpdated": "November 6, 2023",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "openai/whisper-large-v3",
+      "family": "whisper"
+    }
+  }
+}

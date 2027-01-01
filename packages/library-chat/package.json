@@ -137,11 +137,6 @@
       "types": "./dist/model-tools.d.ts",
       "import": "./dist/model-tools.js"
     },
-    "./opinion": {
-      "polychat-source": "./src/opinion.ts",
-      "types": "./dist/opinion.d.ts",
-      "import": "./dist/opinion.js"
-    },
     "./provider-messages": {
       "polychat-source": "./src/provider-messages.ts",
       "types": "./dist/provider-messages.d.ts",
@@ -221,6 +216,7 @@
     "typecheck": "tsc -b tsconfig.typecheck.json"
   },
   "dependencies": {
+    "@agentclientprotocol/sdk": "2.16.1",
     "@ngriffin_uk/polychat-library-goals": "workspace:^",
     "@ngriffin_uk/polychat-library-interactions": "workspace:^",
     "@ngriffin_uk/polychat-schemas": "workspace:^",

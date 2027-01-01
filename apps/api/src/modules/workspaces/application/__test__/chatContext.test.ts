@@ -79,7 +79,6 @@ describe("project chat context", () => {
           installationId: 123,
           repo: "owner/repository",
           taskType: "feature-implementation",
-          promptStrategy: "auto",
           shouldCommit: true,
           timeoutSeconds: 900,
         },

@@ -4,37 +4,6 @@ import { agentRuntimeVendorSchema } from "./desktop-runtimes.js";
 import { permissionModeSchema } from "./providers.js";
 import { reasoningEffortSchema } from "./reasoning.js";
 
-export const AGENT_SESSION_PROTOCOL_VERSION = 1 as const;
-
-export const agentModelSchema = z
-  .object({
-    id: z.string().min(1),
-    displayName: z.string().min(1),
-    description: z.string().max(400).nullable(),
-    isDefault: z.boolean(),
-    legacy: z.boolean(),
-    reasoningEfforts: z.array(reasoningEffortSchema),
-    defaultReasoningEffort: reasoningEffortSchema.nullable(),
-  })
-  .strict();
-
-export type AgentModel = z.infer<typeof agentModelSchema>;
-
-export const agentSessionCapabilitiesSchema = z
-  .object({
-    listsModels: z.boolean(),
-    reportsApprovals: z.boolean(),
-    resumesSessions: z.boolean(),
-    streamsReasoning: z.boolean(),
-    reportsUsage: z.boolean(),
-    reportsDiffs: z.boolean(),
-    rollsBack: z.boolean(),
-    switchesModelInSession: z.boolean(),
-  })
-  .strict();
-
-export type AgentSessionCapabilities = z.infer<typeof agentSessionCapabilitiesSchema>;
-
 export const AGENT_APPROVAL_DECISIONS = [
   "accept",
   "accept_for_session",
@@ -76,13 +45,11 @@ const agentCommandItemSchema = z.object({
   kind: z.literal("command"),
   command: z.string(),
   output: z.string(),
-  exitCode: z.number().int().nullable(),
 });
 
 const agentFileChangeItemSchema = z.object({
   kind: z.literal("file_change"),
   paths: z.array(z.string()).max(200),
-  diff: z.string().nullable(),
 });
 
 const agentToolItemSchema = z.object({
@@ -117,32 +84,13 @@ export const agentTokenUsageSchema = z
 
 export type AgentTokenUsage = z.infer<typeof agentTokenUsageSchema>;
 
-export const agentSessionEventSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("thread.started"),
-    threadId: z.string().min(1),
-    model: z.string().nullable(),
-  }),
-  z.object({ type: z.literal("turn.started"), turnId: z.string().min(1) }),
-  z.object({
-    type: z.literal("turn.completed"),
-    turnId: z.string().min(1),
-    usage: agentTokenUsageSchema.nullable(),
-  }),
-  z.object({ type: z.literal("turn.failed"), message: z.string().max(2000) }),
-  z.object({ type: z.literal("message.delta"), delta: z.string() }),
-  z.object({ type: z.literal("reasoning.delta"), delta: z.string() }),
-  z.object({ type: z.literal("plan.updated"), text: z.string().max(20_000) }),
-  z.object({ type: z.literal("item.updated"), item: agentItemSchema }),
-  z.object({ type: z.literal("diff.updated"), diff: z.string().max(400_000) }),
-  z.object({ type: z.literal("approval.requested"), approval: agentApprovalSchema }),
-  z.object({ type: z.literal("approval.resolved"), requestId: z.string().min(1) }),
-  z.object({ type: z.literal("usage.updated"), usage: agentTokenUsageSchema }),
-  z.object({ type: z.literal("diagnostic"), message: z.string().max(2000) }),
-  z.object({ type: z.literal("session.exited"), reason: z.string().max(400) }),
-]);
-
-export type AgentSessionEvent = z.infer<typeof agentSessionEventSchema>;
+export type AgentSessionEvent =
+  | { type: "message.delta"; delta: string }
+  | { type: "reasoning.delta"; delta: string }
+  | { type: "item.updated"; item: AgentItem }
+  | { type: "approval.requested"; approval: AgentApproval }
+  | { type: "approval.resolved"; requestId: string }
+  | { type: "usage.updated"; usage: AgentTokenUsage };
 
 export const agentThreadBindingSchema = z
   .object({
@@ -158,47 +106,3 @@ export const agentThreadBindingSchema = z
   .strict();
 
 export type AgentThreadBinding = z.infer<typeof agentThreadBindingSchema>;
-
-export const agentTurnRequestSchema = z
-  .object({
-    conversationId: z.string().min(1),
-    driver: agentRuntimeVendorSchema,
-    directoryId: z.string().min(1),
-    prompt: z.string().min(1),
-    model: z.string().min(1).nullable(),
-    reasoningEffort: reasoningEffortSchema.nullable(),
-    permissionMode: permissionModeSchema,
-  })
-  .strict();
-
-export type AgentTurnRequest = z.infer<typeof agentTurnRequestSchema>;
-
-const BATCH_CAPABILITIES: AgentSessionCapabilities = {
-  listsModels: false,
-  reportsApprovals: false,
-  resumesSessions: false,
-  streamsReasoning: false,
-  reportsUsage: false,
-  reportsDiffs: false,
-  rollsBack: false,
-  switchesModelInSession: false,
-};
-
-const SESSION_CAPABILITIES: AgentSessionCapabilities = {
-  listsModels: true,
-  reportsApprovals: true,
-  resumesSessions: true,
-  streamsReasoning: true,
-  reportsUsage: true,
-  reportsDiffs: true,
-  rollsBack: true,
-  switchesModelInSession: true,
-};
-
-export function batchAgentCapabilities(): AgentSessionCapabilities {
-  return { ...BATCH_CAPABILITIES };
-}
-
-export function sessionAgentCapabilities(): AgentSessionCapabilities {
-  return { ...SESSION_CAPABILITIES };
-}

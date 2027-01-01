@@ -48,7 +48,6 @@
   "dependencies": {
     "@ngriffin_uk/polychat-library-chat": "workspace:^",
     "@ngriffin_uk/polychat-library-realtime": "workspace:^",
-    "@ngriffin_uk/polychat-library-surface": "workspace:^",
     "@ngriffin_uk/polychat-schemas": "workspace:^",
     "@ngriffin_uk/polychat-utility-core": "workspace:^",
     "@sentry/browser": "11.29.0"

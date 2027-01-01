@@ -102,12 +102,6 @@ export const deviceSyncPublishSchema = z.object({
 
 export type DeviceSyncPublish = z.infer<typeof deviceSyncPublishSchema>;
 
-export const deviceSyncPublishBatchSchema = z.object({
-  events: z.array(deviceSyncPublishSchema).min(1).max(100),
-});
-
-export type DeviceSyncPublishBatch = z.infer<typeof deviceSyncPublishBatchSchema>;
-
 export const deviceSyncSubscriptionSchema = z.object({
   topic: deviceSyncTopicSchema,
   lastSeq: z.number().int().nonnegative().optional(),

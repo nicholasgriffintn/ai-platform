@@ -24,6 +24,9 @@
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsc -b tsconfig.typecheck.json"
   },
+  "dependencies": {
+    "eventsource-parser": "4.1.5"
+  },
   "devDependencies": {
     "@ngriffin_uk/polychat-config": "workspace:^",
     "typescript": "catalog:",

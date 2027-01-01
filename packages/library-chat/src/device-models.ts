@@ -114,7 +114,7 @@ export function buildMachineModels(
       }
 
       if (runtime.kind === "agent") {
-        if (runtime.readiness.state !== "ready" || !runtime.supportsSessions) {
+        if (runtime.readiness.state !== "ready") {
           continue;
         }
 

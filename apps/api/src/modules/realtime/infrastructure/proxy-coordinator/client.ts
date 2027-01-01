@@ -1,14 +1,10 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import {
-  getDurableObjectStub,
-  postDurableObjectJson,
-} from "~/infrastructure/durable-objects/client";
+import { callDurableObject, getDurableObjectStub } from "~/infrastructure/durable-objects/client";
 import type { IEnv } from "~/types";
 
 const logger = getLogger({ prefix: "services/realtime/proxy-coordinator/client" });
-const COORDINATOR_ORIGIN = "https://realtime-proxy-coordinator";
 
 export interface RealtimeProxyReservation {
   byok: boolean;
@@ -41,24 +37,16 @@ export async function reserveRealtimeProxySession({
     );
   }
 
-  const response = await postDurableObjectJson(stub, `${COORDINATOR_ORIGIN}/consume`, {
-    expiresAt: expiresAt * 1000,
-    jti,
-    sessionExpiresAt: Date.now() + maxSessionSeconds * 1000,
-    sessionId,
-  });
+  const result = await callDurableObject(() =>
+    stub.reserveSession({
+      expiresAt: expiresAt * 1000,
+      jti,
+      sessionExpiresAt: Date.now() + maxSessionSeconds * 1000,
+      sessionId,
+    }),
+  );
 
-  if (!response.ok) {
-    throw new AssistantError(
-      "Realtime proxy reservation failed",
-      ErrorType.EXTERNAL_API_ERROR,
-      502,
-    );
-  }
-
-  const result = (await response.json()) as { acquired?: unknown; reason?: unknown };
-
-  if (!result.acquired) {
+  if (result.acquired === false) {
     const replayed = result.reason === "replayed";
 
     throw new AssistantError(
@@ -80,16 +68,7 @@ export async function reserveRealtimeProxySession({
       released = true;
 
       try {
-        const releaseResponse = await postDurableObjectJson(stub, `${COORDINATOR_ORIGIN}/release`, {
-          jti,
-        });
-
-        if (!releaseResponse.ok) {
-          logger.error("Realtime proxy reservation release failed", {
-            status: releaseResponse.status,
-            userId,
-          });
-        }
+        await callDurableObject(() => stub.releaseSession(jti));
       } catch (error) {
         logger.error("Realtime proxy reservation release failed", { error, userId });
       }

@@ -1,6 +1,6 @@
 import { ownsResource } from "@ngriffin_uk/polychat-library-policy";
 import { DISCOVER_RECIPE_ID, type RecipeExecutionTaskData } from "@ngriffin_uk/polychat-schemas";
-import { doesCronMatchDateInTimezone } from "@ngriffin_uk/polychat-utility-server/cron";
+import { isCronOccurrence } from "@ngriffin_uk/polychat-utility-server/cron";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { requirePolyContext } from "~/modules/poly/application/poly-context";
@@ -71,7 +71,7 @@ export async function readCurrentDiscoverOccurrence(
     return null;
   }
 
-  if (!doesCronMatchDateInTimezone(trigger.cronExpression, scheduled, trigger.timezone ?? "UTC")) {
+  if (!isCronOccurrence(trigger.cronExpression, scheduled, trigger.timezone)) {
     return null;
   }
 

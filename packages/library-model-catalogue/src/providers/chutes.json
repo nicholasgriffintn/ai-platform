@@ -1,0 +1,21 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 30,
+      "source": "https://chutes.ai/privacy"
+    },
+    "dataLocation": {
+      "kind": "multiple",
+      "source": "https://chutes.ai/privacy"
+    },
+    "supportsResponseFormat": true
+  },
+  "overrides": {
+    "moonshotai/Kimi-K3-TEE": {
+      "isFeatured": true
+    },
+    "Qwen/Qwen3.8-27B-TEE": {
+      "isFeatured": true
+    }
+  }
+}

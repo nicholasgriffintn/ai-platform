@@ -1,0 +1,26 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting"
+    },
+    "dataLocation": {
+      "kind": "routed",
+      "source": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting"
+    }
+  },
+  "overrides": {
+    "ghcopilot/anthropic/claude-haiku-4.5": {
+      "matchingModel": "claude-haiku-4.5"
+    },
+    "claude-opus-5.5": {
+      "isFeatured": true
+    },
+    "gpt-6.1-sol": {
+      "isFeatured": true
+    },
+    "claude-haiku-5.5": {
+      "isFeatured": true
+    }
+  }
+}

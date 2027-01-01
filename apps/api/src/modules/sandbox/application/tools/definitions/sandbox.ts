@@ -21,11 +21,6 @@ export const sandboxFunctionParameters = {
       description:
         "The kind of work this is. Load the sandbox-tasks skill to choose: code-review and test-suite are read-only, the rest may change files.",
     },
-    promptStrategy: {
-      type: "string",
-      description:
-        "Optional prompting strategy (auto, feature-delivery, bug-fix, refactor, test-hardening)",
-    },
     shouldCommit: {
       type: "boolean",
       description:

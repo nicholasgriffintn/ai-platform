@@ -28,12 +28,6 @@ export async function consumeDesktopRun(
         throw new Error(event.message);
       }
 
-      if (event.type === "approval-required") {
-        throw new Error(
-          "This agent requested an approval that the desktop cannot answer. Run it in its own CLI to approve this action.",
-        );
-      }
-
       if (event.type === "finished") {
         if (event.reason !== "complete") {
           throw new Error(`The runtime ended the run (${event.reason}).`);

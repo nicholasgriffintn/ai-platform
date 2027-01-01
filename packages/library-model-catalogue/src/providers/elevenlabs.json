@@ -1,0 +1,100 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "on_request",
+      "source": "https://elevenlabs.io/docs/eleven-api/resources/zero-retention-mode"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["us"],
+      "source": "https://elevenlabs.io/docs/overview/administration/data-residency"
+    }
+  },
+  "models": {
+    "scribe_v2_realtime": {
+      "name": "Scribe v2 Realtime",
+      "description": "ElevenLabs realtime speech-to-text model for low-latency transcription.",
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "strengths": ["transcription"],
+      "hiddenFromDefaultList": true,
+      "supportsStreaming": true,
+      "supportsRealtimeSession": true,
+      "matchingModel": "scribe_v2_realtime",
+      "family": "elevenlabs/scribe_v2_realtime"
+    },
+    "eleven_v4": {
+      "name": "Eleven v4",
+      "description": "ElevenLabs' flagship speech model, with the richest expression and strong voice cloning across more than 90 languages.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio", "creative"],
+      "hiddenFromDefaultList": true,
+      "supportsStreaming": true,
+      "supportsRealtimeSession": false,
+      "matchingModel": "eleven_v4",
+      "family": "eleven"
+    },
+    "eleven_v4_turbo": {
+      "name": "Eleven v4 Turbo",
+      "description": "Real-time variant of Eleven v4 with about 100ms median inference latency.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio", "creative"],
+      "hiddenFromDefaultList": true,
+      "supportsStreaming": true,
+      "supportsRealtimeSession": false,
+      "matchingModel": "eleven_v4_turbo",
+      "family": "eleven"
+    },
+    "eleven_v3": {
+      "name": "Eleven v3",
+      "description": "Previous-generation expressive ElevenLabs model with dramatic delivery across more than 70 languages.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio", "creative"],
+      "hiddenFromDefaultList": true,
+      "supportsStreaming": true,
+      "supportsRealtimeSession": false,
+      "matchingModel": "eleven_v3",
+      "family": "eleven"
+    },
+    "eleven_multilingual_v2": {
+      "name": "Multilingual v2",
+      "description": "Stable, natural ElevenLabs model suited to long-form and number-heavy text in 29 languages.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio"],
+      "hiddenFromDefaultList": true,
+      "supportsStreaming": true,
+      "supportsRealtimeSession": false,
+      "matchingModel": "eleven_multilingual_v2",
+      "family": "eleven"
+    },
+    "eleven_flash_v2_5": {
+      "name": "Flash v2.5",
+      "description": "Fastest and lowest-cost ElevenLabs model, with about 75ms latency in 32 languages.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio"],
+      "hiddenFromDefaultList": true,
+      "supportsStreaming": true,
+      "supportsRealtimeSession": false,
+      "matchingModel": "eleven_flash_v2_5",
+      "family": "eleven"
+    }
+  }
+}

@@ -281,7 +281,7 @@ function runKind(event: SandboxRunEvent): RunActivityKind {
     return "command";
   }
 
-  if (event.type.includes("plan") || event.type === "planning_started") {
+  if (event.type.includes("plan")) {
     return "plan";
   }
 
@@ -460,48 +460,22 @@ function runTitle(event: SandboxRunEvent): string {
       return `Service action completed · ${event.serviceAction ?? "update"} ${event.serviceName ?? "service"}`;
     case "service_action_rejected":
       return `Service action rejected · ${event.serviceAction ?? "update"} ${event.serviceName ?? "service"}`;
-    case "repo_context_collected":
-      return "Repository context collected";
-    case "prompt_strategy_selected":
-      return "Execution approach selected";
-    case "planning_started":
-      return "Planning started";
-    case "planning_completed":
-      return "Plan created";
     case "plan_updated":
       return "Plan updated";
     case "agent_step_started":
       return `Model step ${event.agentStep ?? "?"}`;
     case "agent_turn":
       return `Model chose ${readEventStrings(event, "toolNames").length} actions`;
-    case "agent_turn_invalid":
-      return "Model response could not be used";
-    case "agent_turn_failed":
-      return "Model request failed";
-    case "agent_repetition_detected":
-      return "Repeated action detected";
-    case "agent_step_budget_extended":
-      return "Run step budget extended";
-    case "agent_step_budget_exhausted":
-      return "Run step budget exhausted";
     case "agent_finished":
       return "Agent finished";
     case "run_goal_continued":
       return "Goal check continued the run";
-    case "command_batch_ready":
-      return "Command budget prepared";
     case "command_started":
       return command ? `${commandLabel}${index} · ${command}` : `${commandLabel}${index} started`;
     case "command_completed":
       return command ? `${commandLabel}${index} · ${command}` : `${commandLabel}${index} completed`;
     case "command_failed":
       return command ? `${commandLabel} failed · ${command}` : `${commandLabel} failed`;
-    case "script_started":
-      return `${event.language ?? "Script"} execution started`;
-    case "script_completed":
-      return `${event.language ?? "Script"} execution completed`;
-    case "script_failed":
-      return `${event.language ?? "Script"} execution failed`;
     case "command_approval_requested":
       return "Command approval requested";
     case "command_approval_escalated":
@@ -558,7 +532,7 @@ function runTitle(event: SandboxRunEvent): string {
 }
 
 function runDetail(event: SandboxRunEvent): string | undefined {
-  if (event.type === "planning_completed" || event.type === "plan_updated") {
+  if (event.type === "plan_updated") {
     return safeDetail(event.plan);
   }
 
@@ -580,11 +554,7 @@ function runDetail(event: SandboxRunEvent): string | undefined {
 }
 
 function commandKey(event: SandboxRunEvent): string | undefined {
-  if (
-    !event.type.startsWith("command_") &&
-    !event.type.startsWith("script_") &&
-    !event.type.startsWith("environment_setup_command_")
-  ) {
+  if (!event.type.startsWith("command_") && !event.type.startsWith("environment_setup_command_")) {
     return undefined;
   }
 

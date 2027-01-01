@@ -160,7 +160,7 @@ export async function planDeployment(
   return {
     sizing,
     options: resolveDeploymentOptions({
-      manifests: listProviderManifests(),
+      manifests: await listProviderManifests(),
       connections: connections.map((connection) => ({
         provider: connection.provider,
         capabilities: connection.capabilities,

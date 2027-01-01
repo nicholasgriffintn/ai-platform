@@ -1,0 +1,27 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 30,
+      "source": "https://opencode.ai/docs/zen/"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["us", "eu"],
+      "source": "https://opencode.ai/docs/zen/"
+    }
+  },
+  "overrides": {
+    "claude-fable-5": {
+      "isFeatured": true
+    },
+    "claude-opus-5-5": {
+      "isFeatured": true
+    },
+    "gpt-6.1-sol": {
+      "isFeatured": true
+    },
+    "claude-haiku-5-5": {
+      "isFeatured": true
+    }
+  }
+}

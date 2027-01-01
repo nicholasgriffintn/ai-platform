@@ -1,0 +1,52 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://nova.amazon.com/dev/documentation"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://nova.amazon.com/dev/documentation"
+    }
+  },
+  "overrides": {
+    "nova-2-lite-v1": {
+      "isFeatured": true,
+      "supportsDocuments": true
+    },
+    "nova-2-pro-v1": {
+      "isFeatured": true,
+      "supportsDocuments": true
+    }
+  },
+  "models": {
+    "nova-2-sonic-v1": {
+      "name": "Nova 2 Sonic",
+      "description": "Nova 2 Sonic accepts speech and produces speech, text.",
+      "contextWindow": 1000000,
+      "maxTokens": 64000,
+      "modalities": {
+        "input": ["speech"],
+        "output": ["speech", "text"]
+      },
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "supportsAudio": true,
+      "matchingModel": "nova-2-sonic-v1",
+      "family": "nova"
+    },
+    "nova-sonic-v1": {
+      "name": "Nova Sonic",
+      "description": "Nova Sonic accepts speech and produces speech, text.",
+      "modalities": {
+        "input": ["speech"],
+        "output": ["speech", "text"]
+      },
+      "costPer1kInputTokens": 0.00006,
+      "costPer1kOutputTokens": 0.00024,
+      "supportsAudio": true,
+      "matchingModel": "nova-sonic-v1",
+      "family": "nova"
+    }
+  }
+}

@@ -1,19 +1,19 @@
 # ADR 0012: Share model definitions across provider offerings
 
-Status: Implemented.
+Status: Implemented. Revised to read models.dev at runtime instead of storing a generated copy.
 
 ## Problem
 
-Full configurations repeated model facts across provider files, while the models.dev sync omitted available descriptions. Manual restructuring would be expensive to repeat and could silently lose execution exceptions.
+We stored a generated copy of models.dev in the repository. Every upstream change needed a sync, a large diff and a deploy, and our corrections were mixed in with upstream facts. Corrections were written per model, so each new model missed them until someone noticed.
 
 ## Decision
 
-Store each family in one JSON file containing its description, defaults and shared model definitions. Store each provider's defaults and offerings in its own JSON file. Resolve family, model, provider and offering layers in order; replace nested values completely and use explicit field removal to preserve absent values.
+Treat models.dev as the source for model facts and read it from the API. Keep only what upstream cannot tell us in the repository: global rules, provider rules, per-model overrides and our own models. Apply them in that order in one adapter, and keep the application on a single catalogue resolver.
 
-Let models.dev tooling own both the complete source conversion and subsequent catalogue generation. Compare every converted offering with the original configuration, preserving public IDs and all operational values. Keep the application on a single catalogue resolver.
+Store the built catalogue in KV. Serve it from isolate memory and refresh it on a schedule, so no request depends on models.dev once a catalogue exists. Accept upstream endpoint addresses only where they match a known template, because they decide where provider credentials are sent.
 
 ## Consequences
 
-Shared descriptions and expectations have one editable home, while provider exceptions remain visible. A generated import index carries no independent configuration, and saved upstream snapshots make replay deterministic without paid inference.
+New models, prices and retirements arrive without a commit. We also lose review before they go live: an upstream mistake reaches users until we override it, and a model that upstream drops disappears with it. Keeping the last good catalogue, and rejecting a list that shrinks by half, limits the damage from a bad response.
 
-Grouping by family and normalised display name is deliberately conservative, so differently named variants can remain separate. Provider ordering remains significant for existing public IDs. Model lifecycle beyond active or absent is not modelled: see [0011](0011-resolve-models-and-readiness-on-the-server.md) for the active-only policy this representation serves. Editing procedure lives in [catalogue operations](../../operations/model-catalogue.md).
+Catalogue lookups are asynchronous. Public IDs depend on stored ownership as well as provider order, so clearing the store can move an ID between providers. Model lifecycle beyond active or absent is not modelled: see [0011](0011-resolve-models-and-readiness-on-the-server.md) for the active-only policy this representation serves. Editing procedure lives in [catalogue operations](../../operations/model-catalogue.md).

@@ -29,7 +29,6 @@
   "dependencies": {
     "@ngriffin_uk/polychat-library-interactions": "workspace:^",
     "@ngriffin_uk/polychat-library-tools": "workspace:^",
-    "@ngriffin_uk/polychat-utility-core": "workspace:^",
     "@ngriffin_uk/polychat-utility-server": "workspace:^"
   },
   "devDependencies": {

@@ -51,7 +51,6 @@ const greenPtTranscriptionResponseSchema = z.object({
     .optional(),
 });
 
-export type GreenPtTranscriptionWord = z.infer<typeof greenPtTranscriptionWordSchema>;
 export type GreenPtTranscriptionResponse = z.infer<typeof greenPtTranscriptionResponseSchema>;
 
 export function extractGreenPtTranscript(response: GreenPtTranscriptionResponse): string {

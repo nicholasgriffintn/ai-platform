@@ -86,20 +86,10 @@ export {
   type PromptValues,
 } from "./render.js";
 export {
-  buildRepositoryContext,
   buildSandboxAgentSystemPrompt,
-  buildSandboxCommandObservation,
   buildSandboxKickoffPrompt,
-  buildSandboxPlanningPrompt,
-  buildSandboxReadErrorObservation,
-  buildSandboxReadObservation,
-  buildSandboxStrategySection,
-  type RepositoryContextInput,
   type SandboxAgentSystemPromptOptions,
   type SandboxKickoffPromptOptions,
-  type SandboxPlanningPromptOptions,
-  type SandboxPromptStrategy,
-  type SandboxStrategyPhase,
 } from "./sandbox.js";
 export {
   buildHiredTeammateBrief,

@@ -386,3 +386,59 @@ export function initialsOf(name: string): string {
 export function formatCount(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
+
+const ESCAPE = 0x1b;
+const DELETE = 0x7f;
+const CSI_FINAL_START = 0x40;
+const CSI_FINAL_END = 0x7e;
+const SPACE = 0x20;
+
+function isControl(code: number): boolean {
+  return (code < SPACE && code !== 0x09 && code !== 0x0a) || code === DELETE;
+}
+
+export function stripControlCharacters(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  let output = "";
+  let index = 0;
+
+  while (index < value.length) {
+    const code = value.charCodeAt(index);
+
+    if (code === ESCAPE) {
+      index += 1;
+
+      if (value[index] === "[") {
+        index += 1;
+
+        while (index < value.length) {
+          const final = value.charCodeAt(index);
+
+          index += 1;
+
+          if (final >= CSI_FINAL_START && final <= CSI_FINAL_END) {
+            break;
+          }
+        }
+      }
+
+      continue;
+    }
+
+    if (isControl(code)) {
+      index += 1;
+
+      continue;
+    }
+
+    output += value[index];
+    index += 1;
+  }
+
+  const trimmed = output.trim();
+
+  return trimmed.length ? trimmed : null;
+}

@@ -23,13 +23,6 @@ export const getSharedTeammates = async (
   return ensureDb(context).getSharedTeammates(filters);
 };
 
-export const getFeaturedTeammates = async (
-  context: ServiceContext,
-  limit = 10,
-): Promise<SharedTeammateWithAuthor[]> => {
-  return ensureDb(context).getFeaturedTeammates(limit);
-};
-
 export const getSharedTeammateById = async (
   context: ServiceContext,
   id: string,
@@ -52,13 +45,6 @@ export const getVisibleSharedTeammateByTeammateId = async (
   const listing = await getSharedTeammateByTeammateId(context, teammateId);
 
   return listing && (listing.is_public || listing.user_id === userId) ? listing : null;
-};
-
-export const getAllSharedTeammatesForAdmin = async (
-  context: ServiceContext,
-  filters: SharedTeammateFilters = {},
-): Promise<SharedTeammateWithAuthor[]> => {
-  return ensureDb(context).getAllSharedTeammatesForAdmin(filters);
 };
 
 export const installSharedTeammate = async (
@@ -127,22 +113,6 @@ export const deleteSharedTeammate = async (
   const id = userId ?? context.requireUser().id;
 
   await repo.deleteSharedTeammate(id, sharedTeammateId);
-};
-
-export const setFeaturedStatus = async (
-  context: ServiceContext,
-  sharedTeammateId: string,
-  featured: boolean,
-): Promise<void> => {
-  await ensureDb(context).setFeatured(sharedTeammateId, featured);
-};
-
-export const moderateSharedTeammate = async (
-  context: ServiceContext,
-  sharedTeammateId: string,
-  isPublic: boolean,
-): Promise<void> => {
-  await ensureDb(context).moderateTeammate(sharedTeammateId, isPublic);
 };
 
 export const getSharedTeammateCategories = async (context: ServiceContext): Promise<string[]> => {

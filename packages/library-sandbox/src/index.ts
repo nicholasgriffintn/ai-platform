@@ -102,6 +102,13 @@ export {
   type ContainerProcessStatus,
 } from "./container-processes.js";
 export {
+  createWorkspaceTools,
+  type PreparedWorkspaceToolCall,
+  type WorkspaceTool,
+  type WorkspaceToolEffect,
+  type WorkspaceToolTarget,
+} from "./workspace-tools.js";
+export {
   CONTAINER_INTERCEPTION_CA,
   interceptContainerEgress,
   trustContainerInterception,

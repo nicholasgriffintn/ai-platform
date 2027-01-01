@@ -4,7 +4,6 @@ export {
   DEFAULT_REGION,
   formatTitleId,
   MEDIA_TYPES,
-  readReleaseYear,
   type MediaType,
   type TitleRef,
 } from "@ngriffin_uk/polychat-ai-integrations";

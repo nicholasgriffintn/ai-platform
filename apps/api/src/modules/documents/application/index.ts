@@ -17,7 +17,6 @@ import { requireDocument } from "./access";
 import { formatDocumentBody } from "./format";
 import { describeDocument } from "./metadata";
 
-export { describeDocument } from "./metadata";
 export { formatDocumentBody } from "./format";
 export { generateDocumentFromMedia } from "./from-media";
 

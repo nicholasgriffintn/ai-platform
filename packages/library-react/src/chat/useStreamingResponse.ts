@@ -56,7 +56,7 @@ import { useConversationScope } from "../state/conversation-scope.js";
 import { useLoadingActions } from "../state/LoadingContext.js";
 import { useWebLLMConsentStore } from "../state/stores/webLLMConsentStore.js";
 import { useUsageStore } from "../state/usageStore.js";
-import { streamAgentRun } from "./agent-run.js";
+import { streamAgentSessionRun } from "./agent-session-run.js";
 import { useMessageOperations } from "./useMessageOperations.js";
 import { useModels } from "./useModels.js";
 import { useWebLLMModels } from "./useWebLLMModels.js";
@@ -507,7 +507,7 @@ export function useStreamingResponse(
             if (deviceBackend) {
               response =
                 requestedModel.kind === "agent"
-                  ? await streamAgentRun({
+                  ? await streamAgentSessionRun({
                       ...runOptions,
                       backend: deviceBackend,
                       permissionMode,

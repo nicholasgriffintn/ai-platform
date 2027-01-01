@@ -57,7 +57,6 @@ export function ProjectCodingEnvironmentCard({
               executionProvider,
               installationId,
               repository,
-              promptStrategy: project.codingEnvironment?.promptStrategy ?? "auto",
               deliveryPolicy,
               environmentSetup,
               timeoutSeconds: project.codingEnvironment?.timeoutSeconds ?? 900,

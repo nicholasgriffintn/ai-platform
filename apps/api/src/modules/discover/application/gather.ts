@@ -71,8 +71,6 @@ import { SourceRepository } from "~/modules/sources/infrastructure/SourceReposit
 
 import { readDiscoverArticles } from "./articles";
 import { queueDiscoverCurrent } from "./current";
-import { readDiscoverDayProfile } from "./day-profile";
-import { listDiscoverFollows } from "./follows";
 import { chooseDiscoverResearchTopics } from "./interests";
 import { discoverNewsItemsSchema, readDiscoverNews } from "./news";
 import {
@@ -352,34 +350,6 @@ async function researchTopic(
 
     return false;
   }
-}
-
-export async function listDiscoverTopics(
-  context: ServiceContext,
-  curate: string,
-): Promise<string[]> {
-  const [follows, profile] = await Promise.all([
-    listDiscoverFollows(context, context.requireUser().id),
-    readDiscoverDayProfile(context),
-  ]);
-  const hidden = new Set(profile.mutedTopics.map(discoverTopicKey));
-  const seen = new Set<string>();
-  const topics: string[] = [];
-
-  for (const topic of [
-    ...profile.topics,
-    ...follows.map((follow) => follow.topic),
-    ...curateTopics(curate),
-  ]) {
-    const key = discoverTopicKey(topic);
-
-    if (!seen.has(key) && !hidden.has(key)) {
-      seen.add(key);
-      topics.push(topic);
-    }
-  }
-
-  return topics;
 }
 
 export async function runDiscoverGather(

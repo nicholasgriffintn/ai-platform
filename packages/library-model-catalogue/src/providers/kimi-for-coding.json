@@ -1,0 +1,116 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://www.kimi.com/code/docs/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://www.kimi.com/code/docs/"
+    }
+  },
+  "models": {
+    "kimi-for-coding": {
+      "name": "Kimi For Coding",
+      "description": "Kimi coding model with more efficient thinking and up to 1M context, available through Kimi Code",
+      "contextWindow": 1048576,
+      "supportsToolCalls": true,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["low", "high", "max"],
+        "defaultEffort": "low"
+      },
+      "maxTokens": 32768,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["document", "tool_use", "coding"],
+      "knowledgeCutoffDate": "January 2025",
+      "releaseDate": "September 11, 2026",
+      "isFeatured": true,
+      "lastUpdated": "September 11, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "kimi-for-coding",
+      "family": "kimi-k2"
+    },
+    "k3": {
+      "name": "Kimi K3",
+      "description": "Multimodal Kimi model with 1M context and toggleable max-effort thinking for long-horizon agent work",
+      "maxTokens": 131072,
+      "releaseDate": "July 16, 2026",
+      "supportsToolCalls": true,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["low", "high", "max"],
+        "defaultEffort": "low"
+      },
+      "contextWindow": 1048576,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["document", "tool_use", "coding"],
+      "isFeatured": true,
+      "lastUpdated": "July 16, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "k3",
+      "family": "kimi-k3"
+    },
+    "k3-256k": {
+      "name": "Kimi K3-256K",
+      "description": "256K-context version of Kimi K3, reducing token consumption for shorter coding sessions",
+      "maxTokens": 131072,
+      "releaseDate": "July 16, 2026",
+      "supportsToolCalls": true,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["low", "high", "max"],
+        "defaultEffort": "low"
+      },
+      "contextWindow": 262144,
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["text"]
+      },
+      "lastUpdated": "July 16, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "k3-256k",
+      "family": "kimi-k3"
+    },
+    "kimi-for-coding-highspeed": {
+      "name": "Kimi For Coding HighSpeed",
+      "description": "Lower-latency Kimi Code variant for interactive edits and coding-agent loops",
+      "contextWindow": 262144,
+      "supportsToolCalls": true,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "thinking"],
+        "defaultEffort": "none"
+      },
+      "maxTokens": 32768,
+      "modalities": {
+        "input": ["text", "image", "video"],
+        "output": ["text"]
+      },
+      "knowledgeCutoffDate": "January 2025",
+      "releaseDate": "June 12, 2026",
+      "lastUpdated": "June 12, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "kimi-for-coding-highspeed",
+      "family": "kimi-k2"
+    }
+  }
+}

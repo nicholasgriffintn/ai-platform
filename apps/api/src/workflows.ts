@@ -15,6 +15,7 @@ import { registerModelAnalysisQueue } from "~/modules/model-analysis/application
 import { registerModelDatasetsQueue } from "~/modules/model-datasets/application/queue/register";
 import { registerModelPlatformQueue } from "~/modules/model-governance/application/queue/register";
 import { registerModelRegistryQueue } from "~/modules/model-registry/application/queue/register";
+import { registerModelsQueue } from "~/modules/models/application/queue/register";
 import { registerNotebooksQueue } from "~/modules/notebooks/application/queue/register";
 import { registerProjectTasksQueue } from "~/modules/project-tasks/application/queue/register";
 import { registerQueueMaintenance } from "~/modules/queue/application/register";
@@ -52,6 +53,7 @@ registerInfraQueue(workflows);
 registerMemoryQueue(workflows);
 registerModelDatasetsQueue(workflows);
 registerModelPlatformQueue(workflows);
+registerModelsQueue(workflows);
 registerSubscriptionQueue(workflows);
 registerWatchingQueue(workflows);
 registerRecipesQueue(workflows);

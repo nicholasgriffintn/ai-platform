@@ -1,0 +1,25 @@
+{
+  "upstream": "amazon-bedrock",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "account_setting",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html"
+    },
+    "dataLocation": {
+      "kind": "deployment",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html"
+    }
+  },
+  "overrides": {
+    "openai.gpt-6-astra": {
+      "isFeatured": true
+    },
+    "openai.gpt-6-luna": {
+      "isFeatured": true
+    },
+    "openai.gpt-6.1-sol": {
+      "isFeatured": true
+    }
+  }
+}

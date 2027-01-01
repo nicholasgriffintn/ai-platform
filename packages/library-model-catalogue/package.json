@@ -1,7 +1,7 @@
 {
   "name": "@ngriffin_uk/polychat-library-model-catalogue",
   "version": "0.7.0",
-  "description": "The Polychat model catalogue: families and provider offerings as data, and the schema that resolves them into model configs",
+  "description": "The Polychat model catalogue: adapts models.dev into model configs and applies Polychat's own rules, overrides and models",
   "license": "Apache-2.0",
   "files": [
     "dist",
@@ -16,35 +16,24 @@
       "polychat-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./resolved": {
-      "types": "./dist/resolved.d.ts",
-      "import": "./dist/resolved.js"
-    },
-    "./schema": {
-      "polychat-source": "./src/schema.ts",
-      "types": "./dist/schema.d.ts",
-      "import": "./dist/schema.js"
-    },
-    "./files": {
-      "polychat-source": "./src/files.ts",
-      "types": "./dist/files.d.ts",
-      "import": "./dist/files.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
+    "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsc -b"
   },
   "dependencies": {
     "@ngriffin_uk/polychat-schemas": "workspace:^",
+    "@ngriffin_uk/polychat-utility-core": "workspace:^",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@ngriffin_uk/polychat-config": "workspace:^",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

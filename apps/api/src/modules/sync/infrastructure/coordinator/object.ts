@@ -3,9 +3,9 @@ import {
   DEVICE_SYNC_MAX_TOPICS_PER_CONNECTION,
   DEVICE_SYNC_PROTOCOL_VERSION,
   deviceSyncClientMessageSchema,
-  deviceSyncPublishBatchSchema,
   type DeviceSyncEvent,
   type DeviceSyncPresenceEntry,
+  type DeviceSyncPublish,
   type DeviceSyncServerMessage,
 } from "@ngriffin_uk/polychat-schemas";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
@@ -32,7 +32,11 @@ type EventPayload = Omit<DeviceSyncEvent, "seq" | "at" | "topic">;
 
 const PRESENCE_TOPIC_KINDS = new Set(["conversation", "project", "workspace"]);
 
-export class UserSyncCoordinator extends Agent<IEnv> {
+export interface UserSyncCoordinatorRpc {
+  publishEvents(events: DeviceSyncPublish[]): Promise<void>;
+}
+
+export class UserSyncCoordinator extends Agent<IEnv> implements UserSyncCoordinatorRpc {
   private bus: TopicEventBus<EventPayload> | undefined;
 
   private get events(): TopicEventBus<EventPayload> {
@@ -253,73 +257,55 @@ export class UserSyncCoordinator extends Agent<IEnv> {
     }
   }
 
+  async publishEvents(events: DeviceSyncPublish[]): Promise<void> {
+    const now = Date.now();
+
+    for (const { topic, type, data, originDeviceId, watchedScope } of events) {
+      if (watchedScope && !this.isWatched(watchedScope, now)) {
+        continue;
+      }
+
+      const { event } = this.events.append(topic, {
+        v: DEVICE_SYNC_PROTOCOL_VERSION,
+        type,
+        data,
+        originDeviceId: originDeviceId ?? null,
+      });
+
+      this.deliver({ ...event.payload, topic, seq: event.seq, at: event.at });
+    }
+  }
+
   public override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    const isUpgrade = request.headers.get("Upgrade")?.toLowerCase() === "websocket";
+    const deviceId = url.searchParams.get("deviceId");
+    const userId = Number(url.searchParams.get("userId"));
 
-    if (url.pathname === "/connect" && isUpgrade) {
-      const deviceId = url.searchParams.get("deviceId");
-      const userId = Number(url.searchParams.get("userId"));
-
-      if (!deviceId || !Number.isInteger(userId) || userId <= 0) {
-        return Response.json({ error: "Invalid sync connection" }, { status: 400 });
-      }
-
-      const pair = new WebSocketPair();
-
-      this.ctx.acceptWebSocket(pair[1]);
-      this.writeState(pair[1], {
-        deviceId,
-        userId,
-        topics: [],
-        focusedTopic: null,
-        connectedAt: new Date().toISOString(),
-      });
-      this.send(pair[1], {
-        type: "ready",
-        deviceId,
-        protocolVersion: DEVICE_SYNC_PROTOCOL_VERSION,
-        at: new Date().toISOString(),
-      });
-
-      return new Response(null, { status: 101, webSocket: pair[0] });
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+      return new Response(null, { status: 426 });
     }
 
-    if (url.pathname === "/publish" && request.method === "POST") {
-      const parsed = deviceSyncPublishBatchSchema.safeParse(await request.json().catch(() => null));
-
-      if (!parsed.success) {
-        return Response.json({ error: "Invalid sync event batch" }, { status: 400 });
-      }
-
-      const now = Date.now();
-      const sequences = parsed.data.events.map(
-        ({ topic, type, data, originDeviceId, watchedScope }) => {
-          if (watchedScope && !this.isWatched(watchedScope, now)) {
-            return null;
-          }
-
-          const appended = this.events.append(topic, {
-            v: DEVICE_SYNC_PROTOCOL_VERSION,
-            type,
-            data,
-            originDeviceId: originDeviceId ?? null,
-          });
-
-          this.deliver({
-            ...appended.event.payload,
-            topic,
-            seq: appended.event.seq,
-            at: appended.event.at,
-          });
-
-          return appended.event.seq;
-        },
-      );
-
-      return Response.json({ sequences });
+    if (!deviceId || !Number.isInteger(userId) || userId <= 0) {
+      return Response.json({ error: "Invalid sync connection" }, { status: 400 });
     }
 
-    return Response.json({ error: "Not found" }, { status: 404 });
+    const { 0: client, 1: server } = new WebSocketPair();
+
+    this.ctx.acceptWebSocket(server);
+    this.writeState(server, {
+      deviceId,
+      userId,
+      topics: [],
+      focusedTopic: null,
+      connectedAt: new Date().toISOString(),
+    });
+    this.send(server, {
+      type: "ready",
+      deviceId,
+      protocolVersion: DEVICE_SYNC_PROTOCOL_VERSION,
+      at: new Date().toISOString(),
+    });
+
+    return new Response(null, { status: 101, webSocket: client });
   }
 }

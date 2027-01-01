@@ -309,7 +309,6 @@ export async function workStatements({ serverKey, teammates }) {
       coding_enabled: true,
       coding_installation_id: 987654,
       coding_repository: REPOSITORY,
-      coding_prompt_strategy: "feature-delivery",
       coding_should_commit: true,
       coding_timeout_seconds: 900,
       coding_inspection_window_seconds: 120,

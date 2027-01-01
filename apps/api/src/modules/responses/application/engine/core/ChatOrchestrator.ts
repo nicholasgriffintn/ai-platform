@@ -618,9 +618,7 @@ export class ChatOrchestrator {
 
     let runResult: Awaited<ReturnType<typeof runAgentLoop>>;
     const stopSignal = watchTurnCancellation({
-      env: chatOptions.env,
       completionId: chatOptions.completion_id,
-      isDetached: () => true,
       isRunCancellationRequested: runLifecycle
         ? () => runLifecycle.isCancellationRequested()
         : undefined,

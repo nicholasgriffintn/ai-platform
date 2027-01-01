@@ -1,0 +1,23 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://thegrid.ai/docs"
+    },
+    "dataLocation": {
+      "kind": "routed",
+      "source": "https://thegrid.ai/"
+    }
+  },
+  "overrides": {
+    "bytedance-pro-latest": {
+      "isFeatured": true
+    },
+    "gemini-pro-latest": {
+      "isFeatured": true
+    },
+    "glm-latest": {
+      "isFeatured": true
+    }
+  }
+}

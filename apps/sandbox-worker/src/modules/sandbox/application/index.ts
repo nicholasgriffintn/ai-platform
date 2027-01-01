@@ -5,22 +5,7 @@ import {
 } from "@ngriffin_uk/polychat-schemas";
 
 import type { Env, TaskEventEmitter, TaskParams, TaskResult, TaskSecrets } from "../../../types";
-import { SandboxTaskRunnerRegistry } from "./runner";
-import { AgentTaskRunner } from "./runners/feature-implementation-runner";
-
-const runnerRegistry = new SandboxTaskRunnerRegistry();
-
-for (const taskType of [
-  "feature-implementation",
-  "code-review",
-  "test-suite",
-  "bug-fix",
-  "refactoring",
-  "documentation",
-  "migration",
-] as const) {
-  runnerRegistry.register(new AgentTaskRunner(taskType));
-}
+import { runCodingTask } from "./run-coding-task";
 
 export async function executeSandboxTask(
   params: TaskParams,
@@ -40,14 +25,5 @@ export async function executeSandboxTask(
     shouldCommit: sandboxDeliveryPolicyCreatesCommit(deliveryPolicy),
   };
 
-  const runner = runnerRegistry.resolve(profile.taskType);
-
-  return runner.execute({
-    params: taskParams,
-    secrets,
-    env,
-    emitEvent,
-    abortSignal,
-    emitTerminalEvent,
-  });
+  return runCodingTask(taskParams, secrets, env, emitEvent, abortSignal, emitTerminalEvent);
 }

@@ -167,7 +167,3 @@ export async function resolveRequestSkillState(request: IRequest): Promise<{
 
   return { catalog, skills };
 }
-
-export async function resolveRequestSkills(request: IRequest): Promise<SkillAvailability[]> {
-  return (await resolveRequestSkillState(request)).skills;
-}

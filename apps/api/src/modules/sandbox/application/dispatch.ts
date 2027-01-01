@@ -1,5 +1,5 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import { ownsResource, hasProEntitlement } from "@ngriffin_uk/polychat-library-policy";
+import { hasProEntitlement } from "@ngriffin_uk/polychat-library-policy";
 import {
   SANDBOX_RUN_DISPATCH_TASK_TYPE,
   resolveSandboxExecutionProvider,
@@ -13,9 +13,8 @@ import {
   type SandboxRunData,
   type SandboxRunEvent,
   type SandboxRunStatus,
-  SANDBOX_RUNS_CAPABILITY_ID,
 } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage, parseServerSentEventBuffer } from "@ngriffin_uk/polychat-utility-core";
+import { getErrorMessage, readServerSentEvents } from "@ngriffin_uk/polychat-utility-core";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 
 import { MAX_STORED_STREAM_EVENTS } from "~/config/chat";
@@ -472,7 +471,6 @@ async function executeClaimedRun(params: {
     task: taskProfile.task,
     taskType: taskProfile.taskType,
     model: message.payload.model,
-    promptStrategy: message.payload.promptStrategy,
     deliveryPolicy,
     shouldCommit: taskProfile.shouldCommit,
     environmentSetup: message.payload.environmentSetup,
@@ -502,7 +500,6 @@ async function executeClaimedRun(params: {
   let resumedAt: string | undefined;
   let pauseReason: string | undefined;
   let resumeReason: string | undefined;
-  let promptStrategy = runData.promptStrategy;
   let streamError: string | undefined;
   const coordinatorWritePromises: Promise<void>[] = [];
 
@@ -565,105 +562,82 @@ async function executeClaimedRun(params: {
         timestamp: now,
       });
     } else {
-      const reader = workerResponse.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-
       try {
-        while (true) {
-          const { done, value } = await reader.read();
+        await readServerSentEvents(workerResponse.body, {
+          onEvent: (rawEvent) => {
+            const parsed = sandboxRunEventSchema.safeParse(rawEvent);
 
-          if (done) {
-            break;
-          }
+            if (!parsed.success) {
+              return;
+            }
 
-          if (!value) {
-            continue;
-          }
+            const event = parsed.data;
+            const separated = separateEnvironmentCache(event.result);
+            const publicEvent = event.result ? { ...event, result: separated.result } : event;
 
-          buffer += decoder.decode(value, { stream: true });
-          buffer = parseServerSentEventBuffer(buffer, {
-            onEvent: (rawEvent) => {
-              const parsed = sandboxRunEventSchema.safeParse(rawEvent);
+            if (separated.environmentCache) {
+              environmentCacheCandidate = separated.environmentCache;
+            }
 
-              if (!parsed.success) {
-                return;
-              }
+            appendEvent(publicEvent);
 
-              const event = parsed.data;
-              const separated = separateEnvironmentCache(event.result);
-              const publicEvent = event.result ? { ...event, result: separated.result } : event;
+            if (event.type === "run_completed") {
+              status = "completed";
+              completedAt = new Date().toISOString();
+              result = separated.result;
+              errorMessage = undefined;
 
-              if (separated.environmentCache) {
-                environmentCacheCandidate = separated.environmentCache;
-              }
+              return;
+            }
 
-              appendEvent(publicEvent);
+            if (event.type === "run_failed") {
+              status = "failed";
+              completedAt = new Date().toISOString();
+              errorMessage = typeof event.error === "string" ? event.error : "Sandbox run failed";
+              result = separated.result;
 
-              if (event.promptStrategy) {
-                promptStrategy = event.promptStrategy;
-              }
+              return;
+            }
 
-              if (event.type === "run_completed") {
-                status = "completed";
-                completedAt = new Date().toISOString();
-                result = separated.result;
-                errorMessage = undefined;
+            if (event.type === "run_cancelled") {
+              status = "cancelled";
+              completedAt = new Date().toISOString();
+              cancellationReason =
+                typeof event.message === "string"
+                  ? event.message
+                  : typeof event.error === "string"
+                    ? event.error
+                    : "Run cancelled by user";
+              errorMessage = undefined;
+              result = separated.result;
 
-                return;
-              }
+              return;
+            }
 
-              if (event.type === "run_failed") {
-                status = "failed";
-                completedAt = new Date().toISOString();
-                errorMessage = typeof event.error === "string" ? event.error : "Sandbox run failed";
-                result = separated.result;
+            if (event.type === "run_paused") {
+              status = "paused";
+              pausedAt = new Date().toISOString();
+              pauseReason = typeof event.message === "string" ? event.message : pauseReason;
 
-                return;
-              }
+              return;
+            }
 
-              if (event.type === "run_cancelled") {
-                status = "cancelled";
-                completedAt = new Date().toISOString();
-                cancellationReason =
-                  typeof event.message === "string"
-                    ? event.message
-                    : typeof event.error === "string"
-                      ? event.error
-                      : "Run cancelled by user";
-                errorMessage = undefined;
-                result = separated.result;
-
-                return;
-              }
-
-              if (event.type === "run_paused") {
-                status = "paused";
-                pausedAt = new Date().toISOString();
-                pauseReason = typeof event.message === "string" ? event.message : pauseReason;
-
-                return;
-              }
-
-              if (event.type === "run_resumed") {
-                status = "running";
-                resumedAt = new Date().toISOString();
-                resumeReason = typeof event.message === "string" ? event.message : resumeReason;
-              }
-            },
-            onError: (error) => {
-              logger.error("Failed to parse sandbox event payload", {
-                run_id: message.runId,
-                error_message: error.message,
-              });
-            },
-          });
-        }
+            if (event.type === "run_resumed") {
+              status = "running";
+              resumedAt = new Date().toISOString();
+              resumeReason = typeof event.message === "string" ? event.message : resumeReason;
+            }
+          },
+          onError: (error) => {
+            logger.error("Failed to parse sandbox event payload", {
+              run_id: message.runId,
+              error_message: error.message,
+            });
+          },
+        });
       } catch (error) {
         streamError = getErrorMessage(error, "The sandbox worker connection was lost");
         logger.warn("Sandbox run stream failed", { run_id: message.runId, error });
-      } finally {
-        reader.releaseLock();
       }
     }
   }
@@ -719,7 +693,6 @@ async function executeClaimedRun(params: {
     result,
     error: resolvedStatus === "failed" ? errorMessage : undefined,
     events,
-    promptStrategy,
     updatedAt: finalUpdatedAt,
     completedAt,
     pausedAt,
@@ -801,31 +774,5 @@ export function buildSandboxRunDispatchMessage(params: {
     runId: params.runId,
     userId: params.userId,
     payload: params.payload,
-  };
-}
-
-export async function getSandboxRunRecordForDispatch(params: {
-  env: IEnv;
-  runId: string;
-  userId: number;
-}): Promise<{ id: string; run: PersistedSandboxRunData } | null> {
-  const context = createServiceContext({ env: params.env });
-  const record = await context.repositories
-    .get(ActivityRepository)
-    .getActivityByGroup(SANDBOX_RUNS_CAPABILITY_ID, params.runId);
-
-  if (!record || !ownsResource(params.userId, record.created_by_user_id)) {
-    return null;
-  }
-
-  const parsed = parseSandboxRunData(safeParseJson(record.data));
-
-  if (!parsed) {
-    return null;
-  }
-
-  return {
-    id: record.id,
-    run: parsed,
   };
 }

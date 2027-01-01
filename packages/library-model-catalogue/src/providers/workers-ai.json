@@ -1,0 +1,567 @@
+{
+  "upstream": "cloudflare-workers-ai",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://developers.cloudflare.com/workers-ai/platform/data-usage/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://developers.cloudflare.com/workers-ai/platform/data-usage/"
+    }
+  },
+  "overrides": {
+    "llama-3.3-70b-instruct": {
+      "matchingModel": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    },
+    "llama-4-scout-17b": {
+      "matchingModel": "@cf/meta/llama-4-scout-17b-16e-instruct"
+    },
+    "gemma-4-26b-a4b-it": {
+      "matchingModel": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    "qwen2.5-coder-32b": {
+      "matchingModel": "@cf/qwen/qwen2.5-coder-32b-instruct"
+    },
+    "@cf/meta/llama-guard-3-8b": {
+      "isFree": true
+    },
+    "@cf/zai-org/glm-5.3": {
+      "isFeatured": true
+    }
+  },
+  "models": {
+    "whisper": {
+      "name": "OpenAI Whisper",
+      "description": "OpenAI Whisper transcribes spoken audio into text.",
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "strengths": ["transcription"],
+      "matchingModel": "@cf/openai/whisper",
+      "family": "whisper"
+    },
+    "whisper-large-v3-turbo": {
+      "name": "OpenAI Whisper Large v3 Turbo",
+      "description": "OpenAI Whisper transcribes spoken audio into text.",
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "strengths": ["transcription"],
+      "matchingModel": "@cf/openai/whisper-large-v3-turbo",
+      "family": "whisper"
+    },
+    "flux": {
+      "name": "Black Forest Labs Flux 1 Schnell",
+      "description": "FLUX.1 [schnell] is a 12 billion parameter rectified flow transformer capable of generating images from text descriptions.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["image"]
+      },
+      "strengths": ["creative", "image"],
+      "matchingModel": "@cf/black-forest-labs/flux-1-schnell",
+      "family": "flux"
+    },
+    "flux-2-dev": {
+      "name": "Black Forest Labs Flux 2 Dev",
+      "description": "Flux 2 is an image generation and editing model by Black Forest Labs. It creates high-quality images from text prompts and can edit existing images using natural language instructions.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["image"]
+      },
+      "strengths": ["creative", "image"],
+      "isFeatured": true,
+      "inputFormat": "multipart",
+      "matchingModel": "@cf/black-forest-labs/flux-2-dev",
+      "family": "flux"
+    },
+    "@cf/black-forest-labs/flux-2-klein-4b": {
+      "name": "Black Forest Labs Flux 2 Klein 4B",
+      "description": "Black Forest Labs Flux 2 Klein 4B generates images from text and edits up to four reference images.",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["image"]
+      },
+      "strengths": ["creative", "image", "vision"],
+      "isFeatured": true,
+      "inputFormat": "multipart",
+      "matchingModel": "@cf/black-forest-labs/flux-2-klein-4b",
+      "family": "flux"
+    },
+    "@cf/black-forest-labs/flux-2-klein-9b": {
+      "name": "Black Forest Labs Flux 2 Klein 9B",
+      "description": "Black Forest Labs Flux 2 Klein 9B generates images from text and edits up to four reference images.",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["image"]
+      },
+      "strengths": ["creative", "image", "vision"],
+      "inputFormat": "multipart",
+      "matchingModel": "@cf/black-forest-labs/flux-2-klein-9b",
+      "family": "flux"
+    },
+    "bge-base-en-v1.5": {
+      "name": "BGE Base EN v1.5",
+      "description": "BGE Base EN v1.5 accepts embedding and produces embedding.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["embedding"],
+        "output": ["embedding"]
+      },
+      "strengths": ["search"],
+      "releaseDate": "April 3, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "April 3, 2025",
+      "costPer1kInputTokens": 0.000067,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/baai/bge-base-en-v1.5",
+      "family": "workers-ai/@cf/baai/bge-base-en-v1.5"
+    },
+    "bge-large-en-v1.5": {
+      "name": "BGE Large EN v1.5",
+      "description": "BGE Large EN v1.5 accepts text and produces embedding.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "strengths": ["search"],
+      "releaseDate": "April 3, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "April 3, 2025",
+      "costPer1kInputTokens": 0.0002,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/baai/bge-large-en-v1.5",
+      "family": "workers-ai/@cf/baai/bge-large-en-v1.5"
+    },
+    "bge-m3": {
+      "name": "BGE M3",
+      "description": "A multi-lingual embeddings model that supports over 100 languages. It can also simultaneously perform dense retrieval, multi-vector retrieval, and sparse retrieval, with the ability to process inputs of different granularities.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "strengths": ["search", "multilingual"],
+      "releaseDate": "April 3, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "April 3, 2025",
+      "costPer1kInputTokens": 0.000012,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/baai/bge-m3",
+      "family": "workers-ai/@cf/baai/bge-m3"
+    },
+    "bge-reranker-base": {
+      "name": "BGE Reranker Base",
+      "description": "For use after the initial vector search to find the most relevant documents to return to a user by reranking the outputs.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["reranking"]
+      },
+      "strengths": ["search", "reranking"],
+      "releaseDate": "April 9, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "April 9, 2025",
+      "costPer1kInputTokens": 0.00000311,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/baai/bge-reranker-base",
+      "family": "workers-ai/@cf/baai/bge-reranker-base"
+    },
+    "lucid-origin": {
+      "name": "Leonardo Lucid Origin",
+      "description": "Leonardo.AI's most adaptable and prompt-responsive model to date. Whether you're generating images with sharp graphic design, stunning full-HD renders, or highly specific creative direction, it adheres closely to your prompts, renders text with accuracy, and supports a wide array of visual styles and aesthetics.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["creative"],
+      "matchingModel": "@cf/leonardo/lucid-origin",
+      "family": "workers-ai/@cf/leonardo/lucid-origin"
+    },
+    "phoenix-1.0": {
+      "name": "Leonardo Phoenix 1.0",
+      "description": "Phoenix 1.0 is a model by Leonardo.Ai that generates images with exceptional prompt adherence and coherent text.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["creative"],
+      "matchingModel": "@cf/leonardo/phoenix-1.0",
+      "family": "workers-ai/@cf/leonardo/phoenix-1.0"
+    },
+    "aura-1": {
+      "name": "Deepgram Aura 1",
+      "description": "Aura is a context-aware text-to-speech (TTS) model that applies natural pacing, expressiveness, and fillers based on the context of the provided text. The quality of your text input directly impacts the naturalness of the audio output.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio"],
+      "isFree": true,
+      "matchingModel": "@cf/deepgram/aura-1",
+      "family": "workers-ai/@cf/deepgram/aura-1"
+    },
+    "nova-3": {
+      "name": "Deepgram Nova 3",
+      "description": "Transcribe audio using Deepgram's speech-to-text model with advanced features like language detection, speaker diarization, and sentiment analysis.",
+      "contextWindow": 1000000,
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "strengths": ["transcription"],
+      "releaseDate": "November 14, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "November 14, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/deepgram/nova-3",
+      "family": "nova"
+    },
+    "@cf/deepgram/flux": {
+      "name": "Deepgram Flux",
+      "description": "Deepgram's English conversational speech-to-text model with turn detection, streamed over WebSocket on Workers AI.",
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "strengths": ["transcription"],
+      "releaseDate": "October 2, 2025",
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "hiddenFromDefaultList": true,
+      "lastUpdated": "October 2, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "costPerAudioSecond": 0.000128,
+      "supportsStreaming": true,
+      "supportsRealtimeSession": true,
+      "matchingModel": "@cf/deepgram/flux",
+      "family": "workers-ai/@cf/deepgram/flux"
+    },
+    "smart-turn-v2": {
+      "name": "Pipecat Smart Turn v2",
+      "description": "An open source, community-driven, native audio turn detection model that detects end-of-turn in audio streams to determine when someone has finished speaking.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["audio"],
+      "releaseDate": "November 14, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "November 14, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/pipecat-ai/smart-turn-v2",
+      "family": "workers-ai/@cf/pipecat-ai/smart-turn-v2"
+    },
+    "@cf/ai4bharat/indictrans2-en-indic-1B": {
+      "name": "IndicTrans2 EN-Indic 1B",
+      "description": "IndicTrans2 EN-Indic 1B accepts text and produces text.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "releaseDate": "September 25, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "September 25, 2025",
+      "costPer1kInputTokens": 0.00034,
+      "costPer1kOutputTokens": 0.00034,
+      "matchingModel": "@cf/ai4bharat/indictrans2-en-indic-1B",
+      "family": "workers-ai/@cf/ai4bharat/indictrans2-en-indic-1B"
+    },
+    "@cf/baai/bge-small-en-v1.5": {
+      "name": "BGE Small EN v1.5",
+      "description": "BGE Small EN v1.5 accepts text and produces embedding.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "releaseDate": "April 3, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "April 3, 2025",
+      "costPer1kInputTokens": 0.00002,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/baai/bge-small-en-v1.5",
+      "family": "workers-ai/@cf/baai/bge-small-en-v1.5"
+    },
+    "@cf/deepgram/aura-2-en": {
+      "name": "Deepgram Aura 2 (EN)",
+      "description": "Deepgram Aura 2 (EN) accepts text and produces speech.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio"],
+      "releaseDate": "November 14, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "isFree": true,
+      "lastUpdated": "November 14, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/deepgram/aura-2-en",
+      "family": "workers-ai/@cf/deepgram/aura-2-en"
+    },
+    "@cf/deepgram/aura-2-es": {
+      "name": "Deepgram Aura 2 (ES)",
+      "description": "Deepgram Aura 2 (ES) accepts text and produces speech.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio"],
+      "releaseDate": "November 14, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "isFree": true,
+      "lastUpdated": "November 14, 2025",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/deepgram/aura-2-es",
+      "family": "workers-ai/@cf/deepgram/aura-2-es"
+    },
+    "@cf/huggingface/distilbert-sst-2-int8": {
+      "name": "DistilBERT SST-2 INT8",
+      "description": "DistilBERT SST-2 INT8 accepts text and produces text.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "releaseDate": "April 3, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "April 3, 2025",
+      "costPer1kInputTokens": 0.000026,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/huggingface/distilbert-sst-2-int8",
+      "family": "workers-ai/@cf/huggingface/distilbert-sst-2-int8"
+    },
+    "@cf/meta/m2m100-1.2b": {
+      "name": "M2M100 1.2B",
+      "description": "M2M100 1.2B accepts text and produces text.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "releaseDate": "April 3, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "April 3, 2025",
+      "costPer1kInputTokens": 0.00034,
+      "costPer1kOutputTokens": 0.00034,
+      "matchingModel": "@cf/meta/m2m100-1.2b",
+      "family": "workers-ai/@cf/meta/m2m100-1.2b"
+    },
+    "@cf/pfnet/plamo-embedding-1b": {
+      "name": "PLaMo Embedding 1B",
+      "description": "PLaMo Embedding 1B accepts text and produces embedding.",
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "releaseDate": "September 25, 2025",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "lastUpdated": "September 25, 2025",
+      "costPer1kInputTokens": 0.000019,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/pfnet/plamo-embedding-1b",
+      "family": "workers-ai/@cf/pfnet/plamo-embedding-1b"
+    },
+    "@cf/qwen/qwen3-embedding-0.6b": {
+      "name": "Qwen3 Embedding 0.6B",
+      "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "contextWindow": 128000,
+      "maxTokens": 16384,
+      "releaseDate": "November 14, 2025",
+      "lastUpdated": "November 14, 2025",
+      "costPer1kInputTokens": 0.000012,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/qwen/qwen3-embedding-0.6b",
+      "family": "qwen"
+    },
+    "workers-ai-google-veo-3-1-fast": {
+      "name": "Google Veo 3.1 Fast",
+      "description": "Google's faster Veo 3.1 model for lower-latency video generation with video and audio output.",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["video"]
+      },
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "strengths": ["vision", "document", "video", "creative"],
+      "isFeatured": true,
+      "matchingModel": "google/veo-3.1-fast",
+      "family": "veo"
+    },
+    "workers-ai-minimax-music-2-6": {
+      "name": "MiniMax Music 2.6",
+      "description": "MiniMax's music model for full-length vocal or instrumental tracks from prompts and lyrics.",
+      "modalities": {
+        "input": ["text", "audio"],
+        "output": ["audio"]
+      },
+      "strengths": ["audio", "document"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "matchingModel": "minimax/music-2.6",
+      "family": "minimax-music"
+    },
+    "@cf/cloudflare/clef": {
+      "name": "Clef",
+      "description": "Cloudflare’s 27B decision model for choice, score and yes/no questions about text or structured state.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis"],
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "isFree": true,
+      "costPer1kInputTokens": 0.00024,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/cloudflare/clef",
+      "family": "cloudflare/clef"
+    },
+    "@cf/cloudflare/clef-flash": {
+      "name": "Clef Flash",
+      "description": "Cloudflare’s fast 9B decision model for choice, score and yes/no questions in latency-sensitive workflows.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis"],
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "isFree": true,
+      "costPer1kInputTokens": 0.000038,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/cloudflare/clef-flash",
+      "family": "cloudflare/clef"
+    },
+    "@cf/cloudflare/clairic": {
+      "name": "Clairic",
+      "description": "Cloudflare’s System One extraction model. Returns spans, numbers, dates, durations, lists, estimates and forecasts with p_null, confidence and 80% intervals in one pass.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["extraction"]
+      },
+      "strengths": ["extraction", "analysis", "vision"],
+      "releaseDate": "October 19, 2026",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "isFree": true,
+      "lastUpdated": "October 19, 2026",
+      "costPer1kInputTokens": 0.0001,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/cloudflare/clairic",
+      "family": "cloudflare/clairic"
+    },
+    "@cf/cloudflare/clef-omni": {
+      "name": "Clef Omni",
+      "description": "Cloudflare’s 30B mixture-of-experts decision model (3B active) for choice, score and yes/no questions about text, images, audio and video with its soundtrack.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text", "image", "audio", "video"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis", "vision", "transcription"],
+      "releaseDate": "October 9, 2026",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "isFree": true,
+      "lastUpdated": "October 9, 2026",
+      "costPer1kInputTokens": 0.00015,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/cloudflare/clef-omni",
+      "family": "workers-ai/@cf/cloudflare/clef-omni"
+    },
+    "@cf/cloudflare/clairic-flash": {
+      "name": "Clairic Flash",
+      "description": "Efficient model for low-latency assistance, extraction, and routine automation",
+      "contextWindow": 65536,
+      "maxTokens": 65536,
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["text"]
+      },
+      "releaseDate": "October 29, 2026",
+      "supportsToolCalls": false,
+      "supportsResponseFormat": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "status": "beta",
+      "lastUpdated": "October 29, 2026",
+      "costPer1kInputTokens": 0.0001,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "@cf/cloudflare/clairic-flash",
+      "family": "workers-ai/@cf/cloudflare/clairic-flash"
+    }
+  }
+}

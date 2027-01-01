@@ -123,7 +123,6 @@ export async function resolveProjectChatContext(
           installationId: codingEnvironment.installationId,
           repo: codingEnvironment.repository,
           taskType: "feature-implementation",
-          promptStrategy: codingEnvironment.promptStrategy,
           deliveryPolicy: codingEnvironment.deliveryPolicy,
           shouldCommit: sandboxDeliveryPolicyCreatesCommit(codingEnvironment.deliveryPolicy),
           environmentSetup: codingEnvironment.environmentSetup,

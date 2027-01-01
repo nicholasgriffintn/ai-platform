@@ -1,0 +1,25 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 30,
+      "source": "https://opencode.ai/docs/go/"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["us", "eu"],
+      "source": "https://opencode.ai/docs/go/"
+    },
+    "supportsResponseFormat": true
+  },
+  "overrides": {
+    "grok-4.7": {
+      "isFeatured": true
+    },
+    "mimo-v2.6-pro": {
+      "isFeatured": true
+    },
+    "claude-haiku-5-5": {
+      "isFeatured": true
+    }
+  }
+}

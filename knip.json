@@ -1,0 +1,40 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "exclude": ["duplicates", "binaries"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs"],
+      "ignoreDependencies": ["@mlc-ai/web-llm"]
+    },
+    "apps/api": {
+      "entry": ["scripts/**/*.mjs"],
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["zod-to-json-schema"]
+    },
+    "apps/sandbox-worker": {
+      "project": ["src/**/*.ts"]
+    },
+    "apps/agent-worker": {
+      "entry": ["hermes/*.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "apps/app": {
+      "entry": ["src/**/routes.ts", "tests/e2e/**/*.{ts,mjs}"],
+      "project": ["src/**/*.{ts,tsx,css}", "plugins/**/*.ts"]
+    },
+    "apps/desktop": {
+      "entry": ["src/main.tsx"],
+      "project": ["src/**/*.{ts,tsx,css}"]
+    },
+    "packages/*": {
+      "entry": ["src/index.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/library-policy": {
+      "project": ["src/**/*.ts"],
+      "ignoreUnresolved": ["./cedar.wasm"]
+    }
+  },
+  "ignoreDependencies": ["tailwindcss"]
+}

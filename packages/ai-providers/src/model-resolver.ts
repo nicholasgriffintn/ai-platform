@@ -54,13 +54,15 @@ export function createCatalogueModelResolver(): ProviderModelResolver {
       return undefined;
     }
 
-    const config = getModelConfigById(model);
+    const config = await getModelConfigById(model);
 
     if (config && (!provider || config.provider === provider)) {
       return config;
     }
 
-    return provider ? (findModelConfigByMatchingModel(model, provider) ?? undefined) : config;
+    return provider
+      ? ((await findModelConfigByMatchingModel(model, provider)) ?? undefined)
+      : config;
   };
 
   const getModelConfigByMatchingModel: ProviderModelResolver["getModelConfigByMatchingModel"] =
@@ -77,13 +79,13 @@ export function createCatalogueModelResolver(): ProviderModelResolver {
     (await getModelConfigByMatchingModel(model, env, provider, userId)) ??
     null;
 
-  const resolveRole = (
+  const resolveRole = async (
     env: Record<string, unknown>,
     role: SystemModelRole,
     inputs: readonly ModelModality[] = [],
-  ): AuxiliaryModelRef | null => {
+  ): Promise<AuxiliaryModelRef | null> => {
     const available = Object.fromEntries(
-      Object.entries(getModels()).flatMap(([id, config]) =>
+      Object.entries(await getModels()).flatMap(([id, config]) =>
         isModelRuntimeAvailable(config, env) && modelHasInputModalities(config, inputs)
           ? [[id, { ...config, isByokEnabled: true }]]
           : [],
@@ -100,8 +102,11 @@ export function createCatalogueModelResolver(): ProviderModelResolver {
       : null;
   };
 
-  const requireRole = (env: Record<string, unknown>, role: SystemModelRole): AuxiliaryModelRef => {
-    const selected = resolveRole(env, role);
+  const requireRole = async (
+    env: Record<string, unknown>,
+    role: SystemModelRole,
+  ): Promise<AuxiliaryModelRef> => {
+    const selected = await resolveRole(env, role);
 
     if (!selected) {
       throw new AssistantError(
@@ -113,18 +118,18 @@ export function createCatalogueModelResolver(): ProviderModelResolver {
     return selected;
   };
 
-  const resolveTranscriptionModel = (env: Record<string, unknown>) => {
-    const selected = requireRole(env, "transcription");
+  const resolveTranscriptionModel = async (env: Record<string, unknown>) => {
+    const selected = await requireRole(env, "transcription");
 
     return { ...selected, transcriptionProvider: toTranscriptionProvider(selected.provider) };
   };
 
-  const resolveReranking = (
+  const resolveReranking = async (
     env: Record<string, unknown>,
     selection: RerankingModelSelection = {},
   ) =>
     selection.model || selection.provider
-      ? selectRerankingModel(getModels(), env, selection)
+      ? selectRerankingModel(await getModels(), env, selection)
       : resolveRole(env, "reranking");
 
   return {
@@ -144,7 +149,8 @@ export function createCatalogueModelResolver(): ProviderModelResolver {
     resolveModelProvider: async ({ model, provider, defaultProvider }) => {
       if (model) {
         const matched =
-          getModelConfigById(model) ?? findModelConfigByMatchingModel(model, provider);
+          (await getModelConfigById(model)) ??
+          (await findModelConfigByMatchingModel(model, provider));
 
         if (matched?.provider) {
           return matched.provider;

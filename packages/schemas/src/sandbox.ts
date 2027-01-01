@@ -20,14 +20,12 @@ import {
 } from "./sandbox-services.js";
 export * from "./sandbox-constants.js";
 import {
-  SANDBOX_PROMPT_STRATEGIES,
   SANDBOX_RUN_PROOF_MAX_CHANGED_FILES,
   SANDBOX_TASK_TYPES,
   SANDBOX_TIMEOUT_MAX_SECONDS,
   SANDBOX_TIMEOUT_MIN_SECONDS,
   SANDBOX_TRUST_LEVELS,
   type SandboxModelSettings,
-  type SandboxPromptStrategy,
   type SandboxTaskType,
   type SandboxTrustLevel,
 } from "./sandbox-constants.js";
@@ -76,7 +74,6 @@ export const executeSandboxRunSchema = z.object({
   task: z.string().trim().min(1),
   taskType: z.enum(SANDBOX_TASK_TYPES).optional(),
   model: z.string().trim().min(1).optional(),
-  promptStrategy: z.enum(SANDBOX_PROMPT_STRATEGIES).optional(),
   deliveryPolicy: sandboxDeliveryPolicySchema.optional(),
   shouldCommit: z.boolean().optional(),
   environmentSetup: sandboxEnvironmentSetupSchema.optional(),
@@ -99,7 +96,6 @@ export const sandboxRunDispatchPayloadSchema = z.object({
   task: z.string().trim().min(1),
   taskType: z.enum(SANDBOX_TASK_TYPES).optional(),
   model: z.string().trim().min(1).optional(),
-  promptStrategy: z.enum(SANDBOX_PROMPT_STRATEGIES).optional(),
   deliveryPolicy: sandboxDeliveryPolicySchema.optional(),
   shouldCommit: z.boolean().optional(),
   environmentSetup: sandboxEnvironmentSetupSchema.optional(),
@@ -432,8 +428,6 @@ export const sandboxTaskResultSchema = z
   })
   .catchall(z.unknown());
 
-export const sandboxPromptStrategySchema = z.enum(SANDBOX_PROMPT_STRATEGIES);
-
 export const sandboxRunEventSchema = z
   .object({
     type: z.string(),
@@ -485,7 +479,6 @@ export const sandboxRunEventSchema = z
     agentStep: z.number().optional(),
     action: z.string().optional(),
     reasoning: z.string().optional(),
-    promptStrategy: sandboxPromptStrategySchema.optional(),
     retryable: z.boolean().optional(),
     commandCount: z.number().optional(),
     startLine: z.number().optional(),
@@ -509,9 +502,6 @@ export const sandboxRunEventSchema = z
     instructionKind: sandboxRunInstructionKindSchema.optional(),
     instructionContent: z.string().optional(),
     createdByUserId: z.number().int().positive().optional(),
-    repeatCount: z.number().int().positive().optional(),
-    maxSteps: z.number().int().positive().optional(),
-    extendedBy: z.number().int().positive().optional(),
   })
   .catchall(z.unknown());
 
@@ -525,7 +515,6 @@ export const sandboxRunDataSchema = z.object({
   model: z.string().trim().min(1),
   executionProvider: sandboxExecutionProviderSchema.optional(),
   trustLevel: z.enum(SANDBOX_TRUST_LEVELS).optional(),
-  promptStrategy: sandboxPromptStrategySchema.optional(),
   deliveryPolicy: sandboxDeliveryPolicySchema.optional(),
   shouldCommit: z.boolean().optional(),
   environmentSetup: sandboxEnvironmentSetupSchema.optional(),
@@ -586,7 +575,6 @@ export const sandboxRequestOptionsSchema = z
     installationId: z.number().int().positive().optional(),
     model: z.string().trim().min(1).optional(),
     taskType: sandboxTaskTypeSchema.optional(),
-    promptStrategy: sandboxPromptStrategySchema.optional(),
     deliveryPolicy: sandboxDeliveryPolicySchema.optional(),
     shouldCommit: z.boolean().optional(),
     environmentSetup: sandboxEnvironmentSetupSchema.optional(),
@@ -677,7 +665,7 @@ export const sandboxWorkerExecuteRequestSchema = z.object({
   repo: sandboxRepoSchema,
   task: z.string().trim().min(1),
   model: z.string().trim().min(1).optional(),
-  promptStrategy: sandboxPromptStrategySchema.optional(),
+  modelContextWindow: z.number().int().positive().optional(),
   deliveryPolicy: sandboxDeliveryPolicySchema.optional(),
   shouldCommit: z.boolean().optional(),
   environmentSetup: sandboxEnvironmentSetupSchema.optional(),
@@ -738,7 +726,7 @@ export type SandboxRunResult = z.infer<typeof sandboxRunResultSchema>;
 export type SandboxTaskResult = z.infer<typeof sandboxTaskResultSchema>;
 export type SandboxRunEvent = z.infer<typeof sandboxRunEventSchema>;
 export type SandboxRunData = z.infer<typeof sandboxRunDataSchema>;
-export type { SandboxPromptStrategy, SandboxTaskType, SandboxTrustLevel };
+export type { SandboxTaskType, SandboxTrustLevel };
 export type SandboxWebhookCommand = z.infer<typeof sandboxWebhookCommandSchema>;
 export type SandboxRunControlState = z.infer<typeof sandboxRunControlStateSchema>;
 export type SandboxRunControlAction = z.infer<typeof sandboxRunControlActionSchema>;

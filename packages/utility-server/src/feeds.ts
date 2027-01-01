@@ -1,8 +1,11 @@
+import { parseFeed, type AtomFeed, type JsonFeed, type RdfFeed, type RssFeed } from "feedsmith";
+
+import { AssistantError, ErrorType } from "./errors.js";
 import { htmlToPlainText } from "./html-text.js";
 import { fetchFollowingSafeRedirects, readResponseTextWithinLimit } from "./http.js";
 
 export const SYNDICATION_ACCEPT_HEADER =
-  "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5";
+  "application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5";
 
 export class SyndicationFeedResponseError extends Error {
   constructor(readonly status: number) {
@@ -24,249 +27,168 @@ export interface SyndicationFeed {
   items: SyndicationItem[];
 }
 
-interface Element {
-  tag: string;
-  inner: string;
+interface FeedImage {
+  url?: string;
+  type?: string;
+  medium?: string;
+  width?: number;
 }
 
-const CDATA_OPEN = "<![CDATA[";
-const CDATA_CLOSE = "]]>";
+interface FeedEntry {
+  title?: string;
+  link?: string;
+  texts: (string | undefined)[];
+  dates: (string | undefined)[];
+  images: FeedImage[];
+}
+
+type RssItem = RssFeed.Item<string>;
+type RdfItem = RdfFeed.Item<string>;
+type AtomEntry = AtomFeed.Entry<string>;
+type JsonItem = JsonFeed.Item<string>;
+type Partially<T> = { [K in keyof T]?: T[K] };
+
 const INLINE_IMAGE = /<img\b[^>]*?\ssrc=["']([^"']+)["']/iu;
 
-function isNameBoundary(character: string | undefined): boolean {
-  return (
-    character === ">" ||
-    character === "/" ||
-    character === " " ||
-    character === "\t" ||
-    character === "\n" ||
-    character === "\r"
+function readMediaImages(media: Partially<RssItem>["media"]): FeedImage[] {
+  return [
+    ...(media?.contents ?? []),
+    ...(media?.groups ?? []).flatMap((group) => [
+      ...(group.contents ?? []),
+      ...(group.thumbnails ?? []),
+    ]),
+    ...(media?.thumbnails ?? []),
+  ].filter(
+    (image: FeedImage) =>
+      image.type?.startsWith("image/") ||
+      image.medium === "image" ||
+      (!image.type && !image.medium),
   );
 }
 
-function findElements(xml: string, name: string): Element[] {
-  const elements: Element[] = [];
-  const open = `<${name}`;
-  const close = `</${name}>`;
-  let index = xml.indexOf(open);
-
-  while (index !== -1) {
-    if (!isNameBoundary(xml[index + open.length])) {
-      index = xml.indexOf(open, index + open.length);
-      continue;
-    }
-
-    const tagEnd = xml.indexOf(">", index);
-
-    if (tagEnd === -1) {
-      break;
-    }
-
-    const tag = xml.slice(index, tagEnd + 1);
-
-    if (tag.endsWith("/>")) {
-      elements.push({ tag, inner: "" });
-      index = xml.indexOf(open, tagEnd + 1);
-      continue;
-    }
-
-    const end = xml.indexOf(close, tagEnd + 1);
-
-    if (end === -1) {
-      break;
-    }
-
-    elements.push({ tag, inner: xml.slice(tagEnd + 1, end) });
-    index = xml.indexOf(open, end + close.length);
-  }
-
-  return elements;
+function fromRss(item: Partially<RssItem>): FeedEntry {
+  return {
+    title: item.title,
+    link: item.link ?? (item.guid?.isPermaLink === false ? undefined : item.guid?.value),
+    texts: [item.description, item.content?.encoded],
+    dates: [item.pubDate, item.dc?.dates?.[0]],
+    images: [
+      ...readMediaImages(item.media),
+      ...(item.enclosures ?? []).filter((enclosure) => enclosure.type?.startsWith("image/")),
+    ],
+  };
 }
 
-function readAttribute(tag: string, name: string): string | null {
-  for (const quote of ['"', "'"]) {
-    const marker = ` ${name}=${quote}`;
-    const start = tag.indexOf(marker);
-
-    if (start !== -1) {
-      const valueStart = start + marker.length;
-      const valueEnd = tag.indexOf(quote, valueStart);
-
-      return valueEnd === -1 ? null : htmlToPlainText(tag.slice(valueStart, valueEnd));
-    }
-  }
-
-  return null;
+function fromRdf(item: Partially<RdfItem>): FeedEntry {
+  return {
+    title: item.title,
+    link: item.link,
+    texts: [item.description, item.content?.encoded],
+    dates: [item.dc?.dates?.[0]],
+    images: readMediaImages(item.media),
+  };
 }
 
-function unwrapCharacterData(value: string): string {
-  let text = "";
-  let index = 0;
+function fromAtom(entry: Partially<AtomEntry>): FeedEntry {
+  const links = entry.links ?? [];
 
-  while (index < value.length) {
-    const start = value.indexOf(CDATA_OPEN, index);
-
-    if (start === -1) {
-      text += value.slice(index);
-      break;
-    }
-
-    const end = value.indexOf(CDATA_CLOSE, start + CDATA_OPEN.length);
-
-    text += value.slice(index, start);
-
-    if (end === -1) {
-      text += value.slice(start + CDATA_OPEN.length);
-      break;
-    }
-
-    text += value
-      .slice(start + CDATA_OPEN.length, end)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;");
-    index = end + CDATA_CLOSE.length;
-  }
-
-  return text;
+  return {
+    title: entry.title?.value,
+    link: links.find((link) => !link.rel || link.rel === "alternate")?.href,
+    texts: [entry.summary?.value, entry.content?.value],
+    dates: [entry.published, entry.updated],
+    images: [
+      ...readMediaImages(entry.media),
+      ...links
+        .filter((link) => link.rel === "enclosure" && link.type?.startsWith("image/"))
+        .map((link) => ({ url: link.href })),
+    ],
+  };
 }
 
-function readText(xml: string, ...names: readonly string[]): string {
-  for (const name of names) {
-    const [element] = findElements(xml, name);
-
-    if (element) {
-      const text = htmlToPlainText(htmlToPlainText(unwrapCharacterData(element.inner)));
-
-      if (text) {
-        return text;
-      }
-    }
-  }
-
-  return "";
+function fromJson(item: Partially<JsonItem>): FeedEntry {
+  return {
+    title: item.title,
+    link: item.url ?? item.external_url,
+    texts: [item.summary, item.content_text, item.content_html],
+    dates: [item.date_published, item.date_modified],
+    images: [{ url: item.image ?? item.banner_image }],
+  };
 }
 
-function readLink(xml: string): string {
-  const links = findElements(xml, "link");
-  const alternate = links.find((link) => {
-    const rel = readAttribute(link.tag, "rel");
-
-    return readAttribute(link.tag, "href") && (rel === null || rel === "alternate");
-  });
-  const href = alternate ? readAttribute(alternate.tag, "href") : null;
-
-  if (href) {
-    return href;
+function parseSource(source: string) {
+  try {
+    return parseFeed(source);
+  } catch (error) {
+    throw new AssistantError(
+      "That address did not return a valid feed",
+      ErrorType.PARAMS_ERROR,
+      400,
+      { cause: error instanceof Error ? error.message : String(error) },
+    );
   }
-
-  const text = links.map((link) => htmlToPlainText(unwrapCharacterData(link.inner))).find(Boolean);
-
-  if (text) {
-    return text;
-  }
-
-  const [guid] = findElements(xml, "guid");
-
-  return guid && readAttribute(guid.tag, "isPermaLink") !== "false"
-    ? htmlToPlainText(unwrapCharacterData(guid.inner))
-    : "";
 }
 
-function readPublishedAt(xml: string): string | null {
-  const value = readText(xml, "pubDate", "published", "dc:date", "updated");
-  const time = value ? Date.parse(value) : Number.NaN;
+function readEntries(source: string): { title?: string; entries: FeedEntry[] } {
+  const parsed = parseSource(source);
+
+  switch (parsed.format) {
+    case "rss":
+      return { title: parsed.feed.title, entries: (parsed.feed.items ?? []).map(fromRss) };
+    case "rdf":
+      return { title: parsed.feed.title, entries: (parsed.feed.items ?? []).map(fromRdf) };
+    case "atom":
+      return {
+        title: parsed.feed.title?.value,
+        entries: (parsed.feed.entries ?? []).map(fromAtom),
+      };
+    case "json":
+      return { title: parsed.feed.title, entries: (parsed.feed.items ?? []).map(fromJson) };
+  }
+}
+
+function resolveUrl(value: string | undefined, base?: string): URL | null {
+  return value ? URL.parse(value.trim(), base) : null;
+}
+
+function readPublishedAt(dates: FeedEntry["dates"]): string | null {
+  const time = Date.parse(dates.find(Boolean) ?? "");
 
   return Number.isFinite(time) ? new Date(time).toISOString() : null;
 }
 
-function readAttachedImage(xml: string): string | null {
-  const images = ["media:content", "media:thumbnail", "enclosure"]
-    .flatMap((name) => findElements(xml, name))
-    .flatMap((element) => {
-      const url = readAttribute(element.tag, "url");
-      const type = readAttribute(element.tag, "type");
-      const medium = readAttribute(element.tag, "medium");
-      const isEnclosure = element.tag.startsWith("<enclosure");
-      const isImage =
-        type?.startsWith("image/") || medium === "image" || (!isEnclosure && !type && !medium);
+function readImageUrl({ images, texts }: FeedEntry, pageUrl: string): string | null {
+  const [largest] = images
+    .filter((image) => image.url)
+    .sort((left, right) => (right.width ?? 0) - (left.width ?? 0));
+  const inline = texts
+    .map((text) => INLINE_IMAGE.exec(text ?? "")?.[1])
+    .find((source) => source !== undefined);
+  const url = resolveUrl(largest?.url ?? (inline && htmlToPlainText(inline)), pageUrl);
 
-      return url && isImage
-        ? [{ url, width: Number(readAttribute(element.tag, "width")) || 0 }]
-        : [];
-    });
-
-  return images.sort((left, right) => right.width - left.width)[0]?.url ?? null;
+  return url?.protocol === "https:" ? url.toString() : null;
 }
 
-function readInlineImage(xml: string): string | null {
-  for (const name of ["content:encoded", "content", "description", "summary"]) {
-    const [element] = findElements(xml, name);
-    const markup = element?.inner
-      .replaceAll("&lt;", "<")
-      .replaceAll("&gt;", ">")
-      .replaceAll("&quot;", '"')
-      .replaceAll("&#34;", '"')
-      .replaceAll("&#39;", "'");
-    const source = markup ? INLINE_IMAGE.exec(markup)?.[1] : undefined;
+function toSyndicationItem(entry: FeedEntry, base?: string): SyndicationItem | null {
+  const url = resolveUrl(entry.link, base)?.toString();
 
-    if (source) {
-      return htmlToPlainText(source);
-    }
-  }
-
-  return null;
+  return url
+    ? {
+        title: htmlToPlainText(entry.title ?? "") || url,
+        url,
+        summary: entry.texts.map((text) => htmlToPlainText(text ?? "")).find(Boolean) ?? "",
+        publishedAt: readPublishedAt(entry.dates),
+        imageUrl: readImageUrl(entry, url),
+      }
+    : null;
 }
 
-function readImage(xml: string, pageUrl: string): string | null {
-  const image = readAttachedImage(xml) ?? readInlineImage(xml);
-
-  try {
-    const url = image ? new URL(image, pageUrl) : null;
-
-    return url?.protocol === "https:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-function readItem(xml: string, base: string | null): SyndicationItem | null {
-  const link = readLink(xml);
-  let url: string;
-
-  if (!link) {
-    return null;
-  }
-
-  try {
-    url = new URL(link, base ?? undefined).toString();
-  } catch {
-    return null;
-  }
-
-  const title = readText(xml, "title") || url;
+export function parseSyndicationFeed(source: string, base?: string): SyndicationFeed {
+  const { title, entries } = readEntries(source);
 
   return {
-    title,
-    url,
-    summary: readText(xml, "description", "summary", "content:encoded", "content"),
-    publishedAt: readPublishedAt(xml),
-    imageUrl: readImage(xml, url),
-  };
-}
-
-export function parseSyndicationFeed(xml: string, base: string | null = null): SyndicationFeed {
-  const entries = [...findElements(xml, "item"), ...findElements(xml, "entry")];
-  const firstEntry = Math.min(
-    ...["<item", "<entry"].map((open) => {
-      const index = xml.indexOf(open);
-
-      return index === -1 ? xml.length : index;
-    }),
-  );
-
-  return {
-    title: readText(xml.slice(0, firstEntry), "title"),
-    items: entries.flatMap((entry) => readItem(entry.inner, base) ?? []),
+    title: htmlToPlainText(title ?? ""),
+    items: entries.flatMap((entry) => toSyndicationItem(entry, base) ?? []),
   };
 }
 

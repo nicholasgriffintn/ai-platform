@@ -21,7 +21,6 @@ export function resolveProjectCodingEnvironment(
     executionProvider: project.coding_execution_provider,
     installationId: project.coding_installation_id,
     repository: project.coding_repository,
-    promptStrategy: project.coding_prompt_strategy,
     deliveryPolicy: resolveSandboxDeliveryPolicy(
       project.coding_delivery_policy ? safeParseJson(project.coding_delivery_policy) : null,
       project.coding_should_commit === undefined ? undefined : project.coding_should_commit === 1,

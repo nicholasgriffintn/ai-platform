@@ -1,17 +1,17 @@
-import {
-  machineRunDecideSchema,
-  machineRunRequestSchema,
-  machineRunStopSchema,
-  machineRunUpdateSchema,
-  type AgentHarnessEventRecord,
-  type MachineRunDecision,
-  type MachineRunEvents,
-  type MachineRunRequest,
-  type MachineRunSnapshot,
+import type {
+  AgentHarnessEventRecord,
+  MachineCapacity,
+  MachineRunClaim,
+  MachineRunDecision,
+  MachineRunEvents,
+  MachineRunRequest,
+  MachineRunSnapshot,
+  MachineRunUpdate,
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { Agent } from "agents";
 
+import { refuse, type DurableObjectRefusal } from "~/infrastructure/durable-objects/client";
 import { availableRunSlots, isOpenRun, isWorkingRun } from "~/modules/machines/domain/run-capacity";
 import {
   appendRunRecords,
@@ -34,6 +34,28 @@ interface StoredRun {
   awaiting?: string[];
 }
 
+export type MachineRunResult<T> = { ok: true; value: T } | DurableObjectRefusal;
+
+export interface MachineRunCoordinatorRpc {
+  readCapacity(): Promise<MachineCapacity>;
+  claimRun(): Promise<MachineRunClaim>;
+  createRun(request: MachineRunRequest): Promise<MachineRunResult<MachineRunSnapshot>>;
+  updateRun(update: MachineRunUpdate): Promise<MachineRunResult<MachineRunSnapshot>>;
+  readRun(id: string): Promise<MachineRunResult<MachineRunSnapshot>>;
+  cancelRun(id: string): Promise<void>;
+  readConversationEvents(
+    conversationId: string,
+    after: number,
+  ): Promise<MachineRunResult<MachineRunEvents>>;
+  decideApproval(conversationId: string, decision: MachineRunDecision): Promise<void>;
+  stopConversation(conversationId: string): Promise<void>;
+}
+
+const RETENTION_MS = 10 * 60_000;
+const CONNECTION_TIMEOUT_MS = 30_000;
+const MAX_STORED_RUNS = 20;
+const MAX_RESPONSE_CHARS = 1_000_000;
+
 function settle(run: StoredRun): void {
   const event = isAgentRunRequest(run.request)
     ? settlementEvent(run.snapshot.id, run.snapshot)
@@ -44,250 +66,236 @@ function settle(run: StoredRun): void {
   }
 }
 
-function cancel(run: StoredRun): void {
-  run.snapshot.state = "cancelled";
-  settle(run);
-}
+export class MachineRunCoordinator extends Agent<IEnv> implements MachineRunCoordinatorRpc {
+  private async loadRuns(): Promise<Map<string, StoredRun>> {
+    const now = Date.now();
+    const stored = await this.ctx.storage.list<StoredRun>({ prefix: "run:" });
+    const runs = new Map<string, StoredRun>();
 
-const RETENTION_MS = 10 * 60_000;
-const CONNECTION_TIMEOUT_MS = 30_000;
-
-export class MachineRunCoordinator extends Agent<IEnv> {
-  async fetch(request: Request): Promise<Response> {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const path = new URL(request.url).pathname;
-      const now = Date.now();
-      const runs = await this.ctx.storage.list<StoredRun>({ prefix: "run:" });
-
-      for (const [key, run] of runs) {
-        if (run.expiresAt <= now) {
-          await this.ctx.storage.delete(key);
-          runs.delete(key);
-        } else if (isOpenRun(run) && now - run.updatedAt > CONNECTION_TIMEOUT_MS) {
-          run.snapshot.state = "failed";
-          run.snapshot.error =
-            "The desktop stopped responding. Open Polychat on that machine and try again.";
-          settle(run);
-          await this.ctx.storage.put(key, run);
-        }
+    for (const [key, run] of stored) {
+      if (run.expiresAt <= now) {
+        await this.ctx.storage.delete(key);
+        continue;
       }
 
-      if (path === "/capacity") {
-        return Response.json({
-          active: [...runs.values()].filter(isWorkingRun).length,
-          available: availableRunSlots(runs.values()),
-        });
+      if (isOpenRun(run) && now - run.updatedAt > CONNECTION_TIMEOUT_MS) {
+        run.snapshot.state = "failed";
+        run.snapshot.error =
+          "The desktop stopped responding. Open Polychat on that machine and try again.";
+        settle(run);
+        await this.saveRun(run);
       }
 
-      if (path === "/claim") {
-        await this.ctx.storage.put("connectedAt", now);
-        const entry = [...runs.entries()].find(([, run]) => run.snapshot.state === "pending");
+      runs.set(run.snapshot.id, run);
+    }
 
-        if (!entry) {
-          return Response.json(null);
-        }
-
-        const [key, run] = entry;
-
-        run.token = generateId();
-        run.snapshot.state = "running";
-        run.updatedAt = now;
-        await this.ctx.storage.put(key, run);
-
-        return Response.json({ request: run.request, token: run.token });
-      }
-
-      if (path === "/create") {
-        const input = machineRunRequestSchema.parse(await request.json());
-        const existing = runs.get(`run:${input.id}`);
-
-        if (existing) {
-          if (JSON.stringify(existing.request) !== JSON.stringify(input)) {
-            return Response.json({ error: "Run identifier already used" }, { status: 409 });
-          }
-
-          return Response.json(existing.snapshot);
-        }
-
-        const connectedAt = await this.ctx.storage.get<number>("connectedAt");
-
-        if (!connectedAt || now - connectedAt > CONNECTION_TIMEOUT_MS) {
-          return Response.json(
-            { error: "The desktop is not connected for model execution." },
-            { status: 409 },
-          );
-        }
-
-        const supersededId = isAgentRunRequest(input)
-          ? await this.ctx.storage.get<string>(`conversation:${input.conversationId}`)
-          : undefined;
-        const superseded = supersededId ? runs.get(`run:${supersededId}`) : undefined;
-
-        if (superseded && isOpenRun(superseded)) {
-          cancel(superseded);
-          await this.ctx.storage.put(`run:${superseded.snapshot.id}`, superseded);
-        }
-
-        if (availableRunSlots(runs.values()) === 0) {
-          return Response.json(
-            {
-              error: "This desktop is busy with other jobs. Try again when one finishes.",
-            },
-            { status: 409 },
-          );
-        }
-
-        if (runs.size >= 20) {
-          const oldest = [...runs.entries()]
-            .filter(([, run]) => !isOpenRun(run))
-            .sort((left, right) => left[1].expiresAt - right[1].expiresAt)[0];
-
-          if (oldest) {
-            await this.ctx.storage.delete(oldest[0]);
-          }
-        }
-
-        const run: StoredRun = {
-          request: input,
-          snapshot: { id: input.id, state: "pending", text: "", decisions: [] },
-          sequence: -1,
-          expiresAt: now + RETENTION_MS,
-          updatedAt: now,
-          records: [],
-          decisions: [],
-        };
-
-        await this.ctx.storage.put(`run:${input.id}`, run);
-
-        if (isAgentRunRequest(input)) {
-          await this.ctx.storage.put(`conversation:${input.conversationId}`, input.id);
-        }
-
-        await this.ctx.storage.setAlarm(now + RETENTION_MS);
-
-        return Response.json(run.snapshot);
-      }
-
-      if (path === "/update") {
-        const input = machineRunUpdateSchema.parse(await request.json());
-        const run = runs.get(`run:${input.id}`);
-
-        if (!run || !run.token || run.token !== input.token) {
-          return Response.json({ error: "Run unavailable" }, { status: 404 });
-        }
-
-        if (run.snapshot.state !== "running" || input.sequence <= run.sequence) {
-          return Response.json(run.snapshot);
-        }
-
-        if (input.sequence !== run.sequence + 1) {
-          return Response.json({ error: "Out-of-order model output" }, { status: 409 });
-        }
-
-        const records = appendRunRecords(run.records ?? [], input.events);
-
-        if (
-          run.snapshot.text.length + input.text.length > 1_000_000 ||
-          records.length > MAX_MACHINE_RUN_RECORDS
-        ) {
-          run.snapshot.state = "failed";
-          run.snapshot.error = "The model exceeded the response limit.";
-        } else {
-          run.snapshot.text += input.text;
-          run.records = records;
-          run.awaiting = [
-            ...(run.awaiting ?? []),
-            ...input.events.flatMap((event) =>
-              event.type === "approval-requested" ? [event.approvalId] : [],
-            ),
-          ];
-          run.snapshot.state = input.state;
-          run.snapshot.error = input.error;
-        }
-
-        if (run.snapshot.state !== "running") {
-          settle(run);
-        }
-
-        const decisions = run.decisions ?? [];
-
-        run.decisions = [];
-        run.sequence = input.sequence;
-        run.updatedAt = now;
-        run.expiresAt = now + RETENTION_MS;
-        await this.ctx.storage.put("connectedAt", now);
-        await this.ctx.storage.put(`run:${input.id}`, run);
-
-        return Response.json({ ...run.snapshot, decisions });
-      }
-
-      if (path.startsWith("/events/") || path === "/decide" || path === "/stop") {
-        const body = path.startsWith("/events/") ? null : await request.json();
-        const decide = path === "/decide" ? machineRunDecideSchema.parse(body) : null;
-        const stop = path === "/stop" ? machineRunStopSchema.parse(body) : null;
-        const [, , conversationId = "", after = "0"] = path.split("/");
-        const runId = await this.ctx.storage.get<string>(
-          `conversation:${decide?.conversationId ?? stop?.conversationId ?? decodeURIComponent(conversationId)}`,
-        );
-        const run = runId ? runs.get(`run:${runId}`) : undefined;
-
-        if (!run) {
-          return Response.json({ error: "No agent run for this conversation" }, { status: 404 });
-        }
-
-        if (stop) {
-          const open = isOpenRun(run);
-
-          if (open) {
-            cancel(run);
-            await this.ctx.storage.put(`run:${run.snapshot.id}`, run);
-          }
-
-          return Response.json({ stopped: open });
-        }
-
-        if (decide) {
-          const open = isOpenRun(run);
-
-          if (open) {
-            run.decisions = [
-              ...(run.decisions ?? []),
-              { approvalId: decide.approvalId, approved: decide.approved },
-            ];
-            run.awaiting = (run.awaiting ?? []).filter(
-              (approvalId) => approvalId !== decide.approvalId,
-            );
-            run.expiresAt = now + RETENTION_MS;
-            await this.ctx.storage.put(`run:${run.snapshot.id}`, run);
-          }
-
-          return Response.json({ applied: open });
-        }
-
-        return Response.json({
-          id: run.snapshot.id,
-          state: run.snapshot.state,
-          records: recordsAfter(run.records ?? [], Number.parseInt(after, 10) || 0),
-        } satisfies MachineRunEvents);
-      }
-
-      const id = path.split("/")[2];
-      const run = runs.get(`run:${id}`);
-
-      if (!run) {
-        return Response.json({ error: "Run unavailable or expired" }, { status: 404 });
-      }
-
-      if (path.startsWith("/cancel/") && isOpenRun(run)) {
-        cancel(run);
-        await this.ctx.storage.put(`run:${id}`, run);
-      }
-
-      return Response.json(run.snapshot);
-    });
+    return runs;
   }
 
-  async alarm(): Promise<void> {
+  private async saveRun(run: StoredRun): Promise<void> {
+    await this.ctx.storage.put(`run:${run.snapshot.id}`, run);
+  }
+
+  private async cancelOpenRun(run: StoredRun | undefined): Promise<void> {
+    if (run && isOpenRun(run)) {
+      run.snapshot.state = "cancelled";
+      settle(run);
+      await this.saveRun(run);
+    }
+  }
+
+  private async conversationRun(
+    runs: Map<string, StoredRun>,
+    conversationId: string,
+  ): Promise<StoredRun | undefined> {
+    const runId = await this.ctx.storage.get<string>(`conversation:${conversationId}`);
+
+    return runId ? runs.get(runId) : undefined;
+  }
+
+  async readCapacity(): Promise<MachineCapacity> {
+    const runs = [...(await this.loadRuns()).values()];
+
+    return { active: runs.filter(isWorkingRun).length, available: availableRunSlots(runs) };
+  }
+
+  async claimRun(): Promise<MachineRunClaim> {
+    const runs = await this.loadRuns();
+    const now = Date.now();
+
+    await this.ctx.storage.put("connectedAt", now);
+
+    const run = [...runs.values()].find(({ snapshot }) => snapshot.state === "pending");
+
+    if (!run) {
+      return null;
+    }
+
+    const token = generateId();
+
+    run.token = token;
+    run.snapshot.state = "running";
+    run.updatedAt = now;
+    await this.saveRun(run);
+
+    return { request: run.request, token };
+  }
+
+  async createRun(request: MachineRunRequest): Promise<MachineRunResult<MachineRunSnapshot>> {
+    const runs = await this.loadRuns();
+    const now = Date.now();
+    const existing = runs.get(request.id);
+
+    if (existing) {
+      return JSON.stringify(existing.request) === JSON.stringify(request)
+        ? { ok: true, value: existing.snapshot }
+        : refuse(409, "Run identifier already used");
+    }
+
+    const connectedAt = await this.ctx.storage.get<number>("connectedAt");
+
+    if (!connectedAt || now - connectedAt > CONNECTION_TIMEOUT_MS) {
+      return refuse(409, "The desktop is not connected for model execution.");
+    }
+
+    if (isAgentRunRequest(request)) {
+      await this.cancelOpenRun(await this.conversationRun(runs, request.conversationId));
+    }
+
+    if (availableRunSlots(runs.values()) === 0) {
+      return refuse(409, "This desktop is busy with other jobs. Try again when one finishes.");
+    }
+
+    if (runs.size >= MAX_STORED_RUNS) {
+      const oldest = [...runs.values()]
+        .filter((run) => !isOpenRun(run))
+        .sort((left, right) => left.expiresAt - right.expiresAt)[0];
+
+      if (oldest) {
+        await this.ctx.storage.delete(`run:${oldest.snapshot.id}`);
+      }
+    }
+
+    const run: StoredRun = {
+      request,
+      snapshot: { id: request.id, state: "pending", text: "", decisions: [] },
+      sequence: -1,
+      expiresAt: now + RETENTION_MS,
+      updatedAt: now,
+      records: [],
+      decisions: [],
+    };
+
+    await this.saveRun(run);
+
+    if (isAgentRunRequest(request)) {
+      await this.ctx.storage.put(`conversation:${request.conversationId}`, request.id);
+    }
+
+    await this.ctx.storage.setAlarm(now + RETENTION_MS);
+
+    return { ok: true, value: run.snapshot };
+  }
+
+  async updateRun(update: MachineRunUpdate): Promise<MachineRunResult<MachineRunSnapshot>> {
+    const run = (await this.loadRuns()).get(update.id);
+    const now = Date.now();
+
+    if (!run || !run.token || run.token !== update.token) {
+      return refuse(404, "Run unavailable");
+    }
+
+    if (run.snapshot.state !== "running" || update.sequence <= run.sequence) {
+      return { ok: true, value: run.snapshot };
+    }
+
+    if (update.sequence !== run.sequence + 1) {
+      return refuse(409, "Out-of-order model output");
+    }
+
+    const records = appendRunRecords(run.records ?? [], update.events);
+
+    if (
+      run.snapshot.text.length + update.text.length > MAX_RESPONSE_CHARS ||
+      records.length > MAX_MACHINE_RUN_RECORDS
+    ) {
+      run.snapshot.state = "failed";
+      run.snapshot.error = "The model exceeded the response limit.";
+    } else {
+      run.snapshot.text += update.text;
+      run.records = records;
+      run.awaiting = [
+        ...(run.awaiting ?? []),
+        ...update.events.flatMap((event) =>
+          event.type === "approval-requested" ? [event.approvalId] : [],
+        ),
+      ];
+      run.snapshot.state = update.state;
+      run.snapshot.error = update.error;
+    }
+
+    if (run.snapshot.state !== "running") {
+      settle(run);
+    }
+
+    const decisions = run.decisions ?? [];
+
+    run.decisions = [];
+    run.sequence = update.sequence;
+    run.updatedAt = now;
+    run.expiresAt = now + RETENTION_MS;
+    await this.ctx.storage.put("connectedAt", now);
+    await this.saveRun(run);
+
+    return { ok: true, value: { ...run.snapshot, decisions } };
+  }
+
+  async readRun(id: string): Promise<MachineRunResult<MachineRunSnapshot>> {
+    const run = (await this.loadRuns()).get(id);
+
+    return run ? { ok: true, value: run.snapshot } : refuse(404, "Run unavailable or expired");
+  }
+
+  async cancelRun(id: string): Promise<void> {
+    await this.cancelOpenRun((await this.loadRuns()).get(id));
+  }
+
+  async readConversationEvents(
+    conversationId: string,
+    after: number,
+  ): Promise<MachineRunResult<MachineRunEvents>> {
+    const run = await this.conversationRun(await this.loadRuns(), conversationId);
+
+    return run
+      ? {
+          ok: true,
+          value: {
+            id: run.snapshot.id,
+            state: run.snapshot.state,
+            records: recordsAfter(run.records ?? [], after),
+          },
+        }
+      : refuse(404, "No agent run for this conversation");
+  }
+
+  async decideApproval(conversationId: string, decision: MachineRunDecision): Promise<void> {
+    const run = await this.conversationRun(await this.loadRuns(), conversationId);
+
+    if (!run || !isOpenRun(run)) {
+      return;
+    }
+
+    run.decisions = [...(run.decisions ?? []), decision];
+    run.awaiting = (run.awaiting ?? []).filter((id) => id !== decision.approvalId);
+    run.expiresAt = Date.now() + RETENTION_MS;
+    await this.saveRun(run);
+  }
+
+  async stopConversation(conversationId: string): Promise<void> {
+    await this.cancelOpenRun(await this.conversationRun(await this.loadRuns(), conversationId));
+  }
+
+  override async alarm(): Promise<void> {
     const runs = await this.ctx.storage.list<StoredRun>({ prefix: "run:" });
     let next = Infinity;
 

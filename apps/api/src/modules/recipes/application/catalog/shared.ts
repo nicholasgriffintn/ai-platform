@@ -2,7 +2,6 @@ import type { AssistantRecipe, RecipeConfigurationField } from "@ngriffin_uk/pol
 
 export const RECIPE_CONNECTOR_TOOL = "use_recipe_connector";
 export const RECIPE_LOOKUP_TOOL = "get_recipe";
-export const RECIPE_TRIGGER_TOOL = "trigger_recipe";
 export const RECIPE_SETUP_TOOL = "configure_recipe";
 export const WEATHER_TOOL = "get_weather";
 export const ON_THIS_DAY_TOOL = "get_on_this_day";

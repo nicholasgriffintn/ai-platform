@@ -30,9 +30,6 @@
     },
     {
       "path": "../utility-core"
-    },
-    {
-      "path": "../utility-server"
     }
   ]
 }

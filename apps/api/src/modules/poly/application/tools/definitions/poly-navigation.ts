@@ -210,13 +210,3 @@ export const list_attention: FunctionToolDescriptor = {
   effects: { effectClass: "read" },
   inputSchema: listAttentionInputSchema,
 };
-
-export const polyNavigationToolDescriptors: FunctionToolDescriptor[] = [
-  find_places,
-  open_place,
-  organise_conversation,
-  read_conversation,
-  start_conversation,
-  hire_teammate,
-  list_attention,
-];

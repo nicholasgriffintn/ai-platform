@@ -1,5 +1,5 @@
 import { StreamingFormatter } from "@ngriffin_uk/polychat-ai-providers";
-import { isRecord, parseServerSentEventBuffer } from "@ngriffin_uk/polychat-utility-core";
+import { createServerSentEventParser, isRecord } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { MAX_PROVIDER_STREAM_EVENT_LENGTH } from "~/config/limits";
@@ -32,8 +32,6 @@ export async function* readProviderTextStream(
   onReasoning?: (reasoning: string) => void,
 ): AsyncGenerator<string, void, void> {
   const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
   let pendingError: string | null = null;
   const deltas: string[] = [];
   const handleEvent = (event: Record<string, unknown>) => {
@@ -59,6 +57,11 @@ export async function* readProviderTextStream(
     }
   };
 
+  const parser = createServerSentEventParser({
+    onEvent: handleEvent,
+    maxEventLength: MAX_PROVIDER_STREAM_EVENT_LENGTH,
+  });
+
   try {
     while (true) {
       if (signal?.aborted) {
@@ -73,16 +76,7 @@ export async function* readProviderTextStream(
         break;
       }
 
-      buffer += decoder.decode(value, { stream: true });
-
-      if (buffer.length > MAX_PROVIDER_STREAM_EVENT_LENGTH) {
-        throw new AssistantError(
-          "Provider stream event exceeded the size limit",
-          ErrorType.PROVIDER_ERROR,
-        );
-      }
-
-      buffer = parseServerSentEventBuffer(buffer, { onEvent: handleEvent });
+      parser.push(value);
 
       if (pendingError) {
         throw new AssistantError(pendingError, ErrorType.PROVIDER_ERROR);
@@ -93,11 +87,7 @@ export async function* readProviderTextStream(
       }
     }
 
-    buffer += decoder.decode();
-
-    if (buffer.trim()) {
-      parseServerSentEventBuffer(`${buffer}\n\n`, { onEvent: handleEvent });
-    }
+    parser.finish();
 
     if (pendingError) {
       throw new AssistantError(pendingError, ErrorType.PROVIDER_ERROR);

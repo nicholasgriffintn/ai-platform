@@ -646,7 +646,6 @@ export interface SandboxContextInput {
   repository?: string | null;
   installationId?: number | null;
   taskType?: string | null;
-  promptStrategy?: string | null;
   delivery: string;
   environmentSetup?: string | null;
   timeoutSeconds?: number | null;
@@ -670,9 +669,6 @@ function buildSandboxContext(sandbox: SandboxContextInput): string {
       installationId: sandbox.installationId ?? undefined,
     }),
     renderPrompt("chat/sandbox/context/task-type", { taskType: sandbox.taskType ?? undefined }),
-    renderPrompt("chat/sandbox/context/prompt-strategy", {
-      promptStrategy: sandbox.promptStrategy ?? undefined,
-    }),
     renderPrompt("chat/sandbox/context/delivery", { delivery: sandbox.delivery }),
     renderPrompt("chat/sandbox/context/environment", {
       environmentSetup:

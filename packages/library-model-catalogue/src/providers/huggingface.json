@@ -1,0 +1,21 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://huggingface.co/docs/inference-providers/security"
+    },
+    "dataLocation": {
+      "kind": "routed",
+      "source": "https://huggingface.co/docs/inference-providers/security"
+    },
+    "supportsResponseFormat": true
+  },
+  "overrides": {
+    "zai-org/GLM-5.2": {
+      "isFeatured": true
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash": {
+      "isFeatured": true
+    }
+  }
+}

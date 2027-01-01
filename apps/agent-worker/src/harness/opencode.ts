@@ -1,10 +1,10 @@
+import { createWorkspaceTools } from "@ngriffin_uk/polychat-library-sandbox";
 import type { AgentHarnessTurnRequest } from "@ngriffin_uk/polychat-schemas";
 import { OpenCodeWorkerd } from "@opencode/sdk/workerd";
 import { OpenCodeHarness, ROOT_SESSION } from "agents/harness/opencode";
 import { Lifecycle } from "agents/lifecycle";
 
 import { toOpenCodePlugin } from "../tools/renderers";
-import { WORKSPACE_TOOLS } from "../tools/workspace-tools";
 import type { Env } from "../types";
 import { HarnessHost, type HarnessOperationResult } from "./host";
 import { MODEL_PORT_SESSION_HEADER, registerModelPort } from "./model-port-fetch";
@@ -25,7 +25,7 @@ export class OpenCodeAgent extends HarnessHost {
       OpenCodeWorkerd.create({
         storage,
         config: { default_agent: OPENCODE_AGENT },
-        plugins: [this.models.plugin, toOpenCodePlugin(WORKSPACE_TOOLS, this.runTool)],
+        plugins: [this.models.plugin, toOpenCodePlugin(createWorkspaceTools(), this.runTool)],
       }),
     defaults: { agent: OPENCODE_AGENT },
   });

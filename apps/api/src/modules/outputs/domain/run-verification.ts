@@ -7,7 +7,10 @@ import type {
   RunVerificationStatus,
 } from "@ngriffin_uk/polychat-schemas";
 
-const ESTABLISHING_EVIDENCE: readonly GoalEvidenceStatus[] = ["confirmed", "approximate"];
+const ESTABLISHING_EVIDENCE: ReadonlySet<GoalEvidenceStatus> = new Set([
+  "confirmed",
+  "approximate",
+]);
 const RUN_CONTROL_TOOLS = new Set(["set_goal", "complete_goal", "ask_user"]);
 
 export interface RunVerificationInput {
@@ -40,7 +43,7 @@ function assessEvidence(input: RunVerificationInput): RunVerificationFinding {
     );
   }
 
-  if (input.ledger && !input.ledger.some((entry) => ESTABLISHING_EVIDENCE.includes(entry.status))) {
+  if (input.ledger && !input.ledger.some((entry) => ESTABLISHING_EVIDENCE.has(entry.status))) {
     return finding(
       "evidence",
       "unverified",
@@ -68,12 +71,12 @@ function assessCouncil(verdicts: readonly CouncilReviewVerdict[]): RunVerificati
 export function assessRunVerification(input: RunVerificationInput): RunVerification {
   const council = assessCouncil(input.councilVerdicts ?? []);
   const findings = [assessEvidence(input), ...input.fileFindings, ...(council ? [council] : [])];
-  const statuses = findings.map((entry) => entry.status);
+  const statuses = new Set(findings.map((entry) => entry.status));
 
   return {
-    status: statuses.includes("failed")
+    status: statuses.has("failed")
       ? "failed"
-      : statuses.includes("unverified")
+      : statuses.has("unverified")
         ? "unverified"
         : "verified",
     findings,

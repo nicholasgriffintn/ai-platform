@@ -1,6 +1,5 @@
 import {
   isMachineOnline,
-  machineCapacitySchema,
   type AgentRuntimeVendor,
   type MachineRuntime,
 } from "@ngriffin_uk/polychat-schemas";
@@ -13,7 +12,7 @@ import type { StoredMachine } from "~/modules/machines/infrastructure/MachineRep
 import { findModelConfig } from "~/modules/models/application/resolve";
 import { resolveExecutionRoute } from "~/modules/models/domain/execution-route";
 
-import { callMachineRun } from "./runs";
+import { callMachineRuns } from "./runs";
 
 const WORK_AGENT_PREFERENCE: readonly AgentRuntimeVendor[] = ["claude-code", "codex"];
 
@@ -21,7 +20,6 @@ function subscriptionAgent(runtime: MachineRuntime, vendor: AgentRuntimeVendor):
   return (
     runtime.kind === "agent" &&
     runtime.vendor === vendor &&
-    runtime.supportsSessions &&
     runtime.readiness.state === "ready" &&
     runtime.readiness.billing === "subscription"
   );
@@ -42,10 +40,11 @@ function machineAgentModel(machine: StoredMachine): string | null {
 }
 
 async function hasCapacity(context: ServiceContext, machineId: string): Promise<boolean> {
-  const response = await callMachineRun(context, machineId, "/capacity").catch(() => null);
-  const capacity = response?.ok ? machineCapacitySchema.safeParse(await response.json()) : null;
+  const capacity = await callMachineRuns(context, machineId, (runs) => runs.readCapacity()).catch(
+    () => null,
+  );
 
-  return capacity?.success === true && capacity.data.available > 0;
+  return (capacity?.available ?? 0) > 0;
 }
 
 export async function chooseWorkMachineModel(

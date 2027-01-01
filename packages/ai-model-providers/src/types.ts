@@ -4,6 +4,7 @@ import type {
   DeploymentSpec,
   DeploymentStatus,
   GraderConfig,
+  HardwareOption,
   HostManifest,
   ModelArchitecture,
   ModelProviderId,
@@ -15,6 +16,17 @@ import type {
 } from "@ngriffin_uk/polychat-schemas";
 
 import type { Fetcher } from "./http.js";
+
+export type HardwareSource = (fetcher: Fetcher) => Promise<HardwareOption[]>;
+
+type WithHardwareSource<T> = Omit<T, "hardware"> & { hardware: HardwareOption[] | HardwareSource };
+
+export type TrainerDefinition = WithHardwareSource<TrainerManifest>;
+export type HostDefinition = WithHardwareSource<HostManifest>;
+export type ProviderDefinition = Omit<ProviderManifest, "trainers" | "hosts"> & {
+  trainers: TrainerDefinition[];
+  hosts: HostDefinition[];
+};
 
 export interface ProviderCredentials {
   secrets: Record<string, string>;
@@ -113,7 +125,7 @@ export interface TrainingJobState {
 }
 
 export interface Trainer {
-  readonly manifest: TrainerManifest;
+  readonly manifest: TrainerDefinition;
   submit(submission: TrainingSubmission): Promise<TrainingJobState>;
   status(providerJobId: string): Promise<TrainingJobState>;
   cancel(providerJobId: string): Promise<void>;
@@ -164,7 +176,7 @@ export interface HostedDeployment {
 }
 
 export interface Host {
-  readonly manifest: HostManifest;
+  readonly manifest: HostDefinition;
   create(input: HostDeploymentInput): Promise<HostDeploymentState>;
   status(deployment: HostedDeployment): Promise<HostDeploymentState>;
   scale(
@@ -183,7 +195,7 @@ export interface ConnectionChecker {
 }
 
 export interface ModelProviderAdapters {
-  manifest: ProviderManifest;
+  manifest: ProviderDefinition;
   checker: (context: ProviderAdapterContext) => ConnectionChecker;
   trainers: Record<string, (context: ProviderAdapterContext) => Trainer>;
   hosts: Record<string, (context: ProviderAdapterContext) => Host>;

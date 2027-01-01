@@ -5,7 +5,40 @@
     "enabled": true,
     "automerge": true
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the ACP adapters that the desktop app pins",
+      "managerFilePatterns": ["apps/desktop/src-tauri/src/agents/process.rs"],
+      "matchStrings": [
+        "package: \"(?<depName>@agentclientprotocol/[^@\"]+)@(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the Python packages that training and publishing jobs install",
+      "managerFilePatterns": ["packages/ai-model-providers/src/**/*.ts"],
+      "matchStrings": ["(?<depName>[a-z][a-z0-9_-]+)==(?<currentValue>\\d[\\w.]*)"],
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the container images that training and hosting use",
+      "managerFilePatterns": ["packages/ai-model-providers/src/**/*.ts"],
+      "matchStrings": [
+        "\"(?<depName>(?:[a-z0-9.-]+/)+[a-z0-9.-]+):(?<currentValue>v?\\d[\\w.-]*)\"",
+        "_IMAGE = \"(?<depName>[a-z0-9-]+):(?<currentValue>\\d[\\w.-]*)\""
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
+    {
+      "description": "Update ACP packages together",
+      "matchPackageNames": ["@agentclientprotocol/**"],
+      "groupName": "ACP"
+    },
     {
       "description": "Require review for release tooling",
       "matchPackageNames": ["@changesets/cli"],
@@ -26,6 +59,13 @@
       "abandonmentThreshold": "1 year",
       "minimumReleaseAge": "7 days",
       "automerge": true
+    },
+    {
+      "description": "Review training and hosting versions together, because only a real job proves them",
+      "matchFileNames": ["packages/ai-model-providers/src/**"],
+      "matchManagers": ["custom.regex"],
+      "groupName": "model training and hosting stack",
+      "automerge": false
     }
   ]
 }

@@ -14,7 +14,6 @@ import type {
   IEnv,
   IUser,
   IUserSettings,
-  ResolvedEmbeddingRuntime,
   VectorEmbeddingRuntime,
 } from "~/types";
 
@@ -34,13 +33,6 @@ import {
 } from "./utils/dynamodb-target";
 import { parseS3VectorTarget } from "./utils/s3vectors-target";
 import { getEmbeddingCredentialFingerprint } from "./utils/scope";
-
-export const isQuarantinedEmbeddingProviderTarget = (target: EmbeddingProviderTarget) =>
-  target.provider === "quarantined" &&
-  target.target === "quarantined-legacy" &&
-  target.model === "unknown-legacy" &&
-  target.vectorSpace === "legacy-unresolved" &&
-  target.vectorSpaceVersion === "legacy";
 
 export async function resolveEmbeddingProviderTarget(
   env: IEnv,
@@ -234,19 +226,6 @@ export const getEmbeddingRuntimeForTarget = (
   const provider = getEmbeddingProviderForTarget(env, user, userSettings, providerTarget);
 
   return adaptVectorEmbeddingProvider(provider);
-};
-
-export const resolveEmbeddingRuntime = async (
-  env: IEnv,
-  user: IUser,
-  userSettings: IUserSettings,
-): Promise<ResolvedEmbeddingRuntime> => {
-  const target = await resolveEmbeddingRuntimeTarget(env, user, userSettings);
-
-  return {
-    target,
-    runtime: getEmbeddingRuntimeForTarget(env, user, userSettings, target),
-  };
 };
 
 export function getEmbeddingProvider(

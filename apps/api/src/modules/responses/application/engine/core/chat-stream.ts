@@ -87,9 +87,7 @@ export function createChatTurnStream(params: CreateChatTurnStreamParams): Readab
   const stopHeartbeat = startChatStreamHeartbeat(stream);
   const runLifecycle = params.runLifecycle;
   const stopSignal = watchTurnCancellation({
-    env: params.env,
     completionId: params.completionId,
-    isDetached: stream.isDetached,
     isRunCancellationRequested: runLifecycle
       ? () => runLifecycle.isCancellationRequested()
       : undefined,

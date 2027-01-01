@@ -7,7 +7,7 @@ import {
   type TelemetryEnv,
   type TelemetryProperties,
 } from "@ngriffin_uk/polychat-ai-telemetry";
-import { isRecord, parseServerSentEventBuffer } from "@ngriffin_uk/polychat-utility-core";
+import { isRecord, createServerSentEventParser } from "@ngriffin_uk/polychat-utility-core";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import { readNumberField } from "@ngriffin_uk/polychat-utility-server/record-fields";
 
@@ -186,13 +186,11 @@ function observeProviderStream(
   capture: CaptureAiGeneration,
   onParseError: (error: Error) => void,
 ): ReadableStream {
-  const decoder = new TextDecoder();
   const contentChunks: string[] = [];
   const toolsCalled = new Set<string>();
   let usage: Record<string, unknown> | undefined;
   let stopReason: string | undefined;
   let firstContentAt: number | undefined;
-  let buffer = "";
 
   const handleEvent = (event: Record<string, unknown>) => {
     const content = StreamingFormatter.extractContentFromChunk(event);
@@ -215,30 +213,16 @@ function observeProviderStream(
     }
   };
 
+  const parser = createServerSentEventParser({ onEvent: handleEvent, onError: onParseError });
+
   return stream.pipeThrough(
     new TransformStream({
       transform(chunk, controller) {
-        buffer += decoder.decode(chunk, { stream: true });
-        buffer = parseServerSentEventBuffer(buffer, {
-          onEvent: handleEvent,
-          onError: onParseError,
-        });
-
+        parser.push(chunk);
         controller.enqueue(chunk);
       },
       flush() {
-        const remainder = decoder.decode();
-
-        if (remainder) {
-          buffer += remainder;
-        }
-
-        if (buffer.trim()) {
-          parseServerSentEventBuffer(`${buffer}\n\n`, {
-            onEvent: handleEvent,
-            onError: onParseError,
-          });
-        }
+        parser.finish();
 
         const timeToFirstTokenMs =
           firstContentAt === undefined ? undefined : firstContentAt - context.startTime;

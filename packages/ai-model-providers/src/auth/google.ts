@@ -1,5 +1,5 @@
 import { isRecord } from "@ngriffin_uk/polychat-utility-core";
-import { encodeBase64Url } from "@ngriffin_uk/polychat-utility-server/base64url";
+import { importPKCS8, SignJWT } from "jose";
 
 import { misconfigured, modelProviderErrorFromStatus } from "../errors.js";
 import { type Fetcher, readUpstreamError } from "../http.js";
@@ -8,7 +8,6 @@ import type { ProviderCredentials } from "../types.js";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 const TOKEN_LIFETIME_SECONDS = 3600;
-const PEM_ARMOUR = /-----[A-Z ]+-----/g;
 
 export interface GoogleServiceAccount {
   clientEmail: string;
@@ -64,48 +63,14 @@ export function readGoogleSettings(credentials: ProviderCredentials): GoogleSett
   };
 }
 
-function pemToDer(pem: string): ArrayBuffer {
-  const binary = atob(pem.replace(PEM_ARMOUR, "").replace(/\s+/g, ""));
-  const bytes = new Uint8Array(binary.length);
-
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-
-  return bytes.buffer;
-}
-
-function encodeJsonSegment(value: unknown): string {
-  return encodeBase64Url(new TextEncoder().encode(JSON.stringify(value)));
-}
-
-export async function signServiceAccountAssertion(
-  account: GoogleServiceAccount,
-  nowSeconds: number,
-  scope = CLOUD_PLATFORM_SCOPE,
-): Promise<string> {
-  const header = encodeJsonSegment({ alg: "RS256", typ: "JWT" });
-  const claims = encodeJsonSegment({
-    iss: account.clientEmail,
-    scope,
-    aud: TOKEN_URL,
-    iat: nowSeconds,
-    exp: nowSeconds + TOKEN_LIFETIME_SECONDS,
-  });
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    pemToDer(account.signingKey),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    key,
-    new TextEncoder().encode(`${header}.${claims}`),
-  );
-
-  return `${header}.${claims}.${encodeBase64Url(new Uint8Array(signature))}`;
+async function signServiceAccountAssertion(account: GoogleServiceAccount): Promise<string> {
+  return new SignJWT({ scope: CLOUD_PLATFORM_SCOPE })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
+    .setIssuer(account.clientEmail)
+    .setAudience(TOKEN_URL)
+    .setIssuedAt()
+    .setExpirationTime("1h")
+    .sign(await importPKCS8(account.signingKey, "RS256"));
 }
 
 export class GoogleTokenSource {
@@ -123,7 +88,7 @@ export class GoogleTokenSource {
       return this.cached.token;
     }
 
-    const assertion = await signServiceAccountAssertion(this.account, now);
+    const assertion = await signServiceAccountAssertion(this.account);
     const response = await this.fetcher(TOKEN_URL, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },

@@ -1,6 +1,11 @@
-import { getErrorMessage, inflateRaw } from "@ngriffin_uk/polychat-utility-core";
+import { gguf } from "@huggingface/gguf";
+import {
+  getErrorMessage,
+  inflateRaw,
+  readNonEmptyString,
+  readRecord,
+} from "@ngriffin_uk/polychat-utility-core";
 
-import { parseGgufHeader, GGUF_INSPECTION_BYTES } from "./gguf.js";
 import { scanPickle, type PickleScanResult } from "./pickle.js";
 import {
   parseSafetensorsHeader,
@@ -125,10 +130,24 @@ export async function checkSafetensorsHeaders(
   };
 }
 
-export async function readGgufChatTemplate(file: InspectableFile): Promise<string | null> {
-  const template = parseGgufHeader(await file.read(0, GGUF_INSPECTION_BYTES)).metadata[
-    "tokenizer.chat_template"
-  ];
+function rangeFetcher({ read, size }: InspectableFile): typeof fetch {
+  return async (_input, init) => {
+    const range = /^bytes=(\d+)-(\d+)$/.exec(new Headers(init?.headers).get("range") ?? "");
+    const start = Math.min(Number(range?.[1] ?? 0), size);
+    const end = Math.min(Number(range?.[2] ?? 0) + 1, size);
+    const bytes = start < end ? await read(start, end) : new Uint8Array();
 
-  return typeof template === "string" ? template : null;
+    return new Response(new Uint8Array(bytes), {
+      status: 206,
+      headers: { "Content-Range": `bytes ${start}-${end - 1}/${size}` },
+    });
+  };
+}
+
+export async function readGgufChatTemplate(file: InspectableFile): Promise<string | null> {
+  const { metadata } = await gguf("https://model.invalid/header.gguf", {
+    fetch: rangeFetcher(file),
+  });
+
+  return readNonEmptyString(readRecord(metadata)["tokenizer.chat_template"]) ?? null;
 }

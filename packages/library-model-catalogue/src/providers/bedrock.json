@@ -1,0 +1,95 @@
+{
+  "upstream": "amazon-bedrock",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "account_setting",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html"
+    },
+    "dataLocation": {
+      "kind": "deployment",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html"
+    }
+  },
+  "overrides": {
+    "nova-2-lite": {
+      "matchingModel": "global.amazon.nova-2-lite-v1:0",
+      "supportsDocuments": true,
+      "supportsPromptCaching": true
+    },
+    "nova-lite": {
+      "matchingModel": "amazon.nova-lite-v1:0",
+      "supportsDocuments": true,
+      "supportsPromptCaching": true
+    },
+    "nova-micro": {
+      "matchingModel": "amazon.nova-micro-v1:0",
+      "supportsPromptCaching": true
+    },
+    "nova-pro": {
+      "matchingModel": "amazon.nova-pro-v1:0",
+      "supportsDocuments": true,
+      "supportsPromptCaching": true
+    },
+    "qwen.qwen3-coder-next": {
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "thinking"],
+        "defaultEffort": "none"
+      }
+    },
+    "anthropic.claude-opus-5-5": {
+      "isFeatured": true
+    },
+    "us.openai.gpt-6.1-sol": {
+      "isFeatured": true
+    },
+    "in.anthropic.claude-haiku-4-5-20251001-v1:0": {
+      "supportsResponseFormat": false
+    },
+    "in.anthropic.claude-opus-5": {
+      "supportsResponseFormat": false
+    },
+    "in.anthropic.claude-sonnet-5": {
+      "supportsResponseFormat": false
+    },
+    "anthropic.claude-haiku-5-5": {
+      "isFeatured": true
+    }
+  },
+  "models": {
+    "nova-2-sonic": {
+      "name": "Amazon Nova 2 Sonic",
+      "description": "Amazon Nova 2 Sonic accepts speech and produces speech, text.",
+      "contextWindow": 1000000,
+      "maxTokens": 1000000,
+      "modalities": {
+        "input": ["speech"],
+        "output": ["speech", "text"]
+      },
+      "matchingModel": "amazon.nova-2-sonic-v1:0",
+      "family": "nova"
+    },
+    "cohere.embed-english": {
+      "name": "Cohere Embed English",
+      "description": "Cohere Embed English accepts text and produces embedding.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "costPer1kInputTokens": 0.0001,
+      "matchingModel": "cohere.embed-english-v3",
+      "family": "bedrock/cohere.embed-english-v3"
+    },
+    "cohere.embed-multilingual": {
+      "name": "Cohere Embed Multilingual",
+      "description": "Cohere Embed Multilingual accepts text and produces embedding.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "costPer1kInputTokens": 0.0001,
+      "matchingModel": "cohere.embed-multilingual-v3",
+      "family": "bedrock/cohere.embed-multilingual-v3"
+    }
+  }
+}

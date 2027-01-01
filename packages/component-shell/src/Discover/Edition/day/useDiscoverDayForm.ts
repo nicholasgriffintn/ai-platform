@@ -116,5 +116,3 @@ export function useDiscoverDayForm(
     },
   };
 }
-
-export type DiscoverDayForm = ReturnType<typeof useDiscoverDayForm>;

@@ -1,0 +1,17 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://poolside.ai/legal/dpa"
+    },
+    "dataLocation": {
+      "kind": "multiple",
+      "source": "https://poolside.ai/privacy"
+    }
+  },
+  "overrides": {
+    "poolside/laguna-s-2.1": {
+      "isFeatured": true
+    }
+  }
+}

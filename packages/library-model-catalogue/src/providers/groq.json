@@ -1,0 +1,45 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 30,
+      "zeroRetention": "account_setting",
+      "source": "https://console.groq.com/docs/your-data"
+    },
+    "dataLocation": {
+      "kind": "multiple",
+      "source": "https://console.groq.com/docs/legal/customer-data-processing-addendum"
+    }
+  },
+  "overrides": {
+    "groq-openai-gpt-oss-20b": {
+      "matchingModel": "openai/gpt-oss-20b",
+      "isFree": true
+    },
+    "groq-openai-gpt-oss-120b": {
+      "matchingModel": "openai/gpt-oss-120b",
+      "isFree": true
+    },
+    "canopylabs/orpheus-arabic-saudi": {
+      "costPer1kInputTokens": 0.04,
+      "costPer1kOutputTokens": 0
+    },
+    "canopylabs/orpheus-v1-english": {
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0
+    },
+    "openai/gpt-oss-safeguard-20b": {
+      "isFree": true
+    },
+    "whisper-large-v3": {
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0
+    },
+    "whisper-large-v3-turbo": {
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0
+    },
+    "qwen/qwen3.8-27b": {
+      "isFeatured": true
+    }
+  }
+}

@@ -28,16 +28,11 @@ async function inspectAgentRuntime(
     state: "missing" as const,
     checkedAt: checkedAt(),
   }));
-  const supportsSessions =
-    readiness.state === "ready"
-      ? await backend.agentSupportsSessions(vendor).catch(() => false)
-      : false;
 
   return {
     kind: "agent" as const,
     vendor,
     readiness,
-    supportsSessions,
   };
 }
 
@@ -120,9 +115,7 @@ export async function buildMachineHeartbeatPayload(
     modelEndpoints.map((endpoint) => inspectRuntime(backend, endpoint)),
   );
   const agentRuntimes = await readAgentRuntimes(backend);
-  const hasAgentRuntime = agentRuntimes.some(
-    (runtime) => runtime.readiness.state === "ready" && runtime.supportsSessions,
-  );
+  const hasAgentRuntime = agentRuntimes.some((runtime) => runtime.readiness.state === "ready");
   const directories = (await backend.listAgentDirectories().catch(() => [])).map((directory) => ({
     id: directory.id,
     label: directory.label,

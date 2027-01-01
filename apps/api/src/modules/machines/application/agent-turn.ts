@@ -1,8 +1,4 @@
-import {
-  machineRunEventsSchema,
-  machineRunRequestSchema,
-  type MachineRunRequest,
-} from "@ngriffin_uk/polychat-schemas";
+import { machineRunRequestSchema, type MachineRunRequest } from "@ngriffin_uk/polychat-schemas";
 import { abortableDelay } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
@@ -14,8 +10,7 @@ import {
 import { streamHarnessRecords } from "~/modules/agents/application/harness-turn";
 import { requireActiveExecutionRun } from "~/modules/responses/application/runs/execution-authority";
 
-import { parseMachineSnapshot } from "./machine-run-polling";
-import { callMachineRun } from "./runs";
+import { callMachineRuns, createMachineRun, requireMachineRun } from "./runs";
 
 const EVENT_POLL_INTERVAL_MS = 250;
 const TERMINAL_STATES = new Set(["completed", "failed", "cancelled"]);
@@ -46,21 +41,11 @@ function openEventStream(
           return;
         }
 
-        const response = await callMachineRun(
-          turn.context,
-          turn.machineId,
-          `/events/${encodeURIComponent(turn.conversationId)}/${cursor}`,
+        const snapshot = requireMachineRun(
+          await callMachineRuns(turn.context, turn.machineId, (runs) =>
+            runs.readConversationEvents(turn.conversationId, cursor),
+          ),
         );
-
-        if (!response.ok) {
-          throw new AssistantError(
-            "The machine run is no longer available",
-            ErrorType.PROVIDER_ERROR,
-            response.status,
-          );
-        }
-
-        const snapshot = machineRunEventsSchema.parse(await response.json());
 
         if (snapshot.records.length > 0) {
           cursor = snapshot.records.at(-1)?.seq ?? cursor;
@@ -91,31 +76,35 @@ export async function startMachineAgentTurn(
   let after = 0;
   let operationId: string | undefined;
 
-  if (turn.resume) {
-    await callMachineRun(turn.context, turn.machineId, "/decide", {
-      conversationId: turn.conversationId,
-      approvalId: turn.resume.approvalId,
-      approved: turn.resume.approved,
-    });
-    after = turn.resume.seq;
+  const { resume } = turn;
+
+  if (resume) {
+    await callMachineRuns(turn.context, turn.machineId, (runs) =>
+      runs.decideApproval(turn.conversationId, {
+        approvalId: resume.approvalId,
+        approved: resume.approved,
+      }),
+    );
+    after = resume.seq;
   } else if (turn.request) {
     const request = machineRunRequestSchema.parse(turn.request);
 
-    await parseMachineSnapshot(
-      await callMachineRun(turn.context, turn.machineId, "/create", request),
-    );
+    await createMachineRun(turn.context, turn.machineId, request);
     operationId = request.id;
   } else {
     throw new AssistantError("A machine agent turn needs a message", ErrorType.PARAMS_ERROR);
   }
 
   const reading = new AbortController();
-  const cancel = () =>
-    operationId
-      ? callMachineRun(turn.context, turn.machineId, `/cancel/${operationId}`).catch(
-          () => undefined,
-        )
-      : Promise.resolve(undefined);
+  const cancel = async () => {
+    if (operationId) {
+      const id = operationId;
+
+      await callMachineRuns(turn.context, turn.machineId, (runs) => runs.cancelRun(id)).catch(
+        () => undefined,
+      );
+    }
+  };
 
   return streamHarnessRecords({
     records: followHarnessRecords(
@@ -142,5 +131,5 @@ export async function stopMachineAgentTurn(
   machineId: string,
   conversationId: string,
 ): Promise<void> {
-  await callMachineRun(context, machineId, "/stop", { conversationId });
+  await callMachineRuns(context, machineId, (runs) => runs.stopConversation(conversationId));
 }

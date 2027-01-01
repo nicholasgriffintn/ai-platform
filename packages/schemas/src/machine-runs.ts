@@ -1,6 +1,6 @@
 import z from "zod/v4";
 
-import { agentHarnessEventRecordSchema, agentHarnessEventSchema } from "./agent-harness.js";
+import { type AgentHarnessEventRecord, agentHarnessEventSchema } from "./agent-harness.js";
 import { agentRuntimeVendorSchema, modelRuntimeVendorSchema } from "./desktop-runtimes.js";
 import { permissionModeSchema } from "./providers.js";
 import { reasoningEffortSchema } from "./reasoning.js";
@@ -190,25 +190,16 @@ export const machineRunSnapshotSchema = z
   })
   .strict();
 
-export const machineRunEventsSchema = z
-  .object({
-    id: z.uuid(),
-    state: z.enum(["pending", "running", "completed", "failed", "cancelled"]),
-    records: z.array(agentHarnessEventRecordSchema),
-  })
-  .strict();
+export interface MachineRunEvents {
+  id: string;
+  state: MachineRunSnapshot["state"];
+  records: AgentHarnessEventRecord[];
+}
 
-export const machineCapacitySchema = z
-  .object({ active: z.number().int().nonnegative(), available: z.number().int().nonnegative() })
-  .strict();
-
-export const machineRunDecideSchema = machineRunDecisionSchema
-  .extend({ conversationId: z.string().min(1).max(128) })
-  .strict();
-
-export const machineRunStopSchema = z
-  .object({ conversationId: z.string().min(1).max(128) })
-  .strict();
+export interface MachineCapacity {
+  active: number;
+  available: number;
+}
 
 export const machineRunClaimSchema = z
   .object({
@@ -224,4 +215,3 @@ export type MachineRunUpdate = z.infer<typeof machineRunUpdateSchema>;
 export type MachineRunSnapshot = z.infer<typeof machineRunSnapshotSchema>;
 export type MachineRunClaim = z.infer<typeof machineRunClaimSchema>;
 export type MachineRunDecision = z.infer<typeof machineRunDecisionSchema>;
-export type MachineRunEvents = z.infer<typeof machineRunEventsSchema>;

@@ -15,8 +15,8 @@ import {
   type StoredMachine,
 } from "~/modules/machines/infrastructure/MachineRepository";
 
-import { parseMachineSnapshot, pollMachineRun } from "./machine-run-polling";
-import { callMachineRun } from "./runs";
+import { pollMachineRun } from "./machine-run-polling";
+import { createMachineRun } from "./runs";
 
 const DESKTOP_TOOL_TIMEOUT_MS = 60_000;
 
@@ -88,16 +88,6 @@ export function selectDesktopWorkspace(
   return { status: "ambiguous", workspaces: candidates };
 }
 
-export async function listUserDesktopWorkspaces(
-  context: ServiceContext,
-): Promise<DesktopWorkspace[]> {
-  const machines = await context.repositories
-    .get(MachineRepository)
-    .listForUser(context.requireUser().id);
-
-  return listDesktopWorkspaces(machines);
-}
-
 export async function runDesktopTool(
   context: ServiceContext,
   params: { machineId?: string; directory?: string; input: DesktopToolInput },
@@ -130,9 +120,7 @@ export async function runDesktopTool(
     directoryId: workspace.directory.id,
     input: params.input,
   });
-  const created = await parseMachineSnapshot(
-    await callMachineRun(context, workspace.machineId, "/create", request),
-  );
+  const created = await createMachineRun(context, workspace.machineId, request);
   const text = await pollMachineRun(
     context,
     workspace.machineId,

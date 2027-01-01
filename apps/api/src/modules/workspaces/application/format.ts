@@ -9,15 +9,14 @@ import type {
   WorkspaceSummary,
 } from "@ngriffin_uk/polychat-schemas";
 import {
-  projectCodingEnvironmentSchema,
   projectFlowSchema,
-  resolveSandboxDeliveryPolicy,
   sandboxEnvironmentCacheRecordSchema,
   toSandboxEnvironmentCacheSummary,
 } from "@ngriffin_uk/polychat-schemas";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 
 import { isConversationUnread } from "~/modules/conversations/application/conversation-unread";
+import { resolveProjectCodingEnvironment } from "~/modules/workspaces/application/projectCodingEnvironment";
 import type {
   ProjectCapabilityRow,
   ProjectConversationRow,
@@ -73,21 +72,6 @@ export function formatWorkspaceInvitation(row: WorkspaceInvitationRow): Workspac
 }
 
 export function formatProjectSummary(row: ProjectRow): ProjectSummary {
-  const codingEnvironment = projectCodingEnvironmentSchema.safeParse({
-    executionProvider: row.coding_execution_provider,
-    installationId: row.coding_installation_id,
-    repository: row.coding_repository,
-    promptStrategy: row.coding_prompt_strategy,
-    deliveryPolicy: resolveSandboxDeliveryPolicy(
-      row.coding_delivery_policy ? safeParseJson(row.coding_delivery_policy) : null,
-      row.coding_should_commit === undefined ? undefined : row.coding_should_commit === 1,
-    ),
-    environmentSetup: row.coding_environment_setup
-      ? safeParseJson(row.coding_environment_setup)
-      : undefined,
-    timeoutSeconds: row.coding_timeout_seconds,
-    inspectionWindowSeconds: row.coding_inspection_window_seconds,
-  });
   const environmentCache = sandboxEnvironmentCacheRecordSchema.safeParse(
     row.coding_environment_cache ? safeParseJson(row.coding_environment_cache) : null,
   );
@@ -107,8 +91,7 @@ export function formatProjectSummary(row: ProjectRow): ProjectSummary {
     conversationCount: row.conversation_count,
     capabilityCount: row.capability_count,
     defaultModelTier: row.default_model_tier ?? null,
-    codingEnvironment:
-      row.coding_enabled === 1 && codingEnvironment.success ? codingEnvironment.data : null,
+    codingEnvironment: resolveProjectCodingEnvironment(row),
     environmentCache: environmentCache.success
       ? toSandboxEnvironmentCacheSummary(environmentCache.data)
       : null,

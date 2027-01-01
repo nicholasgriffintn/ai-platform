@@ -1,0 +1,149 @@
+{
+  "exclude": ["mistral-nemo"],
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "on_request",
+      "source": "https://docs.mistral.ai/admin/monitor-comply/zero-data-retention"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["eu"],
+      "source": "https://help.mistral.ai/en/articles/347629-where-do-you-store-my-data-and-the-data-of-my-end-users"
+    }
+  },
+  "overrides": {
+    "mistral-large": {
+      "matchingModel": "mistral-large-latest",
+      "supportsFim": true
+    },
+    "mistral-small": {
+      "matchingModel": "mistral-small-latest"
+    },
+    "ministral-14b": {
+      "matchingModel": "ministral-14b-latest"
+    },
+    "ministral-8b": {
+      "matchingModel": "ministral-8b-latest"
+    },
+    "voxtral-small": {
+      "matchingModel": "voxtral-small-latest",
+      "supportsAudio": true
+    },
+    "mistral-embed": {
+      "apiOperation": "embeddings"
+    },
+    "zai-glm-5-3": {
+      "isFeatured": true
+    }
+  },
+  "models": {
+    "mistral-ocr-latest": {
+      "name": "Mistral OCR 4.1 (Latest)",
+      "description": "Mistral's current OCR 4.1 document processor for structured extraction from PDFs and images.",
+      "modalities": {
+        "input": ["document", "image"],
+        "output": ["text"]
+      },
+      "strengths": ["ocr", "vision"],
+      "hiddenFromDefaultList": true,
+      "supportsDocuments": true,
+      "matchingModel": "mistral-ocr-latest",
+      "family": "mistral"
+    },
+    "mistral-ocr-4-1": {
+      "name": "Mistral OCR 4.1",
+      "description": "The pinned Mistral OCR 4.1 model for reproducible structured extraction from PDFs and images.",
+      "modalities": {
+        "input": ["document", "image"],
+        "output": ["text"]
+      },
+      "strengths": ["ocr", "vision"],
+      "hiddenFromDefaultList": true,
+      "supportsDocuments": true,
+      "matchingModel": "mistral-ocr-4-1",
+      "family": "mistral"
+    },
+    "voxtral-mini-transcribe-realtime": {
+      "name": "Voxtral Mini Transcribe Realtime",
+      "description": "Efficient audio input model fine-tuned and optimized for live transcription purposes only.",
+      "modalities": {
+        "input": ["audio"],
+        "output": ["transcription"]
+      },
+      "strengths": ["audio", "transcription"],
+      "releaseDate": "February 4, 2026",
+      "supportsToolCalls": false,
+      "supportsTemperature": false,
+      "card": "https://docs.mistral.ai/models/model-cards/voxtral-mini-transcribe-realtime-26-02",
+      "lastUpdated": "February 4, 2026",
+      "costPerAudioSecond": 0.000133,
+      "supportsStreaming": true,
+      "supportsAudio": true,
+      "supportsRealtimeSession": true,
+      "matchingModel": "voxtral-mini-transcribe-realtime-2602",
+      "family": "mistral/voxtral-mini-transcribe-realtime-2602"
+    },
+    "voxtral-voice-agent": {
+      "name": "Voxtral Voice Agent",
+      "description": "Hosted voice agent that listens with Voxtral Transcribe Realtime 3, reasons with Mistral Small and answers with Voxtral TTS 3",
+      "contextWindow": 0,
+      "maxTokens": 0,
+      "supportsToolCalls": true,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "modalities": {
+        "input": ["audio"],
+        "output": ["audio", "text"]
+      },
+      "strengths": ["audio"],
+      "releaseDate": "October 20, 2026",
+      "lastUpdated": "October 20, 2026",
+      "costPerAudioSecond": 0.000667,
+      "supportsStreaming": true,
+      "supportsAudio": true,
+      "supportsRealtimeSession": true,
+      "matchingModel": "voxtral-voice-agent",
+      "family": "voxtral"
+    },
+    "codestral-embed": {
+      "name": "Codestral Embed",
+      "description": "An embedding model for code content",
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "apiOperation": "codestralEmbeddings",
+      "matchingModel": "codestral-embed",
+      "family": "mistral/codestral-embed"
+    },
+    "mistral-moderation-latest": {
+      "name": "Mistral Moderation",
+      "description": "A moderation model for content filtering",
+      "modalities": {
+        "input": ["moderation"],
+        "output": ["moderation"]
+      },
+      "apiOperation": "moderations",
+      "matchingModel": "mistral-moderation-latest",
+      "family": "mistral"
+    },
+    "voxtral-mini-tts-3": {
+      "name": "Voxtral 3 TTS",
+      "description": "Mistral's Voxtral speech model with preset and cloned voices.",
+      "contextWindow": 0,
+      "maxTokens": 0,
+      "supportsToolCalls": true,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "modalities": {
+        "input": ["text"],
+        "output": ["speech"]
+      },
+      "strengths": ["audio", "creative", "tool_use"],
+      "hiddenFromDefaultList": true,
+      "matchingModel": "voxtral-mini-tts-3",
+      "family": "voxtral"
+    }
+  }
+}

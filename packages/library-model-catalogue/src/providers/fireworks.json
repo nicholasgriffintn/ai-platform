@@ -1,0 +1,41 @@
+{
+  "upstream": "fireworks-ai",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://docs.fireworks.ai/guides/security_compliance/data_handling"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["us"],
+      "source": "https://fireworks.ai/privacy-policy"
+    }
+  },
+  "overrides": {
+    "accounts/fireworks/models/glm-5p3": {
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      }
+    },
+    "accounts/fireworks/models/glm-5p3-flash": {
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      }
+    },
+    "accounts/fireworks/models/qwen3p8-2p4t-a95b": {
+      "reasoningConfig": {
+        "defaultEffort": "low"
+      }
+    },
+    "accounts/fireworks/models/deepseek-v4p1-flash": {
+      "isFeatured": true
+    },
+    "accounts/fireworks/models/ember-1": {
+      "isFeatured": true
+    },
+    "accounts/fireworks/models/ultramarine-1-flash": {
+      "supportsResponseFormat": true
+    }
+  }
+}

@@ -593,35 +593,6 @@ export class HuggingFaceHubClient {
     return readStringArray(readRecord(first)[split]);
   }
 
-  async createRepo({ kind, repo }: { kind: "model" | "dataset"; repo: string }): Promise<void> {
-    const [organization, name] = assertHubRepo(repo).split("/");
-    const response = await this.fetcher(`${this.baseUrl}/api/repos/create`, {
-      method: "POST",
-      headers: {
-        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        type: kind,
-        name,
-        organization,
-        private: true,
-      }),
-    });
-
-    if (!response.ok && response.status !== 409) {
-      throw modelProviderErrorFromStatus(
-        response.status,
-        `Creating ${repo}`,
-        await readUpstreamError(response),
-      );
-    }
-  }
-
-  async getCommitSha(reference: HubRepoReference): Promise<string> {
-    return (await this.getRepoInfo(reference)).sha;
-  }
-
   fileUrl({ kind, repo, revision, path }: HubRepoReference & { path: string }): string {
     const prefix = kind === "dataset" ? `${this.baseUrl}/datasets` : this.baseUrl;
 

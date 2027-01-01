@@ -27,18 +27,3 @@ export function requirePlan(requiredPlan: PlanType) {
     await next();
   };
 }
-
-export function requireUser() {
-  return async (context: Context, next: Next) => {
-    const user = context.get("user") as IUser | undefined;
-
-    if (!user?.id) {
-      throw new AssistantError(
-        "This endpoint requires authentication. Please provide a valid access token.",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    await next();
-  };
-}

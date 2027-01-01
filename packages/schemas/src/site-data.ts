@@ -180,36 +180,8 @@ export const siteRuntimeActorSchema = z
     role: z.enum(["owner", "admin", "member"]),
   })
   .strict();
+export type SiteRuntimeStatus = z.infer<typeof siteRuntimeStatusSchema>;
 export type SiteRuntimeActor = z.infer<typeof siteRuntimeActorSchema>;
-
-export const siteRuntimeRequestSchema = z.discriminatedUnion("operation", [
-  z.object({ operation: z.literal("status") }).strict(),
-  z.object({ operation: z.literal("disable"), revision: z.number().int().positive() }).strict(),
-  z.object({ operation: z.literal("deleteData") }).strict(),
-  z
-    .object({
-      operation: z.literal("activate"),
-      revision: z.number().int().positive(),
-      collections: z.record(siteDataIdentifierSchema, siteCollectionSchema),
-    })
-    .strict(),
-  z
-    .object({
-      operation: z.literal("read"),
-      revision: z.number().int().positive(),
-      collectionId: siteDataIdentifierSchema,
-    })
-    .strict(),
-  z
-    .object({
-      operation: z.literal("operate"),
-      revision: z.number().int().positive(),
-      action: siteDataActionSchema,
-      actor: siteRuntimeActorSchema,
-    })
-    .strict(),
-]);
-export type SiteRuntimeRequest = z.infer<typeof siteRuntimeRequestSchema>;
 
 export type SiteCollection = z.infer<typeof siteCollectionSchema>;
 export type SiteCollectionRecord = z.infer<typeof siteCollectionRecordSchema>;

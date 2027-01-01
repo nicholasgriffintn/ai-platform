@@ -1,6 +1,6 @@
 import { mapJsonLines } from "@ngriffin_uk/polychat-utility-core";
 
-import { type AwsRequester, parseS3Uri } from "../auth/aws.js";
+import type { AwsRequester } from "../auth/aws.js";
 import { misconfigured, unsupported } from "../errors.js";
 import { bearer } from "../http.js";
 import { HuggingFaceHubClient } from "../huggingface/hub.js";
@@ -104,10 +104,4 @@ export async function stageDataset(
   }
 
   return `s3://${bucket}/${key}`;
-}
-
-export function s3Prefix(uri: string): { bucket: string; prefix: string } {
-  const { bucket, key } = parseS3Uri(uri);
-
-  return { bucket, prefix: key };
 }

@@ -1,5 +1,4 @@
 import {
-  normaliseProviderChatMessage,
   toProviderChatMessages,
   type NormalisedProviderChatMessage,
 } from "@ngriffin_uk/polychat-schemas";
@@ -62,10 +61,6 @@ function toApiProviderResponseMessage(
   };
 
   return attachToolCalls(providerMessage, tool_calls);
-}
-
-export function isProviderMessage(message: unknown): message is ProviderMessage {
-  return normaliseProviderChatMessage(message) !== undefined;
 }
 
 export function toProviderMessages(

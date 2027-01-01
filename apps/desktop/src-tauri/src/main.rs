@@ -26,7 +26,7 @@ mod updater;
 
 use std::time::Duration;
 
-use agents::process::{self, AgentDriver, AgentToolState, DirectoryGrants, ProcessRunRequest};
+use agents::process::{self, AgentDriver, AgentToolState, DirectoryGrants};
 use agents::session::{AgentSessionRegistry, SessionDescriptor, SessionEvent, SessionStartRequest};
 use announcements::{Announcement, AnnouncementPlan};
 use chat::ModelRunRequest;
@@ -712,18 +712,6 @@ async fn probe_agent_tool(driver: AgentDriver) -> AgentToolState {
 }
 
 #[tauri::command]
-async fn start_agent_process_run(
-    run_id: String,
-    request: ProcessRunRequest,
-    on_event: Channel<StreamEvent>,
-    directories: State<'_, DirectoryGrants>,
-    registry: State<'_, RunRegistry>,
-    store: State<'_, Store>,
-) -> Result<(), String> {
-    agents::runner::run(run_id, request, on_event, &directories, &registry, &store).await
-}
-
-#[tauri::command]
 async fn start_agent_session(
     request: SessionStartRequest,
     on_event: Channel<SessionEvent>,
@@ -749,11 +737,6 @@ async fn stop_agent_session(
     sessions: State<'_, AgentSessionRegistry>,
 ) -> Result<(), String> {
     agents::session::stop(&session_key, &sessions).await
-}
-
-#[tauri::command]
-fn agent_supports_sessions(driver: AgentDriver) -> bool {
-    process::supports_sessions(driver)
 }
 
 #[tauri::command]
@@ -844,11 +827,6 @@ fn open_poly_window(app: tauri::AppHandle) {
 
 #[tauri::command]
 fn cancel_model_run(run_id: String, registry: State<'_, RunRegistry>) {
-    registry.cancel(&run_id);
-}
-
-#[tauri::command]
-fn cancel_agent_process_run(run_id: String, registry: State<'_, RunRegistry>) {
     registry.cancel(&run_id);
 }
 
@@ -973,7 +951,6 @@ fn main() {
             save_agent_thread,
             forget_agent_thread,
             probe_agent_tool,
-            start_agent_process_run,
             start_agent_session,
             ensure_work_directory,
             agents::workspace::agent_worktree,
@@ -987,10 +964,8 @@ fn main() {
             agents::terminal::terminal_close,
             send_agent_session,
             stop_agent_session,
-            agent_supports_sessions,
             collect_diagnostics,
             cancel_model_run,
-            cancel_agent_process_run,
             announce_attention,
             set_attention_badge,
             set_poly_presence,

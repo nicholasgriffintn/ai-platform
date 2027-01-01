@@ -275,7 +275,7 @@ export async function createSandboxPreview(params: {
     session,
   });
 
-  if (!stored) {
+  if (!stored.ok) {
     throw new AssistantError(
       "Sandbox preview session could not be stored",
       ErrorType.STORAGE_ERROR,

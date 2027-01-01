@@ -1,0 +1,26 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.inceptionlabs.ai/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.inceptionlabs.ai/"
+    }
+  },
+  "overrides": {
+    "mercury-2": {
+      "isFeatured": true
+    },
+    "mercury-edit-2": {
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "thinking"],
+        "defaultEffort": "none"
+      }
+    },
+    "mercury-2.5": {
+      "isFeatured": true
+    }
+  }
+}

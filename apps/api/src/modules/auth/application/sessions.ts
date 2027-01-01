@@ -34,11 +34,6 @@ interface NativeAuthCodePayload extends JwtClaims {
   exp: number;
 }
 
-export interface SessionWithJwt {
-  jwt_token: string | null;
-  jwt_expires_at: string | null;
-}
-
 export async function handleLogout({
   context,
   env,

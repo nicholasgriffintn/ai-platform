@@ -13,11 +13,6 @@ export const memoryResourceColumns =
 
 export const memoryResourceSql = `(SELECT ${memoryResourceColumns} FROM resource WHERE resource_type = 'memory')`;
 
-export const skillResourceColumns =
-  "id, scope_type, scope_id, title AS name, created_by_user_id AS created_by, draft_revision_id, stable_revision_id, state_version, archived_at, created_at, updated_at";
-
-export const skillResourceSql = `(SELECT ${skillResourceColumns} FROM resource WHERE resource_type = 'skill')`;
-
 export const synthesisResourceColumns =
   "id, created_by_user_id AS user_id, content AS synthesis_text, revision AS synthesis_version, memory_ids, memory_count, tokens_used, namespace, is_active, superseded_by, created_at, updated_at";
 

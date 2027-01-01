@@ -1,11 +1,4 @@
-import type {
-  SandboxRunControl,
-  SandboxRunEvent,
-  SandboxRunInstruction,
-  SandboxPreviewSessionRecord,
-} from "@ngriffin_uk/polychat-schemas";
-
-export type CoordinatorState = SandboxRunControl;
+import type { SandboxRunEvent, SandboxRunInstruction } from "@ngriffin_uk/polychat-schemas";
 
 export interface CoordinatorEventEnvelope {
   index: number;
@@ -13,12 +6,8 @@ export interface CoordinatorEventEnvelope {
   recordedAt: string;
 }
 
-export type SandboxRunInstructionRecord = SandboxRunInstruction;
-
 export interface CoordinatorInstructionEnvelope {
   index: number;
-  instruction: SandboxRunInstructionRecord;
+  instruction: SandboxRunInstruction;
   recordedAt: string;
 }
-
-export type CoordinatorPreviewSession = SandboxPreviewSessionRecord;

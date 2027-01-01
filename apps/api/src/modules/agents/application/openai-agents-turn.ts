@@ -87,10 +87,15 @@ export async function resolveOpenAIAgentsModel(params: {
     return preferred.matchingModel;
   }
 
-  const visible = await filterModelsForUserAccess(getModels(), params.context.env, params.user.id, {
-    shouldUseCache: true,
-    includePlatformModels: true,
-  });
+  const visible = await filterModelsForUserAccess(
+    await getModels(),
+    params.context.env,
+    params.user.id,
+    {
+      shouldUseCache: true,
+      includePlatformModels: true,
+    },
+  );
   const fallback = Object.values(getExecutableModelsForAccount(visible, params.user)).find(
     (model) => model.provider === "openai" && model.kind !== "agent" && model.supportsToolCalls,
   );

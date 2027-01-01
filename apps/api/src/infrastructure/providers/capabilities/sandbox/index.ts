@@ -7,7 +7,6 @@ import {
   type SandboxEnvironmentSetup,
   type SandboxExecutionProvider,
   type SandboxModelSettings,
-  type SandboxPromptStrategy,
   type SandboxProviderCapabilities,
   type SandboxTaskType,
   type SandboxTrustLevel,
@@ -18,7 +17,6 @@ export interface SandboxProviderExecuteOptions {
   task: string;
   model?: string;
   taskType?: SandboxTaskType;
-  promptStrategy?: SandboxPromptStrategy;
   deliveryPolicy?: SandboxDeliveryPolicy;
   shouldCommit?: boolean;
   environmentSetup?: SandboxEnvironmentSetup;

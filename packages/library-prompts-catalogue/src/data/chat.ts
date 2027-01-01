@@ -613,14 +613,6 @@ The following is a consolidated summary of your long-term memories about this us
     ],
   },
   {
-    id: "chat/sandbox/context/prompt-strategy",
-    task: "sandbox-controller",
-    title: "Sandbox context: prompt strategy",
-    description: "Prompt strategy line in <sandbox_context>.",
-    text: "Prompt strategy: {{promptStrategy}}",
-    variables: [{ name: "promptStrategy", description: "Prompt strategy.", default: "auto" }],
-  },
-  {
     id: "chat/sandbox/context/delivery",
     task: "sandbox-controller",
     title: "Sandbox context: delivery",

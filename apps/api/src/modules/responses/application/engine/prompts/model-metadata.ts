@@ -1,11 +1,6 @@
 import type { AssistantModelMetadata } from "@ngriffin_uk/polychat-ai-prompts";
 import type { ModelConfigItem } from "@ngriffin_uk/polychat-schemas";
 
-export interface PromptModelMetadata {
-  modelId?: string;
-  modelConfig?: ModelConfigItem;
-}
-
 export interface PromptModelRequest {
   model?: string;
 }

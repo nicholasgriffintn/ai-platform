@@ -5,70 +5,64 @@ import {
   type AgentHarnessId,
 } from "./agent-harness.js";
 import { agentModelId } from "./agent-model-id.js";
+import { AGENT_RUNTIME_VENDORS, type AgentRuntimeVendor } from "./desktop-runtimes.js";
 import type { ModelConfig, ModelConfigItem } from "./models.js";
 import {
-  getProviderCapabilities,
+  getAgentCapabilities,
+  type AgentDriver,
   type AgentWorkspaceRequirement,
+  type PermissionMode,
   type ProviderCapabilities,
-  type ProviderDriver,
 } from "./providers.js";
 
-interface AgentCatalogueEntry {
-  driver: ProviderDriver;
+type AgentCatalogueEntry = Pick<ModelConfigItem, "runsOn" | "isFree"> & {
+  driver: AgentDriver;
   name: string;
   description: string;
   workspace: AgentWorkspaceRequirement;
-  runsOn: "device" | "server";
-  permissionModes: Array<"supervised" | "auto_accept_edits" | "auto" | "full_access">;
-}
+  permissionModes: PermissionMode[];
+};
+
+const LOCAL_AGENTS: Record<
+  AgentRuntimeVendor,
+  { name: string; maker: string; reviewsItself?: boolean }
+> = {
+  "claude-code": { name: "Claude Code", maker: "Anthropic", reviewsItself: true },
+  codex: { name: "Codex", maker: "OpenAI", reviewsItself: true },
+  copilot: { name: "GitHub Copilot", maker: "GitHub", reviewsItself: true },
+  cursor: { name: "Cursor", maker: "Cursor" },
+  gemini: { name: "Gemini CLI", maker: "Google" },
+  grok: { name: "Grok", maker: "xAI" },
+  "mistral-vibe": { name: "Mistral Vibe", maker: "Mistral" },
+  opencode: { name: "OpenCode", maker: "OpenCode" },
+};
 
 const AGENT_CATALOGUE: AgentCatalogueEntry[] = [
-  {
-    driver: "claude-code",
-    name: "Claude Code",
-    description: "Anthropic's coding agent for your workspace.",
-    workspace: { kind: "directory" },
-    runsOn: "device",
-    permissionModes: ["auto_accept_edits", "auto", "full_access"],
-  },
-  {
-    driver: "codex",
-    name: "Codex",
-    description: "OpenAI's coding agent for your workspace.",
-    workspace: { kind: "directory" },
-    runsOn: "device",
-    permissionModes: ["supervised", "auto_accept_edits", "auto", "full_access"],
-  },
-  {
-    driver: "cursor",
-    name: "Cursor",
-    description: "Cursor's coding agent for your workspace.",
-    workspace: { kind: "directory" },
-    runsOn: "device",
-    permissionModes: ["full_access"],
-  },
-  {
-    driver: "grok",
-    name: "Grok",
-    description: "xAI's coding agent for your workspace.",
-    workspace: { kind: "directory" },
-    runsOn: "device",
-    permissionModes: ["auto"],
-  },
-  {
-    driver: "opencode",
-    name: "OpenCode",
-    description: "An open coding agent for your workspace.",
-    workspace: { kind: "directory" },
-    runsOn: "device",
-    permissionModes: ["auto"],
-  },
+  ...AGENT_RUNTIME_VENDORS.map((driver): AgentCatalogueEntry => {
+    const { name, maker, reviewsItself } = LOCAL_AGENTS[driver];
+
+    return {
+      driver,
+      name,
+      description: `${maker}'s coding agent for your workspace.`,
+      workspace: { kind: "directory" },
+      runsOn: "device",
+      isFree: true,
+      permissionModes: [
+        "supervised",
+        "auto_accept_edits",
+        ...(reviewsItself ? (["auto"] as const) : []),
+        "full_access",
+      ],
+    };
+  }),
   {
     driver: "polychat-sandbox",
     name: "Polychat Sandbox",
     description: "A disposable coding agent for a repository workspace.",
     workspace: { kind: "repository" },
     runsOn: "server",
+    isFree: false,
     permissionModes: ["supervised", "auto_accept_edits", "full_access"],
   },
 ];
@@ -82,17 +76,11 @@ function harnessCapabilities(definition: AgentHarnessDefinition): ProviderCapabi
     definition.capabilities.workspaceTools || definition.capabilities.ownsEnvironment;
 
   return {
-    streamsText: true,
-    streamsReasoning: true,
     picksOwnModel: definition.runtime === "remote",
-    listsModels: false,
     writesFiles: actsOnFiles,
     runsCommands: actsOnFiles,
     reportsApprovals: definition.capabilities.approvals,
-    autoReview: false,
     resumesSessions: true,
-    checkpoints: false,
-    rollsBack: false,
     runsUnattended: true,
   };
 }
@@ -117,24 +105,26 @@ function harnessModelConfig(definition: AgentHarnessDefinition): ModelConfigItem
 
 export const agentModelConfig: ModelConfig = {
   ...Object.fromEntries(
-    AGENT_CATALOGUE.map(({ driver, name, description, workspace, runsOn, permissionModes }) => [
-      agentModelId(driver),
-      {
-        kind: "agent",
-        matchingModel: driver,
-        name,
-        description,
-        provider: driver,
-        modalities: { input: ["text"], output: ["text"] },
-        runsOn,
-        isFree: driver !== "polychat-sandbox",
-        agent: {
-          capabilities: getProviderCapabilities(driver),
-          workspace,
-          permissionModes,
-        },
-      } satisfies ModelConfigItem,
-    ]),
+    AGENT_CATALOGUE.map(
+      ({ driver, name, description, workspace, runsOn, isFree, permissionModes }) => [
+        agentModelId(driver),
+        {
+          kind: "agent",
+          matchingModel: driver,
+          name,
+          description,
+          provider: driver,
+          modalities: { input: ["text"], output: ["text"] },
+          runsOn,
+          isFree,
+          agent: {
+            capabilities: getAgentCapabilities(driver),
+            workspace,
+            permissionModes,
+          },
+        } satisfies ModelConfigItem,
+      ],
+    ),
   ),
   ...Object.fromEntries(
     Object.values(AGENT_HARNESS_DEFINITIONS).map((definition) => [

@@ -15,8 +15,8 @@ import { quoteShellArgument, delay, generateId } from "@ngriffin_uk/polychat-uti
 
 import { READ_LISTENING_SOCKETS_COMMAND } from "../../../config/app";
 import type { TaskEvent } from "../../../types";
+import { resolveCommandApproval } from "./coding-agent/command-approval";
 import { assertSafeCommand, getCommandRiskLevel, type SandboxProcessInstance } from "./commands";
-import { resolveCommandApproval } from "./feature-implementation/command-approval";
 import { listeningPortsFromProcNet } from "./network-ports";
 import type { RunControlClient } from "./run-control-client";
 import { withSandboxEnvironment } from "./sandbox-environment-runtime";

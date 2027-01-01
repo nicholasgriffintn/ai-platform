@@ -1,11 +1,11 @@
 import { createModels } from "@earendil-works/pi-ai/models";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
+import { createWorkspaceTools } from "@ngriffin_uk/polychat-library-sandbox";
 import type { AgentHarnessTurnRequest } from "@ngriffin_uk/polychat-schemas";
 import { PiHarness, ROOT_SESSION } from "agents/harness/pi";
 import { Lifecycle } from "agents/lifecycle";
 
 import { toPiExtension } from "../tools/renderers";
-import { WORKSPACE_TOOLS } from "../tools/workspace-tools";
 import type { Env } from "../types";
 import { HarnessHost, type HarnessOperationResult } from "./host";
 import { POLYCHAT_PROVIDER_ID, polychatPiProvider } from "./polychat-model";
@@ -17,7 +17,7 @@ export class PiAgent extends HarnessHost {
       const registry = createRegistry();
 
       models.setProvider(polychatPiProvider(() => this.currentBinding()?.model, this.modelFetch));
-      registry.install(toPiExtension(WORKSPACE_TOOLS, this.runTool));
+      registry.install(toPiExtension(createWorkspaceTools(), this.runTool));
       registry.install({
         name: "polychat.instructions",
         tools: [],

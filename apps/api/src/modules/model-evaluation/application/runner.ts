@@ -34,8 +34,6 @@ import {
   type EvalJudge,
 } from "./run-results";
 
-export { readEvalResults } from "./run-results";
-
 const logger = getLogger({ prefix: "modules/model-evaluation/runner" });
 
 const CASES_PER_TASK = 20;

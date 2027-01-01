@@ -1,23 +1,15 @@
 import type {
-  ContainerCommandResult,
   ContainerEgressPolicy,
+  WorkspaceToolTarget,
 } from "@ngriffin_uk/polychat-library-sandbox";
 
 import type { HermesAgent } from "./harness/hermes";
 import type { OpenCodeAgent } from "./harness/opencode";
 import type { PiAgent } from "./harness/pi";
 
-export interface WorkspaceRpc extends Rpc.DurableObjectBranded {
+export interface WorkspaceRpc extends Rpc.DurableObjectBranded, WorkspaceToolTarget {
   setEgressPolicy(policy: ContainerEgressPolicy): Promise<void>;
-  exec(
-    command: string,
-    options?: { cwd?: string; timeoutMs?: number },
-  ): Promise<ContainerCommandResult>;
-  readFile(path: string): Promise<string>;
-  writeFile(path: string, content: string): Promise<void>;
 }
-
-export type WorkspaceTarget = Pick<WorkspaceRpc, "exec" | "readFile" | "writeFile">;
 
 export interface Env {
   POLYCHAT_API: Fetcher;

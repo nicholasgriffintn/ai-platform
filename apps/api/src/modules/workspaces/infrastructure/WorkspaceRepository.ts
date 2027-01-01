@@ -104,7 +104,6 @@ export interface ProjectRow {
   coding_execution_provider?: string;
   coding_installation_id?: number | null;
   coding_repository?: string | null;
-  coding_prompt_strategy?: string;
   coding_should_commit?: number;
   coding_delivery_policy?: string | null;
   coding_environment_setup?: string | null;
@@ -587,10 +586,10 @@ export class WorkspaceRepository extends BaseRepository {
 				(id, workspace_id, name, description, instructions, colour,
 				 coding_enabled, coding_installation_id, coding_repository,
 				 coding_execution_provider,
-				 coding_prompt_strategy, coding_should_commit, coding_delivery_policy,
+				 coding_should_commit, coding_delivery_policy,
 				 coding_environment_setup, coding_environment_cache, coding_cache_generation,
 				 coding_timeout_seconds, coding_inspection_window_seconds, created_by, default_model_tier, task_prefix)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         params.id,
         params.workspaceId,
@@ -602,7 +601,6 @@ export class WorkspaceRepository extends BaseRepository {
         params.codingEnvironment?.installationId ?? null,
         params.codingEnvironment?.repository ?? null,
         params.codingEnvironment?.executionProvider ?? "polychat",
-        params.codingEnvironment?.promptStrategy ?? "auto",
         params.codingEnvironment
           ? sandboxDeliveryPolicyCreatesCommit(params.codingEnvironment.deliveryPolicy)
           : true,
@@ -644,10 +642,10 @@ export class WorkspaceRepository extends BaseRepository {
 					 (id, workspace_id, name, description, instructions, colour,
 					  coding_enabled, coding_installation_id, coding_repository,
 					  coding_execution_provider,
-					  coding_prompt_strategy, coding_should_commit, coding_delivery_policy,
+					  coding_should_commit, coding_delivery_policy,
 					  coding_environment_setup, coding_environment_cache, coding_cache_generation,
 					  coding_timeout_seconds, coding_inspection_window_seconds, created_by, default_model_tier, task_prefix)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           params.id,
@@ -660,7 +658,6 @@ export class WorkspaceRepository extends BaseRepository {
           params.codingEnvironment?.installationId ?? null,
           params.codingEnvironment?.repository ?? null,
           params.codingEnvironment?.executionProvider ?? "polychat",
-          params.codingEnvironment?.promptStrategy ?? "auto",
           params.codingEnvironment
             ? sandboxDeliveryPolicyCreatesCommit(params.codingEnvironment.deliveryPolicy)
             : true,
@@ -754,7 +751,6 @@ export class WorkspaceRepository extends BaseRepository {
         "coding_execution_provider",
         "coding_installation_id",
         "coding_repository",
-        "coding_prompt_strategy",
         "coding_should_commit",
         "coding_delivery_policy",
         "coding_environment_setup",

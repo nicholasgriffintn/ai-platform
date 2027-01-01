@@ -2,7 +2,6 @@ import type { DiscoverEpisode } from "@ngriffin_uk/polychat-schemas";
 
 import { chapterSeconds } from "./episode-status.js";
 
-export const PROGRESS_STEPS = 4;
 export const RESUME_INTERVAL_SECONDS = 15;
 
 export function watchedFraction(

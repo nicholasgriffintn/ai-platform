@@ -112,11 +112,6 @@
       "types": "./dist/http.d.ts",
       "import": "./dist/http.js"
     },
-    "./id": {
-      "polychat-source": "./src/id.ts",
-      "types": "./dist/id.d.ts",
-      "import": "./dist/id.js"
-    },
     "./internal-service-auth": {
       "polychat-source": "./src/internal-service-auth.ts",
       "types": "./dist/internal-service-auth.d.ts",
@@ -244,6 +239,8 @@
     "@ngriffin_uk/auth-jwt": "^2.0.0",
     "@ngriffin_uk/polychat-schemas": "workspace:^",
     "@ngriffin_uk/polychat-utility-core": "workspace:^",
+    "croner": "11.2.2",
+    "feedsmith": "3.1.0",
     "fflate": "^0.8.4",
     "zod": "catalog:"
   },

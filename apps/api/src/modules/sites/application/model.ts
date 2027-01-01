@@ -24,7 +24,7 @@ export async function loadSiteGenerationModels({
   requestedModel?: string;
 }): Promise<ModelConfig> {
   return requestedModel
-    ? filterModelsForUserAccess(getModels(), env, user.id)
+    ? filterModelsForUserAccess(await getModels(), env, user.id)
     : getLineupModelsForUser(env, user);
 }
 
@@ -43,7 +43,7 @@ export async function resolveSiteGenerationModel({
 }): Promise<SiteGenerationModel> {
   if (requestedModel) {
     const accessible =
-      availableModels ?? (await filterModelsForUserAccess(getModels(), env, user.id));
+      availableModels ?? (await filterModelsForUserAccess(await getModels(), env, user.id));
     const selected = accessible[requestedModel];
 
     if (!selected) {

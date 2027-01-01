@@ -47,9 +47,6 @@ describe("machine heartbeat", () => {
             : { state: "missing", checkedAt: "2026-09-07T09:00:00.000Z" },
         ),
       ),
-      agentSupportsSessions: vi
-        .fn()
-        .mockImplementation((vendor: string) => Promise.resolve(vendor === "codex")),
       listAgentDirectories: vi.fn().mockResolvedValue([
         {
           id: "directory-1",
@@ -87,7 +84,6 @@ describe("machine heartbeat", () => {
         kind: "agent",
         vendor: "codex",
         readiness: expect.objectContaining({ state: "ready" }),
-        supportsSessions: true,
       }),
     );
     expect(serialised).not.toContain("127.0.0.1");

@@ -1,10 +1,6 @@
-import type { CompletionResult } from "@ngriffin_uk/polychat-ai-functions";
-import { getPromptText } from "@ngriffin_uk/polychat-ai-prompts";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { ai } from "~/infrastructure/ai";
-import { getAuxiliaryModelForRetrieval } from "~/modules/models/application/resolve";
 import type { IEnv, IUser } from "~/types";
 
 const logger = getLogger({ prefix: "services/apps/retrieval/hackernews" });
@@ -111,70 +107,5 @@ export async function retrieveHackerNewsTopStories({
     });
 
     return [];
-  }
-}
-
-export async function analyseHackerNewsStories({
-  character = "normal",
-  stories,
-  env,
-  user,
-}: {
-  character?: string;
-  stories: { title: string; link: string }[];
-  env: IEnv;
-  user?: IUser;
-}): Promise<CompletionResult | null> {
-  try {
-    if (!stories || stories.length === 0) {
-      return null;
-    }
-
-    let systemPrompt = "";
-
-    if (character === "kermitthefrog") {
-      systemPrompt = getPromptText("apps/hacker-news/kermitthefrog");
-    } else if (character === "gordonramsay") {
-      systemPrompt = getPromptText("apps/hacker-news/gordonramsay");
-    } else if (character === "davidattenborough") {
-      systemPrompt = getPromptText("apps/hacker-news/davidattenborough");
-    } else if (character === "clippy") {
-      systemPrompt = getPromptText("apps/hacker-news/clippy");
-    } else {
-      systemPrompt = getPromptText("apps/hacker-news/normal");
-    }
-
-    const { model: modelToUse, provider: providerToUse } = await getAuxiliaryModelForRetrieval(
-      env,
-      user,
-    );
-    const stringifiedStories = stories
-      .map(
-        (story: { title: string; link: string }, index: number) => `${index + 1}. ${story.title}`,
-      )
-      .join("\n");
-
-    const response = await ai.complete({
-      env,
-      user,
-      model: modelToUse,
-      provider: providerToUse,
-      system: systemPrompt,
-      prompt: `Analyze these top Hacker News stories and provide a brief, engaging summary:\n\n${stringifiedStories}`,
-      reasoning_effort: "none",
-      disable_functions: true,
-    });
-
-    if (!response.text) {
-      throw new AssistantError("Failed to analyse HackerNews stories", ErrorType.PROVIDER_ERROR);
-    }
-
-    return response;
-  } catch (error) {
-    logger.error("Error analysing HackerNews stories", {
-      error_message: error instanceof Error ? error.message : "Unknown error",
-    });
-
-    return null;
   }
 }

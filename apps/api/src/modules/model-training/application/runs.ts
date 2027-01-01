@@ -1,4 +1,4 @@
-import { trainerManifest } from "@ngriffin_uk/polychat-ai-model-providers";
+import { loadTrainerManifest } from "@ngriffin_uk/polychat-ai-model-providers";
 import {
   estimateTrainingCost,
   trainingMemoryBytes,
@@ -21,6 +21,7 @@ import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import type { Repositories } from "~/infrastructure/database/repositories";
 import { AuditRepository } from "~/modules/audit/infrastructure/AuditRepository";
 import { requireHubAccess } from "~/modules/model-governance/application/connections";
+import { withProviderErrors } from "~/modules/model-governance/application/provider-errors";
 import { preflightWorkspaceSpend } from "~/modules/model-governance/application/spend";
 import { recordSpendRequest } from "~/modules/model-governance/application/spend-requests";
 import { ModelConnectionRepository } from "~/modules/model-governance/infrastructure/ModelConnectionRepository";
@@ -97,7 +98,9 @@ async function prepareRun(
   const { spec } = request;
   const repositories = context.repositories;
   const projectId = await requireWorkspaceProject(context, workspaceId, request.projectId);
-  const trainer = trainerManifest(spec.target.provider, spec.target.target);
+  const trainer = await withProviderErrors(() =>
+    loadTrainerManifest(spec.target.provider, spec.target.target),
+  );
 
   if (!trainer.methods.includes(spec.method)) {
     throw badRequest(`${trainer.name} does not offer ${spec.method.replace(/_/g, " ")}`);

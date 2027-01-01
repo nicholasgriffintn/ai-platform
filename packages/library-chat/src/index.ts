@@ -8,24 +8,13 @@ export * from "./local-chat-export.js";
 export * from "./local-conversation-store.js";
 export * from "./chat-settings.js";
 export * from "./account-model-defaults.js";
-export { parseAgentProcessOutput } from "./agents/process-output.js";
 export {
-  JsonRpcClient,
-  JsonRpcError,
-  type JsonRpcNotification,
-  type JsonRpcServerRequest,
-  type JsonRpcTransport,
-} from "./agents/jsonrpc.js";
-export {
-  createClaudeCodeAdapter,
-  type ClaudeCodeAdapterOptions,
-} from "./agents/claude-code-adapter.js";
-export {
-  createCodexAdapter,
+  createAcpAdapter,
+  isAgentRequestError,
+  type AgentMcpServer,
   type AgentSessionAdapter,
-  type CodexAdapterOptions,
-  type StartThreadInput,
-} from "./agents/codex-adapter.js";
+  type AgentThreadInput,
+} from "./agents/acp-adapter.js";
 export * from "./compute-site-selection.js";
 export type { AttachmentData } from "./attachments.js";
 export {
@@ -48,7 +37,6 @@ export {
   type RetentionReason,
 } from "./conversation-storage-policy.js";
 export {
-  type AgentSessionSpec,
   type AgentWorkspaceOptions,
   type DesktopAgentSession,
   type DesktopBackend,

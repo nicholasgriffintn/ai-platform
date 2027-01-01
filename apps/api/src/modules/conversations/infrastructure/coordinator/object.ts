@@ -1,9 +1,4 @@
-import {
-  THREAD_LEASE_DURATION_MS,
-  threadLeaseAcquireRequestSchema,
-  threadLeaseOwnerRequestSchema,
-  type ThreadOperation,
-} from "@ngriffin_uk/polychat-schemas";
+import { THREAD_LEASE_DURATION_MS, type ThreadOperation } from "@ngriffin_uk/polychat-schemas";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import { Agent } from "agents";
 
@@ -11,7 +6,7 @@ import type { IEnv } from "~/types";
 
 const STATUS_KEY = "status";
 
-interface StoredStatus {
+interface StoredLease {
   status: "idle" | "running";
   currentOperation: ThreadOperation | null;
   updatedAt: string;
@@ -19,145 +14,77 @@ interface StoredStatus {
   ownerToken?: string;
 }
 
-function hasExpired(status: StoredStatus, now: number): boolean {
-  const expiresAt = status.expiresAt ? Date.parse(status.expiresAt) : Number.NaN;
+export type ThreadLeaseAcquisition =
+  | { acquired: true; expiresAt: string }
+  | { acquired: false; currentOperation: ThreadOperation | null };
 
-  return (
-    status.status === "running" &&
-    (!status.ownerToken || !Number.isFinite(expiresAt) || expiresAt <= now)
-  );
+export interface ConversationCoordinatorRpc {
+  readOperation(): Promise<ThreadOperation | null>;
+  acquireLease(kind: ThreadOperation, ownerToken: string): Promise<ThreadLeaseAcquisition>;
+  renewLease(ownerToken: string): Promise<string | null>;
+  releaseLease(ownerToken: string): Promise<boolean>;
 }
 
-const IDLE_STATUS: StoredStatus = {
-  status: "idle",
-  currentOperation: null,
-  updatedAt: new Date(0).toISOString(),
-};
+export class ConversationCoordinator extends Agent<IEnv> implements ConversationCoordinatorRpc {
+  private async activeLease(): Promise<StoredLease | null> {
+    const raw = await this.ctx.storage.get<string>(STATUS_KEY);
+    const lease = raw ? safeParseJson<StoredLease>(raw) : null;
 
-export class ConversationCoordinator extends Agent<IEnv> {
-  private get storage(): DurableObjectStorage {
-    return this.ctx.storage;
+    return lease?.status === "running" &&
+      lease.ownerToken &&
+      lease.expiresAt &&
+      Date.parse(lease.expiresAt) > Date.now()
+      ? lease
+      : null;
   }
 
-  private async getStatus(): Promise<StoredStatus> {
-    const raw = await this.storage.get<string>(STATUS_KEY);
-    const stored = raw ? (safeParseJson<StoredStatus>(raw) ?? IDLE_STATUS) : IDLE_STATUS;
+  private async putLease(currentOperation: ThreadOperation | null, ownerToken: string) {
+    const now = Date.now();
+    const expiresAt = new Date(now + THREAD_LEASE_DURATION_MS).toISOString();
 
-    return hasExpired(stored, Date.now()) ? IDLE_STATUS : stored;
+    await this.ctx.storage.put(
+      STATUS_KEY,
+      JSON.stringify({
+        status: "running",
+        currentOperation,
+        updatedAt: new Date(now).toISOString(),
+        expiresAt,
+        ownerToken,
+      } satisfies StoredLease),
+    );
+
+    return expiresAt;
   }
 
-  private async putStatus(status: StoredStatus): Promise<void> {
-    await this.storage.put(STATUS_KEY, JSON.stringify(status));
+  async readOperation(): Promise<ThreadOperation | null> {
+    return (await this.activeLease())?.currentOperation ?? null;
   }
 
-  private publicStatus(status: StoredStatus): Omit<StoredStatus, "ownerToken"> {
-    const { ownerToken: _ownerToken, ...publicStatus } = status;
+  async acquireLease(kind: ThreadOperation, ownerToken: string): Promise<ThreadLeaseAcquisition> {
+    const active = await this.activeLease();
 
-    return publicStatus;
+    return active
+      ? { acquired: false, currentOperation: active.currentOperation }
+      : { acquired: true, expiresAt: await this.putLease(kind, ownerToken) };
   }
 
-  private extendLease(status: StoredStatus, now: number): StoredStatus {
-    return {
-      ...status,
-      updatedAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + THREAD_LEASE_DURATION_MS).toISOString(),
-    };
+  async renewLease(ownerToken: string): Promise<string | null> {
+    const active = await this.activeLease();
+
+    return active?.ownerToken === ownerToken
+      ? this.putLease(active.currentOperation, ownerToken)
+      : null;
   }
 
-  async fetch(request: Request): Promise<Response> {
-    const { pathname } = new URL(request.url);
+  async releaseLease(ownerToken: string): Promise<boolean> {
+    const active = await this.activeLease();
 
-    if (pathname === "/status" && request.method === "POST") {
-      return Response.json(this.publicStatus(await this.getStatus()));
+    if (active?.ownerToken !== ownerToken) {
+      return false;
     }
 
-    if (pathname === "/acquire" && request.method === "POST") {
-      const parsed = threadLeaseAcquireRequestSchema.safeParse(
-        await request.json().catch(() => null),
-      );
+    await this.ctx.storage.delete(STATUS_KEY);
 
-      if (!parsed.success) {
-        return Response.json({ error: "Invalid thread lease request" }, { status: 400 });
-      }
-
-      return Response.json(
-        await this.ctx.blockConcurrencyWhile(async () => {
-          const status = await this.getStatus();
-
-          if (status.status === "running") {
-            return { acquired: false, currentOperation: status.currentOperation };
-          }
-
-          const acquired = this.extendLease(
-            {
-              status: "running",
-              currentOperation: parsed.data.kind,
-              updatedAt: new Date(0).toISOString(),
-              ownerToken: parsed.data.ownerToken,
-            },
-            Date.now(),
-          );
-
-          await this.putStatus(acquired);
-
-          return {
-            acquired: true,
-            currentOperation: acquired.currentOperation,
-            expiresAt: acquired.expiresAt,
-          };
-        }),
-      );
-    }
-
-    if (
-      (pathname === "/renew" || pathname === "/assert" || pathname === "/release") &&
-      request.method === "POST"
-    ) {
-      const parsed = threadLeaseOwnerRequestSchema.safeParse(
-        await request.json().catch(() => null),
-      );
-
-      if (!parsed.success) {
-        return Response.json({ error: "Invalid thread lease owner" }, { status: 400 });
-      }
-
-      return Response.json(
-        await this.ctx.blockConcurrencyWhile(async () => {
-          const status = await this.getStatus();
-
-          if (status.status !== "running" || status.ownerToken !== parsed.data.ownerToken) {
-            if (pathname === "/renew") {
-              return { renewed: false };
-            }
-
-            if (pathname === "/assert") {
-              return { owned: false };
-            }
-
-            return { released: false };
-          }
-
-          if (pathname === "/release") {
-            await this.putStatus({
-              status: "idle",
-              currentOperation: null,
-              updatedAt: new Date().toISOString(),
-            });
-
-            return { released: true };
-          }
-
-          const renewed = this.extendLease(status, Date.now());
-
-          await this.putStatus(renewed);
-
-          return pathname === "/renew"
-            ? { renewed: true, expiresAt: renewed.expiresAt }
-            : { owned: true, expiresAt: renewed.expiresAt };
-        }),
-      );
-    }
-
-    return Response.json({ error: "Not found" }, { status: 404 });
+    return true;
   }
 }

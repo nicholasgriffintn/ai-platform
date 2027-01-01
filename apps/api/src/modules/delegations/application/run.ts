@@ -1,14 +1,11 @@
 import {
   delegationRunTaskDataSchema,
   permissionModeSchema,
-  projectCodingEnvironmentSchema,
-  resolveSandboxDeliveryPolicy,
   sandboxDeliveryPolicyCreatesCommit,
   SANDBOX_TIMEOUT_MIN_SECONDS,
   type SandboxRequestOptions,
 } from "@ngriffin_uk/polychat-schemas";
 import { intersectEnabledTools } from "@ngriffin_uk/polychat-utility-server/enabled-tools";
-import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 
 import { createServiceContext } from "~/infrastructure/context/serviceContext";
 import { ConversationRepository } from "~/modules/conversations/infrastructure/ConversationRepository";
@@ -33,6 +30,7 @@ import { enqueueTeammateRun } from "~/modules/teammates/application/run-admissio
 import { TeammateRepository } from "~/modules/teammates/infrastructure/TeammateRepository";
 import { UserRepository } from "~/modules/user/infrastructure/UserRepository";
 import { requireProjectAccess } from "~/modules/workspaces/application/access";
+import { resolveProjectCodingEnvironment } from "~/modules/workspaces/application/projectCodingEnvironment";
 import { resolveProjectTools } from "~/modules/workspaces/application/projectTools";
 import { WorkspaceRepository } from "~/modules/workspaces/infrastructure/WorkspaceRepository";
 import type { IEnv } from "~/types";
@@ -199,24 +197,9 @@ export async function runDelegationTask(
       const project = payload.projectId
         ? await context.repositories.get(WorkspaceRepository).getProject(payload.projectId)
         : null;
-      const codingEnvironment = project
-        ? projectCodingEnvironmentSchema.safeParse({
-            executionProvider: project.coding_execution_provider,
-            installationId: project.coding_installation_id,
-            repository: project.coding_repository,
-            promptStrategy: project.coding_prompt_strategy,
-            deliveryPolicy: resolveSandboxDeliveryPolicy(
-              project.coding_delivery_policy ? safeParseJson(project.coding_delivery_policy) : null,
-            ),
-            environmentSetup: project.coding_environment_setup
-              ? safeParseJson(project.coding_environment_setup)
-              : undefined,
-            timeoutSeconds: project.coding_timeout_seconds,
-            inspectionWindowSeconds: project.coding_inspection_window_seconds,
-          })
-        : null;
+      const codingEnvironment = resolveProjectCodingEnvironment(project);
 
-      if (!codingEnvironment?.success) {
+      if (!codingEnvironment) {
         await settleDelegation(
           context,
           delegation,
@@ -240,15 +223,14 @@ export async function runDelegationTask(
 
       sandboxOptions = {
         enabled: true,
-        executionProvider: codingEnvironment.data.executionProvider,
-        installationId: codingEnvironment.data.installationId,
-        repo: codingEnvironment.data.repository,
-        deliveryPolicy: codingEnvironment.data.deliveryPolicy,
-        shouldCommit: sandboxDeliveryPolicyCreatesCommit(codingEnvironment.data.deliveryPolicy),
-        promptStrategy: codingEnvironment.data.promptStrategy,
-        environmentSetup: codingEnvironment.data.environmentSetup,
-        timeoutSeconds: Math.min(codingEnvironment.data.timeoutSeconds, remainingSeconds),
-        inspectionWindowSeconds: codingEnvironment.data.inspectionWindowSeconds,
+        executionProvider: codingEnvironment.executionProvider,
+        installationId: codingEnvironment.installationId,
+        repo: codingEnvironment.repository,
+        deliveryPolicy: codingEnvironment.deliveryPolicy,
+        shouldCommit: sandboxDeliveryPolicyCreatesCommit(codingEnvironment.deliveryPolicy),
+        environmentSetup: codingEnvironment.environmentSetup,
+        timeoutSeconds: Math.min(codingEnvironment.timeoutSeconds, remainingSeconds),
+        inspectionWindowSeconds: codingEnvironment.inspectionWindowSeconds,
       };
     }
 

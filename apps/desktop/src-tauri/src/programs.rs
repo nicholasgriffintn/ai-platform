@@ -74,3 +74,12 @@ pub fn resolve_program(program: &str) -> PathBuf {
         .find(|path| path.is_file())
         .unwrap_or_else(|| PathBuf::from(program))
 }
+
+pub fn path_with(directory: &std::path::Path) -> Result<std::ffi::OsString, String> {
+    let current = std::env::var_os("PATH").unwrap_or_default();
+
+    std::env::join_paths(
+        std::iter::once(directory.to_path_buf()).chain(std::env::split_paths(&current)),
+    )
+    .map_err(|cause| cause.to_string())
+}

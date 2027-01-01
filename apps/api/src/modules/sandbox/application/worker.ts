@@ -8,7 +8,7 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import type { SandboxProviderExecuteOptions } from "~/infrastructure/providers/capabilities/sandbox";
 import { generateJwtToken } from "~/modules/auth/application/jwt";
-import { filterModelsForUserAccess } from "~/modules/models/application/resolve";
+import { filterModelsForUserAccess, findModelConfig } from "~/modules/models/application/resolve";
 import { resolveProjectDefaultModelTier } from "~/modules/responses/application/engine/policy/project-model-tier";
 import { resolveSandboxApiBaseUrl } from "~/modules/sandbox/application/urls";
 import { UserSettingsRepository } from "~/modules/user/infrastructure/UserSettingsRepository";
@@ -71,7 +71,7 @@ export async function resolveSandboxModel(params: {
   const settings = await context.repositories.get(UserSettingsRepository).getUserSettings(user.id);
   const explicitModel = model?.trim();
   const requestedModel = explicitModel || settings?.sandbox_model?.trim();
-  const visibleModels = await filterModelsForUserAccess(getModels(), context.env, user.id, {
+  const visibleModels = await filterModelsForUserAccess(await getModels(), context.env, user.id, {
     shouldUseCache: false,
   });
   const scopedModels = Object.fromEntries(
@@ -119,7 +119,6 @@ export async function executeSandboxWorker(
     repo,
     task,
     taskType,
-    promptStrategy,
     deliveryPolicy,
     shouldCommit,
     environmentSetup,
@@ -154,6 +153,7 @@ export async function executeSandboxWorker(
     projectId,
     executionProvider: "polychat",
   });
+  const modelConfig = await findModelConfig(model, env, undefined, user.id);
   const sandboxToken = await generateJwtToken(
     user,
     env.JWT_SECRET,
@@ -167,7 +167,7 @@ export async function executeSandboxWorker(
     repo,
     task,
     model,
-    promptStrategy,
+    modelContextWindow: modelConfig?.contextWindow || undefined,
     deliveryPolicy,
     shouldCommit,
     environmentSetup,

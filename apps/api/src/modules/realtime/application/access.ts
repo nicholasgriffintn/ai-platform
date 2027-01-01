@@ -40,7 +40,7 @@ export async function getAccessibleRealtimeModel({
 }): Promise<
   { id: string; config: ModelConfigItem; credentialAuthority: CredentialAuthority } | undefined
 > {
-  const visibleModels = await filterModelsForUserAccess(getModels(), env, user.id, {
+  const visibleModels = await filterModelsForUserAccess(await getModels(), env, user.id, {
     shouldUseCache: false,
   });
   const accessibleModels = getExecutableModelsForAccount(visibleModels, user);

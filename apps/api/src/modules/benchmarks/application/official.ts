@@ -17,6 +17,7 @@ import {
   type BenchmarkOfficialEntrant,
   type BenchmarkOfficialOverview,
   type BenchmarkRun,
+  type ModelConfig,
   type ModelConfigItem,
   type QueueOfficialBenchmarkRunsRequest,
 } from "@ngriffin_uk/polychat-schemas";
@@ -64,7 +65,7 @@ function releasedSince(config: ModelConfigItem, since: number): boolean {
   return Number.isFinite(released) && released >= since;
 }
 
-export function officialCandidateModelIds(catalogue = getModels(), now = Date.now()): string[] {
+export function officialCandidateModelIds(catalogue: ModelConfig, now = Date.now()): string[] {
   const lineup = Object.values(MODEL_TIER_LINEUP.hosted).flatMap((roles) =>
     Object.values(roles).flatMap((candidates) => [...candidates]),
   );
@@ -142,7 +143,9 @@ export async function queueOfficialRuns(
   const benchmarks = request.benchmarkIds?.length
     ? request.benchmarkIds.map(getBenchmark)
     : listBenchmarks();
-  const modelIds = explicit ? (request.modelIds ?? []) : officialCandidateModelIds();
+  const modelIds = explicit
+    ? (request.modelIds ?? [])
+    : officialCandidateModelIds(await getModels());
   const limit = explicit ? Number.POSITIVE_INFINITY : BENCHMARKS_CONFIG.officialRunsPerQueuePass;
   const wanted: { benchmark: Benchmark; entrant: BenchmarkEntrant }[] = [];
 
@@ -259,7 +262,7 @@ export async function getOfficialOverview(
   user: IUser,
 ): Promise<BenchmarkOfficialOverview> {
   const models = await listOfficialModels(env, user);
-  const catalogue = getModels();
+  const catalogue = await getModels();
   const latest = latestOfficialRuns(await repositories.get(BenchmarkRunRepository).listOfficial());
   const ranModelIds = [...latest.values()].flatMap((record) =>
     record.entrant.kind === "model" ? [record.entrant.modelId] : [],

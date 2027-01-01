@@ -1,0 +1,26 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://docs.deepinfra.com/account/data-privacy"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["us"],
+      "source": "https://deepinfra.com/privacy"
+    },
+    "supportsResponseFormat": true
+  },
+  "overrides": {
+    "zai-org/GLM-5.2": {
+      "isFeatured": true
+    },
+    "XiaomiMiMo/MiMo-V2.6-Flash": {
+      "isFeatured": true
+    },
+    "XiaomiMiMo/MiMo-V2.6-Pro": {
+      "isFeatured": true
+    }
+  }
+}

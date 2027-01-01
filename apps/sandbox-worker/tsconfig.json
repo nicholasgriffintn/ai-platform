@@ -23,12 +23,6 @@
   "exclude": ["node_modules", "dist"],
   "references": [
     {
-      "path": "../../packages/ai-agents"
-    },
-    {
-      "path": "../../packages/ai-models"
-    },
-    {
       "path": "../../packages/ai-prompts"
     },
     {
@@ -42,9 +36,6 @@
     },
     {
       "path": "../../packages/library-sandbox"
-    },
-    {
-      "path": "../../packages/library-tools"
     },
     {
       "path": "../../packages/schemas"

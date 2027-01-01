@@ -1,12 +1,12 @@
-import { createPrivateKey, createSign } from "node:crypto";
+import { createPrivateKey } from "node:crypto";
 
-import { encodeBase64Url } from "@ngriffin_uk/polychat-utility-server/base64url";
 import {
   AssistantError,
   ErrorType,
   getErrorMessage,
 } from "@ngriffin_uk/polychat-utility-server/errors";
 import { stripSurroundingQuotes } from "@ngriffin_uk/polychat-utility-server/strings";
+import { SignJWT } from "jose";
 
 const APP_JWT_EXP_SECONDS = 9 * 60;
 
@@ -46,37 +46,13 @@ export function validateGitHubPrivateKey(privateKeyRaw: string): string {
   }
 }
 
-export function createGitHubAppJwt(params: { appId: string; privateKey: string }): string {
-  const { appId, privateKey } = params;
-  const validatedKey = validateGitHubPrivateKey(privateKey);
+export function createGitHubAppJwt(params: { appId: string; privateKey: string }): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
 
-  const header = encodeBase64Url(
-    Buffer.from(
-      JSON.stringify({
-        alg: "RS256",
-        typ: "JWT",
-      }),
-    ),
-  );
-
-  const payload = encodeBase64Url(
-    Buffer.from(
-      JSON.stringify({
-        iat: now - 60,
-        exp: now + APP_JWT_EXP_SECONDS,
-        iss: appId,
-      }),
-    ),
-  );
-
-  const signingInput = `${header}.${payload}`;
-  const signer = createSign("RSA-SHA256");
-
-  signer.update(signingInput);
-  signer.end();
-
-  const signature = signer.sign(validatedKey);
-
-  return `${signingInput}.${encodeBase64Url(signature)}`;
+  return new SignJWT()
+    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
+    .setIssuer(params.appId)
+    .setIssuedAt(now - 60)
+    .setExpirationTime(now + APP_JWT_EXP_SECONDS)
+    .sign(createPrivateKey(validateGitHubPrivateKey(params.privateKey)));
 }

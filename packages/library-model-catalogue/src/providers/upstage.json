@@ -1,0 +1,17 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://www.upstage.ai/privacy-policy"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://www.upstage.ai/privacy-policy"
+    }
+  },
+  "overrides": {
+    "solar-pro4": {
+      "isFeatured": true
+    }
+  }
+}

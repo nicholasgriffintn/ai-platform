@@ -1,27 +1,6 @@
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-export type ResponseStatus = "success" | "error";
-
-export interface BaseResponse<T = unknown> {
-  status: ResponseStatus;
-  data?: T;
-  message?: string;
-}
-
-export interface PaginationMeta {
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
-
-export interface PaginatedResponse<T = unknown> {
-  status: ResponseStatus;
-  data: T;
-  pagination: PaginationMeta;
-}
-
 export class ResponseFactory {
   static success<T>(context: Context, data: T, statusCode: ContentfulStatusCode = 200): Response {
     return context.json(data, statusCode);

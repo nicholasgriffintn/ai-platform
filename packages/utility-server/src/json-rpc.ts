@@ -1,7 +1,6 @@
 import {
   JSON_RPC_ERRORS,
   jsonRpcRequestSchema,
-  type JsonRpcPayload,
   type JsonRpcRequest,
   type JsonRpcResponse,
 } from "@ngriffin_uk/polychat-schemas";
@@ -36,7 +35,7 @@ export function isJsonRpcNotification(request: JsonRpcRequest): boolean {
   return request.id === undefined || request.id === null;
 }
 
-function toJsonRpcError(error: unknown): NonNullable<JsonRpcResponse["error"]> {
+export function toJsonRpcError(error: unknown): NonNullable<JsonRpcResponse["error"]> {
   if (error instanceof JsonRpcError) {
     return {
       code: error.code,
@@ -106,16 +105,4 @@ export async function dispatchJsonRpc(
   } catch (error) {
     return jsonRpcErrorResponse(id, error);
   }
-}
-
-export async function dispatchJsonRpcPayload(
-  payload: JsonRpcPayload,
-  handlers: JsonRpcHandlers,
-): Promise<JsonRpcResponse[]> {
-  const messages = Array.isArray(payload) ? payload : [payload];
-  const responses = await Promise.all(
-    messages.map((message) => dispatchJsonRpc(message, handlers)),
-  );
-
-  return responses.filter((response) => response !== null);
 }

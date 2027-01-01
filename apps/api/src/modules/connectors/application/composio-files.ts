@@ -5,7 +5,6 @@ import {
 import { isRecord, generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { COMPOSIO_FILE_MAX_BYTES } from "~/config/limits";
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { StorageService } from "~/infrastructure/storage";
 import { getPrivateFileResourceFromUrl } from "~/infrastructure/storage/resource-urls";
@@ -543,5 +542,3 @@ function assertCompatibleMimeType(received: string | null, expected: string): vo
     );
   }
 }
-
-export { COMPOSIO_FILE_MAX_BYTES };

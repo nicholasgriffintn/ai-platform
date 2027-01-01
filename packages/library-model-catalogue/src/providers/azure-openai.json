@@ -1,0 +1,148 @@
+{
+  "upstream": "azure",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "on_request",
+      "source": "https://learn.microsoft.com/en-us/legal/cognitive-services/openai/data-privacy"
+    },
+    "dataLocation": {
+      "kind": "deployment",
+      "source": "https://learn.microsoft.com/en-us/azure/ai-foundry/foundry-models/concepts/deployment-types"
+    }
+  },
+  "overrides": {
+    "anthropic/claude-opus-4-6": {
+      "matchingModel": "claude-opus-4-6"
+    },
+    "cohere/embed-v-4-0": {
+      "matchingModel": "cohere-embed-v-4-0"
+    },
+    "deepseek/v3.2": {
+      "matchingModel": "deepseek-v3.2"
+    },
+    "deepseek/v3.2-speciale": {
+      "matchingModel": "deepseek-v3.2-speciale"
+    },
+    "openai/gpt-5": {
+      "matchingModel": "gpt-5"
+    },
+    "openai/gpt-5-codex": {
+      "matchingModel": "gpt-5-codex"
+    },
+    "openai/gpt-5-mini": {
+      "matchingModel": "gpt-5-mini"
+    },
+    "openai/gpt-5-nano": {
+      "matchingModel": "gpt-5-nano"
+    },
+    "openai/gpt-5-pro": {
+      "matchingModel": "gpt-5-pro"
+    },
+    "openai/gpt-5.1": {
+      "matchingModel": "gpt-5.1"
+    },
+    "openai/gpt-5.1-codex": {
+      "matchingModel": "gpt-5.1-codex"
+    },
+    "openai/gpt-5.1-codex-max": {
+      "matchingModel": "gpt-5.1-codex-max"
+    },
+    "openai/gpt-5.1-codex-mini": {
+      "matchingModel": "gpt-5.1-codex-mini"
+    },
+    "openai/gpt-5.2": {
+      "matchingModel": "gpt-5.2"
+    },
+    "openai/gpt-5.2-codex": {
+      "matchingModel": "gpt-5.2-codex"
+    },
+    "monshot/kimi-k2.5": {
+      "matchingModel": "kimi-k2.5"
+    },
+    "meta/llama-3.3-70b-instruct": {
+      "matchingModel": "llama-3.3-70b-instruct"
+    },
+    "meta/llama-4-maverick-17b-128e-instruct-fp8": {
+      "matchingModel": "llama-4-maverick-17b-128e-instruct-fp8"
+    },
+    "meta/llama-4-scout-17b-16e-instruct": {
+      "matchingModel": "llama-4-scout-17b-16e-instruct"
+    },
+    "azure/model-router": {
+      "matchingModel": "model-router"
+    },
+    "microsoft/text-embedding-3-large": {
+      "matchingModel": "text-embedding-3-large"
+    },
+    "microsoft/text-embedding-3-small": {
+      "matchingModel": "text-embedding-3-small"
+    },
+    "microsoft/text-embedding-ada-002": {
+      "matchingModel": "text-embedding-ada-002"
+    },
+    "gpt-image-2": {
+      "isFeatured": true,
+      "costPer1kInputTokens": 0.005,
+      "costPer1kOutputTokens": 0.03
+    },
+    "claude-opus-4-8": {
+      "isFeatured": true
+    },
+    "gpt-image-2.5-flare": {
+      "costPer1kInputTokens": 0.005,
+      "costPer1kOutputTokens": 0.03
+    },
+    "gpt-image-2.5-sunburst": {
+      "costPer1kInputTokens": 0.005,
+      "costPer1kOutputTokens": 0.03
+    },
+    "claude-opus-5-5": {
+      "isFeatured": true
+    },
+    "gpt-6.1-sol": {
+      "isFeatured": true
+    },
+    "claude-haiku-5-5": {
+      "isFeatured": true
+    },
+    "grok-4.3": {
+      "supportsResponseFormat": true
+    },
+    "claude-opus-4-5": {
+      "supportsTopP": false
+    },
+    "codestral-2501": {
+      "supportsResponseFormat": true
+    },
+    "cohere-command-a": {
+      "supportsResponseFormat": true
+    },
+    "phi-4": {
+      "supportsResponseFormat": true
+    }
+  },
+  "models": {
+    "gpt-image-1": {
+      "name": "GPT-Image-1",
+      "description": "OpenAI image model for production generation, edits, and brand-safe visual workflows",
+      "contextWindow": 0,
+      "maxTokens": 0,
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "releaseDate": "April 24, 2025",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["image"]
+      },
+      "strengths": ["vision", "document", "image"],
+      "isFeatured": true,
+      "lastUpdated": "April 24, 2025",
+      "costPer1kInputTokens": 0.005,
+      "costPer1kOutputTokens": 0.04,
+      "matchingModel": "gpt-image-1",
+      "family": "gpt-image"
+    }
+  }
+}

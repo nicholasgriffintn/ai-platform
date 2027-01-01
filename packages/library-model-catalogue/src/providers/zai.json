@@ -1,0 +1,34 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://docs.z.ai/legal-agreement/privacy-policy"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["sg"],
+      "source": "https://docs.z.ai/legal-agreement/privacy-policy"
+    }
+  },
+  "overrides": {
+    "glm-4.7": {
+      "supportsResponseFormat": true
+    },
+    "glm-5": {
+      "supportsResponseFormat": true
+    },
+    "glm-5.2": {
+      "isFeatured": true
+    },
+    "glm-5.3": {
+      "isFeatured": true
+    },
+    "glm-5.3-flashx": {
+      "isFeatured": true
+    },
+    "glm-4.6v-flash": {
+      "supportsResponseFormat": true
+    }
+  }
+}

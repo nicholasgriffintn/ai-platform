@@ -1,0 +1,19 @@
+{
+  "upstream": "moonshotai",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://platform.kimi.ai/docs/agreement/modeluse"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["sg"],
+      "source": "https://platform.kimi.ai/docs/agreement/userprivacy"
+    }
+  },
+  "overrides": {
+    "kimi-k3": {
+      "isFeatured": true
+    }
+  }
+}

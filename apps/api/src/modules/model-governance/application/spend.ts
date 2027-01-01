@@ -1,4 +1,4 @@
-import { hostManifest } from "@ngriffin_uk/polychat-ai-model-providers";
+import { hostDefinition } from "@ngriffin_uk/polychat-ai-model-providers";
 import { monthStart, preflightSpend } from "@ngriffin_uk/polychat-library-model-registry";
 import type {
   ModelBudget,
@@ -227,7 +227,7 @@ export async function saveBudget(
         projectId,
       });
     const unsupported = deployments.find(
-      (deployment) => hostManifest(deployment.provider, deployment.host).pauseSupported === false,
+      (deployment) => hostDefinition(deployment.provider, deployment.host).pauseSupported === false,
     );
 
     if (unsupported) {

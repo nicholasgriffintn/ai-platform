@@ -12,12 +12,7 @@ export const WORKERS_EMBEDDING_DIMENSIONS = 1024;
 export const CURRENT_EMBEDDING_DISTANCE_METRIC = "provider-configured" as const;
 export const CURRENT_EMBEDDING_TASK_MODE = "symmetric" as const;
 
-export type {
-  EmbeddingDistanceMetric,
-  EmbeddingProviderTarget,
-  EmbeddingRuntimeTarget,
-  EmbeddingTaskMode,
-} from "~/types";
+export type { EmbeddingProviderTarget, EmbeddingRuntimeTarget } from "~/types";
 
 const DISTANCE_METRICS = new Set<EmbeddingDistanceMetric>([
   "cosine",

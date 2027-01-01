@@ -56,7 +56,7 @@ export async function suggestRoutes(
   );
 
   return {
-    suggestions: Object.entries(getModels())
+    suggestions: Object.entries(await getModels())
       .filter(
         ([, model]) =>
           typeof model.matchingModel === "string" &&

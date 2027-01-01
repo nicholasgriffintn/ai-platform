@@ -7,7 +7,6 @@ export const promptTasks = [
   "poly",
   "sandbox-controller",
   "sandbox-agent",
-  "sandbox-strategy",
   "memory-classifier",
   "memory-synthesis",
   "memory-writer",

@@ -1,3 +1,5 @@
+import { createParser } from "eventsource-parser";
+
 const encoder = new TextEncoder();
 
 export function encodeServerSentEvent(value: unknown): Uint8Array {
@@ -15,40 +17,59 @@ export function encodeServerSentEventDone(): Uint8Array {
 export interface ServerSentEventParserOptions<T> {
   onEvent: (event: T) => void;
   onError?: (error: Error) => void;
+  maxEventLength?: number;
 }
 
-export function parseServerSentEventBuffer<T = Record<string, unknown>>(
-  buffer: string,
-  options: ServerSentEventParserOptions<T>,
-): string {
-  const blocks = buffer.split(/\r?\n\r?\n/);
-  const remainingBuffer = blocks.pop() || "";
+export interface ServerSentEventParser {
+  push(chunk: Uint8Array): void;
+  finish(): void;
+}
 
-  for (const block of blocks) {
-    const dataLines = block
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.startsWith("data:"))
-      .map((line) => line.slice(5).trimStart());
-
-    if (dataLines.length === 0) {
-      continue;
-    }
-
-    const payload = dataLines.join("\n").trim();
-
-    if (!payload || payload === "[DONE]") {
-      continue;
-    }
-
-    try {
-      options.onEvent(JSON.parse(payload) as T);
-    } catch (error) {
-      options.onError?.(error instanceof Error ? error : new Error(String(error)));
-    }
+export class ServerSentEventTooLargeError extends Error {
+  constructor() {
+    super("Stream event exceeded the size limit");
+    this.name = "ServerSentEventTooLargeError";
   }
+}
 
-  return remainingBuffer;
+export function createServerSentEventParser<T = Record<string, unknown>>({
+  onEvent,
+  onError,
+  maxEventLength,
+}: ServerSentEventParserOptions<T>): ServerSentEventParser {
+  const decoder = new TextDecoder();
+  const parser = createParser({
+    maxBufferSize: maxEventLength,
+    onEvent: ({ data }) => {
+      const payload = data.trim();
+
+      if (!payload || payload === "[DONE]") {
+        return;
+      }
+
+      let event: T;
+
+      try {
+        event = JSON.parse(payload);
+      } catch (error) {
+        onError?.(error instanceof Error ? error : new Error(String(error)));
+
+        return;
+      }
+
+      onEvent(event);
+    },
+    onError: (error) => {
+      if (error.type === "max-buffer-size-exceeded") {
+        throw new ServerSentEventTooLargeError();
+      }
+    },
+  });
+
+  return {
+    push: (chunk) => parser.feed(decoder.decode(chunk, { stream: true })),
+    finish: () => parser.feed(`${decoder.decode()}\n\n`),
+  };
 }
 
 export async function readServerSentEvents<T = Record<string, unknown>>(
@@ -56,8 +77,7 @@ export async function readServerSentEvents<T = Record<string, unknown>>(
   options: ServerSentEventParserOptions<T>,
 ): Promise<void> {
   const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
+  const parser = createServerSentEventParser(options);
 
   try {
     while (true) {
@@ -67,17 +87,10 @@ export async function readServerSentEvents<T = Record<string, unknown>>(
         break;
       }
 
-      buffer = parseServerSentEventBuffer(
-        buffer + decoder.decode(value, { stream: true }),
-        options,
-      );
+      parser.push(value);
     }
 
-    buffer += decoder.decode();
-
-    if (buffer.trim()) {
-      parseServerSentEventBuffer(`${buffer}\n\n`, options);
-    }
+    parser.finish();
   } finally {
     reader.releaseLock();
   }

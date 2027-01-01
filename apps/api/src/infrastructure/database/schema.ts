@@ -676,7 +676,6 @@ export const project = sqliteTable(
       .notNull(),
     coding_installation_id: integer(),
     coding_repository: text(),
-    coding_prompt_strategy: text().default("auto").notNull(),
     coding_should_commit: integer({ mode: "boolean" }).default(true).notNull(),
     coding_delivery_policy: text({ mode: "json" }).$type<Record<string, unknown> | null>(),
     coding_environment_setup: text({ mode: "json" }).$type<Record<string, unknown> | null>(),

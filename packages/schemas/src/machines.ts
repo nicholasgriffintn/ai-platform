@@ -49,7 +49,6 @@ export const machineAgentRuntimeSchema = z
     kind: z.literal("agent"),
     vendor: agentRuntimeVendorSchema,
     readiness: agentToolStateSchema,
-    supportsSessions: z.boolean(),
   })
   .strict();
 

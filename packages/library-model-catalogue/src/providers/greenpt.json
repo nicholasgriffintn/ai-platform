@@ -1,0 +1,121 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://docs.greenpt.ai/privacy/privacy-policy"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["eu"],
+      "source": "https://docs.greenpt.ai/privacy/locations"
+    }
+  },
+  "overrides": {
+    "green-s": {
+      "costPer1kInputTokens": 0.00000437,
+      "costPer1kOutputTokens": 0,
+      "supportsStreaming": true,
+      "supportsAudio": true,
+      "supportsRealtimeSession": true
+    },
+    "green-s-pro": {
+      "costPer1kInputTokens": 0.00000437,
+      "costPer1kOutputTokens": 0,
+      "supportsStreaming": true,
+      "supportsAudio": true,
+      "supportsRealtimeSession": true
+    },
+    "glm-5.3": {
+      "isFeatured": true
+    }
+  },
+  "models": {
+    "green-embedding": {
+      "name": "Green Embedding",
+      "description": "Qwen3-Embedding-4B multilingual embedding model with configurable dimensions",
+      "contextWindow": 32000,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "strengths": ["search"],
+      "releaseDate": "June 2025",
+      "supportsToolCalls": true,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "hiddenFromDefaultList": true,
+      "lastUpdated": "June 2025",
+      "costPer1kInputTokens": 0.000228,
+      "costPer1kOutputTokens": 0,
+      "apiOperation": "embeddings",
+      "matchingModel": "green-embedding",
+      "family": "greenpt/green-embedding"
+    },
+    "qwen3-embedding-8b": {
+      "name": "Qwen3 Embedding 8B",
+      "description": "Qwen3-Embedding-8B multilingual embedding model with configurable dimensions",
+      "contextWindow": 32000,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["embedding"]
+      },
+      "strengths": ["search"],
+      "releaseDate": "January 2026",
+      "supportsToolCalls": true,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "hiddenFromDefaultList": true,
+      "lastUpdated": "January 2026",
+      "costPer1kInputTokens": 0.000285,
+      "costPer1kOutputTokens": 0,
+      "apiOperation": "embeddings",
+      "matchingModel": "qwen3-embedding-8b",
+      "family": "greenpt/qwen3-embedding-8b"
+    },
+    "green-rerank": {
+      "name": "Green Rerank",
+      "description": "Qwen3-Reranker-4B multilingual reranking model for retrieval pipelines",
+      "contextWindow": 32000,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["reranking"]
+      },
+      "strengths": ["reranking"],
+      "releaseDate": "June 2025",
+      "supportsToolCalls": true,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "hiddenFromDefaultList": true,
+      "lastUpdated": "June 2025",
+      "costPer1kInputTokens": 0.0001368,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "green-rerank",
+      "family": "greenpt/green-rerank"
+    },
+    "metis": {
+      "name": "Metis",
+      "description": "GreenPT's decision model. Reads a case once and answers up to 32 yes/no, choice and scale questions with calibrated probabilities. Served from GreenPT's EU endpoint.",
+      "contextWindow": 32768,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis"],
+      "releaseDate": "October 7, 2026",
+      "supportsToolCalls": true,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "hiddenFromDefaultList": true,
+      "lastUpdated": "October 7, 2026",
+      "costPer1kInputTokens": 0.0001368,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "metis",
+      "family": "greenpt/metis"
+    }
+  }
+}

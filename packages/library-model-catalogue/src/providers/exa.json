@@ -1,0 +1,59 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "on_request",
+      "source": "https://exa.ai/docs/admin/security/zero-data-retention.md"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://exa.ai/privacy-policy"
+    }
+  },
+  "models": {
+    "exa": {
+      "name": "Exa",
+      "description": "Exa is the first meaning-based web search API powered by embeddings. It unlocks data no other search can, making your AI more relevant, factual, and reducing hallucinations.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["chat", "search", "general_knowledge"],
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "isFeatured": true,
+      "matchingModel": "exa",
+      "family": "exa/exa"
+    },
+    "exa-research": {
+      "name": "Exa Research",
+      "description": "Exa is the first meaning-based web search API powered by embeddings. It unlocks data no other search can, making your AI more relevant, factual, and reducing hallucinations.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["chat", "search", "general_knowledge", "research"],
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "matchingModel": "exa-research",
+      "family": "exa/exa-research"
+    },
+    "exa-research-pro": {
+      "name": "Exa Research Pro",
+      "description": "Exa is the first meaning-based web search API powered by embeddings. It unlocks data no other search can, making your AI more relevant, factual, and reducing hallucinations.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["chat", "search", "general_knowledge", "research"],
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "isFeatured": true,
+      "matchingModel": "exa-research-pro",
+      "family": "exa/exa-research-pro"
+    }
+  }
+}

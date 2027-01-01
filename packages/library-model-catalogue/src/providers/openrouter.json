@@ -1,0 +1,140 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "account_setting",
+      "source": "https://openrouter.ai/docs/guides/features/zdr"
+    },
+    "dataLocation": {
+      "kind": "routed",
+      "source": "https://openrouter.ai/docs/guides/privacy/logging"
+    }
+  },
+  "overrides": {
+    "openai/gpt-4o-mini-openrouter": {
+      "matchingModel": "openai/gpt-4o-mini"
+    },
+    "auto": {
+      "matchingModel": "openrouter/auto"
+    },
+    "anthropic/claude-fable-5": {
+      "isFeatured": true
+    },
+    "anthropic/claude-sonnet-5.5": {
+      "isFeatured": true
+    },
+    "openai/gpt-6.1-sol-pro": {
+      "isFeatured": true
+    },
+    "anthropic/claude-haiku-5.5": {
+      "isFeatured": true
+    }
+  },
+  "models": {
+    "black-forest-labs/flux.2-flex": {
+      "name": "FLUX.2 Flex",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "modalities": {
+        "input": ["image", "text"],
+        "output": ["image", "text"]
+      },
+      "supportsAttachments": false,
+      "supportsToolCalls": false,
+      "supportsTemperature": true,
+      "contextWindow": 67344,
+      "maxTokens": 67344,
+      "strengths": ["vision", "image", "creative"],
+      "knowledgeCutoffDate": "June 2025",
+      "releaseDate": "November 25, 2025",
+      "lastUpdated": "January 31, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "black-forest-labs/flux.2-flex",
+      "family": "flux"
+    },
+    "black-forest-labs/flux.2-klein-4b": {
+      "name": "FLUX.2 Klein 4B",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "modalities": {
+        "input": ["image", "text"],
+        "output": ["image", "text"]
+      },
+      "supportsAttachments": false,
+      "contextWindow": 40960,
+      "maxTokens": 40960,
+      "strengths": ["vision", "image"],
+      "knowledgeCutoffDate": "June 2025",
+      "releaseDate": "January 14, 2026",
+      "supportsToolCalls": false,
+      "supportsTemperature": true,
+      "lastUpdated": "January 31, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "black-forest-labs/flux.2-klein-4b",
+      "family": "flux"
+    },
+    "black-forest-labs/flux.2-max": {
+      "name": "FLUX.2 Max",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "modalities": {
+        "input": ["image", "text"],
+        "output": ["image", "text"]
+      },
+      "supportsAttachments": false,
+      "supportsToolCalls": false,
+      "supportsTemperature": true,
+      "contextWindow": 46864,
+      "maxTokens": 46864,
+      "strengths": ["vision", "image", "creative"],
+      "knowledgeCutoffDate": "June 2025",
+      "releaseDate": "December 16, 2025",
+      "lastUpdated": "January 31, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "black-forest-labs/flux.2-max",
+      "family": "flux"
+    },
+    "black-forest-labs/flux.2-pro": {
+      "name": "FLUX.2 Pro",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "modalities": {
+        "input": ["image", "text"],
+        "output": ["image", "text"]
+      },
+      "supportsAttachments": false,
+      "supportsToolCalls": false,
+      "supportsTemperature": true,
+      "contextWindow": 46864,
+      "maxTokens": 46864,
+      "strengths": ["vision", "image", "creative"],
+      "knowledgeCutoffDate": "June 2025",
+      "releaseDate": "November 25, 2025",
+      "lastUpdated": "January 31, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "black-forest-labs/flux.2-pro",
+      "family": "flux"
+    },
+    "bytedance-seed/seedream-4.5": {
+      "name": "Seedream 4.5",
+      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "contextWindow": 4096,
+      "maxTokens": 4096,
+      "modalities": {
+        "input": ["image", "text"],
+        "output": ["image", "text"]
+      },
+      "strengths": ["vision", "image", "creative"],
+      "knowledgeCutoffDate": "June 2025",
+      "releaseDate": "December 23, 2025",
+      "supportsToolCalls": false,
+      "lastUpdated": "January 31, 2026",
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "bytedance-seed/seedream-4.5",
+      "family": "seed"
+    }
+  }
+}

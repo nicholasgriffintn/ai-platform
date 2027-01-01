@@ -15,8 +15,6 @@ import {
 import type { IFunctionResponse } from "~/types";
 
 export {
-  formatSkillContent,
-  formatSkillResource,
   isSkillResourceWithinLoadLimit,
   MAX_SKILL_RESOURCE_CONTENT_BYTES,
   toSkillResourceSummary,

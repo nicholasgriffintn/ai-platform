@@ -1,9 +1,7 @@
 import {
-  createClaudeCodeAdapter,
-  createCodexAdapter,
+  createAcpAdapter,
+  type AgentMcpServer,
   type AgentSessionAdapter,
-  type AgentSessionSpec,
-  type DesktopAgentSession,
   type DesktopBackend,
 } from "@ngriffin_uk/polychat-library-chat";
 import type {
@@ -12,19 +10,16 @@ import type {
   AgentWorktree,
 } from "@ngriffin_uk/polychat-schemas";
 
-export class AgentSessionUnavailableError extends Error {
-  constructor(name: string) {
-    super(`${name} does not run as a session yet.`);
-    this.name = "AgentSessionUnavailableError";
-  }
+export interface AgentSessionIsolation {
+  sandboxed: boolean;
+  mcpServers: readonly AgentMcpServer[];
 }
 
 export interface AgentSessionHost {
   readonly adapter: AgentSessionAdapter;
   readonly directoryPath: string;
-  readonly directoryId: string;
-  readonly sessionId: string | null;
-  readonly sessionSpec: string;
+  readonly homePath: string;
+  readonly spec: string;
   readonly worktree: AgentWorktree | null;
   listen: (listener: (event: AgentSessionEvent) => void) => () => void;
   stop: () => Promise<void>;
@@ -36,45 +31,15 @@ interface HostKeyInput {
   conversationId: string;
   driver: AgentRuntimeVendor;
   directoryId: string;
-  session?: AgentSessionSpec;
-  worktree?: boolean;
+  isolation?: AgentSessionIsolation;
 }
 
-function describeSessionSpec(input: HostKeyInput): string {
-  return JSON.stringify([
-    input.session?.sessionId ?? null,
-    input.session?.isolated ?? false,
-    input.session?.sandboxed ?? false,
-    input.session?.mcpConfig ?? null,
-    input.worktree ?? false,
-  ]);
+function describeHostSpec(input: HostKeyInput): string {
+  return JSON.stringify([input.directoryId, input.isolation ?? null]);
 }
 
-export function agentSessionHostKey(input: HostKeyInput): string {
+function hostKey(input: HostKeyInput): string {
   return `${input.driver}:${input.conversationId}`;
-}
-
-function createAdapter(
-  input: HostKeyInput,
-  session: DesktopAgentSession,
-  clientVersion: string | undefined,
-  emit: (event: AgentSessionEvent) => void,
-): AgentSessionAdapter {
-  const transport = { send: (payload: string) => session.send(payload) };
-
-  if (input.driver === "codex") {
-    return createCodexAdapter({
-      transport,
-      emit,
-      clientVersion: clientVersion?.trim() || session.clientVersion,
-    });
-  }
-
-  if (input.driver === "claude-code" && input.session) {
-    return createClaudeCodeAdapter({ transport, emit, sessionId: input.session.sessionId });
-  }
-
-  throw new AgentSessionUnavailableError(input.driver);
 }
 
 export function createAgentSessionRegistry() {
@@ -104,29 +69,30 @@ export function createAgentSessionRegistry() {
     input: HostKeyInput,
     clientVersion: string | undefined,
   ): Promise<AgentSessionHost> {
-    const key = agentSessionHostKey(input);
+    const key = hostKey(input);
     const session = await backend.startAgentSession(
       input.driver,
       input.directoryId,
       input.conversationId,
-      input.session,
-      { worktree: input.worktree ?? false },
+      { worktree: !input.isolation },
     );
     const listeners = new Set<(event: AgentSessionEvent) => void>();
-    const emit = (event: AgentSessionEvent) => {
-      for (const listener of listeners) {
-        listener(event);
-      }
-    };
-
-    const adapter = createAdapter(input, session, clientVersion, emit);
+    const adapter = createAcpAdapter({
+      driver: input.driver,
+      send: session.send,
+      clientVersion: clientVersion ?? session.clientVersion,
+      emit: (event) => {
+        for (const listener of listeners) {
+          listener(event);
+        }
+      },
+    });
 
     const host: AgentSessionHost = {
       adapter,
       directoryPath: session.directoryPath,
-      directoryId: input.directoryId,
-      sessionId: input.session?.sessionId ?? null,
-      sessionSpec: describeSessionSpec(input),
+      homePath: session.homePath,
+      spec: describeHostSpec(input),
       worktree: session.worktree,
       listen: (listener) => {
         listeners.add(listener);
@@ -142,18 +108,16 @@ export function createAgentSessionRegistry() {
 
     void (async () => {
       try {
-        for await (const line of session.transport) {
+        for await (const line of session.messages) {
           adapter.receive(line);
         }
       } finally {
-        forgetIfCurrent(key, host);
-        emit({ type: "session.exited", reason: "The agent process stopped." });
-      }
-    })();
+        const diagnostic = session.lastDiagnostic();
 
-    void (async () => {
-      for await (const event of session.events) {
-        emit(event);
+        forgetIfCurrent(key, host);
+        adapter.close(
+          diagnostic ? `The agent process stopped: ${diagnostic}` : "The agent process stopped.",
+        );
       }
     })();
 
@@ -166,15 +130,12 @@ export function createAgentSessionRegistry() {
       input: HostKeyInput,
       clientVersion: string | undefined,
     ): Promise<AgentSessionHost> {
-      const key = agentSessionHostKey(input);
+      const key = hostKey(input);
       const existing: Promise<AgentSessionHost | undefined> =
         hosts.get(key) ?? Promise.resolve(undefined);
       const next: Promise<AgentSessionHost> = existing.then(
         async (host) => {
-          if (
-            host?.directoryId === input.directoryId &&
-            host.sessionSpec === describeSessionSpec(input)
-          ) {
+          if (host?.spec === describeHostSpec(input)) {
             return host;
           }
 
@@ -196,18 +157,9 @@ export function createAgentSessionRegistry() {
     },
 
     async release(input: HostKeyInput): Promise<void> {
-      const key = agentSessionHostKey(input);
-      const existing = hosts.get(key);
+      const host = await hosts.get(hostKey(input));
 
-      if (!existing) {
-        return;
-      }
-
-      await (await existing).stop();
-    },
-
-    size(): number {
-      return hosts.size;
+      await host?.stop();
     },
   };
 }

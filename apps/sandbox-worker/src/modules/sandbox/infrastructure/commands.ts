@@ -55,6 +55,12 @@ interface RepoInfo {
   brokered: boolean;
 }
 
+function rejectOnAbort(signal: AbortSignal): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  });
+}
+
 export async function runSandboxCommand(
   sandbox: SandboxExecInstance,
   command: string,
@@ -72,7 +78,7 @@ export async function runSandboxCommand(
     stderr: createSandboxOutputRedactor(options?.redactionSecrets),
   };
   const onOutput = options?.onOutput;
-  const result = await sandbox.exec(command, {
+  const running = sandbox.exec(command, {
     ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
     ...(onOutput
       ? {
@@ -86,6 +92,9 @@ export async function runSandboxCommand(
         }
       : {}),
   });
+  const result = await (options?.abortSignal
+    ? Promise.race([running, rejectOnAbort(options.abortSignal)])
+    : running);
 
   if (onOutput) {
     for (const source of ["stdout", "stderr"] as const) {
@@ -148,38 +157,7 @@ export function resolveGitHubRepo(repo: string, credentialBroker: { baseUrl: str
   };
 }
 
-export function normaliseCommandLine(rawLine: string): string | null {
-  let line = rawLine.trim();
-
-  if (!line || line === "```" || line.startsWith("#")) {
-    return null;
-  }
-
-  line = line
-    .replace(/^\$\s*/, "")
-    .replace(/^[-*]\s+/, "")
-    .replace(/^\d+\.\s+/, "")
-    .trim();
-
-  if (!line || line.toLowerCase().startsWith("cd ")) {
-    return null;
-  }
-
-  if (
-    (line.startsWith("`") && line.endsWith("`")) ||
-    (line.startsWith('"') && line.endsWith('"'))
-  ) {
-    line = line.slice(1, -1).trim();
-  }
-
-  if (!line || !/^[./A-Za-z]/.test(line)) {
-    return null;
-  }
-
-  return line;
-}
-
-export { assertSafeCommand, getCommandRiskLevel, type CommandRiskLevel } from "./command-authority";
+export { assertSafeCommand, getCommandRiskLevel } from "./command-authority";
 
 export function formatCommandResult(
   command: string,
@@ -196,81 +174,26 @@ export function buildCommitMessage(task: string): string {
   return `feat: ${normalisedTask}`;
 }
 
-export function buildSummary(
-  task: string,
-  repo: string,
-  commandCount: number,
-  branchName?: string,
-  taskType: SandboxTaskType = "feature-implementation",
-): string {
-  if (taskType === "code-review") {
-    return `Completed code review for "${task}" in ${repo} with ${commandCount} commands.`;
-  }
+const TASK_OUTCOMES: Record<SandboxTaskType, string> = {
+  "feature-implementation": "Implemented",
+  "code-review": "Completed code review for",
+  "test-suite": "Completed test suite run for",
+  "bug-fix": "Completed bug fix",
+  refactoring: "Completed refactoring",
+  documentation: "Completed documentation update",
+  migration: "Completed migration",
+};
 
-  if (taskType === "test-suite") {
-    return `Completed test suite run for "${task}" in ${repo} with ${commandCount} commands.`;
-  }
+export function buildSummary(params: {
+  task: string;
+  taskType: SandboxTaskType;
+  repo: string;
+  commandCount: number;
+  branchName?: string;
+}): string {
+  const branch = params.branchName ? ` on branch ${params.branchName}` : "";
 
-  if (taskType === "bug-fix") {
-    if (branchName) {
-      return `Completed bug fix "${task}" in ${repo} with ${commandCount} commands on branch ${branchName}.`;
-    }
-
-    return `Completed bug fix "${task}" in ${repo} with ${commandCount} commands.`;
-  }
-
-  if (taskType === "refactoring") {
-    if (branchName) {
-      return `Completed refactoring "${task}" in ${repo} with ${commandCount} commands on branch ${branchName}.`;
-    }
-
-    return `Completed refactoring "${task}" in ${repo} with ${commandCount} commands.`;
-  }
-
-  if (taskType === "documentation") {
-    if (branchName) {
-      return `Completed documentation update "${task}" in ${repo} with ${commandCount} commands on branch ${branchName}.`;
-    }
-
-    return `Completed documentation update "${task}" in ${repo} with ${commandCount} commands.`;
-  }
-
-  if (taskType === "migration") {
-    if (branchName) {
-      return `Completed migration "${task}" in ${repo} with ${commandCount} commands on branch ${branchName}.`;
-    }
-
-    return `Completed migration "${task}" in ${repo} with ${commandCount} commands.`;
-  }
-
-  if (branchName) {
-    return `Implemented "${task}" in ${repo} with ${commandCount} commands on branch ${branchName}.`;
-  }
-
-  return `Implemented "${task}" in ${repo} with ${commandCount} commands.`;
-}
-
-export function extractCommands(text: string): string[] {
-  const commands: string[] = [];
-  const codeBlocks = Array.from(
-    text.matchAll(/```(?:bash|sh|shell)?\s*([\s\S]*?)```/gi),
-    (match) => match[1],
-  );
-  const source = codeBlocks.length > 0 ? codeBlocks.join("\n") : text;
-
-  for (const rawLine of source.split("\n")) {
-    const command = normaliseCommandLine(rawLine);
-
-    if (!command) {
-      continue;
-    }
-
-    if (!commands.includes(command)) {
-      commands.push(command);
-    }
-  }
-
-  return commands;
+  return `${TASK_OUTCOMES[params.taskType]} "${params.task}" in ${params.repo} with ${params.commandCount} commands${branch}.`;
 }
 
 export function uniqueOutputLines(value: string): string[] {

@@ -1,0 +1,20 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "source": "https://standardcompute.com/data-privacy"
+    },
+    "dataLocation": {
+      "kind": "routed",
+      "source": "https://standardcompute.com/data-privacy"
+    },
+    "supportsResponseFormat": true
+  },
+  "overrides": {
+    "standardcompute": {
+      "isFeatured": true,
+      "costPer1kInputTokens": 0,
+      "costPer1kOutputTokens": 0
+    }
+  }
+}

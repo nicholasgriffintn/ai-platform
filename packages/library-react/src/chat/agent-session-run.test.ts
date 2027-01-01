@@ -41,13 +41,9 @@ function createScriptedSession(
     head: null,
     adopted: false,
     worktree: null,
-    events: {
-      // eslint-disable-next-line require-yield
-      async *[Symbol.asyncIterator]() {
-        return;
-      },
-    },
-    transport: {
+    homePath: "/home",
+    lastDiagnostic: () => null,
+    messages: {
       async *[Symbol.asyncIterator]() {
         for (;;) {
           if (closed) {
@@ -70,29 +66,49 @@ function createScriptedSession(
       const message: {
         id?: number;
         method?: string;
-        params?: { clientInfo?: { version?: unknown } };
       } = JSON.parse(payload);
 
       sent.push(message);
 
-      if (message.method === "initialize") {
-        const version = message.params?.clientInfo?.version;
+      const reply = (result: unknown) => push({ jsonrpc: "2.0", id: message.id, result });
 
-        push(
-          typeof version === "string" && version.length > 0
-            ? { id: message.id, result: { userAgent: "codex/test" } }
-            : { id: message.id, error: { code: -32600, message: "Missing client version" } },
-        );
-      }
-
-      if (message.method === "thread/start" || message.method === "thread/resume") {
-        push({ id: message.id, result: { thread: { id: threadId } } });
-      }
-
-      if (message.method === "turn/start") {
-        push({ id: message.id, result: {} });
-        push({ method: "item/agentMessage/delta", params: { delta: "done" } });
-        push({ method: "turn/completed", params: { turn: { id: "turn-1", status: "completed" } } });
+      switch (message.method) {
+        case "initialize":
+          reply({
+            protocolVersion: 1,
+            agentCapabilities: { sessionCapabilities: { resume: {} } },
+          });
+          break;
+        case "session/new":
+        case "session/resume":
+          reply({
+            ...(message.method === "session/new" ? { sessionId: threadId } : {}),
+            configOptions: [
+              {
+                type: "select",
+                id: "mode",
+                name: "Mode",
+                category: "mode",
+                currentValue: "workspace-write",
+                options: [{ value: "workspace-write", name: "Workspace" }],
+              },
+            ],
+          });
+          break;
+        case "session/prompt":
+          push({
+            jsonrpc: "2.0",
+            method: "session/update",
+            params: {
+              sessionId: threadId,
+              update: {
+                sessionUpdate: "agent_message_chunk",
+                content: { type: "text", text: "done" },
+              },
+            },
+          });
+          reply({ stopReason: "end_turn" });
+          break;
       }
     },
     stop: async () => {
@@ -128,7 +144,6 @@ function createBackend(options: {
         checkedAt: "2026-09-08T00:00:00Z",
         version: "0.153.4",
       })),
-      agentSupportsSessions: vi.fn(async () => true),
       startAgentSession: vi.fn(async () => scripted.session),
       readAgentThread: vi.fn(async () => stored),
       saveAgentThread: vi.fn(async (binding: AgentThreadBinding) => {
@@ -227,18 +242,19 @@ describe("streamAgentSessionRun", () => {
     expect(harness.backend.pickAgentDirectory).not.toHaveBeenCalled();
     expect(
       harness.scripted.sent.some(
-        (message) => (message as { method?: string }).method === "thread/start",
+        (message) => (message as { method?: string }).method === "session/new",
       ),
     ).toBe(true);
   });
 
-  it("starts a fresh native thread when the stored model or permissions no longer match", async () => {
+  it("keeps the native thread when the model or permissions change", async () => {
     const harness = createBackend({
+      threadId: "existing-thread",
       binding: {
         conversationId: "conversation-1",
         driver: "codex",
         directoryId: "directory-9",
-        threadId: "incompatible-thread",
+        threadId: "existing-thread",
         model: "gpt-5.5",
         reasoningEffort: null,
         permissionMode: "full_access",
@@ -246,13 +262,29 @@ describe("streamAgentSessionRun", () => {
       },
     });
 
-    await streamAgentSessionRun(runOptions(harness, "conversation-1"));
+    await expect(streamAgentSessionRun(runOptions(harness, "conversation-1"))).resolves.toBe(
+      "done",
+    );
 
-    expect(harness.backend.pickAgentDirectory).not.toHaveBeenCalled();
-    expect(
-      harness.scripted.sent.some(
-        (message) => (message as { method?: string }).method === "thread/start",
-      ),
-    ).toBe(true);
+    expect(harness.scripted.sent).toContainEqual(
+      expect.objectContaining({
+        method: "session/resume",
+        params: expect.objectContaining({ sessionId: "existing-thread" }),
+      }),
+    );
+  });
+
+  it("refuses to run when the agent does not offer the selected permission mode", async () => {
+    const harness = createBackend({});
+
+    await expect(
+      streamAgentSessionRun({
+        ...runOptions(harness, "conversation-1"),
+        permissionMode: "supervised",
+      }),
+    ).rejects.toThrow("does not offer the selected permission mode");
+    expect(harness.scripted.sent).not.toContainEqual(
+      expect.objectContaining({ method: "session/prompt" }),
+    );
   });
 });

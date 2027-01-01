@@ -82,7 +82,6 @@ function toSandboxContext(options: ChatRequestOptions["sandbox"]): SandboxContex
     installationId:
       typeof options?.installationId === "number" ? options.installationId : undefined,
     taskType: options?.taskType ?? undefined,
-    promptStrategy: options?.promptStrategy ?? undefined,
     delivery: toSandboxDeliveryLabel(options),
     environmentSetup: options?.environmentSetup
       ? getPromptText(

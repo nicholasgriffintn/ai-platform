@@ -87,6 +87,7 @@ export function deriveArtificialAnalysisScores(
   pushStrength(strengths, "reasoning", (scores.intelligence ?? 0) >= 4);
   pushStrength(strengths, "coding", (scores.coding ?? 0) >= 4);
   pushStrength(strengths, "agents", (scores.agentic ?? 0) >= 4);
+  pushStrength(strengths, "instruction", (scores.agentic ?? 0) >= 4);
   pushStrength(strengths, "low_cost", (scores.price ?? 0) >= 4);
   pushStrength(strengths, "fast_output", (scores.outputSpeed ?? 0) >= 4);
   pushStrength(strengths, "low_latency", (scores.firstTokenLatency ?? 0) >= 4);

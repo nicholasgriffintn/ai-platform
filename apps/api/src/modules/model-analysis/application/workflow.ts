@@ -13,8 +13,10 @@ import { fetchArtificialAnalysisModels } from "./artificialAnalysis";
 
 const logger = getLogger({ prefix: "services/model-analysis/workflow" });
 
-function reportModelPriceDrift(references: readonly ArtificialAnalysisModelRecord[]): number {
-  const report = detectModelPriceDrift(getModels(), references);
+async function reportModelPriceDrift(
+  references: readonly ArtificialAnalysisModelRecord[],
+): Promise<number> {
+  const report = detectModelPriceDrift(await getModels(), references);
 
   if (report.drifted.length === 0) {
     logger.info("Model catalogue prices agree with Artificial Analysis", {
@@ -57,7 +59,7 @@ export async function ingestArtificialAnalysisModels({
     ingested_at: ingestedAt,
   }));
   const storedModels = await new ArtificialAnalysisRepository(env).upsertMany(records);
-  const driftedModelPrices = reportModelPriceDrift(records);
+  const driftedModelPrices = await reportModelPriceDrift(records);
   const scheduledAt = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
   const scoringTaskId = await taskService.enqueueTask({
     id: `artificial-analysis-scoring:${sourceTaskId}`,

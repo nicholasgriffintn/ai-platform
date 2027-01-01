@@ -1,11 +1,9 @@
 import {
   resolveSandboxDeliveryPolicy,
   sandboxRunEventSchema,
-  sandboxPromptStrategySchema,
   type ExecuteSandboxRunPayload,
   type SandboxRunEvent,
   type SandboxModelSettings,
-  type SandboxPromptStrategy,
   type SandboxTaskType,
 } from "@ngriffin_uk/polychat-schemas";
 
@@ -25,7 +23,6 @@ interface SandboxFunctionArgs {
   repo: string;
   task: string;
   taskType?: SandboxTaskType;
-  promptStrategy?: string;
   shouldCommit?: boolean;
   timeoutSeconds?: number;
   installationId?: number;
@@ -35,14 +32,6 @@ interface SandboxRunStreamResult {
   runId: string;
   finalEvent?: SandboxRunEvent;
   lastEvent?: SandboxRunEvent;
-}
-
-function parsePromptStrategy(value: string | undefined): SandboxPromptStrategy | undefined {
-  const parsed = sandboxPromptStrategySchema.safeParse(
-    typeof value === "string" ? value.trim() : undefined,
-  );
-
-  return parsed.success ? parsed.data : undefined;
 }
 
 function parseInstallationId(args: SandboxFunctionArgs): number | undefined {
@@ -114,7 +103,6 @@ async function executeSandboxFunction(params: {
     task: args.task,
     taskType,
     model: sandboxOptions?.model,
-    promptStrategy: parsePromptStrategy(sandboxOptions?.promptStrategy || args.promptStrategy),
     deliveryPolicy: resolveSandboxDeliveryPolicy(
       sandboxOptions?.deliveryPolicy,
       typeof forceShouldCommit === "boolean"

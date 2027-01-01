@@ -94,7 +94,3 @@ export async function listSkillAvailability(
     resolveSkillAvailability(skill, input),
   );
 }
-
-export async function listReadySkills(input: SkillAvailabilityInput): Promise<SkillAvailability[]> {
-  return (await listSkillAvailability(input)).filter((skill) => skill.state === "ready");
-}

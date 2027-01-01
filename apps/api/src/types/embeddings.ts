@@ -110,11 +110,6 @@ export interface VectorEmbeddingRuntime extends Embedder, VectorStore {
   vectorStore: VectorStore;
 }
 
-export interface ResolvedEmbeddingRuntime {
-  target: EmbeddingRuntimeTarget;
-  runtime: VectorEmbeddingRuntime;
-}
-
 /**
  * Transitional contract for providers which still combine embedding, vector-store and
  * managed-knowledge-base operations. New retrieval code should depend on one of the

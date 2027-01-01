@@ -21,7 +21,7 @@ export async function resolveHostedAgentRunModel(params: {
   tier?: ModelTier;
 }): Promise<HostedAgentModelResolution> {
   const visibleModels = await filterModelsForUserAccess(
-    getModels(),
+    await getModels(),
     params.context.env,
     params.user.id,
     { shouldUseCache: false },

@@ -195,7 +195,6 @@ export function ProjectConversationPage({
                   installationId: codingEnvironment.installationId,
                   repo: codingEnvironment.repository,
                   taskType,
-                  promptStrategy: codingEnvironment.promptStrategy,
                   deliveryPolicy: codingEnvironment.deliveryPolicy,
                   environmentSetup: codingEnvironment.environmentSetup,
                   timeoutSeconds: codingEnvironment.timeoutSeconds,

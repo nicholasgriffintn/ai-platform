@@ -14,7 +14,7 @@ import { defineResource } from "~/infrastructure/http/resource";
 import { recordDeviceActivity } from "~/modules/discover/application/device-activity";
 import { forgetDeviceActivity } from "~/modules/discover/application/device-documents";
 import { heartbeatMachine } from "~/modules/machines/application";
-import { callMachineRun } from "~/modules/machines/application/runs";
+import { callMachineRuns, requireMachineRun } from "~/modules/machines/application/runs";
 
 const app = new Hono();
 const machineParamsSchema = z.object({ machine_id: z.string().min(1).max(128) });
@@ -69,7 +69,9 @@ defineResource(app, { idParam: "machine_id", tags: ["machines"] }, (machines) =>
     summary: "Claim the next run for this machine",
     paramSchema: machineParamsSchema,
     handler: ({ serviceContext, params }) =>
-      callMachineRun(serviceContext, params.machine_id, "/claim"),
+      callMachineRuns(serviceContext, params.machine_id, (runs) => runs.claimRun(), {
+        ownerOnly: true,
+      }),
   });
 
   runs.collectionAction("update", {
@@ -77,8 +79,12 @@ defineResource(app, { idParam: "machine_id", tags: ["machines"] }, (machines) =>
     summary: "Report progress for a claimed run",
     paramSchema: machineParamsSchema,
     bodySchema: machineRunUpdateSchema,
-    handler: ({ serviceContext, params, body }) =>
-      callMachineRun(serviceContext, params.machine_id, "/update", body),
+    handler: async ({ serviceContext, params, body }) =>
+      requireMachineRun(
+        await callMachineRuns(serviceContext, params.machine_id, (runs) => runs.updateRun(body), {
+          ownerOnly: true,
+        }),
+      ),
   });
 });
 

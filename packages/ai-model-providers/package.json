@@ -30,7 +30,9 @@
     "@ngriffin_uk/polychat-schemas": "workspace:^",
     "@ngriffin_uk/polychat-utility-core": "workspace:^",
     "@ngriffin_uk/polychat-utility-server": "workspace:^",
-    "aws4fetch": "1.0.20"
+    "aws4fetch": "1.0.20",
+    "jose": "6.3.1",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@ngriffin_uk/polychat-config": "workspace:^",

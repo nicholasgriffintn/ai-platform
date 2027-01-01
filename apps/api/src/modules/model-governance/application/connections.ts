@@ -5,7 +5,7 @@ import {
   HuggingFaceHubClient,
   listProviderManifests,
   type ProviderAdapterContext,
-  providerManifest,
+  providerDefinition,
 } from "@ngriffin_uk/polychat-ai-model-providers";
 import type {
   ConnectionCheck,
@@ -88,7 +88,7 @@ export async function resolveProviderContext(
   ]);
 
   if (!connection) {
-    throw conflict(`Connect ${providerManifest(provider).name} under Models › Governance first`);
+    throw conflict(`Connect ${providerDefinition(provider).name} under Models › Governance first`);
   }
 
   return { credentials: { secrets, config: connection.config }, fetcher: defaultFetcher, hub };
@@ -104,8 +104,10 @@ export async function listProviderCatalogue(
     .get(ModelConnectionRepository)
     .listConnections(workspaceId);
 
+  const manifests = await listProviderManifests();
+
   return {
-    providers: listProviderManifests().map((manifest) => {
+    providers: manifests.map((manifest) => {
       const connection = connections.find((item) => item.provider === manifest.id);
 
       return { manifest, connection: connection ? toModelConnection(connection) : null };
@@ -119,7 +121,7 @@ async function mergedCredentials(
   provider: ModelProviderId,
   request: SaveModelConnectionRequest,
 ) {
-  const manifest = providerManifest(provider);
+  const manifest = providerDefinition(provider);
   const existing = await context.repositories
     .get(ModelConnectionRepository)
     .getSecrets(workspaceId, provider);
@@ -172,7 +174,7 @@ async function runCheck(
 
   return withProviderErrors(
     () => createConnectionChecker(provider, { credentials, fetcher: defaultFetcher, hub }).check(),
-    { unauthorised: `${providerManifest(provider).name} rejected these credentials` },
+    { unauthorised: `${providerDefinition(provider).name} rejected these credentials` },
   );
 }
 

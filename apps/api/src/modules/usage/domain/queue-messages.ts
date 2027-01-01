@@ -23,11 +23,3 @@ export const usageQueueMessageSchema = z.discriminatedUnion("kind", [
 
 export type InfraUsageQueueMessage = z.infer<typeof infraUsageQueueMessageSchema>;
 export type UsageQueueMessage = z.infer<typeof usageQueueMessageSchema>;
-
-const USAGE_QUEUE_MESSAGE_KINDS = new Set<unknown>(["infra_usage", "usage_events"]);
-
-export function isUsageQueueMessage<T extends object>(
-  body: T | UsageQueueMessage,
-): body is UsageQueueMessage {
-  return "kind" in body && USAGE_QUEUE_MESSAGE_KINDS.has(body.kind);
-}

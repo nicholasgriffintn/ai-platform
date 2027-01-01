@@ -17,6 +17,7 @@ import {
   type BenchmarkRunDetail,
   type BenchmarkStanding,
   type ModelBenchmarkStanding,
+  type ModelConfig,
 } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
@@ -51,12 +52,15 @@ function latestPerEntrant(records: readonly BenchmarkRunRecord[]): BenchmarkRunR
   return [...latest.values()];
 }
 
-function artificialAnalysisFor(record: BenchmarkRunRecord): BenchmarkArtificialAnalysis | null {
+function artificialAnalysisFor(
+  record: BenchmarkRunRecord,
+  catalogue: ModelConfig,
+): BenchmarkArtificialAnalysis | null {
   if (record.entrant.kind !== "model") {
     return null;
   }
 
-  const analysis = getModels()[record.entrant.modelId]?.artificialAnalysis;
+  const analysis = catalogue[record.entrant.modelId]?.artificialAnalysis;
 
   return analysis
     ? {
@@ -67,7 +71,7 @@ function artificialAnalysisFor(record: BenchmarkRunRecord): BenchmarkArtificialA
     : null;
 }
 
-function toStanding(record: BenchmarkRunRecord): BoardStanding {
+function toStanding(record: BenchmarkRunRecord, catalogue: ModelConfig): BoardStanding {
   return {
     runId: record.id,
     entrant: record.entrant,
@@ -79,7 +83,7 @@ function toStanding(record: BenchmarkRunRecord): BoardStanding {
         ? null
         : record.cost_usd / record.items_total,
     latencyP50Ms: record.latency_p50_ms ?? null,
-    artificialAnalysis: artificialAnalysisFor(record),
+    artificialAnalysis: artificialAnalysisFor(record, catalogue),
   };
 }
 
@@ -141,6 +145,7 @@ export async function buildBoards(
   options: { includeHuman: boolean },
 ): Promise<BenchmarkBoard[]> {
   const official = await listOfficialRuns(repositories);
+  const catalogue = await getModels();
   const human = options.includeHuman
     ? (await repositories.get(BenchmarkRunRepository).listCompletedBoardRuns("human")).filter(
         isCurrent,
@@ -151,7 +156,9 @@ export async function buildBoards(
     benchmark: benchmark.summary,
     standings: rankStandings(
       benchmark,
-      official.filter((record) => record.benchmark_id === benchmark.summary.id).map(toStanding),
+      official
+        .filter((record) => record.benchmark_id === benchmark.summary.id)
+        .map((record) => toStanding(record, catalogue)),
     ),
     human: humanStanding(human.filter((record) => record.benchmark_id === benchmark.summary.id)),
   }));

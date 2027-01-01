@@ -605,7 +605,6 @@ export async function updateProject(
           coding_execution_provider: codingEnvironment?.executionProvider ?? "polychat",
           coding_installation_id: codingEnvironment?.installationId ?? null,
           coding_repository: codingEnvironment?.repository ?? null,
-          coding_prompt_strategy: codingEnvironment?.promptStrategy ?? "auto",
           coding_should_commit: codingEnvironment
             ? sandboxDeliveryPolicyCreatesCommit(codingEnvironment.deliveryPolicy)
             : true,

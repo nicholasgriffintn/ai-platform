@@ -1,5 +1,6 @@
 import { ProviderLibrary } from "@ngriffin_uk/polychat-ai-providers";
 import type {
+  HardwareOption,
   HostManifest,
   ModelProviderId,
   ProviderManifest,
@@ -33,6 +34,7 @@ import {
   VertexHost,
   VertexTrainer,
 } from "./google/vertex.js";
+import { defaultFetcher, type Fetcher } from "./http.js";
 import { HuggingFaceEndpointsHost } from "./huggingface/endpoints.js";
 import { HuggingFaceConnectionChecker, HuggingFaceInferenceHost } from "./huggingface/inference.js";
 import { HuggingFaceJobsTrainer } from "./huggingface/jobs.js";
@@ -59,9 +61,12 @@ import {
 import type {
   ConnectionChecker,
   Host,
+  HostDefinition,
   ModelProviderAdapters,
   ProviderAdapterContext,
+  ProviderDefinition,
   Trainer,
+  TrainerDefinition,
 } from "./types.js";
 
 export const MODEL_PROVIDERS: Record<ModelProviderId, ModelProviderAdapters> = {
@@ -206,32 +211,74 @@ export const modelProviderLibrary = new ProviderLibrary<
   },
 });
 
-export function listProviderManifests(): ProviderManifest[] {
-  return Object.values(MODEL_PROVIDERS).map((adapters) => adapters.manifest);
+function loadHardware<T extends TrainerDefinition | HostDefinition>(
+  definition: T,
+  fetcher: Fetcher,
+): Promise<HardwareOption[]> {
+  return typeof definition.hardware === "function"
+    ? definition.hardware(fetcher)
+    : Promise.resolve(definition.hardware);
 }
 
-export function providerManifest(provider: ModelProviderId): ProviderManifest {
+export async function listProviderManifests(
+  fetcher: Fetcher = defaultFetcher,
+): Promise<ProviderManifest[]> {
+  const withHardware = async <T extends TrainerDefinition | HostDefinition>(definition: T) => ({
+    ...definition,
+    hardware: await loadHardware(definition, fetcher).catch(() => []),
+  });
+
+  return Promise.all(
+    Object.values(MODEL_PROVIDERS).map(async ({ manifest }) => ({
+      ...manifest,
+      trainers: await Promise.all(manifest.trainers.map(withHardware)),
+      hosts: await Promise.all(manifest.hosts.map(withHardware)),
+    })),
+  );
+}
+
+export function providerDefinition(provider: ModelProviderId): ProviderDefinition {
   return MODEL_PROVIDERS[provider].manifest;
 }
 
-export function trainerManifest(provider: ModelProviderId, target: string): TrainerManifest {
-  const manifest = MODEL_PROVIDERS[provider].manifest.trainers.find((item) => item.id === target);
+export function trainerDefinition(provider: ModelProviderId, target: string): TrainerDefinition {
+  const definition = MODEL_PROVIDERS[provider].manifest.trainers.find((item) => item.id === target);
 
-  if (!manifest) {
+  if (!definition) {
     throw unsupported(`${provider} has no trainer called ${target}`);
   }
 
-  return manifest;
+  return definition;
 }
 
-export function hostManifest(provider: ModelProviderId, target: string): HostManifest {
-  const manifest = MODEL_PROVIDERS[provider].manifest.hosts.find((item) => item.id === target);
+export function hostDefinition(provider: ModelProviderId, target: string): HostDefinition {
+  const definition = MODEL_PROVIDERS[provider].manifest.hosts.find((item) => item.id === target);
 
-  if (!manifest) {
+  if (!definition) {
     throw unsupported(`${provider} has no host called ${target}`);
   }
 
-  return manifest;
+  return definition;
+}
+
+export async function loadTrainerManifest(
+  provider: ModelProviderId,
+  target: string,
+  fetcher: Fetcher = defaultFetcher,
+): Promise<TrainerManifest> {
+  const definition = trainerDefinition(provider, target);
+
+  return { ...definition, hardware: await loadHardware(definition, fetcher) };
+}
+
+export async function loadHostManifest(
+  provider: ModelProviderId,
+  target: string,
+  fetcher: Fetcher = defaultFetcher,
+): Promise<HostManifest> {
+  const definition = hostDefinition(provider, target);
+
+  return { ...definition, hardware: await loadHardware(definition, fetcher) };
 }
 
 export function createTrainer(
@@ -239,7 +286,7 @@ export function createTrainer(
   target: string,
   context: ProviderAdapterContext,
 ): Trainer {
-  trainerManifest(provider, target);
+  trainerDefinition(provider, target);
 
   return modelProviderLibrary.resolve("trainer", adapterName(provider, target), context);
 }
@@ -249,7 +296,7 @@ export function createHost(
   target: string,
   context: ProviderAdapterContext,
 ): Host {
-  hostManifest(provider, target);
+  hostDefinition(provider, target);
 
   return modelProviderLibrary.resolve("host", adapterName(provider, target), context);
 }

@@ -34,24 +34,16 @@ export type {
   AssistantMessageData,
   AssistantPersona,
   AssistantPersonaExample,
-  AsyncInvocationContentHints,
-  AsyncInvocationData,
-  AsyncInvocationPollConfig,
-  AsyncInvocationStatus,
   Attachment,
   ChatInput,
   ChatMode,
   ChatRequestOptions,
   ChatRole,
-  ContentType,
   CreateChatCompletionsResponse,
   Message,
   MessageContent,
-  MessageDataPayload,
   MessagePart,
   Platform,
-  ProviderExecutionParams,
-  ReasoningControls,
 } from "@ngriffin_uk/polychat-ai-providers";
 
 export interface IBody {
@@ -116,8 +108,6 @@ export type ChatCompletionParameters = Omit<ProviderChatCompletionParameters, "e
   acting_rules_suspended?: boolean;
   settings_disabled_tools?: string[];
 };
-
-export type ChatCompletionParametersWithModel = ChatCompletionParameters;
 
 export type CoreChatOptions = ChatCompletionParameters & {
   anonymousUser?: any;

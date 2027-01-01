@@ -1,0 +1,18 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://platform.minimax.io/protocol/privacy-policy"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["us"],
+      "source": "https://platform.minimax.io/protocol/privacy-policy"
+    }
+  },
+  "overrides": {
+    "MiniMax-M3": {
+      "isFeatured": true
+    }
+  }
+}

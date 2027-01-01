@@ -81,6 +81,7 @@ minimumReleaseAgeExclude:
   - "@opencode/simulation@2.0.27"
   - "@opencode/util@2.0.27"
   - ai@7.0.138
+  - croner@11.2.2
 
 onlyBuiltDependencies:
   - better-sqlite3

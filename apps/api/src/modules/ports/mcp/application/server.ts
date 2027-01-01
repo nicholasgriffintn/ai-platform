@@ -1,111 +1,88 @@
 import {
-  JSON_RPC_ERRORS,
-  type JsonRpcPayload,
-  type JsonRpcResponse,
-} from "@ngriffin_uk/polychat-schemas";
-import { isRecord } from "@ngriffin_uk/polychat-utility-core";
-import {
-  dispatchJsonRpcPayload,
-  JsonRpcError,
-  type JsonRpcHandlers,
-} from "@ngriffin_uk/polychat-utility-server/json-rpc";
+  createMcpHandler,
+  ProtocolError,
+  Server,
+  type CallToolResult,
+  type Tool,
+} from "@modelcontextprotocol/server";
+import { toJsonRpcError } from "@ngriffin_uk/polychat-utility-server/json-rpc";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 
-import { callMcpPortTool, callWorkMcpTool, listMcpPortTools, listWorkMcpTools } from "./tools";
-import { prefersEventStream, toEventStreamResponse } from "./transport";
+import {
+  callMcpPortTool,
+  callWorkMcpTool,
+  listMcpPortTools,
+  listWorkMcpTools,
+  type McpPortToolCall,
+} from "./tools";
 import type { WorkRunAccess } from "./work-access";
 
-export const MCP_SERVER_PROTOCOL_VERSION = "2025-06-18";
-export const MCP_SERVER_INFO = { name: "polychat", version: "1.0.0" } as const;
+const MCP_SERVER_INFO = { name: "polychat", version: "1.0.0" } as const;
 
-export interface McpPortRequest {
-  context: ServiceContext;
-  payload: JsonRpcPayload;
-  accept: string | null;
-  appUrl: string;
+interface McpPort {
+  instructions: string;
+  listTools: () => Tool[] | Promise<Tool[]>;
+  callTool: (call: McpPortToolCall) => Promise<CallToolResult>;
 }
 
-function readCallParams(params: unknown): { name: string; arguments: unknown } {
-  const record = isRecord(params) ? params : {};
+async function answer<T>(run: () => T | Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    const { code, message, data } = toJsonRpcError(error);
 
-  if (typeof record.name !== "string" || !record.name) {
-    throw new JsonRpcError(JSON_RPC_ERRORS.invalidParams, "tools/call needs a tool name");
+    throw new ProtocolError(code, message, data);
   }
-
-  return { name: record.name, arguments: record.arguments };
 }
 
-function mcpHandlers(context: ServiceContext, appUrl: string): JsonRpcHandlers {
-  return {
-    initialize: () => ({
-      protocolVersion: MCP_SERVER_PROTOCOL_VERSION,
-      capabilities: { tools: {} },
-      serverInfo: MCP_SERVER_INFO,
-      instructions:
-        "Polychat's tools and the person's teammates, under the API key owner's authority. Tools that change shared state, send, spend or delete wait for approval in Polychat rather than running from here.",
-    }),
-    "notifications/initialized": () => undefined,
-    ping: () => ({}),
-    "tools/list": async () => ({ tools: await listMcpPortTools(context) }),
-    "tools/call": (params) => callMcpPortTool(context, { ...readCallParams(params), appUrl }),
-  };
+function createPortServer(port: McpPort, appUrl: string): Server {
+  const server = new Server(MCP_SERVER_INFO, {
+    capabilities: { tools: {} },
+    instructions: port.instructions,
+  });
+
+  server.setRequestHandler("tools/list", () =>
+    answer(async () => ({ tools: await port.listTools() })),
+  );
+  server.setRequestHandler("tools/call", ({ params }) =>
+    answer(() => port.callTool({ name: params.name, arguments: params.arguments, appUrl })),
+  );
+
+  return server;
 }
 
-function workMcpHandlers(
+function servePort(request: Request, body: unknown, port: McpPort): Promise<Response> {
+  const appUrl = new URL(request.url).origin;
+
+  return createMcpHandler(() => createPortServer(port, appUrl)).fetch(request, {
+    parsedBody: body,
+  });
+}
+
+export function handleMcpRequest(
   context: ServiceContext,
-  access: WorkRunAccess,
-  appUrl: string,
-): JsonRpcHandlers {
-  return {
-    initialize: () => ({
-      protocolVersion: MCP_SERVER_PROTOCOL_VERSION,
-      capabilities: { tools: {} },
-      serverInfo: MCP_SERVER_INFO,
-      instructions:
-        "Polychat Work for the teammate you are acting as: read and update tasks, post to their threads, raise cases, ask for review, and use the workspace's documents and memory. Anything that needs a person waits in their Inbox.",
-    }),
-    "notifications/initialized": () => undefined,
-    ping: () => ({}),
-    "tools/list": () => ({ tools: listWorkMcpTools(access) }),
-    "tools/call": (params) =>
-      callWorkMcpTool(context, access, { ...readCallParams(params), appUrl }),
-  };
-}
-
-async function respond(
-  payload: JsonRpcPayload,
-  accept: string | null,
-  handlers: JsonRpcHandlers,
-): Promise<JsonRpcResponse | JsonRpcResponse[] | Response | null> {
-  const responses = await dispatchJsonRpcPayload(payload, handlers);
-
-  if (responses.length === 0) {
-    return null;
-  }
-
-  if (prefersEventStream(accept)) {
-    return toEventStreamResponse(responses);
-  }
-
-  return Array.isArray(payload) ? responses : (responses[0] ?? null);
-}
-
-export function handleMcpRequest({
-  context,
-  payload,
-  accept,
-  appUrl,
-}: McpPortRequest): Promise<JsonRpcResponse | JsonRpcResponse[] | Response | null> {
-  return respond(payload, accept, mcpHandlers(context, appUrl));
+  request: Request,
+  body?: unknown,
+): Promise<Response> {
+  return servePort(request, body, {
+    instructions:
+      "Polychat's tools and the person's teammates, under the API key owner's authority. Tools that change shared state, send, spend or delete wait for approval in Polychat rather than running from here.",
+    listTools: () => listMcpPortTools(context),
+    callTool: (call) => callMcpPortTool(context, call),
+  });
 }
 
 export function handleWorkMcpRequest(
-  request: McpPortRequest & { access: WorkRunAccess },
-): Promise<JsonRpcResponse | JsonRpcResponse[] | Response | null> {
-  return respond(
-    request.payload,
-    request.accept,
-    workMcpHandlers(request.context, request.access, request.appUrl),
-  );
+  context: ServiceContext,
+  access: WorkRunAccess,
+  request: Request,
+  body: unknown,
+): Promise<Response> {
+  return servePort(request, body, {
+    instructions:
+      "Polychat Work for the teammate you are acting as: read and update tasks, post to their threads, raise cases, ask for review, and use the workspace's documents and memory. Anything that needs a person waits in their Inbox.",
+    listTools: () => listWorkMcpTools(access),
+    callTool: (call) => callWorkMcpTool(context, access, call),
+  });
 }

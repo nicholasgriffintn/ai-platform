@@ -32,8 +32,8 @@ import { WorkspaceRepository } from "~/modules/workspaces/infrastructure/Workspa
 import type { ChatCompletionParameters } from "~/types";
 
 import { startMachineAgentTurn } from "./agent-turn";
-import { parseMachineSnapshot, pollMachineRun } from "./machine-run-polling";
-import { callMachineRun } from "./runs";
+import { pollMachineRun } from "./machine-run-polling";
+import { createMachineRun } from "./runs";
 
 function machineMessages(messages: ChatCompletionParameters["messages"]): MachineRunMessages {
   return (messages ?? []).flatMap((message) => {
@@ -190,9 +190,7 @@ export async function executeMachineChatResponse(
     messages,
   };
   const parsedRequest = machineRunRequestSchema.parse(request);
-  const created = await parseMachineSnapshot(
-    await callMachineRun(context, model.machineId, "/create", parsedRequest),
-  );
+  const created = await createMachineRun(context, model.machineId, parsedRequest);
   const deadline = await machineRunDeadline(params);
   const poll = (onText: (text: string) => void) =>
     pollMachineRun(context, model.machineId, parsedRequest.id, created, deadline, onText);

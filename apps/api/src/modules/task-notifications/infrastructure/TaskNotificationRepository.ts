@@ -1,5 +1,4 @@
 import {
-  TASK_NOTIFICATION_PROTOCOL_VERSION,
   createTaskInboxItemId,
   parseTaskInboxItemId,
   type RegisterTaskNotification,
@@ -573,4 +572,4 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
   }
 }
 
-export { DEFAULT_PREFERENCES, TASK_NOTIFICATION_PROTOCOL_VERSION };
+export { DEFAULT_PREFERENCES };

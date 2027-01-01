@@ -1,7 +1,5 @@
 import {
-  parseAgentProcessOutput,
   setDesktopExecutionBackend,
-  type AgentSessionSpec,
   type AgentWorkspaceOptions,
   type DesktopAgentSession,
   type DesktopBackend,
@@ -25,14 +23,10 @@ import {
   localConversationSchema,
   localMessageSchema,
   type DesktopModelRunRequest,
-  type DesktopAgentProcessRunRequest,
   type AgentRuntimeVendor,
-  type AgentSessionEvent,
   type AgentThreadBinding,
   type DesktopSessionToken,
   type DesktopStreamEvent,
-  type ModelRuntimeFailure,
-  type AgentRuntimeFailure,
 } from "@ngriffin_uk/polychat-schemas";
 import { createAsyncEventQueue, generateId } from "@ngriffin_uk/polychat-utility-core";
 import { getVersion } from "@tauri-apps/api/app";
@@ -69,6 +63,7 @@ export interface ConnectedDesktopBackend extends DesktopBackend {
 const sessionDescriptorSchema = z.object({
   sessionKey: z.string().min(1),
   directoryPath: z.string().min(1),
+  homePath: z.string().min(1),
   head: z.string().nullable(),
   adopted: z.boolean(),
   worktree: agentWorktreeSchema.nullable(),
@@ -90,11 +85,10 @@ async function startAgentSession(
   driver: AgentRuntimeVendor,
   directoryId: string,
   conversationId: string,
-  session?: AgentSessionSpec,
-  workspace?: AgentWorkspaceOptions,
+  workspace: AgentWorkspaceOptions,
 ): Promise<DesktopAgentSession> {
-  const clientVersion = driver === "codex" ? await getVersion().catch(() => undefined) : undefined;
-  const queue = createAsyncEventQueue<AgentSessionEvent>();
+  const clientVersion = await getVersion().catch(() => undefined);
+  let lastDiagnostic: string | null = null;
   const lines = createAsyncEventQueue<string>();
   const channel = new Channel();
 
@@ -103,7 +97,7 @@ async function startAgentSession(
     const event = sessionEventSchema.safeParse(raw);
 
     if (!event.success) {
-      queue.push({ type: "diagnostic", message: "The desktop bridge sent an unreadable event." });
+      lastDiagnostic = "The desktop bridge sent an unreadable event.";
 
       return;
     }
@@ -115,15 +109,13 @@ async function startAgentSession(
     }
 
     if (event.data.type === "diagnostic") {
-      queue.push({ type: "diagnostic", message: event.data.message });
+      lastDiagnostic = event.data.message;
 
       return;
     }
 
     if (event.data.type === "exited") {
-      queue.push({ type: "session.exited", reason: "The agent process stopped." });
       lines.close();
-      queue.close();
     }
   };
 
@@ -133,12 +125,7 @@ async function startAgentSession(
         driver,
         directoryId,
         conversationId,
-        sessionId: session?.sessionId ?? null,
-        resume: session?.resume ?? false,
-        isolated: session?.isolated ?? false,
-        sandboxed: session?.sandboxed ?? false,
-        worktree: workspace?.worktree ?? false,
-        mcpConfig: session?.mcpConfig ?? null,
+        worktree: workspace.worktree,
       },
       onEvent: channel,
     }),
@@ -148,18 +135,18 @@ async function startAgentSession(
     sessionKey: descriptor.sessionKey,
     clientVersion,
     directoryPath: descriptor.directoryPath,
+    homePath: descriptor.homePath,
     head: descriptor.head,
     adopted: descriptor.adopted,
     worktree: descriptor.worktree,
-    events: queue.events,
-    transport: lines.events,
+    messages: lines.events,
+    lastDiagnostic: () => lastDiagnostic,
     send: async (payload: string) => {
       await invoke("send_agent_session", { sessionKey: descriptor.sessionKey, payload });
     },
     stop: async () => {
       await invoke("stop_agent_session", { sessionKey: descriptor.sessionKey });
       lines.close();
-      queue.close();
     },
   };
 }
@@ -212,18 +199,8 @@ export const tauriDesktopBackend: ConnectedDesktopBackend = {
     ),
   discoverModels: async (endpointId) =>
     discoveredModelSchema.array().parse(await invoke("discover_models", { endpointId })),
-  startAgentProcessRun: async (request: DesktopAgentProcessRunRequest) =>
-    startRun(
-      "start_agent_process_run",
-      { request },
-      "agent-error",
-      "cancel_agent_process_run",
-      parseAgentProcessOutput,
-    ),
   probeAgentTool: async (driver: AgentRuntimeVendor) =>
     agentToolStateSchema.parse(await invoke("probe_agent_tool", { driver })),
-  agentSupportsSessions: async (driver: AgentRuntimeVendor) =>
-    z.boolean().parse(await invoke("agent_supports_sessions", { driver })),
   startAgentSession,
   readAgentThread: async (conversationId: string) =>
     agentThreadBindingSchema
@@ -294,69 +271,48 @@ export const tauriDesktopBackend: ConnectedDesktopBackend = {
   revokeAgentDirectory: async (directoryId) => {
     await invoke("revoke_agent_directory", { directoryId });
   },
-  startModelRun: async (request: DesktopModelRunRequest): Promise<DesktopRun> =>
-    startRun("start_model_run", { request }, "unknown"),
-};
+  startModelRun: async (request: DesktopModelRunRequest): Promise<DesktopRun> => {
+    const runId = generateId();
+    const queue = createAsyncEventQueue<DesktopStreamEvent>();
+    const channel = new Channel();
 
-type RunFailure = ModelRuntimeFailure | AgentRuntimeFailure;
-
-function startRun(
-  command: string,
-  args: Record<string, unknown>,
-  refusalFailure: RunFailure,
-  cancelCommand = "cancel_model_run",
-  parseOutput?: (runId: string, line: string) => DesktopStreamEvent,
-): Promise<DesktopRun> {
-  const runId = generateId();
-  const queue = createAsyncEventQueue<DesktopStreamEvent>();
-  const channel = new Channel();
-
-  const fail = (failure: RunFailure, cause: unknown) => {
-    queue.push({
-      type: "failed",
-      runId,
-      failure,
-      message: describeRunFailure(cause),
-    });
-    queue.close();
-  };
-
-  // oxlint-disable-next-line unicorn/prefer-add-event-listener -- Tauri Channel exposes onmessage assignment as its API, not an EventTarget
-  channel.onmessage = (raw) => {
-    const event = desktopStreamEventSchema.safeParse(raw);
-
-    if (!event.success) {
-      fail("unknown", "The desktop bridge sent an event this version cannot read.");
-
-      return;
-    }
-
-    if (event.data.type === "raw-output" && parseOutput) {
-      for (const line of event.data.data.split("\n")) {
-        if (line.trim()) {
-          queue.push(parseOutput(runId, line));
-        }
-      }
-    } else if (event.data.type !== "raw-output") {
-      queue.push(event.data);
-    }
-
-    if (event.data.type === "finished" || event.data.type === "failed") {
+    const fail = (cause: unknown) => {
+      queue.push({
+        type: "failed",
+        runId,
+        failure: "unknown",
+        message: describeRunFailure(cause),
+      });
       queue.close();
-    }
-  };
+    };
 
-  void invoke(command, { runId, ...args, onEvent: channel }).catch((cause) =>
-    fail(refusalFailure, cause),
-  );
+    // oxlint-disable-next-line unicorn/prefer-add-event-listener -- Tauri Channel exposes onmessage assignment as its API, not an EventTarget
+    channel.onmessage = (raw) => {
+      const event = desktopStreamEventSchema.safeParse(raw);
 
-  return Promise.resolve({
-    runId,
-    cancel: () => {
-      void invoke(cancelCommand, { runId });
-    },
-    events: queue.events,
-  });
-}
+      if (!event.success) {
+        fail("The desktop bridge sent an event this version cannot read.");
+
+        return;
+      }
+
+      queue.push(event.data);
+
+      if (event.data.type === "finished" || event.data.type === "failed") {
+        queue.close();
+      }
+    };
+
+    void invoke("start_model_run", { runId, request, onEvent: channel }).catch(fail);
+
+    return {
+      runId,
+      cancel: () => {
+        void invoke("cancel_model_run", { runId });
+      },
+      events: queue.events,
+    };
+  },
+};
 
 setDesktopExecutionBackend(tauriDesktopBackend);

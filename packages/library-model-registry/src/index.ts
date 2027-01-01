@@ -8,7 +8,6 @@ export * from "./documents.js";
 export * from "./errors.js";
 export * from "./evidence.js";
 export * from "./inspection/formats.js";
-export * from "./inspection/gguf.js";
 export * from "./inspection/pickle.js";
 export * from "./inspection/readers.js";
 export * from "./inspection/repository.js";

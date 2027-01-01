@@ -26,30 +26,10 @@ export function describeSandboxEvent(event: SandboxRunEvent): string {
   switch (event.type) {
     case "run_started":
       return "Run started";
-    case "repo_context_collected":
-      return event.message || "Repository context collected";
-    case "planning_started":
-      return "Generating implementation plan";
-    case "planning_completed":
-      return "Plan generated";
-    case "prompt_strategy_selected":
-      return event.promptStrategy
-        ? `Prompt strategy selected: ${event.promptStrategy}`
-        : event.message || "Prompt strategy selected";
     case "plan_updated":
       return "Plan updated during execution";
     case "agent_step_started":
       return `Agent step ${event.agentStep ?? "?"} started`;
-    case "agent_decision":
-      return `Agent action: ${event.action ?? "unknown"}${event.reasoning ? ` (${event.reasoning})` : ""}`;
-    case "agent_decision_invalid":
-      return event.error ? `Agent decision invalid: ${event.error}` : "Agent decision invalid";
-    case "agent_repetition_detected":
-      return event.message || "Repeated action detected; forcing replanning";
-    case "agent_step_budget_extended":
-      return `Step budget extended by ${event.extendedBy ?? "?"} (new max ${event.maxSteps ?? "?"})`;
-    case "agent_step_budget_exhausted":
-      return event.error || "Agent step budget exhausted";
     case "file_read":
       return `Read ${event.path ?? "file"}${event.error ? ` (failed: ${event.error})` : ""}`;
     case "agent_finished":
@@ -58,14 +38,12 @@ export function describeSandboxEvent(event: SandboxRunEvent): string {
       return `Task failed: ${event.error ?? "Unknown error"}`;
     case "task_cancelled":
       return event.error || "Task cancelled";
-    case "command_batch_ready":
-      return `Prepared ${event.commandTotal ?? "?"} commands`;
     case "command_started":
-      return `Running command ${event.commandIndex ?? "?"}/${event.commandTotal ?? "?"}: ${event.command ?? ""}`;
+      return `Running command: ${event.command ?? ""}`;
     case "command_output":
       return `${event.stream ?? "output"}: ${event.output ?? ""}`.trim();
     case "command_completed":
-      return `Completed command ${event.commandIndex ?? "?"}/${event.commandTotal ?? "?"}`;
+      return `Completed command: ${event.command ?? ""}`;
     case "command_failed":
       return `Command failed: ${event.command ?? "unknown command"}`;
     case "command_approval_requested":
@@ -138,12 +116,6 @@ export function describeSandboxEvent(event: SandboxRunEvent): string {
       return `Run failed: ${event.error ?? "Unknown error"}`;
     case "file_changed":
       return `File ${event.changeType ?? "changed"}: ${event.path ?? "unknown"}`;
-    case "script_started":
-      return `Running ${event.language ?? "script"} (${event.commandIndex ?? "?"}/${event.commandTotal ?? "?"})`;
-    case "script_completed":
-      return `Script completed (${event.commandIndex ?? "?"}/${event.commandTotal ?? "?"})`;
-    case "script_failed":
-      return `Script failed: ${event.error ?? "unknown error"}`;
     case "quality_gate_output":
       return `${event.stream ?? "quality gate output"}: ${event.output ?? ""}`.trim();
     case "run_instruction_submitted":

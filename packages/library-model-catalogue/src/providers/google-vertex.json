@@ -1,0 +1,25 @@
+{
+  "include": "^gemini-",
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "account_setting",
+      "source": "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance"
+    },
+    "dataLocation": {
+      "kind": "deployment",
+      "source": "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/data-residency"
+    }
+  },
+  "overrides": {
+    "gemini-3.1-flash-lite": {
+      "isFeatured": true
+    },
+    "gemini-3.5-flash": {
+      "isFeatured": true
+    },
+    "gemini-3.8-flash": {
+      "isFeatured": true
+    }
+  }
+}

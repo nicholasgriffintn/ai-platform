@@ -12,16 +12,12 @@ import type { AuthoredSkillScope } from "~/modules/skills/infrastructure/Authore
 
 import { listStoredStableSkillDocuments } from "./persistence";
 
-export {
-  SkillCatalog,
-  type SkillCatalogDocument,
-} from "@ngriffin_uk/polychat-library-skills-catalogue";
+export { SkillCatalog } from "@ngriffin_uk/polychat-library-skills-catalogue";
 export type {
   LoadedSkillRuntime,
   SkillContent,
   SkillDefinition,
   SkillResource,
-  SkillResourceDescriptor,
 } from "@ngriffin_uk/polychat-library-skills-catalogue";
 
 export async function resolveSkillCatalog(

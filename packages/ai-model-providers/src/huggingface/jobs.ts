@@ -11,11 +11,11 @@ import type {
   TrainingJobState,
   TrainingSubmission,
 } from "../types.js";
-import { HF_JOB_FLAVOURS, HF_JOBS_TRAINER } from "./manifest.js";
+import { DEFAULT_JOB_FLAVOUR, hourlyRate, hubJobHardware } from "./hardware.js";
+import { HF_JOBS_TRAINER } from "./manifest.js";
 
 export const HUGGINGFACE_JOBS_API = "https://huggingface.co/api/jobs";
 
-const DEFAULT_FLAVOUR = "a10g-large";
 const DEFAULT_TIMEOUT_SECONDS = 8 * 60 * 60;
 const RUN_LABEL = "polychat-run";
 
@@ -127,10 +127,8 @@ export function readHubJob(body: unknown): HubJobState {
   };
 }
 
-export function hubJobCost(job: HubJobState, now = Date.now()): number | null {
-  const hourly = HF_JOB_FLAVOURS.find((flavour) => flavour.id === job.flavour)?.hourlyUsd;
-
-  if (hourly === undefined || hourly === null || !job.createdAt) {
+function hubJobCost(job: HubJobState, hourly: number | null, now = Date.now()): number | null {
+  if (hourly === null || !job.createdAt) {
     return null;
   }
 
@@ -140,7 +138,7 @@ export function hubJobCost(job: HubJobState, now = Date.now()): number | null {
   return Math.round(hours * hourly * 100) / 100;
 }
 
-function toTrainingState(job: HubJobState): TrainingJobState {
+function toTrainingState(job: HubJobState, hourly: number | null): TrainingJobState {
   const status = STAGES[job.stage] ?? "running";
   const outputRepository = readNonEmptyString(job.environment.POLYCHAT_OUTPUT_REPOSITORY);
 
@@ -153,7 +151,7 @@ function toTrainingState(job: HubJobState): TrainingJobState {
       status === "completed" && outputRepository
         ? { kind: "hub", repo: outputRepository, revision: "main" }
         : null,
-    costUsd: hubJobCost(job),
+    costUsd: hubJobCost(job, hourly),
     failureReason: status === "failed" || status === "cancelled" ? job.message : null,
     startedAt: job.createdAt,
     completedAt: job.finishedAt,
@@ -165,7 +163,7 @@ export class HuggingFaceJobsTrainer implements Trainer {
   private readonly client: HuggingFaceJobsClient;
   private readonly token: string;
 
-  constructor(context: ProviderAdapterContext) {
+  constructor(private readonly context: ProviderAdapterContext) {
     const access = readHubAccess(context);
 
     this.token = access.token;
@@ -175,7 +173,7 @@ export class HuggingFaceJobsTrainer implements Trainer {
   async submit(submission: TrainingSubmission): Promise<TrainingJobState> {
     requireTrainingData(submission);
 
-    const hardware = submission.spec.target.hardware ?? DEFAULT_FLAVOUR;
+    const hardware = submission.spec.target.hardware ?? DEFAULT_JOB_FLAVOUR;
     const timeoutHours = Number(submission.spec.providerOptions.timeoutHours);
     const job = await this.client.run({
       image: TRAINING_IMAGE,
@@ -200,11 +198,18 @@ export class HuggingFaceJobsTrainer implements Trainer {
       labels: { [RUN_LABEL]: submission.runId },
     });
 
-    return toTrainingState(job);
+    return this.toState(job);
+  }
+
+  private async toState(job: HubJobState): Promise<TrainingJobState> {
+    return toTrainingState(
+      job,
+      await hourlyRate(hubJobHardware, this.context.fetcher, job.flavour),
+    );
   }
 
   async status(providerJobId: string): Promise<TrainingJobState> {
-    return toTrainingState(await this.client.inspect(providerJobId));
+    return this.toState(await this.client.inspect(providerJobId));
   }
 
   async cancel(providerJobId: string): Promise<void> {

@@ -70,10 +70,6 @@ const connectorAdapters: RecipeConnectorAdapter[] = connectorProviders.map((prov
       : {}),
 }));
 
-export function getRecipeConnectorAdapters(): readonly RecipeConnectorAdapter[] {
-  return connectorAdapters;
-}
-
 export function getRecipeConnectorProviderConfigs(): readonly ConnectorProviderConfig[] {
   return connectorProviders;
 }

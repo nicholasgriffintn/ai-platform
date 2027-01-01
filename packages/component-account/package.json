@@ -47,7 +47,6 @@
   "devDependencies": {
     "@ngriffin_uk/polychat-config": "workspace:^",
     "@tailwindcss/vite": "4.3.5",
-    "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "jsdom": "catalog:",

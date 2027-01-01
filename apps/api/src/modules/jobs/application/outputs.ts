@@ -46,18 +46,3 @@ export function listScopedOutputGroup(
     ? outputs.listProjectOutputGroup(scope.projectId, capabilityId, groupId, kind)
     : outputs.listPersonalOutputGroup(scope.user.id, capabilityId, groupId, kind);
 }
-
-export async function requireLatestScopedOutput(
-  scope: JobScope,
-  capabilityId: string,
-  groupId: string,
-  kind: string,
-): Promise<OutputRecord> {
-  const [latest] = await listScopedOutputGroup(scope, capabilityId, groupId, kind);
-
-  if (!latest) {
-    throw new AssistantError("The job produced no output", ErrorType.NOT_FOUND, 404);
-  }
-
-  return latest;
-}

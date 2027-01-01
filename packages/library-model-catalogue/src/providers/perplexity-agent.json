@@ -1,0 +1,23 @@
+{
+  "exclude": [
+    "anthropic/claude-haiku-4-5",
+    "anthropic/claude-opus-4-5",
+    "anthropic/claude-opus-4-6",
+    "anthropic/claude-opus-4-7",
+    "anthropic/claude-sonnet-4-5",
+    "anthropic/claude-sonnet-4-6",
+    "google/gemini-3-flash-preview",
+    "google/gemini-3.1-pro-preview"
+  ],
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "zeroRetention": "on_request",
+      "source": "https://docs.perplexity.ai/docs/resources/privacy-security"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.perplexity.ai/docs/resources/privacy-security"
+    }
+  }
+}

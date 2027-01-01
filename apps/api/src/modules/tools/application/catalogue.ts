@@ -108,10 +108,6 @@ export function listFunctionToolDefinitions(
   return applyConnectorScope(getFunctionToolDescriptors(), options);
 }
 
-export const listFunctionTools = (
-  options?: FunctionToolCatalogueOptions,
-): RegisteredFunctionTool[] => applyConnectorScope(getFunctionToolCatalogue().list(), options);
-
 export const resolveToolRepeatLimit = (functionName: string): number | undefined =>
   getFunctionToolCatalogue().repeatLimit(functionName);
 

@@ -1,10 +1,9 @@
 import type { Extension, ToolRegistration } from "@earendil-works/pi-durable";
+import type { WorkspaceTool } from "@ngriffin_uk/polychat-library-sandbox";
 import type { Plugin } from "@opencode/plugin";
 import z from "zod/v4";
 
-import type { HarnessTool } from "./workspace-tools";
-
-export type RunHarnessTool = (tool: HarnessTool, rawInput: unknown) => Promise<string>;
+export type RunHarnessTool = (tool: WorkspaceTool, rawInput: unknown) => Promise<string>;
 
 const OPENCODE_REPLACED_TOOLS = new Set([
   "read",
@@ -16,7 +15,7 @@ const OPENCODE_REPLACED_TOOLS = new Set([
   "shell",
 ]);
 
-export function toPiExtension(tools: readonly HarnessTool[], run: RunHarnessTool): Extension {
+export function toPiExtension(tools: readonly WorkspaceTool[], run: RunHarnessTool): Extension {
   const registrations: ToolRegistration[] = tools.map((definition) => ({
     name: definition.name,
     description: definition.description,
@@ -32,7 +31,7 @@ export function toPiExtension(tools: readonly HarnessTool[], run: RunHarnessTool
 }
 
 export function toOpenCodePlugin(
-  tools: readonly HarnessTool[],
+  tools: readonly WorkspaceTool[],
   run: RunHarnessTool,
 ): Plugin.Plugin {
   return {

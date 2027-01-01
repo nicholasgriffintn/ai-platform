@@ -1,0 +1,21 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://www.cerebras.ai/privacy-policy"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://www.cerebras.ai/privacy-policy"
+    }
+  },
+  "overrides": {
+    "cerebras/gpt-oss-120b": {
+      "matchingModel": "gpt-oss-120b",
+      "isFeatured": true
+    },
+    "qwen-3.8-27b": {
+      "isFeatured": true
+    }
+  }
+}

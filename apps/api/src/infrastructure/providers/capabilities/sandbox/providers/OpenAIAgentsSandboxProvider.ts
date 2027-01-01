@@ -4,8 +4,8 @@ import {
   SANDBOX_EXECUTION_PROVIDER_DEFINITIONS,
 } from "@ngriffin_uk/polychat-schemas";
 import {
+  createServerSentEventParser,
   encodeServerSentEvent,
-  parseServerSentEventBuffer,
 } from "@ngriffin_uk/polychat-utility-core";
 import { readResponseTextWithinLimit } from "@ngriffin_uk/polychat-utility-server/http";
 import { redactSensitiveTokens } from "@ngriffin_uk/polychat-utility-server/redaction";
@@ -112,8 +112,15 @@ export class OpenAIAgentsSandboxProvider implements SandboxProvider {
       start: async (controller) => {
         const translator = new OpenAIAgentEventTranslator(params.runId);
         const reader = params.upstream.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
+        const parser = createServerSentEventParser({
+          onEvent: (event) => {
+            for (const translated of translator.handle(event)) {
+              controller.enqueue(
+                encodeServerSentEvent(redactSensitiveTokens(translated, params.brokerGrant)),
+              );
+            }
+          },
+        });
 
         controller.enqueue(
           encodeServerSentEvent({
@@ -132,29 +139,10 @@ export class OpenAIAgentsSandboxProvider implements SandboxProvider {
               break;
             }
 
-            buffer += decoder.decode(value, { stream: true });
-            buffer = parseServerSentEventBuffer(buffer, {
-              onEvent: (event) => {
-                for (const translated of translator.handle(event)) {
-                  controller.enqueue(
-                    encodeServerSentEvent(redactSensitiveTokens(translated, params.brokerGrant)),
-                  );
-                }
-              },
-            });
+            parser.push(value);
           }
 
-          if (buffer.trim()) {
-            parseServerSentEventBuffer(`${buffer}\n\n`, {
-              onEvent: (event) => {
-                for (const translated of translator.handle(event)) {
-                  controller.enqueue(
-                    encodeServerSentEvent(redactSensitiveTokens(translated, params.brokerGrant)),
-                  );
-                }
-              },
-            });
-          }
+          parser.finish();
 
           await this.emitTerminalEvents(
             controller,

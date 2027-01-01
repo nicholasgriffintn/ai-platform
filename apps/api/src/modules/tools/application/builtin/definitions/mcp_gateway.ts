@@ -5,7 +5,6 @@ import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 import type { FunctionToolDescriptor } from "~/types/functions";
 
 export { MCP_CALL_TOOL_NAME, MCP_LIST_TOOLS_NAME };
-export const MCP_GATEWAY_TOOL_NAMES = [MCP_LIST_TOOLS_NAME, MCP_CALL_TOOL_NAME] as const;
 
 export const mcp_list_tools: FunctionToolDescriptor = {
   name: MCP_LIST_TOOLS_NAME,

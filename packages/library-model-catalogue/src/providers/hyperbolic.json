@@ -1,0 +1,34 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://www.hyperbolic.ai/terms"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://www.hyperbolic.ai/terms"
+    }
+  },
+  "models": {
+    "nousresearch/hermes-3-llama-3.1-70b": {
+      "name": "Hermes-3-Llama-3.1-70B",
+      "description": "Hermes 3 is a generalist language model with many improvements over Hermes 2, including advanced agentic capabilities, much better roleplaying, reasoning, multi-turn conversation, long context coherence, and improvements across the board.",
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "supportsToolCalls": true,
+      "supportsTemperature": true,
+      "contextWindow": 24000,
+      "maxTokens": 1024,
+      "strengths": ["instruction", "coding", "reasoning", "chat", "tool_use"],
+      "supportsResponseFormat": true,
+      "isFree": false,
+      "isFeatured": true,
+      "costPer1kInputTokens": 0.0007,
+      "costPer1kOutputTokens": 0.0007,
+      "matchingModel": "NousResearch/Hermes-3-Llama-3.1-70B",
+      "family": "llama"
+    }
+  }
+}

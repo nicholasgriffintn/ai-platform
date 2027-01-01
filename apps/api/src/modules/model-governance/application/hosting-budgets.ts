@@ -9,7 +9,7 @@ export async function requireHostingBudgetCompatibility(
   repositories: Repositories,
   workspaceId: string,
   projectId: string | null,
-  host: HostManifest,
+  host: Pick<HostManifest, "name" | "pauseSupported">,
 ): Promise<void> {
   if (host.pauseSupported !== false) {
     return;

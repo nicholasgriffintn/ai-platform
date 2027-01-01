@@ -1142,5 +1142,3 @@ export async function setProjectFlow(
 
   return { flow };
 }
-
-export { listProjectTaskAttention } from "./attention";

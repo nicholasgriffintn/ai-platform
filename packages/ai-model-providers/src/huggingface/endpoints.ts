@@ -19,8 +19,9 @@ import type {
   HostedDeployment,
   ProviderAdapterContext,
 } from "../types.js";
+import { hourlyRate, hubEndpointHardware } from "./hardware.js";
 import { readHubAccess } from "./jobs.js";
-import { HF_ENDPOINT_INSTANCES, HF_ENDPOINT_REGIONS, HF_ENDPOINTS_HOST } from "./manifest.js";
+import { HF_ENDPOINT_REGIONS, HF_ENDPOINTS_HOST } from "./manifest.js";
 
 export const HUGGINGFACE_ENDPOINTS_API = "https://api.endpoints.huggingface.cloud/v2/endpoint";
 
@@ -92,7 +93,7 @@ export class HuggingFaceEndpointsHost implements Host {
     return `/${encodeURIComponent(this.namespace)}${name ? `/${encodeURIComponent(name)}` : ""}`;
   }
 
-  private toState(body: unknown, hardware: string | null): HostDeploymentState {
+  private async toState(body: unknown, hardware: string | null): Promise<HostDeploymentState> {
     const record = readRecord(body);
     const status = readRecord(record.status);
     const provider = readRecord(record.provider);
@@ -106,7 +107,7 @@ export class HuggingFaceEndpointsHost implements Host {
           ? `${String(provider.vendor)}:${String(provider.region)}`
           : null,
       readyReplicas: readFiniteNumber(status.readyReplica) ?? null,
-      hourlyUsd: HF_ENDPOINT_INSTANCES.find((item) => item.id === hardware)?.hourlyUsd ?? null,
+      hourlyUsd: await hourlyRate(hubEndpointHardware, this.context.fetcher, hardware),
       failureReason: readNonEmptyString(status.errorMessage) ?? null,
     };
   }

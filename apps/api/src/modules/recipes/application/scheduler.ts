@@ -1,8 +1,5 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import {
-  doesCronMatchDate,
-  getCronMatchingDatesInRange,
-} from "@ngriffin_uk/polychat-utility-server/cron";
+import { recentCronOccurrences } from "@ngriffin_uk/polychat-utility-server/cron";
 import { sha256Hex } from "@ngriffin_uk/polychat-utility-server/crypto";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 
@@ -29,8 +26,6 @@ export const RECIPE_SCHEDULE_CATCH_UP_POLICY = {
   maximumOccurrencesPerTrigger: 4,
   maximumLookbackMinutes: 31 * 24 * 60,
 } as const;
-
-export { doesCronMatchDate };
 
 function getScheduleRunKey(triggerId: string, date: Date): string {
   const minuteKey = date.toISOString().slice(0, 16);
@@ -101,14 +96,12 @@ function getScheduleEvaluationDates(params: {
     return [];
   }
 
-  return getCronMatchingDatesInRange({
-    cronExpression: params.cronExpression,
+  return recentCronOccurrences({
+    expression: params.cronExpression,
     start,
     end: params.windowEnd,
-    includeStart: true,
     timezone: params.timezone,
-    maximumMatches: RECIPE_SCHEDULE_CATCH_UP_POLICY.maximumOccurrencesPerTrigger,
-    direction: "backward",
+    limit: RECIPE_SCHEDULE_CATCH_UP_POLICY.maximumOccurrencesPerTrigger,
   });
 }
 

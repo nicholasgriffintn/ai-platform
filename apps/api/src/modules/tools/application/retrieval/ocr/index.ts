@@ -111,5 +111,3 @@ export async function performOcr(params: {
 
   return result;
 }
-
-export { resolveOcrInput } from "./input";

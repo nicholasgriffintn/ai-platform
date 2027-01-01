@@ -2,17 +2,14 @@ import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import {
   buildDeviceSyncTopic,
   type DeviceSyncEventType,
+  type DeviceSyncPublish,
   type DeviceSyncTopicKind,
 } from "@ngriffin_uk/polychat-schemas";
 
-import {
-  getDurableObjectStub,
-  postDurableObjectJson,
-} from "~/infrastructure/durable-objects/client";
+import { callDurableObject, getDurableObjectStub } from "~/infrastructure/durable-objects/client";
 import type { IEnv } from "~/types";
 
 const logger = getLogger({ prefix: "services/sync/publish" });
-const COORDINATOR_ORIGIN = "https://user-sync-coordinator";
 
 export type SyncEnv = Pick<IEnv, "DB" | "USER_SYNC_COORDINATOR">;
 
@@ -35,14 +32,6 @@ export interface SyncPublication {
   watchedScope?: string;
 }
 
-interface SyncEnvelope {
-  topic: string;
-  type: DeviceSyncEventType;
-  data: Record<string, unknown>;
-  originDeviceId: string | null;
-  watchedScope?: string;
-}
-
 export function syncTopic(kind: DeviceSyncTopicKind, id: string | number): string {
   return buildDeviceSyncTopic(kind, id);
 }
@@ -50,11 +39,11 @@ export function syncTopic(kind: DeviceSyncTopicKind, id: string | number): strin
 function groupByRecipient(
   publications: SyncPublication[],
   originDeviceId: string | null,
-): Map<number, SyncEnvelope[]> {
-  const byRecipient = new Map<number, SyncEnvelope[]>();
+): Map<number, DeviceSyncPublish[]> {
+  const byRecipient = new Map<number, DeviceSyncPublish[]>();
 
   for (const publication of publications) {
-    const envelope: SyncEnvelope = {
+    const envelope: DeviceSyncPublish = {
       topic: publication.topic,
       type: publication.type,
       data: publication.data ?? {},
@@ -96,13 +85,7 @@ export async function publishSyncEvents(
       }
 
       try {
-        const response = await postDurableObjectJson(stub, `${COORDINATOR_ORIGIN}/publish`, {
-          events,
-        });
-
-        if (!response.ok) {
-          logger.error("Sync coordinator refused a batch", { status: response.status, userId });
-        }
+        await callDurableObject(() => stub.publishEvents(events));
       } catch (error) {
         logger.error("Sync publish failed", { error, userId });
       }

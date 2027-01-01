@@ -9,11 +9,14 @@ use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::Mutex as AsyncMutex;
 
 use super::changes::{self, WorktreeInfo};
-use super::process::{self, AgentDriver, DirectoryGrants, ProcessRefusal};
+use super::process::{
+    self, AgentDriver, AgentLaunch, AgentProgram, DirectoryGrants, ProcessRefusal,
+};
 use crate::lines::MAX_STREAM_LINE;
 use crate::timestamp;
 
 const MAX_DIAGNOSTIC_CHARS: usize = 2000;
+const OPENCODE_ASK_FIRST: &str = r#"{"permission":{"*":"ask","edit":"ask","bash":"ask"}}"#;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,17 +25,7 @@ pub struct SessionStartRequest {
     pub directory_id: String,
     pub conversation_id: String,
     #[serde(default)]
-    pub session_id: Option<String>,
-    #[serde(default)]
-    pub resume: bool,
-    #[serde(default)]
-    pub isolated: bool,
-    #[serde(default)]
-    pub sandboxed: bool,
-    #[serde(default)]
     pub worktree: bool,
-    #[serde(default)]
-    pub mcp_config: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -42,6 +35,7 @@ pub struct SessionDescriptor {
     pub driver: AgentDriver,
     pub directory_id: String,
     pub directory_path: String,
+    pub home_path: String,
     pub started_at: String,
     pub head: Option<String>,
     pub adopted: bool,
@@ -68,42 +62,9 @@ pub enum SessionEvent {
     },
 }
 
-struct PrivateFile(std::path::PathBuf);
-
-impl PrivateFile {
-    fn write(name: &str, contents: &str) -> Result<Self, String> {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(|cause| cause.to_string())?
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "polychat-{name}-{}-{nanos}.json",
-            std::process::id()
-        ));
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let mut file = options.open(&path).map_err(|cause| cause.to_string())?;
-        std::io::Write::write_all(&mut file, contents.as_bytes())
-            .map_err(|cause| cause.to_string())?;
-        Ok(Self(path))
-    }
-}
-
-impl Drop for PrivateFile {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
-    }
-}
-
 struct SessionHandle {
     child: AsyncMutex<Child>,
     stdin: AsyncMutex<ChildStdin>,
-    _mcp_config: Option<PrivateFile>,
 }
 
 #[derive(Default, Clone)]
@@ -119,8 +80,11 @@ fn driver_slug(driver: AgentDriver) -> &'static str {
     match driver {
         AgentDriver::ClaudeCode => "claude-code",
         AgentDriver::Codex => "codex",
+        AgentDriver::Copilot => "copilot",
         AgentDriver::Cursor => "cursor",
+        AgentDriver::Gemini => "gemini",
         AgentDriver::Grok => "grok",
+        AgentDriver::MistralVibe => "mistral-vibe",
         AgentDriver::OpenCode => "opencode",
     }
 }
@@ -183,6 +147,41 @@ async fn terminate(handle: &SessionHandle) {
     }
 }
 
+fn agent_command(program: &AgentProgram) -> Result<Command, String> {
+    let executable = crate::programs::resolve_program(program.program);
+
+    match program.launch {
+        AgentLaunch::Direct { args } => {
+            let mut command = Command::new(executable);
+            command.args(args);
+
+            if program.driver == AgentDriver::OpenCode {
+                command.env("OPENCODE_CONFIG_CONTENT", OPENCODE_ASK_FIRST);
+            }
+
+            Ok(command)
+        }
+        AgentLaunch::Adapter {
+            package,
+            executable_variable,
+        } => {
+            let npx = crate::programs::resolve_program("npx");
+            let node_directory = npx
+                .is_file()
+                .then(|| npx.parent())
+                .flatten()
+                .ok_or_else(|| format!("{:?}", ProcessRefusal::NodeMissing))?;
+            let mut command = Command::new(&npx);
+            command
+                .args(["-y", "--omit=optional", package])
+                .env("PATH", crate::programs::path_with(node_directory)?)
+                .env(executable_variable, executable);
+
+            Ok(command)
+        }
+    }
+}
+
 pub async fn start(
     request: SessionStartRequest,
     on_event: Channel<SessionEvent>,
@@ -227,6 +226,7 @@ pub async fn start(
                 driver: request.driver,
                 directory_id: request.directory_id,
                 directory_path: directory.to_string_lossy().into_owned(),
+                home_path: process::dirs_home().to_string_lossy().into_owned(),
                 started_at: at,
                 head,
                 adopted: true,
@@ -237,32 +237,9 @@ pub async fn start(
         registry.remove(&key);
     }
 
-    let mcp_config = match request.mcp_config.as_deref() {
-        Some(config) => {
-            serde_json::from_str::<serde_json::Value>(config)
-                .ok()
-                .filter(serde_json::Value::is_object)
-                .ok_or_else(|| "The MCP configuration is not valid.".to_string())?;
-            Some(PrivateFile::write("mcp", config)?)
-        }
-        None => None,
-    };
-    let session = request
-        .session_id
-        .as_deref()
-        .map(|id| process::SessionSpec {
-            id,
-            resume: request.resume,
-            isolated: request.isolated,
-            sandboxed: request.sandboxed,
-            mcp_config: mcp_config.as_ref().map(|file| file.0.as_path()),
-        });
-    let argv = process::session_argv(request.driver, session.as_ref())
-        .ok_or_else(|| format!("{:?}", ProcessRefusal::SessionsUnsupported))?;
     let program = process::program_for(request.driver);
-    let mut command = Command::new(crate::programs::resolve_program(program.program));
+    let mut command = agent_command(&program)?;
     let mut child = crate::programs::scrub_agent_environment(&mut command)
-        .args(argv)
         .current_dir(&directory)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -293,7 +270,6 @@ pub async fn start(
     let handle = Arc::new(SessionHandle {
         child: AsyncMutex::new(child),
         stdin: AsyncMutex::new(stdin),
-        _mcp_config: mcp_config,
     });
     registry.insert(key.clone(), handle.clone())?;
 
@@ -322,6 +298,7 @@ pub async fn start(
         driver: request.driver,
         directory_id: request.directory_id,
         directory_path: directory.to_string_lossy().into_owned(),
+        home_path: process::dirs_home().to_string_lossy().into_owned(),
         started_at: at,
         head,
         adopted: false,
@@ -455,7 +432,6 @@ mod exit_tests {
         Arc::new(SessionHandle {
             child: AsyncMutex::new(child),
             stdin: AsyncMutex::new(stdin),
-            _mcp_config: None,
         })
     }
 
@@ -507,7 +483,6 @@ mod exit_tests {
         let handle = Arc::new(SessionHandle {
             child: AsyncMutex::new(child),
             stdin: AsyncMutex::new(stdin),
-            _mcp_config: None,
         });
         registry.insert(key.clone(), handle.clone()).unwrap();
         let on_event = Channel::<SessionEvent>::new(|body| {

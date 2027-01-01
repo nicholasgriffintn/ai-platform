@@ -1,7 +1,6 @@
 import z from "zod/v4";
 
 import { isLoopbackUrl } from "./navigation.js";
-import { permissionModeSchema } from "./providers.js";
 
 export const DESKTOP_RUNTIME_PROTOCOL_VERSION = 1 as const;
 
@@ -20,8 +19,11 @@ export type ModelRuntimeVendor = z.infer<typeof modelRuntimeVendorSchema>;
 export const AGENT_RUNTIME_VENDORS = [
   "claude-code",
   "codex",
+  "copilot",
   "cursor",
+  "gemini",
   "grok",
+  "mistral-vibe",
   "opencode",
 ] as const;
 export const agentRuntimeVendorSchema = z.enum(AGENT_RUNTIME_VENDORS);
@@ -143,38 +145,6 @@ export const MODEL_RUNTIME_FAILURES = [
 export const modelRuntimeFailureSchema = z.enum(MODEL_RUNTIME_FAILURES);
 export type ModelRuntimeFailure = z.infer<typeof modelRuntimeFailureSchema>;
 
-export const AGENT_RUNTIME_FAILURES = [
-  "unreachable",
-  "unauthorised",
-  "session-gone",
-  "permission-denied",
-  "agent-error",
-  "cancelled",
-] as const;
-export const agentRuntimeFailureSchema = z.enum(AGENT_RUNTIME_FAILURES);
-export type AgentRuntimeFailure = z.infer<typeof agentRuntimeFailureSchema>;
-
-export const AGENT_APPROVAL_KINDS = [
-  "command",
-  "file-write",
-  "network",
-  "tool",
-  "unknown",
-] as const;
-export const agentApprovalKindSchema = z.enum(AGENT_APPROVAL_KINDS);
-
-export const agentApprovalRequestSchema = z.object({
-  id: z.string().min(1),
-  sessionNativeId: z.string().min(1),
-  kind: agentApprovalKindSchema,
-  summary: z.string().min(1).max(200),
-  detail: z.string().max(4000).nullable(),
-  executingHost: z.string().min(1),
-  requestedAt: z.string(),
-});
-
-export type AgentApprovalRequest = z.infer<typeof agentApprovalRequestSchema>;
-
 export const desktopSessionTokenSchema = z.object({
   token: z.string().min(1),
   expiresIn: z.number().int().positive(),
@@ -231,6 +201,11 @@ export const agentToolStateSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("missing"), checkedAt: z.string() }),
   z.object({ state: z.literal("present"), checkedAt: z.string(), version: z.string().nullable() }),
   z.object({
+    state: z.literal("runtime_missing"),
+    checkedAt: z.string(),
+    version: z.string(),
+  }),
+  z.object({
     state: z.literal("signed_out"),
     checkedAt: z.string(),
     version: z.string().nullable(),
@@ -251,18 +226,6 @@ export const agentToolStateSchema = z.discriminatedUnion("state", [
 
 export type AgentToolState = z.infer<typeof agentToolStateSchema>;
 
-export const desktopAgentProcessRunRequestSchema = z.object({
-  driver: agentRuntimeVendorSchema,
-  directoryId: z.string().min(1),
-  prompt: z.string().min(1),
-  session: z.string().min(1).nullable(),
-  permissionMode: permissionModeSchema,
-  model: z.string().min(1).nullable(),
-  acknowledgeDirty: z.boolean(),
-});
-
-export type DesktopAgentProcessRunRequest = z.infer<typeof desktopAgentProcessRunRequestSchema>;
-
 export const desktopRunProgressSchema = z.enum(["queued", "loading-model", "generating"]);
 export type DesktopRunProgress = z.infer<typeof desktopRunProgressSchema>;
 
@@ -280,11 +243,6 @@ export const desktopStreamEventSchema = z.discriminatedUnion("type", [
     state: desktopRunProgressSchema,
   }),
   z.object({
-    type: z.literal("raw-output"),
-    runId: z.string().min(1),
-    data: z.string(),
-  }),
-  z.object({
     type: z.literal("text"),
     runId: z.string().min(1),
     delta: z.string(),
@@ -295,11 +253,6 @@ export const desktopStreamEventSchema = z.discriminatedUnion("type", [
     delta: z.string(),
   }),
   z.object({
-    type: z.literal("approval-required"),
-    runId: z.string().min(1),
-    request: agentApprovalRequestSchema,
-  }),
-  z.object({
     type: z.literal("usage"),
     runId: z.string().min(1),
     inputTokens: z.number().int().nonnegative().nullable(),
@@ -308,7 +261,7 @@ export const desktopStreamEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("failed"),
     runId: z.string().min(1),
-    failure: z.union([modelRuntimeFailureSchema, agentRuntimeFailureSchema]),
+    failure: modelRuntimeFailureSchema,
     message: z.string().max(400),
   }),
   z.object({

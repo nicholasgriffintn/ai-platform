@@ -1,4 +1,7 @@
-import { loadResolvedCatalogue } from "@ngriffin_uk/polychat-library-model-catalogue/resolved";
+import {
+  buildModelCatalogue,
+  getBundledProviderModels,
+} from "@ngriffin_uk/polychat-library-model-catalogue";
 import {
   agentModelConfig,
   isLineupEligibleModel,
@@ -8,7 +11,6 @@ import {
 } from "@ngriffin_uk/polychat-schemas";
 
 import { isChatSurfaceModel } from "./chat-surface.js";
-import type { availableModalities } from "./modalities.js";
 import { modelSupportsModality } from "./modalities.js";
 
 export interface ModelQueryOptions {
@@ -16,159 +18,150 @@ export interface ModelQueryOptions {
   chatSurfaceOnly?: boolean;
 }
 
-let cachedModelConfig: ModelConfig | null = null;
-const cachedModelsByOptions = new Map<string, ModelConfig>();
-const cachedProviderModels = new Map<string, ModelConfig>();
-let cachedFreeModels: ModelConfig | null = null;
-let cachedFeaturedModels: ModelConfig | null = null;
-let cachedLineupModels: ModelConfig | null = null;
-let cachedStrengths: string[] | null = null;
+export type ModelCatalogueLoader = () => ModelConfig | Promise<ModelConfig>;
+
+interface CatalogueSnapshot {
+  models: ModelConfig;
+  queries: Map<string, ModelConfig>;
+}
+
+const snapshots = new WeakMap<ModelConfig, CatalogueSnapshot>();
+let bundledCatalogue: ModelConfig | null = null;
+
+function loadBundledCatalogue(): ModelConfig {
+  bundledCatalogue ??= buildModelCatalogue({});
+
+  return bundledCatalogue;
+}
+
+let loadCatalogue: ModelCatalogueLoader = loadBundledCatalogue;
+
+export function configureModelCatalogue(loader: ModelCatalogueLoader): void {
+  loadCatalogue = loader;
+}
 
 export function getProviderModels(provider: string): ModelConfig {
-  const cached = cachedProviderModels.get(provider);
+  return getBundledProviderModels(provider);
+}
+
+async function readSnapshot(): Promise<CatalogueSnapshot> {
+  const catalogue = await loadCatalogue();
+  const cached = snapshots.get(catalogue);
 
   if (cached) {
     return cached;
   }
 
-  const { modelConfig: catalogueModelConfig, providerModelIds } = loadResolvedCatalogue();
-  const resolvedIds = providerModelIds[provider];
+  const snapshot = { models: { ...catalogue, ...agentModelConfig }, queries: new Map() };
 
-  if (!resolvedIds) {
-    throw new Error(`Unknown catalogue provider: ${provider}`);
+  snapshots.set(catalogue, snapshot);
+
+  return snapshot;
+}
+
+async function queryModels(
+  key: string,
+  predicate: (model: ModelConfigItem) => boolean,
+): Promise<ModelConfig> {
+  const { models, queries } = await readSnapshot();
+  const cached = queries.get(key);
+
+  if (cached) {
+    return cached;
   }
 
-  const models = Object.fromEntries(
-    Object.entries(resolvedIds).map(([id, resolvedId]) => {
-      const model = catalogueModelConfig[resolvedId];
-
-      if (!model) {
-        throw new Error(`Unknown resolved catalogue model: ${resolvedId}`);
-      }
-
-      return [id, model];
-    }),
+  const matches = Object.fromEntries(
+    Object.entries(models).filter(([, model]) => predicate(model)),
   );
 
-  cachedProviderModels.set(provider, models);
+  queries.set(key, matches);
 
-  return models;
+  return matches;
 }
 
-function allModels(): ModelConfig {
-  cachedModelConfig ??= { ...loadResolvedCatalogue().modelConfig, ...agentModelConfig };
+export async function getModelConfigById(modelId: string): Promise<ModelConfigItem | undefined> {
+  const { models } = await readSnapshot();
 
-  return cachedModelConfig;
+  if (Object.hasOwn(models, modelId)) {
+    return models[modelId];
+  }
+
+  const separator = modelId.indexOf("/");
+  const unscoped = separator > 0 ? models[modelId.slice(separator + 1)] : undefined;
+
+  return unscoped?.provider === modelId.slice(0, separator) ? unscoped : undefined;
 }
 
-function filterModels(predicate: (model: ModelConfigItem) => boolean): ModelConfig {
-  return Object.fromEntries(Object.entries(allModels()).filter(([, model]) => predicate(model)));
-}
-
-export function getModelConfigById(modelId: string): ModelConfigItem | undefined {
-  return allModels()[modelId];
-}
-
-export function findModelConfigByMatchingModel(
+export async function findModelConfigByMatchingModel(
   matchingModel: string,
   provider?: string,
-): ModelConfigItem | null {
-  let fallbackMatch: ModelConfigItem | null = null;
+): Promise<ModelConfigItem | null> {
+  const { models } = await readSnapshot();
 
-  for (const model of Object.values(allModels())) {
-    if (model.matchingModel !== matchingModel) {
-      continue;
-    }
-
-    if (!fallbackMatch) {
-      fallbackMatch = model;
-    }
-
-    if (!provider || model.provider === provider) {
-      return model;
-    }
-  }
-
-  return provider ? null : fallbackMatch;
+  return (
+    Object.values(models).find(
+      (model) =>
+        model.matchingModel === matchingModel && (!provider || model.provider === provider),
+    ) ?? null
+  );
 }
 
-export function getModels(options: ModelQueryOptions = {}): ModelConfig {
-  const cacheKey = JSON.stringify([
-    [...(options.excludeModalities ?? [])].sort((left, right) => left.localeCompare(right)),
-    options.chatSurfaceOnly ?? false,
-  ]);
-  const cached = cachedModelsByOptions.get(cacheKey);
+export function getModels(options: ModelQueryOptions = {}): Promise<ModelConfig> {
+  const excluded = [...(options.excludeModalities ?? [])].sort((left, right) =>
+    left.localeCompare(right),
+  );
 
-  if (cached) {
-    return cached;
-  }
-
-  const models = filterModels(
+  return queryModels(
+    `models:${options.chatSurfaceOnly ?? false}:${excluded.join()}`,
     (model) =>
       !model.beta &&
-      !options.excludeModalities?.some((excluded) => modelSupportsModality(model, excluded)) &&
+      !excluded.some((modality) => modelSupportsModality(model, modality)) &&
       (!options.chatSurfaceOnly || isChatSurfaceModel(model)),
   );
-
-  cachedModelsByOptions.set(cacheKey, models);
-
-  return models;
 }
 
-export function getAvailableStrengths(): string[] {
-  if (cachedStrengths) {
-    return cachedStrengths;
-  }
+export async function getAvailableStrengths(): Promise<string[]> {
+  const { models } = await readSnapshot();
 
-  const strengths = new Set<string>();
-
-  for (const model of Object.values(allModels())) {
-    for (const strength of model.strengths ?? []) {
-      strengths.add(strength);
-    }
-  }
-
-  cachedStrengths = Array.from(strengths);
-
-  return cachedStrengths;
+  return [...new Set(Object.values(models).flatMap((model) => model.strengths ?? []))];
 }
 
-export function getFreeModels(): ModelConfig {
-  cachedFreeModels ??= filterModels((model) => Boolean(model.isFree));
-
-  return cachedFreeModels;
+export function getFreeModels(): Promise<ModelConfig> {
+  return queryModels("free", (model) => Boolean(model.isFree));
 }
 
-export function getFeaturedModels(): ModelConfig {
-  cachedFeaturedModels ??= filterModels(
+export function getFeaturedModels(): Promise<ModelConfig> {
+  return queryModels(
+    "featured",
     (model) => Boolean(model.isFeatured) && !model.deprecated && model.status !== "deprecated",
   );
-
-  return cachedFeaturedModels;
 }
 
-export function getLineupModels(): ModelConfig {
-  cachedLineupModels ??= filterModels(isLineupEligibleModel);
-
-  return cachedLineupModels;
+export function getLineupModels(): Promise<ModelConfig> {
+  return queryModels("lineup", isLineupEligibleModel);
 }
 
-export function getLineupFreeModels(): ModelConfig {
-  return Object.fromEntries(Object.entries(getLineupModels()).filter(([, model]) => model.isFree));
-}
-
-export function getModelsByCapability(capability: string): ModelConfig {
-  return filterModels((model) =>
-    Boolean(model.strengths?.includes(capability as (typeof availableModalities)[number])),
+export function getLineupFreeModels(): Promise<ModelConfig> {
+  return queryModels(
+    "lineup-free",
+    (model) => isLineupEligibleModel(model) && Boolean(model.isFree),
   );
 }
 
-export function getModelsByModality(modality: ModelModality): ModelConfig {
-  return filterModels((model) => modelSupportsModality(model, modality));
+export function getModelsByCapability(capability: string): Promise<ModelConfig> {
+  return queryModels(`capability:${capability}`, (model) =>
+    Boolean(model.strengths?.some((strength) => strength === capability)),
+  );
 }
 
-export function getModelsByOutputModality(modality: ModelModality): ModelConfig {
-  return filterModels((model) => (model.modalities?.output ?? []).includes(modality));
+export function getModelsByModality(modality: ModelModality): Promise<ModelConfig> {
+  return queryModels(`modality:${modality}`, (model) => modelSupportsModality(model, modality));
+}
+
+export function getModelsByOutputModality(modality: ModelModality): Promise<ModelConfig> {
+  return queryModels(`output:${modality}`, (model) =>
+    (model.modalities?.output ?? []).includes(modality),
+  );
 }
 
 export function getModelIdsByOutput(

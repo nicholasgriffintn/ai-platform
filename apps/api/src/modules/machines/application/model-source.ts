@@ -37,7 +37,6 @@ async function findMachineModel(
       if (
         nativeId !== runtime.vendor ||
         runtime.readiness.state !== "ready" ||
-        !runtime.supportsSessions ||
         !machine.capabilities.includes("agent-run") ||
         !base
       ) {

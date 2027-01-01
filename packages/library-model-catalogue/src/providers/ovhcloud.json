@@ -1,0 +1,32 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": 0,
+      "zeroRetention": "default",
+      "source": "https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started"
+    },
+    "dataLocation": {
+      "kind": "regions",
+      "regions": ["eu"],
+      "source": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/"
+    }
+  },
+  "overrides": {
+    "qwen3.6-27b": {
+      "isFeatured": true
+    },
+    "qwen3.8-27b": {
+      "isFeatured": true
+    },
+    "olala-v1.0-translate": {
+      "supportsResponseFormat": true,
+      "supportsTemperature": true
+    },
+    "qwen3-vl-30b-a3b": {
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "thinking"],
+        "defaultEffort": "none"
+      }
+    }
+  }
+}

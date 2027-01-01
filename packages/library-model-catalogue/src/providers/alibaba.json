@@ -1,0 +1,43 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://www.alibabacloud.com/help/en/model-studio/privacy-notice"
+    },
+    "dataLocation": {
+      "kind": "deployment",
+      "source": "https://www.alibabacloud.com/help/en/model-studio/regions/"
+    }
+  },
+  "overrides": {
+    "deepseek-v4-flash-0731": {
+      "reasoningConfig": {
+        "defaultEffort": "high"
+      }
+    },
+    "glm-5.2": {
+      "isFeatured": true
+    },
+    "qwen3.8-max": {
+      "isFeatured": true
+    },
+    "kimi-k3": {
+      "isFeatured": true
+    },
+    "qwen3.8-omni-flash": {
+      "isFeatured": true
+    },
+    "qwen-flash-character": {
+      "supportsResponseFormat": true
+    },
+    "qwen-mt-flash": {
+      "supportsResponseFormat": true
+    },
+    "qwen-mt-lite": {
+      "supportsResponseFormat": true
+    },
+    "qwen3.5-omni-flash": {
+      "supportsResponseFormat": true
+    }
+  }
+}

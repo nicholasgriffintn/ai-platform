@@ -1,4 +1,8 @@
-import type { DesktopBackend, DesktopRun } from "@ngriffin_uk/polychat-library-chat";
+import type {
+  AgentMcpServer,
+  DesktopBackend,
+  DesktopRun,
+} from "@ngriffin_uk/polychat-library-chat";
 import type { Message } from "@ngriffin_uk/polychat-library-chat/conversation-types";
 import { API_BASE_URL } from "@ngriffin_uk/polychat-library-client";
 import type { MachineRunClient } from "@ngriffin_uk/polychat-library-client/machine-runs";
@@ -30,7 +34,6 @@ type MachineRunnerBackend = Pick<
   | "listEndpoints"
   | "startModelRun"
   | "discoverModels"
-  | "agentSupportsSessions"
   | "startAgentSession"
   | "readAgentThread"
   | "saveAgentThread"
@@ -47,18 +50,16 @@ type MachineRunnerBackend = Pick<
 type Claim = NonNullable<MachineRunClaim>;
 type AnswerApproval = (decision: AgentApprovalDecision) => Promise<void>;
 
-function workMcpConfig(token: string | null): string | null {
+function workMcpServers(token: string | null): AgentMcpServer[] {
   return token
-    ? JSON.stringify({
-        mcpServers: {
-          polychat: {
-            type: "http",
-            url: `${API_BASE_URL}/mcp/work`,
-            headers: { Authorization: `Bearer ${token}` },
-          },
+    ? [
+        {
+          name: "polychat",
+          url: `${API_BASE_URL}/mcp/work`,
+          headers: { Authorization: `Bearer ${token}` },
         },
-      })
-    : null;
+      ]
+    : [];
 }
 
 async function latestAgentDirectoryId(backend: MachineRunnerBackend): Promise<string | null> {
@@ -226,7 +227,7 @@ async function executeClaim(
           ? (await backend.ensureWorkDirectory(request.workFolder)).id
           : await latestAgentDirectoryId(backend),
         ...(request.workFolder
-          ? { isolation: { mcpConfig: workMcpConfig(request.workToken) } }
+          ? { isolation: { mcpServers: workMcpServers(request.workToken) } }
           : {}),
         sessionContinuation: {
           mode: request.continuationMode === "fresh" ? "fresh" : "resume",

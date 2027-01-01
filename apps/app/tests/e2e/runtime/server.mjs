@@ -20,6 +20,9 @@ const runtimeDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(runtimeDirectory, "../../../../../");
 const temporaryDirectory = mkdtempSync(path.join(tmpdir(), "polychat-e2e-"));
 const buildDirectory = path.join(temporaryDirectory, "api");
+const modelsDevCatalogue = JSON.parse(
+  readFileSync(path.join(runtimeDirectory, "models-dev.json"), "utf8"),
+);
 const sandboxGitHubPrivateKey = generateKeyPairSync("rsa", {
   modulusLength: 2048,
   privateKeyEncoding: { type: "pkcs8", format: "pem" },
@@ -883,6 +886,10 @@ async function mockStripeRequest(request, url) {
 
 async function mockExternalRequest(request) {
   const url = new URL(request.url);
+
+  if (url.hostname === "models.dev" && url.pathname === "/api.json") {
+    return Response.json(modelsDevCatalogue);
+  }
 
   if (
     request.method === "POST" &&

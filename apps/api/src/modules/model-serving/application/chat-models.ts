@@ -60,8 +60,8 @@ async function routeConfig(
   }
 
   const catalogue =
-    getModelConfigById(route.provider_model_id) ??
-    findModelConfigByMatchingModel(route.provider_model_id, route.provider);
+    (await getModelConfigById(route.provider_model_id)) ??
+    (await findModelConfigByMatchingModel(route.provider_model_id, route.provider));
 
   return catalogue && catalogue.provider === route.provider
     ? { ...catalogue, id: route.provider_model_id, name }

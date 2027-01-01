@@ -67,9 +67,7 @@ export function createModelEnsembleStream(params: CreateModelEnsembleStreamParam
   const stopHeartbeat = startChatStreamHeartbeat(stream);
   const runLifecycle = params.runLifecycle;
   const stopSignal = watchTurnCancellation({
-    env: params.env,
     completionId: params.completionId,
-    isDetached: stream.isDetached,
     isRunCancellationRequested: runLifecycle
       ? () => runLifecycle.isCancellationRequested()
       : undefined,

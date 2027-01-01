@@ -50,7 +50,3 @@ export function describeWindowTitle(page: string | undefined): string {
 
   return place ? `${place} — ${APP_WINDOW_TITLE}` : APP_WINDOW_TITLE;
 }
-
-export function readTitledPages(): readonly string[] {
-  return Object.keys(PAGE_TITLES);
-}

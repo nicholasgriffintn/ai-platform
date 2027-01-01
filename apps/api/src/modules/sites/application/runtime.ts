@@ -1,21 +1,18 @@
-import {
-  siteCollectionRecordSchema,
-  siteRuntimeStatusSchema,
-  type SiteCollectionRecord,
-  type SiteDataRequest,
-  type SiteDataResponse,
-  type SiteIntegrationScope,
-  type SiteRecord,
-  type SiteRuntimeActor,
+import type {
+  SiteCollectionRecord,
+  SiteDataRequest,
+  SiteDataResponse,
+  SiteIntegrationScope,
+  SiteRecord,
+  SiteRuntimeActor,
 } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-import z from "zod/v4";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { requireProjectAccess } from "~/modules/workspaces/application/access";
 import type { IEnv } from "~/types";
 
-import { requestSiteRuntime } from "../infrastructure/runtime-client";
+import { callSiteRuntime } from "../infrastructure/runtime-client";
 import { requireSiteIntegrationAccess } from "./integration-access";
 import { readSiteSourceBindings } from "./source-bindings";
 
@@ -38,12 +35,7 @@ export async function readSiteRecordsCreatedBy(
     return [];
   }
 
-  const status = await requestSiteRuntime(
-    env,
-    site.id,
-    { operation: "status" },
-    siteRuntimeStatusSchema,
-  );
+  const status = await callSiteRuntime(env, site.id, (runtime) => runtime.readStatus());
 
   if (!status.enabled || status.revision !== site.revision) {
     return [];
@@ -53,11 +45,8 @@ export async function readSiteRecordsCreatedBy(
     [...new Set(site.collectionIds)].map(async (collectionId) => ({
       collectionId,
       records: (
-        await requestSiteRuntime(
-          env,
-          site.id,
-          { operation: "read", revision: site.revision, collectionId },
-          z.array(siteCollectionRecordSchema),
+        await callSiteRuntime(env, site.id, (runtime) =>
+          runtime.readRecords(site.revision, collectionId),
         )
       ).filter((record) => record.createdByUserId === userId),
     })),
@@ -70,12 +59,7 @@ async function readAuthorisedSiteData(
   bindings: Record<string, unknown>,
 ): Promise<SiteDataResponse> {
   const status = context.env.SITES_RUNTIME
-    ? await requestSiteRuntime(
-        context.env,
-        site.id,
-        { operation: "status" },
-        siteRuntimeStatusSchema,
-      )
+    ? await callSiteRuntime(context.env, site.id, (runtime) => runtime.readStatus())
     : { enabled: false, revision: null };
 
   for (const [id, binding] of Object.entries(site.project.dataBindings ?? {})) {
@@ -84,11 +68,8 @@ async function readAuthorisedSiteData(
     }
 
     if (status.enabled && status.revision === site.revision) {
-      const records = await requestSiteRuntime(
-        context.env,
-        site.id,
-        { operation: "read", revision: site.revision, collectionId: binding.collectionId },
-        z.array(siteCollectionRecordSchema),
+      const records = await callSiteRuntime(context.env, site.id, (runtime) =>
+        runtime.readRecords(site.revision, binding.collectionId),
       );
 
       bindings[id] = records.map((record) => ({
@@ -122,11 +103,10 @@ export async function activateSiteRuntime(
     throw new AssistantError("The site has no persistent collections", ErrorType.PARAMS_ERROR, 400);
   }
 
-  return requestSiteRuntime(
-    context.env,
-    siteId,
-    { operation: "activate", revision: site.revision, collections: site.project.collections },
-    siteRuntimeStatusSchema,
+  const { collections } = site.project;
+
+  return callSiteRuntime(context.env, siteId, (runtime) =>
+    runtime.activate(site.revision, collections),
   );
 }
 
@@ -137,12 +117,7 @@ export async function disableSiteRuntime(
 ) {
   const site = await requireSiteIntegrationAccess(context, siteId, scope, true);
 
-  return requestSiteRuntime(
-    context.env,
-    siteId,
-    { operation: "disable", revision: site.revision },
-    siteRuntimeStatusSchema,
-  );
+  return callSiteRuntime(context.env, siteId, (runtime) => runtime.disable(site.revision));
 }
 
 export async function executeSiteDataAction(
@@ -169,11 +144,8 @@ export async function executeSiteDataAction(
         }
       : { userId, scope: "personal", role: "owner" };
 
-    await requestSiteRuntime(
-      context.env,
-      siteId,
-      { operation: "operate", revision: site.revision, action: request.operation, actor },
-      siteRuntimeStatusSchema,
+    await callSiteRuntime(context.env, siteId, (runtime) =>
+      runtime.applyAction(site.revision, request.operation, actor),
     );
   }
 

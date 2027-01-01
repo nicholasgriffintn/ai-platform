@@ -44,8 +44,8 @@ describe("pinned safety inputs", () => {
     });
   });
 
-  it("covers every safety field in the model catalogue", () => {
-    const safetyFields = Object.values(getModels()).flatMap((model) =>
+  it("covers every safety field in the model catalogue", async () => {
+    const safetyFields = Object.values(await getModels()).flatMap((model) =>
       (model.inputSchema?.fields ?? []).filter((field) => SAFETY_FIELD_PATTERN.test(field.name)),
     );
 

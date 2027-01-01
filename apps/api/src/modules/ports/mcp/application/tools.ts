@@ -1,3 +1,4 @@
+import type { CallToolResult, Tool } from "@modelcontextprotocol/server";
 import { responseOutputText } from "@ngriffin_uk/polychat-library-chat/response-output";
 import {
   toolHintsFromEffectClass,
@@ -38,27 +39,13 @@ const teammateMessageSchema = z.object({
   message: z.string().trim().min(1).describe("What you want the teammate to do"),
 });
 
-export interface McpPortTool {
-  name: string;
-  title: string;
-  description: string;
-  inputSchema: Record<string, unknown>;
-  annotations?: { readOnlyHint: boolean; destructiveHint: boolean };
-}
-
-export interface McpPortToolResult {
-  content: { type: "text"; text: string }[];
-  structuredContent?: Record<string, unknown>;
-  isError?: boolean;
-}
-
 export interface McpPortToolCall {
   name: string;
   arguments: unknown;
   appUrl: string;
 }
 
-function annotationsFor(effects: ToolEffects | undefined): McpPortTool["annotations"] {
+function annotationsFor(effects: ToolEffects | undefined): Tool["annotations"] {
   if (typeof effects?.effectClass !== "string") {
     return undefined;
   }
@@ -68,7 +55,7 @@ function annotationsFor(effects: ToolEffects | undefined): McpPortTool["annotati
   return { readOnlyHint: hints.readOnly === true, destructiveHint: hints.destructive === true };
 }
 
-function listToolsWhere(include: (name: string) => boolean): McpPortTool[] {
+function listToolsWhere(include: (name: string) => boolean): Tool[] {
   return listFunctionToolDefinitions()
     .filter((tool) => include(tool.name))
     .map((tool) => {
@@ -78,28 +65,28 @@ function listToolsWhere(include: (name: string) => boolean): McpPortTool[] {
         name: tool.name,
         title: formatFunctionName(tool.name),
         description: tool.description,
-        inputSchema: toToolInputJsonSchema(tool.inputSchema),
+        inputSchema: { ...toToolInputJsonSchema(tool.inputSchema), type: "object" },
         ...(annotations ? { annotations } : {}),
       };
     });
 }
 
-async function listRegistryTools(context: ServiceContext): Promise<McpPortTool[]> {
+async function listRegistryTools(context: ServiceContext): Promise<Tool[]> {
   const available = new Set((await getScopedAvailableTools(context)).map((tool) => tool.id));
 
   return listToolsWhere((name) => available.has(name));
 }
 
-export function listWorkMcpTools(access: WorkRunAccess): McpPortTool[] {
+export function listWorkMcpTools(access: WorkRunAccess): Tool[] {
   return listToolsWhere((name) => access.toolIds.includes(name));
 }
 
-function teammateTool(teammate: TeammateSummary): McpPortTool {
+function teammateTool(teammate: TeammateSummary): Tool {
   return {
     name: `${TEAMMATE_TOOL_PREFIX}${teammate.id}`,
     title: `Ask ${teammate.name}`,
     description: `${teammate.name}${teammate.description ? `, ${teammate.description}` : ""}. Works in its own Polychat conversation with its tools and asks you in Polychat before anything that sends, spends or deletes.`,
-    inputSchema: toToolInputJsonSchema(teammateMessageSchema),
+    inputSchema: { ...toToolInputJsonSchema(teammateMessageSchema), type: "object" },
   };
 }
 
@@ -107,7 +94,7 @@ async function listTeammates(context: ServiceContext): Promise<TeammateSummary[]
   return listScopedTeammateSummaries(context, context.requireUser().id);
 }
 
-export async function listMcpPortTools(context: ServiceContext): Promise<McpPortTool[]> {
+export async function listMcpPortTools(context: ServiceContext): Promise<Tool[]> {
   const [registry, teammates] = await Promise.all([
     listRegistryTools(context),
     listTeammates(context),
@@ -116,14 +103,11 @@ export async function listMcpPortTools(context: ServiceContext): Promise<McpPort
   return [...registry, ...teammates.map(teammateTool)];
 }
 
-function textResult(
-  text: string,
-  extras: Omit<McpPortToolResult, "content"> = {},
-): McpPortToolResult {
+function textResult(text: string, extras: Omit<CallToolResult, "content"> = {}): CallToolResult {
   return { content: [{ type: "text", text }], ...extras };
 }
 
-function teammateReply(teammate: TeammateSummary, response: PlatformResponse): McpPortToolResult {
+function teammateReply(teammate: TeammateSummary, response: PlatformResponse): CallToolResult {
   const reply = responseOutputText(response);
   const text = isTerminalResponseStatus(response.status)
     ? reply || `${teammate.name} finished without a reply.`
@@ -143,7 +127,7 @@ async function callTeammate(
   context: ServiceContext,
   teammateId: string,
   rawArguments: unknown,
-): Promise<McpPortToolResult> {
+): Promise<CallToolResult> {
   const teammate = (await listTeammates(context)).find((candidate) => candidate.id === teammateId);
 
   if (!teammate) {
@@ -189,7 +173,7 @@ async function runRegistryTool(
     Parameters<typeof runToolDirectly>[0],
     "authority" | "projectId" | "teammateContextId"
   >,
-): Promise<McpPortToolResult> {
+): Promise<CallToolResult> {
   try {
     const run = await runToolDirectly({
       context,
@@ -217,7 +201,7 @@ async function runRegistryTool(
 async function callRegistryTool(
   context: ServiceContext,
   call: McpPortToolCall,
-): Promise<McpPortToolResult> {
+): Promise<CallToolResult> {
   const available = await listRegistryTools(context);
 
   if (!available.some((tool) => tool.name === call.name)) {
@@ -231,7 +215,7 @@ export async function callWorkMcpTool(
   context: ServiceContext,
   access: WorkRunAccess,
   call: McpPortToolCall,
-): Promise<McpPortToolResult> {
+): Promise<CallToolResult> {
   if (!access.toolIds.includes(call.name)) {
     throw new JsonRpcError(JSON_RPC_ERRORS.invalidParams, `Unknown tool: ${call.name}`);
   }
@@ -246,7 +230,7 @@ export async function callWorkMcpTool(
 export function callMcpPortTool(
   context: ServiceContext,
   call: McpPortToolCall,
-): Promise<McpPortToolResult> {
+): Promise<CallToolResult> {
   return call.name.startsWith(TEAMMATE_TOOL_PREFIX)
     ? callTeammate(context, call.name.slice(TEAMMATE_TOOL_PREFIX.length), call.arguments)
     : callRegistryTool(context, call);

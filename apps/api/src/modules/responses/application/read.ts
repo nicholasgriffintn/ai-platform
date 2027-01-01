@@ -9,7 +9,6 @@ import {
   type PlatformResponse,
   type ResponseReplayQuery,
   type ResponseReplayResponse,
-  type ResponseSnapshot,
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 
@@ -17,7 +16,7 @@ import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 
 import { handleCancelChatRun } from "./runs/cancel";
 import { handleReplayChatRunEvents } from "./runs/replay";
-import { handleGetChatRun, handleGetChatRunCommand, handleGetChatRunSnapshot } from "./runs/status";
+import { handleGetChatRun, handleGetChatRunCommand } from "./runs/status";
 
 export async function getResponse(
   context: ServiceContext,
@@ -26,19 +25,6 @@ export async function getResponse(
   const { run, messages } = await handleGetChatRun(context, responseId);
 
   return toResponse(run, { output: messagesToItems(messages) });
-}
-
-export async function getResponseSnapshot(
-  context: ServiceContext,
-  responseId: string,
-): Promise<ResponseSnapshot> {
-  const snapshot = await handleGetChatRunSnapshot(context, responseId);
-
-  return {
-    ...toResponse(snapshot.run),
-    output: messagesToItems(snapshot.messages),
-    cursor: snapshot.cursor,
-  };
 }
 
 export async function replayResponseEvents(
