@@ -1,11 +1,11 @@
 import {
+  realtimeLiveProviderListSchema,
+  createdRealtimeSessionSchema,
   errorResponseSchema,
   NO_STORE,
   listPageOf,
-  realtimeLiveProviderCatalogueResponseSchema,
   realtimePipelineSessionCreateSchema,
   realtimeProxyGrantQuerySchema,
-  realtimeSessionResponseSchema,
 } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { Hono } from "hono";
@@ -102,10 +102,7 @@ defineResource(
       auth: true,
       summary: "List realtime live providers",
       responses: {
-        200: {
-          description: "Realtime providers",
-          schema: realtimeLiveProviderCatalogueResponseSchema,
-        },
+        200: { description: "Realtime providers", schema: realtimeLiveProviderListSchema },
       },
       handler: async ({ serviceContext }) =>
         listPageOf(await listRealtimeLiveProviders(serviceContext), (provider) => provider.id),
@@ -123,8 +120,12 @@ defineResource(
       description:
         "Creates a realtime, translation or transcription session from the query, or a composed pipeline session from the body when type is pipeline.",
       querySchema: sessionQuerySchema,
+      requestBody: {
+        mediaType: "application/json",
+        schema: realtimePipelineSessionCreateSchema.optional(),
+      },
       responses: {
-        200: { description: "Realtime session", schema: realtimeSessionResponseSchema },
+        200: { description: "Realtime session", schema: createdRealtimeSessionSchema },
         400: { description: "Bad request", schema: errorResponseSchema },
         403: { description: "Model access denied", schema: errorResponseSchema },
       },
@@ -168,6 +169,7 @@ addRoute(app, "get", "/transcription", {
   description: "Upgrades to a transcription websocket for the provider named in the session grant.",
   auth: true,
   querySchema: transcriptionQuerySchema,
+  responses: { 101: { description: "Switched to a websocket" } },
   handler: async ({ query, raw, serviceContext, user }) => {
     const reservation = await assertRealtimeProxyGrant({
       env: serviceContext.env,
@@ -210,6 +212,7 @@ addRoute(app, "post", "/openai/live/calls", {
   summary: "Exchange a WebRTC offer for a GPT-Live session answer",
   auth: true,
   querySchema: realtimeProxyGrantQuerySchema,
+  responses: { 201: { description: "The SDP answer", mediaTypes: ["application/sdp"] } },
   handler: async ({ query, raw, serviceContext, user }) => {
     const reservation = await assertRealtimeProxyGrant({
       env: serviceContext.env,

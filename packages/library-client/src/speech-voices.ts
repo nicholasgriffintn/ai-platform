@@ -4,14 +4,12 @@ import {
   type SpeechModelOption,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
+import { requestApi } from "./openapi-client.js";
 
 export const speechVoicesService = {
   async listModels(): Promise<SpeechModelOption[]> {
-    const response = await fetchApiOrThrow("/audio/speech/models", { method: "GET" });
-
-    return speechModelListResponseSchema.parse(await returnFetchedData<unknown>(response)).models;
+    return speechModelListResponseSchema.parse(await requestApi("get", "/audio/speech/models"))
+      .models;
   },
   async create({
     name,
@@ -28,17 +26,9 @@ export const speechVoicesService = {
     form.append("sample", sample);
     form.append("consent", String(consent));
 
-    const response = await fetchApiOrThrow("/audio/voices", {
-      method: "POST",
-      body: form,
-      timeoutMs: null,
-    });
-
-    return (await returnFetchedData<{ voice: SavedSpeechVoice }>(response)).voice;
+    return (await requestApi("post", "/audio/voices", { body: form, timeoutMs: null })).voice;
   },
   async delete(voiceId: string): Promise<void> {
-    await fetchApiOrThrow(`/audio/voices/${encodeURIComponent(voiceId)}`, {
-      method: "DELETE",
-    });
+    await requestApi("delete", "/audio/voices/{voice_id}", { path: { voice_id: voiceId } });
   },
 };

@@ -37,7 +37,7 @@ import { toModelEvidence, toModelPolicy } from "./mappers";
 export interface PolicyStack {
   workspace: ModelPolicy;
   project: ModelPolicy | null;
-  scoped: ScopedPolicy[];
+  scoped: [ScopedPolicy, ...ScopedPolicy[]];
 }
 
 function requireValidGovernanceRules(rules: UpsertPolicyRequest["rules"]) {
@@ -82,7 +82,7 @@ export async function loadPolicyStack(
     ? toModelPolicy(workspaceRecord)
     : await defaultWorkspacePolicy(workspaceId);
   const project = projectRecord ? toModelPolicy(projectRecord) : null;
-  const scoped: ScopedPolicy[] = [
+  const scoped: PolicyStack["scoped"] = [
     { id: workspace.id, hash: workspace.hash, scope: "workspace", rules: workspace.rules },
   ];
 

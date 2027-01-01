@@ -9,7 +9,7 @@ import {
 import { useModelLibrary, useModelPlatformMutations } from "@ngriffin_uk/polychat-library-react";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 
 export function BucketImportDialog({
@@ -30,7 +30,8 @@ export function BucketImportDialog({
   const [provenance, setProvenance] = useState("");
 
   const submit = async () => {
-    const detail = await runWithToast("Registered from the bucket", () =>
+    const detail = await toastOnSuccess(
+      "Registered from the bucket",
       mutations.importBucket.mutateAsync({
         provider: "aws",
         uri: uri.endsWith("/") ? uri : `${uri}/`,

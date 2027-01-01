@@ -1,6 +1,7 @@
 import {
-  getConnectorOperationConfig,
-  isConnectorOperationSupported,
+  getConnectorOperationConfigAsync,
+  isConnectorOperationSupportedAsync,
+  type ComposioOperationsEnvironment,
 } from "@ngriffin_uk/polychat-ai-integrations";
 import { extractArtifactBindings } from "@ngriffin_uk/polychat-library-chat/artifact-bindings";
 import { formattedMessageContent } from "@ngriffin_uk/polychat-library-chat/messages";
@@ -47,9 +48,16 @@ export function mergeBindingArgs(
   return { ...declared, ...Object.fromEntries(overrides) };
 }
 
-export function requireReadOnlyBinding(binding: ArtifactBinding): void {
-  const operation = isConnectorOperationSupported(binding.provider, binding.operation)
-    ? getConnectorOperationConfig(binding.provider, binding.operation)
+export async function requireReadOnlyBinding(
+  env: ComposioOperationsEnvironment,
+  binding: ArtifactBinding,
+): Promise<void> {
+  const operation = (await isConnectorOperationSupportedAsync(
+    env,
+    binding.provider,
+    binding.operation,
+  ))
+    ? await getConnectorOperationConfigAsync(env, binding.provider, binding.operation)
     : undefined;
 
   if (!operation) {
@@ -119,7 +127,7 @@ export async function readArtifactBinding(
 
   const binding = await loadDeclaredBinding(context, conversationId, input);
 
-  requireReadOnlyBinding(binding);
+  await requireReadOnlyBinding(context.env, binding);
 
   const args = mergeBindingArgs(binding.args, input.args);
   const limiter = context.env.PRO_RATE_LIMITER;

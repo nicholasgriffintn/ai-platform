@@ -5,21 +5,25 @@ import {
   omitToolResultNext,
   readToolResultNext,
 } from "@ngriffin_uk/polychat-schemas";
-import { escapeHtml, isRecord } from "@ngriffin_uk/polychat-utility-core";
-import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 import { hasToolCalls } from "@ngriffin_uk/polychat-utility-server/tool-calls";
 
 import { estimateMessageTokens } from "../message-tokens.js";
-import type { ContentType, Message, MessageContent } from "../types/index.js";
+import type { Message, MessageContent } from "../types/index.js";
 import { readGoogleThoughtSignature } from "../utils/googleThoughtSignatures.js";
+import type { ChatAdapter } from "./adapter.js";
+import {
+  formatSelectionText,
+  formatStandardContent,
+  toPartsSystemMessage,
+} from "./content-parts.js";
 
 type OpenAIResponsesInputItem = Record<string, unknown>;
 
 interface MessageFormatOptions {
   maxTokens?: number;
   truncationStrategy?: "head" | "tail" | "middle";
-  provider?: string;
-  model?: string;
+  adapter?: ChatAdapter;
   system_prompt?: string;
   assistantPromptLabel?: string;
 }
@@ -77,9 +81,7 @@ export class MessageFormatter {
       if (content.type === "selection" && content.selection) {
         const parsedSelection = chatMessageSelectionSchema.safeParse(content.selection);
 
-        return parsedSelection.success
-          ? MessageFormatter.formatSelectionText(parsedSelection.data)
-          : "";
+        return parsedSelection.success ? formatSelectionText(parsedSelection.data) : "";
       }
 
       return JSON.stringify(content);
@@ -191,13 +193,7 @@ export class MessageFormatter {
   }
 
   static formatMessages(messages: Message[], options: MessageFormatOptions = {}): Message[] {
-    const {
-      maxTokens = 0,
-      truncationStrategy = "tail",
-      provider = "default",
-      model,
-      system_prompt,
-    } = options;
+    const { maxTokens = 0, truncationStrategy = "tail", adapter = {}, system_prompt } = options;
 
     let formattedMessages = messages;
 
@@ -209,37 +205,17 @@ export class MessageFormatter {
       );
     }
 
-    formattedMessages = MessageFormatter.formatMessageContent(formattedMessages, provider);
+    formattedMessages = MessageFormatter.formatMessageContent(formattedMessages, adapter);
 
     if (system_prompt) {
-      formattedMessages = MessageFormatter.addsystem_prompt(
+      formattedMessages = MessageFormatter.addSystemPrompt(
         formattedMessages,
         system_prompt,
-        provider,
-        model,
+        adapter,
       );
     }
 
-    if (provider === "workers-ai") {
-      formattedMessages = MessageFormatter.alignWorkersContent(formattedMessages);
-    }
-
-    return formattedMessages;
-  }
-
-  private static alignWorkersContent(messages: Message[]): Message[] {
-    if (!messages.some((message) => Array.isArray(message.content))) {
-      return messages;
-    }
-
-    return messages.map((message) =>
-      typeof message.content === "string"
-        ? {
-            ...message,
-            content: message.content ? [{ type: "text", text: message.content }] : [],
-          }
-        : message,
-    );
+    return adapter.alignMessages ? adapter.alignMessages(formattedMessages) : formattedMessages;
   }
 
   private static formatTranscriptRole(role: string): string {
@@ -256,17 +232,14 @@ export class MessageFormatter {
     }
   }
 
-  private static formatMessageContent(messages: Message[], provider: string): Message[] {
+  private static formatMessageContent(messages: Message[], adapter: ChatAdapter): Message[] {
     const formattedMessages: Message[] = [];
     let pendingToolImages: MessageContent[] = [];
 
     const flushToolImages = () => {
       if (pendingToolImages.length > 0) {
         formattedMessages.push(
-          ...MessageFormatter.formatMessageContent(
-            [toolImagesMessage(pendingToolImages)],
-            provider,
-          ),
+          ...MessageFormatter.formatMessageContent([toolImagesMessage(pendingToolImages)], adapter),
         );
         pendingToolImages = [];
       }
@@ -275,150 +248,42 @@ export class MessageFormatter {
     for (const message of messages) {
       if (message.role !== "tool") {
         flushToolImages();
-      }
 
-      const toolImages =
-        message.role === "tool"
-          ? splitToolImages(message.content)
-          : { content: message.content, images: [] };
-      const content = MessageFormatter.formatContent(toolImages.content, provider);
+        const formatted = MessageFormatter.formatMessage(message, adapter);
 
-      if (message.role === "tool") {
-        if (MessageFormatter.isHiddenToolResult(message)) {
-          continue;
+        if (formatted) {
+          formattedMessages.push(formatted);
         }
 
-        if (!message.tool_call_id && provider !== "anthropic") {
-          continue;
-        }
-
-        const toolResultContent = MessageFormatter.formatToolResultText(message, content);
-
-        if (provider === "anthropic") {
-          const toolCallArguments =
-            typeof message.tool_call_arguments === "string"
-              ? (safeParseJson<Record<string, unknown>>(message.tool_call_arguments) ?? undefined)
-              : message.tool_call_arguments;
-
-          formattedMessages.push({
-            role: "assistant",
-            content: [
-              {
-                type: "tool_use" as ContentType,
-                id: message.tool_call_id,
-                name: message.name || "",
-                input: toolCallArguments,
-              },
-            ],
-          });
-
-          const imageBlocks =
-            toolImages.images.length > 0
-              ? MessageFormatter.formatContent(toolImages.images, provider)
-              : [];
-
-          formattedMessages.push({
-            role: "user",
-            content: [
-              {
-                type: "tool_result" as ContentType,
-                tool_use_id: message.tool_call_id,
-                content:
-                  Array.isArray(imageBlocks) && imageBlocks.length > 0
-                    ? [MessageFormatter.createAnthropicTextBlock(toolResultContent), ...imageBlocks]
-                    : toolResultContent,
-              },
-            ],
-          });
-          continue;
-        }
-
-        pendingToolImages.push(...toolImages.images);
-
-        const toolMessage: Message = {
-          role: "tool",
-          name: message.name,
-          content: toolResultContent,
-        };
-
-        if (message.tool_call_id) {
-          toolMessage.tool_call_id = message.tool_call_id;
-        }
-
-        formattedMessages.push(toolMessage);
         continue;
       }
 
-      switch (provider) {
-        case "google-ai-studio":
-        case "google-vertex": {
-          const googleMessage: Message = {
-            role: message.role,
-            parts: Array.isArray(content) ? content : [{ text: content }],
-            content: "",
-          };
-
-          if (message.role === "assistant" && hasToolCalls(message.tool_calls)) {
-            googleMessage.tool_calls = message.tool_calls;
-          }
-
-          formattedMessages.push(googleMessage);
-          break;
-        }
-
-        case "anthropic": {
-          const formattedContent = MessageFormatter.buildAnthropicContent(content);
-
-          if (formattedContent === undefined) {
-            break;
-          }
-
-          formattedMessages.push({
-            role: message.role,
-            content: formattedContent,
-          });
-          break;
-        }
-
-        default:
-          if (Array.isArray(content) && content.length === 0) {
-            const newMessage: Message = {
-              role: message.role,
-              content: "",
-            };
-
-            if (message.role === "assistant" && hasToolCalls(message.tool_calls)) {
-              newMessage.tool_calls = message.tool_calls;
-            }
-
-            formattedMessages.push(newMessage);
-            break;
-          }
-
-          if (Array.isArray(content) && content.length === 1 && typeof content[0] === "string") {
-            const newMessage: Message = {
-              role: message.role,
-              content: content[0],
-            };
-
-            if (message.role === "assistant" && hasToolCalls(message.tool_calls)) {
-              newMessage.tool_calls = message.tool_calls;
-            }
-
-            formattedMessages.push(newMessage);
-          } else {
-            const newMessage: Message = {
-              role: message.role,
-              content,
-            };
-
-            if (message.role === "assistant" && hasToolCalls(message.tool_calls)) {
-              newMessage.tool_calls = message.tool_calls;
-            }
-
-            formattedMessages.push(newMessage);
-          }
+      if (MessageFormatter.isHiddenToolResult(message)) {
+        continue;
       }
+
+      if (!message.tool_call_id && !adapter.formatToolResult) {
+        continue;
+      }
+
+      const { content, images } = splitToolImages(message.content);
+      const text = MessageFormatter.formatToolResultText(
+        message,
+        MessageFormatter.formatContent(content, adapter),
+      );
+
+      if (adapter.formatToolResult) {
+        formattedMessages.push(...adapter.formatToolResult(message, text, images));
+        continue;
+      }
+
+      pendingToolImages.push(...images);
+      formattedMessages.push({
+        role: "tool",
+        name: message.name,
+        content: text,
+        tool_call_id: message.tool_call_id,
+      });
     }
 
     flushToolImages();
@@ -426,280 +291,50 @@ export class MessageFormatter {
     return formattedMessages;
   }
 
-  private static isEmptyAnthropicBlock(block: unknown): boolean {
-    if (typeof block === "string") {
-      return block.trim() === "";
-    }
-
-    if (!isRecord(block) || block.type !== "text") {
-      return false;
-    }
-
-    return typeof block.text !== "string" || block.text.trim() === "";
+  private static formatContent(content: Message["content"], adapter: ChatAdapter): any {
+    return Array.isArray(content)
+      ? (adapter.formatContent ?? formatStandardContent)(content)
+      : content;
   }
 
-  private static buildAnthropicContent(content: any): any {
-    if (typeof content === "string") {
-      return content.trim() === ""
-        ? undefined
-        : [MessageFormatter.createAnthropicTextBlock(content)];
-    }
+  private static formatMessage(message: Message, adapter: ChatAdapter): Message | null {
+    const content = MessageFormatter.formatContent(message.content, adapter);
 
-    if (!Array.isArray(content)) {
-      return content;
-    }
-
-    const blocks = content
-      .filter((block) => !MessageFormatter.isEmptyAnthropicBlock(block))
-      .map((block) =>
-        typeof block === "string"
-          ? { type: "text", text: block }
-          : (block as Record<string, unknown>),
-      );
-
-    if (blocks.length === 0) {
-      return undefined;
-    }
-
-    const lastBlock = blocks[blocks.length - 1];
-
-    if (!lastBlock || typeof lastBlock !== "object") {
-      return blocks;
-    }
-
-    return [...blocks.slice(0, -1), MessageFormatter.addAnthropicCacheControl(lastBlock)];
-  }
-
-  private static createAnthropicTextBlock(text: string): Record<string, unknown> {
-    return MessageFormatter.addAnthropicCacheControl({
-      type: "text",
-      text,
-    });
-  }
-
-  private static addAnthropicCacheControl(block: Record<string, unknown>): Record<string, unknown> {
-    if (block.type === "text" && block.text === "") {
-      return block;
+    if (adapter.formatMessage) {
+      return adapter.formatMessage(message, content);
     }
 
     return {
-      ...block,
-      cache_control: { type: "ephemeral" },
+      role: message.role,
+      content: MessageFormatter.collapseContent(content),
+      ...(message.role === "assistant" && hasToolCalls(message.tool_calls)
+        ? { tool_calls: message.tool_calls }
+        : {}),
     };
   }
 
-  private static formatSelectionText(selection: NonNullable<MessageContent["selection"]>): string {
-    if (!selection.source) {
-      return selection.selectedText;
-    }
-
-    const sourceAttributes =
-      selection.source.kind === "message"
-        ? `kind="message" message_id="${escapeHtml(selection.source.messageId)}" role="${selection.source.role}"${selection.source.runId ? ` run_id="${escapeHtml(selection.source.runId)}"` : ""}`
-        : `kind="artifact" identifier="${escapeHtml(selection.source.identifier)}" type="${escapeHtml(selection.source.type)}"${selection.source.title ? ` title="${escapeHtml(selection.source.title)}"` : ""}`;
-
-    return [
-      "<selection>",
-      `<source ${sourceAttributes} />`,
-      "<selected_text>",
-      selection.selectedText,
-      "</selected_text>",
-      ...(selection.comment ? ["<comment>", selection.comment, "</comment>"] : []),
-      "</selection>",
-    ].join("\n");
-  }
-
-  private static formatOpenAIChatContent(item: MessageContent): MessageContent {
-    if (item.type === "audio_url" && item.audio_url?.url.startsWith("data:")) {
-      const mimeType = MessageFormatter.resolveType(item.audio_url.url);
-
-      return {
-        type: "input_audio",
-        input_audio: {
-          data: MessageFormatter.getBase64FromUrl(item.audio_url.url),
-          format: mimeType === "audio/wav" || mimeType === "audio/x-wav" ? "wav" : "mp3",
-        },
-      };
-    }
-
-    if (item.type === "selection" && item.selection) {
-      return {
-        type: "text",
-        text: MessageFormatter.formatSelectionText(item.selection),
-      };
-    }
-
-    return item;
-  }
-
-  private static formatContent(content: Message["content"], provider: string): any {
+  private static collapseContent(content: any): any {
     if (!Array.isArray(content)) {
       return content;
     }
 
-    switch (provider) {
-      case "google-ai-studio":
-      case "google-vertex":
-        return content
-          .map((item) => MessageFormatter.formatGoogleAIContent(item))
-          .filter((item) => item !== null);
-      case "anthropic":
-        return content
-          .map((item) => MessageFormatter.formatAnthropicContent(item))
-          .filter((item) => item !== null);
-      case "bedrock":
-        return content
-          .map((item) => MessageFormatter.formatBedrockContent(item))
-          .filter((item) => item !== null);
-      case "openai":
-      case "compat":
-        return content
-          .filter((item) => item.type !== "markdown_document" && item.type !== "thinking")
-          .map((item) => MessageFormatter.formatOpenAIChatContent(item));
-      case "mistral":
-        return content
-          .filter((item) => item.type !== "markdown_document")
-          .map((item) => {
-            if (item.type === "thinking" && item.thinking) {
-              return {
-                type: "thinking",
-                thinking: [{ type: "text", text: item.thinking }],
-              };
-            }
-
-            return item.type === "selection" && item.selection
-              ? {
-                  type: "text",
-                  text: MessageFormatter.formatSelectionText(item.selection),
-                }
-              : item;
-          });
-      case "workers-ai": {
-        const parts = content.flatMap((item): MessageContent[] => {
-          if (item.type === "selection" && item.selection) {
-            return [{ type: "text", text: MessageFormatter.formatSelectionText(item.selection) }];
-          }
-
-          return item.type === "text" || item.type === "image_url" ? [item] : [];
-        });
-
-        return parts.some((item) => item.type === "image_url")
-          ? parts
-          : parts.map((item) => item.text ?? "").join("\n");
-      }
-
-      case "ollama":
-      case "github-models": {
-        const imageItem = content.find(
-          (item) => typeof item === "object" && "type" in item && item.type === "image_url",
-        );
-
-        if (
-          imageItem &&
-          typeof imageItem === "object" &&
-          "image_url" in imageItem &&
-          imageItem.image_url &&
-          typeof imageItem.image_url === "object" &&
-          "url" in imageItem.image_url
-        ) {
-          return {
-            text: content
-              .filter(
-                (item) =>
-                  typeof item === "object" &&
-                  "type" in item &&
-                  (item.type === "text" || (item.type === "selection" && item.selection)),
-              )
-              .map((item) =>
-                typeof item === "object" && "text" in item
-                  ? item.text
-                  : item.selection
-                    ? MessageFormatter.formatSelectionText(item.selection)
-                    : "",
-              )
-              .join("\n"),
-            image: MessageFormatter.getBase64FromUrl(imageItem.image_url.url),
-          };
-        }
-
-        return content
-          .filter(
-            (item) =>
-              typeof item === "object" &&
-              "type" in item &&
-              (item.type === "text" || (item.type === "selection" && item.selection)),
-          )
-          .map((item) =>
-            typeof item === "object" && "text" in item
-              ? item.text
-              : item.selection
-                ? MessageFormatter.formatSelectionText(item.selection)
-                : "",
-          )
-          .join("\n");
-      }
-
-      default:
-        return content
-          .filter(
-            (item) =>
-              typeof item === "object" &&
-              "type" in item &&
-              item.type !== "markdown_document" &&
-              item.type !== "thinking",
-          )
-          .map((item) =>
-            item.type === "selection" && item.selection
-              ? {
-                  type: "text",
-                  text: MessageFormatter.formatSelectionText(item.selection),
-                }
-              : item,
-          );
+    if (content.length === 0) {
+      return "";
     }
+
+    return content.length === 1 && typeof content[0] === "string" ? content[0] : content;
   }
 
-  private static addsystem_prompt(
+  private static addSystemPrompt(
     messages: Message[],
-    system_prompt: string,
-    provider: string,
-    _model?: string,
+    systemPrompt: string,
+    adapter: ChatAdapter,
   ): Message[] {
-    if (!system_prompt) {
-      return messages;
-    }
+    const systemMessage = adapter.formatSystemPrompt
+      ? adapter.formatSystemPrompt(systemPrompt)
+      : toPartsSystemMessage(systemPrompt);
 
-    switch (provider) {
-      case "anthropic":
-      case "bedrock":
-      case "google-ai-studio":
-      case "google-vertex":
-        return messages;
-      case "openai":
-      case "compat":
-        return [{ role: "developer", content: system_prompt }, ...messages];
-      case "workers-ai":
-      case "groq":
-      case "ollama":
-      case "github-models":
-      case "parallel":
-      case "exa":
-        return [
-          {
-            role: "system",
-            content: system_prompt,
-          } satisfies Message,
-          ...messages,
-        ];
-      default:
-        return [
-          {
-            role: "system",
-            content: [{ type: "text", text: system_prompt }],
-          },
-          ...messages,
-        ];
-    }
+    return systemMessage ? [systemMessage, ...messages] : messages;
   }
 
   private static countTokens(messages: Message[]): number {
@@ -1079,155 +714,5 @@ export class MessageFormatter {
       approval_request_id: response.interactionId,
       approve: response.resolution === "approved",
     };
-  }
-
-  private static formatGoogleAIContent(item: MessageContent): any {
-    if (item.type === "text") {
-      return { text: item.text };
-    }
-
-    if (item.type === "image_url" && item.image_url?.url) {
-      return {
-        inlineData: {
-          mimeType: MessageFormatter.resolveType(item.image_url.url),
-          data: MessageFormatter.getBase64FromUrl(item.image_url.url),
-        },
-      };
-    }
-
-    if (item.type === "input_audio" && item.input_audio?.data) {
-      return {
-        inlineData: {
-          mimeType: `audio/${item.input_audio.format || "mp3"}`,
-          data: item.input_audio.data,
-        },
-      };
-    }
-
-    if (item.type === "audio_url" && item.audio_url?.url) {
-      return {
-        inlineData: {
-          mimeType: MessageFormatter.resolveType(item.audio_url.url),
-          data: MessageFormatter.getBase64FromUrl(item.audio_url.url),
-        },
-      };
-    }
-
-    if (item.type === "markdown_document") {
-      return null;
-    }
-
-    if (item.type === "selection" && item.selection) {
-      return { text: MessageFormatter.formatSelectionText(item.selection) };
-    }
-
-    if (item.type === "thinking") {
-      return null;
-    }
-
-    return item;
-  }
-
-  private static formatAnthropicContent(item: MessageContent): any {
-    if (item.type === "text") {
-      if (!item.text) {
-        return null;
-      }
-
-      return {
-        type: "text",
-        text: item.text,
-      };
-    }
-
-    if (item.type === "image_url" && item.image_url?.url) {
-      if (item.image_url.url.startsWith("data:")) {
-        return {
-          type: "image",
-          source: {
-            type: "base64",
-            media_type: MessageFormatter.resolveType(item.image_url.url),
-            data: MessageFormatter.getBase64FromUrl(item.image_url.url),
-          },
-        };
-      }
-
-      return {
-        type: "image",
-        source: {
-          type: "url",
-          url: item.image_url.url,
-        },
-      };
-    }
-
-    if (item.type === "document_url" && item.document_url?.url) {
-      if (item.document_url.url.startsWith("data:")) {
-        return {
-          type: "document",
-          source: {
-            type: "base64",
-            media_type: MessageFormatter.resolveType(item.document_url.url),
-            data: MessageFormatter.getBase64FromUrl(item.document_url.url),
-          },
-        };
-      }
-
-      return {
-        type: "document",
-        source: {
-          type: "url",
-          url: item.document_url.url,
-        },
-      };
-    }
-
-    if (item.type === "markdown_document") {
-      return null;
-    }
-
-    if (item.type === "selection" && item.selection) {
-      return MessageFormatter.createAnthropicTextBlock(
-        MessageFormatter.formatSelectionText(item.selection),
-      );
-    }
-
-    if (item.type === "thinking") {
-      return null;
-    }
-
-    return item;
-  }
-
-  private static formatBedrockContent(item: MessageContent): any {
-    if (item.type === "text") {
-      return { text: item.text };
-    }
-
-    if (typeof item === "string") {
-      return { text: item };
-    }
-
-    if (item.type === "markdown_document") {
-      return null;
-    }
-
-    if (item.type === "selection" && item.selection) {
-      return { text: MessageFormatter.formatSelectionText(item.selection) };
-    }
-
-    if (item.type === "thinking") {
-      return null;
-    }
-
-    return item;
-  }
-
-  private static resolveType(dataUrl: string): string {
-    return dataUrl.match(/^data:([^;]+);base64,/)?.[1] ?? "application/octet-stream";
-  }
-
-  private static getBase64FromUrl(dataUrl: string): string {
-    return dataUrl.match(/^data:([^;]+);base64,(.+)$/)?.[2] ?? dataUrl;
   }
 }

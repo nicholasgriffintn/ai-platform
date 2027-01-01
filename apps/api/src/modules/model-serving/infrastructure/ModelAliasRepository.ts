@@ -48,7 +48,7 @@ export class ModelAliasRepository extends BaseRepository<Pick<IEnv, "DB">> {
       )
       .returning(modelAlias);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async get(workspaceId: string, id: string): Promise<ModelAliasRecord | null> {
@@ -147,7 +147,7 @@ export class ModelAliasRepository extends BaseRepository<Pick<IEnv, "DB">> {
       .where(and(eq(modelConfiguration.kind, "alias"), eq(modelAlias.id, id)))
       .returning(modelAlias);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async delete(id: string): Promise<void> {
@@ -181,7 +181,7 @@ export class ModelAliasRepository extends BaseRepository<Pick<IEnv, "DB">> {
       )
       .returning(modelAliasEvent);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async listEvents(aliasId: string): Promise<ModelAliasEventRecord[]> {

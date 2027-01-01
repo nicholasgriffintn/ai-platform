@@ -2,14 +2,15 @@ import { Button, cn } from "@ngriffin_uk/polychat-component-ui";
 import { isConflictError } from "@ngriffin_uk/polychat-library-client";
 import {
   type TabInfo,
+  useMutationAction,
   useSource,
   useSourceEditing,
   useUIStore,
 } from "@ngriffin_uk/polychat-library-react";
 import { readSourceDocumentMetadata, type Source } from "@ngriffin_uk/polychat-schemas";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
+import { useStableCallback } from "@ngriffin_uk/polychat-utility-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { noteEditorText, splitNoteText } from "./note-text.js";
 import { NoteEditor } from "./NoteEditor.js";
@@ -17,6 +18,12 @@ import { NoteMetadataPanel } from "./NoteMetadataPanel.js";
 
 function newEditSession(): string {
   return crypto.randomUUID().replaceAll("-", "");
+}
+
+function describeSaveFailure(error: Error) {
+  return isConflictError(error)
+    ? undefined
+    : { message: getErrorMessage(error, "This note didn't save. Your text is still here.") };
 }
 
 export function NoteStage({
@@ -27,6 +34,7 @@ export function NoteStage({
   onTextChange?: (text: string) => void;
 }) {
   const { save } = useSourceEditing(source.id);
+  const { run } = useMutationAction();
   const { refetch } = useSource(source.id);
   const theme = useUIStore((state) => state.noteReading.theme);
   const [editSession] = useState(newEditSession);
@@ -36,11 +44,7 @@ export function NoteStage({
   const latestTextRef = useRef(noteEditorText(source));
   const syncedTextRef = useRef(noteEditorText(source));
   const suppressSavesRef = useRef(false);
-  const sourceRef = useRef(source);
-
-  useEffect(() => {
-    sourceRef.current = source;
-  }, [source]);
+  const readDocument = useStableCallback(() => readSourceDocumentMetadata(source.metadata));
 
   useEffect(() => {
     suppressSavesRef.current = false;
@@ -65,9 +69,9 @@ export function NoteStage({
         return;
       }
 
-      const document = readSourceDocumentMetadata(sourceRef.current.metadata);
+      const document = readDocument();
 
-      try {
+      await run(describeSaveFailure, async () => {
         const saved = await save.mutateAsync({
           ...splitNoteText(text),
           expectedRevision: revisionRef.current,
@@ -80,17 +84,15 @@ export function NoteStage({
         revisionRef.current = saved.revision;
         syncedTextRef.current = text;
         setConflict(false);
-      } catch (error) {
+      }).catch((error: unknown) => {
         if (isConflictError(error)) {
           setConflict(true);
-        } else {
-          toast.error(getErrorMessage(error, "This note didn't save. Your text is still here."));
         }
 
         throw error;
-      }
+      });
     },
-    [editSession, save],
+    [editSession, readDocument, run, save],
   );
 
   const reloadLatest = async () => {

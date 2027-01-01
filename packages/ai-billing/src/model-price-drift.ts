@@ -4,9 +4,9 @@ import type { ModelConfig } from "@ngriffin_uk/polychat-schemas";
 export interface ModelPriceReference {
   id: string;
   name: string;
-  slug?: string;
-  price_1m_input_tokens?: number;
-  price_1m_output_tokens?: number;
+  slug?: string | null;
+  price_1m_input_tokens?: number | null;
+  price_1m_output_tokens?: number | null;
 }
 
 export const MODEL_PRICE_DRIFT_TOLERANCE = 0.2;
@@ -56,7 +56,7 @@ function buildReferenceIndex(
   return index;
 }
 
-function costPer1kFromPricePerMillion(price?: number): number | undefined {
+function costPer1kFromPricePerMillion(price: number | null | undefined): number | undefined {
   return typeof price === "number" && Number.isFinite(price) && price > 0
     ? price / 1000
     : undefined;

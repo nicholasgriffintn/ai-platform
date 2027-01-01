@@ -23,10 +23,10 @@
 		}
 	],
 	"toolkitSlug": "giphy",
-	"toolkitVersion": "20260615_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 23,
-	"readToolCount": 21,
-	"writeToolCount": 2,
+	"readToolCount": 20,
+	"writeToolCount": 3,
 	"scopes": [],
 	"operations": {
 		"read": [
@@ -37,7 +37,6 @@
 			"GIPHY_EMOJI_VARIATIONS",
 			"GIPHY_GET_CONTENT_BY_ID",
 			"GIPHY_GET_CONTENT_BY_IDS",
-			"GIPHY_GET_RANDOM_ID",
 			"GIPHY_RANDOM_GIF",
 			"GIPHY_RANDOM_STICKER",
 			"GIPHY_SEARCH_CHANNELS",
@@ -54,6 +53,7 @@
 		],
 		"write": [
 			"GIPHY_ACTION_REGISTER",
+			"GIPHY_GET_RANDOM_ID",
 			"GIPHY_UPLOAD_GIF"
 		],
 		"important": [

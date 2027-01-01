@@ -1,5 +1,6 @@
 import { userCreditActor, recordModelTurnUsage } from "@ngriffin_uk/polychat-ai-billing";
 import { renderPrompt } from "@ngriffin_uk/polychat-ai-prompts";
+import { readProviderText } from "@ngriffin_uk/polychat-ai-providers";
 import {
   extractUsagePayload,
   normaliseTokenUsage,
@@ -120,7 +121,8 @@ export function extractPanelRouting(
 
   const requested = Array.isArray(payload.nextMemberIds) ? payload.nextMemberIds : [];
   const nextMemberIds = requested.filter(
-    (memberId): memberId is string => typeof memberId === "string" && memberIds.has(memberId),
+    (memberId: unknown): memberId is string =>
+      typeof memberId === "string" && memberIds.has(memberId),
   );
   const shouldContinue =
     typeof payload.shouldContinue === "boolean"
@@ -149,9 +151,11 @@ export interface PanelCompletionScope {
 }
 
 export async function createPanelCompletion(params: PanelCompletionScope) {
-  const fallback = params.model ? null : await getAuxiliaryModel(params.env, params.user);
-  const model = params.model ?? fallback.model;
-  const provider = params.provider ?? fallback?.provider;
+  const defaults = params.model
+    ? { model: params.model, provider: undefined, effort: undefined }
+    : await getAuxiliaryModel(params.env, params.user);
+  const model = defaults.model;
+  const provider = params.provider ?? defaults.provider;
   const context = createServiceContext({ env: params.env, user: params.user });
   let invocationIndex = 0;
 
@@ -171,7 +175,7 @@ export async function createPanelCompletion(params: PanelCompletionScope) {
       provider: selectedProvider,
       messages,
       disable_functions: true,
-      reasoning_effort: speaker?.model ? undefined : fallback?.effort,
+      reasoning_effort: speaker?.model ? undefined : defaults.effort,
       stream: false,
       store: false,
       env: params.env,
@@ -197,11 +201,13 @@ export async function createPanelCompletion(params: PanelCompletionScope) {
       },
     );
 
-    if (typeof result.response !== "string" || !result.response.trim()) {
+    const text = readProviderText(result).trim();
+
+    if (!text) {
       throw new AssistantError("A panel member returned no response", ErrorType.PROVIDER_ERROR);
     }
 
-    return result.response.trim();
+    return text;
   };
 
   return { complete, model, provider };
@@ -209,8 +215,9 @@ export async function createPanelCompletion(params: PanelCompletionScope) {
 
 export async function runPanel(params: RunPanelParams): Promise<PanelResult> {
   const members = params.members;
+  const openingMemberId = params.openingMemberId ?? members[0]?.id;
 
-  if (members.length === 0) {
+  if (openingMemberId === undefined) {
     throw new AssistantError("A panel needs at least one member", ErrorType.PARAMS_ERROR);
   }
 
@@ -221,19 +228,19 @@ export async function runPanel(params: RunPanelParams): Promise<PanelResult> {
   const { complete, model, provider } = await createPanelCompletion(params);
 
   const turns: PanelTurn[] = [];
-  const queue: string[] = [params.openingMemberId ?? members[0].id];
+  const queue: string[] = [openingMemberId];
   const attempted = new Set<string>();
   let attempts = 0;
   let lastError: unknown;
   let stoppedReason: PanelResult["stoppedReason"] = "consensus";
 
-  while (queue.length > 0) {
+  for (let memberId = queue.shift(); memberId !== undefined; memberId = queue.shift()) {
     if (attempts >= maxTurns) {
       stoppedReason = "turn_budget";
       break;
     }
 
-    const member = memberById.get(queue.shift());
+    const member = memberById.get(memberId);
 
     if (!member) {
       continue;

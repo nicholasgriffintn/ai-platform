@@ -28,10 +28,6 @@ const SLACK_WORKING_STATUS = "is working on it…";
 
 const encoder = new TextEncoder();
 
-/**
- * Slack signs every request with a timestamp and an HMAC over the raw body. Both are checked
- * before anything reaches a conversation, and a replayed request is refused on its timestamp.
- */
 export class SlackChannelAdapter implements WebhookChannelAdapter {
   readonly id = "slack" as const;
   readonly label = "Slack";

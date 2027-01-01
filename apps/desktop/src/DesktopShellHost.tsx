@@ -6,7 +6,11 @@ import {
   ShellHostProvider,
 } from "@ngriffin_uk/polychat-component-shell";
 import { WEB_APP_BASE_URL } from "@ngriffin_uk/polychat-library-client";
-import { useUIStore, useRuntimeEndpoints } from "@ngriffin_uk/polychat-library-react";
+import {
+  useMutationAction,
+  useUIStore,
+  useRuntimeEndpoints,
+} from "@ngriffin_uk/polychat-library-react";
 import type { DesktopEndpointCandidate, ModelRuntimeVendor } from "@ngriffin_uk/polychat-schemas";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -46,6 +50,7 @@ export function DesktopShellHost({
   const setShowPoly = useUIStore((state) => state.setShowPoly);
   const navigate = useNavigate();
   const { connect } = useRuntimeEndpoints();
+  const { attempt } = useMutationAction();
   const [runtimeReadiness, setRuntimeReadiness] = useState<
     Record<DesktopModelSourceVendor, ModelSourceReadiness>
   >({
@@ -55,7 +60,7 @@ export function DesktopShellHost({
 
   const connectRuntime = useCallback(
     async (vendor: DesktopModelSourceVendor) => {
-      try {
+      await attempt("Could not connect this runtime.", async () => {
         const result = await connect.mutateAsync(DESKTOP_MODEL_RUNTIME_CANDIDATES[vendor]);
 
         if (!result.ok) {
@@ -68,11 +73,9 @@ export function DesktopShellHost({
         }
 
         setRuntimeReadiness((current) => ({ ...current, [vendor]: "ready" }));
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Could not connect this runtime.");
-      }
+      });
     },
-    [connect],
+    [attempt, connect],
   );
 
   const modelSourceRows = useMemo<readonly ModelSource[]>(

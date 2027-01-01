@@ -1,4 +1,5 @@
 import {
+  cancelledResponseSchema,
   conversationParamsSchema,
   delegationListResponseSchema,
   errorResponseSchema,
@@ -85,7 +86,7 @@ export function defineConversationGoalAndDelegations(conversations: ResourceBuil
     summary: "Cancel conversation delegations",
     paramSchema: conversationParamsSchema,
     responses: {
-      200: { description: "Delegations cancelled" },
+      200: { description: "Delegations cancelled", schema: cancelledResponseSchema },
       404: { description: "Conversation not found", schema: errorResponseSchema },
     },
     handler: async ({ serviceContext, params }) => {

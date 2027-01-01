@@ -1,7 +1,6 @@
 import { Button, FormSelect } from "@ngriffin_uk/polychat-component-ui";
 import { useToolRules, useTools } from "@ngriffin_uk/polychat-library-react";
 import { TOOL_RULE_LEVELS, type ToolRuleLevel } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -29,11 +28,8 @@ export function ToolRulesEditor() {
     .map((tool) => ({ value: tool.id, label: tool.name }));
 
   const save = async (toolName: string, level: ToolRuleLevel | null, success: string) => {
-    try {
-      await setRule(toolName, level);
+    if (await setRule(toolName, level)) {
       toast.success(success);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "That rule could not be saved"));
     }
   };
 

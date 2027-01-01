@@ -1,18 +1,18 @@
 import type { AuthSessionRecord, SessionStore } from "@ngriffin_uk/auth-core";
-import { eq } from "drizzle-orm";
+import { eq, and, exists, gt, sql } from "drizzle-orm";
 
 import { AUTH_SESSION_TTL_MS } from "~/config/app";
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import { session } from "~/infrastructure/database/schema";
+import {
+  authenticationToken,
+  session as sessionTable,
+  user as userTable,
+} from "~/infrastructure/database/schema";
+import { currentTimestamp } from "~/infrastructure/database/sql";
+import { userColumns } from "~/infrastructure/database/user-storage";
 import type { User } from "~/types";
 
-import { toAuthSessionRecord, type StoredSessionRecord } from "./sessionRecord";
-
-type SessionUserRow = Omit<User, "id"> & {
-  id: number | null;
-  session_user_id: number;
-  session_expires_at: string;
-};
+import { toAuthSessionRecord } from "./sessionRecord";
 
 interface ConsumeNativeAuthCodeOptions {
   jti: string;
@@ -23,7 +23,7 @@ interface ConsumeNativeAuthCodeOptions {
 
 export class SessionRepository extends BaseRepository implements SessionStore {
   public async create(record: AuthSessionRecord): Promise<void> {
-    await this.database.insert(session).values({
+    await this.database.insert(sessionTable).values({
       id: record.tokenHash,
       user_id: Number(record.userId),
       expires_at: record.expiresAt.toISOString(),
@@ -35,12 +35,12 @@ export class SessionRepository extends BaseRepository implements SessionStore {
   public async findByTokenHash(tokenHash: string): Promise<AuthSessionRecord | null> {
     const [record] = await this.database
       .select({
-        id: session.id,
-        userId: session.user_id,
-        expiresAt: session.expires_at,
+        id: sessionTable.id,
+        userId: sessionTable.user_id,
+        expiresAt: sessionTable.expires_at,
       })
-      .from(session)
-      .where(eq(session.id, tokenHash))
+      .from(sessionTable)
+      .where(eq(sessionTable.id, tokenHash))
       .limit(1);
 
     if (!record) {
@@ -53,58 +53,64 @@ export class SessionRepository extends BaseRepository implements SessionStore {
   public async findWithUserByTokenHash(
     tokenHash: string,
   ): Promise<{ session: AuthSessionRecord; user: User | null } | null> {
-    const row = await this.runQuery<SessionUserRow>(
-      `SELECT session.user_id AS session_user_id, session.expires_at AS session_expires_at, user.*
-       FROM session
-       LEFT JOIN user ON user.id = session.user_id
-       WHERE session.id = ?
-       LIMIT 1`,
-      [tokenHash],
-      true,
-    );
+    const row = await this.database
+      .select({
+        session_user_id: sessionTable.user_id,
+        session_expires_at: sessionTable.expires_at,
+        user: userColumns,
+      })
+      .from(sessionTable)
+      .leftJoin(userTable, eq(userTable.id, sessionTable.user_id))
+      .where(eq(sessionTable.id, tokenHash))
+      .limit(1)
+      .get();
 
     if (!row) {
       return null;
     }
 
-    const { session_user_id, session_expires_at, id, ...user } = row;
     const session = toAuthSessionRecord(
-      { id: tokenHash, userId: session_user_id, expiresAt: session_expires_at },
+      { id: tokenHash, userId: row.session_user_id, expiresAt: row.session_expires_at },
       AUTH_SESSION_TTL_MS,
     );
 
-    return { session, user: id === null ? null : { ...user, id } };
+    return { session, user: row.user };
   }
 
   public async deleteByTokenHash(tokenHash: string): Promise<void> {
-    await this.database.delete(session).where(eq(session.id, tokenHash));
+    await this.database.delete(sessionTable).where(eq(sessionTable.id, tokenHash));
   }
 
   public async rotateByTokenHash(
     currentTokenHash: string,
     replacement: AuthSessionRecord,
   ): Promise<AuthSessionRecord | null> {
-    const [, consumed] = await this.env.DB.batch<StoredSessionRecord>([
-      this.env.DB.prepare(
-        `INSERT INTO session (
+    const [, consumed] = await this.database.batch([
+      this.database.run(sql`INSERT INTO session (
 				   id, user_id, expires_at, jwt_token, jwt_expires_at
 				 )
-				 SELECT ?, user_id, ?, NULL, NULL FROM session
-				 WHERE id = ? AND user_id = ? AND datetime(expires_at) > datetime(?)`,
-      ).bind(
-        replacement.tokenHash,
-        replacement.expiresAt.toISOString(),
-        currentTokenHash,
-        Number(replacement.userId),
-        replacement.createdAt.toISOString(),
-      ),
-      this.env.DB.prepare(
-        `DELETE FROM session
-				 WHERE id = ? AND EXISTS (SELECT 1 FROM session WHERE id = ?)
-				 RETURNING id, user_id AS userId, expires_at AS expiresAt`,
-      ).bind(currentTokenHash, replacement.tokenHash),
+				 SELECT ${replacement.tokenHash}, user_id, ${replacement.expiresAt.toISOString()}, NULL, NULL FROM session
+				 WHERE id = ${currentTokenHash} AND user_id = ${Number(replacement.userId)} AND datetime(expires_at) > datetime(${replacement.createdAt.toISOString()})`),
+      this.database
+        .delete(sessionTable)
+        .where(
+          and(
+            eq(sessionTable.id, currentTokenHash),
+            exists(
+              this.database
+                .select({ found: sql`1` })
+                .from(sessionTable)
+                .where(eq(sessionTable.id, replacement.tokenHash)),
+            ),
+          ),
+        )
+        .returning({
+          id: sessionTable.id,
+          userId: sessionTable.user_id,
+          expiresAt: sessionTable.expires_at,
+        }),
     ]);
-    const record = consumed?.results[0];
+    const record = consumed[0];
 
     return record ? toAuthSessionRecord(record, AUTH_SESSION_TTL_MS) : null;
   }
@@ -113,32 +119,31 @@ export class SessionRepository extends BaseRepository implements SessionStore {
     tokenHash: string,
     expiresAt: Date,
   ): Promise<AuthSessionRecord | null> {
-    const record = await this.env.DB.prepare(
-      `UPDATE session
-			 SET expires_at = MAX(expires_at, ?)
-			 WHERE id = ? AND datetime(expires_at) > datetime(?)
-			 RETURNING id, user_id AS userId, expires_at AS expiresAt`,
-    )
-      .bind(
-        expiresAt.toISOString(),
-        tokenHash,
-        new Date(expiresAt.getTime() - AUTH_SESSION_TTL_MS).toISOString(),
+    const record = await this.database
+      .update(sessionTable)
+      .set({ expires_at: sql`MAX(${sessionTable.expires_at}, ${expiresAt.toISOString()})` })
+      .where(
+        and(
+          eq(sessionTable.id, tokenHash),
+          sql`datetime(${sessionTable.expires_at}) > datetime(${new Date(expiresAt.getTime() - AUTH_SESSION_TTL_MS).toISOString()})`,
+        ),
       )
-      .first<StoredSessionRecord>();
+      .returning({
+        id: sessionTable.id,
+        userId: sessionTable.user_id,
+        expiresAt: sessionTable.expires_at,
+      })
+      .get();
 
     return record ? toAuthSessionRecord(record, AUTH_SESSION_TTL_MS) : null;
   }
 
   public async deleteByUserId(userId: string): Promise<void> {
-    await this.database.delete(session).where(eq(session.user_id, Number(userId)));
+    await this.database.delete(sessionTable).where(eq(sessionTable.user_id, Number(userId)));
   }
 
   public async deleteSession(sessionId: string): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("session", {
-      id: sessionId,
-    });
-
-    await this.executeRun(query, values);
+    await this.database.delete(sessionTable).where(eq(sessionTable.id, sessionId));
   }
 
   public async getSessionWithJwt(sessionId: string): Promise<{
@@ -148,18 +153,20 @@ export class SessionRepository extends BaseRepository implements SessionStore {
     jwt_token: string | null;
     jwt_expires_at: string | null;
   } | null> {
-    return this.runQuery<{
-      id: string;
-      user_id: number;
-      expires_at: string;
-      jwt_token: string | null;
-      jwt_expires_at: string | null;
-    }>(
-      `SELECT id, user_id, expires_at, jwt_token, jwt_expires_at
-       FROM session
-       WHERE id = ? AND expires_at > datetime('now')`,
-      [sessionId],
-      true,
+    return (
+      (await this.database
+        .select({
+          id: sessionTable.id,
+          user_id: sessionTable.user_id,
+          expires_at: sessionTable.expires_at,
+          jwt_token: sessionTable.jwt_token,
+          jwt_expires_at: sessionTable.jwt_expires_at,
+        })
+        .from(sessionTable)
+        .where(
+          and(eq(sessionTable.id, sessionId), gt(sessionTable.expires_at, sql`datetime('now')`)),
+        )
+        .get()) ?? null
     );
   }
 
@@ -168,12 +175,10 @@ export class SessionRepository extends BaseRepository implements SessionStore {
     jwtToken: string,
     jwtExpiresAt: Date,
   ): Promise<void> {
-    await this.executeRun(
-      `UPDATE session
-       SET jwt_token = ?, jwt_expires_at = ?
-       WHERE id = ?`,
-      [jwtToken, jwtExpiresAt.toISOString(), sessionId],
-    );
+    await this.database
+      .update(sessionTable)
+      .set({ jwt_token: jwtToken, jwt_expires_at: jwtExpiresAt.toISOString() })
+      .where(eq(sessionTable.id, sessionId));
   }
 
   public async createSession(
@@ -183,19 +188,13 @@ export class SessionRepository extends BaseRepository implements SessionStore {
     jwtToken?: string,
     jwtExpiresAt?: Date,
   ): Promise<void> {
-    const insert = this.buildInsertQuery("session", {
+    await this.database.insert(sessionTable).values({
       id: sessionId,
       user_id: userId,
       expires_at: expiresAt.toISOString(),
       jwt_token: jwtToken ?? null,
       jwt_expires_at: jwtExpiresAt?.toISOString() ?? null,
     });
-
-    if (!insert) {
-      return;
-    }
-
-    await this.executeRun(insert.query, insert.values);
   }
 
   public async consumeNativeAuthCode({
@@ -204,23 +203,26 @@ export class SessionRepository extends BaseRepository implements SessionStore {
     userId,
     expiresAt,
   }: ConsumeNativeAuthCodeOptions): Promise<boolean> {
-    await this.executeRun(
-      `DELETE FROM authentication_token
-       WHERE purpose = 'native_exchange' AND datetime(expires_at) <= datetime('now')`,
-    );
+    await this.database
+      .delete(authenticationToken)
+      .where(
+        and(
+          eq(authenticationToken.purpose, "native_exchange"),
+          sql`datetime(${authenticationToken.expires_at}) <= datetime('now')`,
+        ),
+      );
 
-    const result = await this.executeRun(
-      `INSERT OR IGNORE INTO authentication_token (
-         purpose,
-         token_hash,
-         session_id,
-         user_id,
-         expires_at,
-         consumed_at
-       )
-       VALUES ('native_exchange', ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
-      [jti, sessionId, userId, expiresAt.toISOString()],
-    );
+    const result = await this.database
+      .insert(authenticationToken)
+      .values({
+        purpose: "native_exchange",
+        token_hash: jti,
+        session_id: sessionId,
+        user_id: userId,
+        expires_at: expiresAt.toISOString(),
+        consumed_at: currentTimestamp,
+      })
+      .onConflictDoNothing();
 
     return (result.meta.changes ?? 0) > 0;
   }

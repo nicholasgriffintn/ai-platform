@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.digitalocean.com/products/gradient-ai-platform/details/models/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.digitalocean.com/products/gradient-ai-platform/details/models/"
+    }
+  }
+}

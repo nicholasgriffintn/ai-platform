@@ -1,6 +1,5 @@
 export {
   busyRetryDelaySeconds,
-  finalFailureError,
   isTaskError,
   leaseBusyError,
   ownershipLostError,
@@ -8,15 +7,7 @@ export {
   type TaskErrorCode,
 } from "./errors.js";
 export { createTaskHandlerRegistry, type TaskHandlerRegistry } from "./handlers.js";
-export {
-  DEFAULT_TASK_MAX_ATTEMPTS,
-  settleTaskFailure,
-  settleTaskSuccess,
-  type SettleTaskOptions,
-  type TaskResult,
-  type TaskResultStatus,
-  type TaskSettlement,
-} from "./outcome.js";
+export { DEFAULT_TASK_MAX_ATTEMPTS, type TaskResult, type TaskResultStatus } from "./outcome.js";
 export {
   defineStatusMachine,
   type StatusMachine,

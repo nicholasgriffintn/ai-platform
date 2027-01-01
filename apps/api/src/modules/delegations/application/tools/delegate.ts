@@ -224,7 +224,7 @@ export const delegate: ApiToolDefinition = {
     }
 
     const parentTools = (request.request?.enabled_tools ?? []).filter(
-      (tool) => !isPolyNavigationToolName(tool),
+      (tool: string) => !isPolyNavigationToolName(tool),
     );
     const enabledTools = intersectEnabledTools(parentTools, readToolIds(teammate.enabled_tools));
     const delegationId = `delegation_${generateId()}`;

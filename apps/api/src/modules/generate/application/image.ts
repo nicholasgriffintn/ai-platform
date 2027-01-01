@@ -45,7 +45,7 @@ export async function generateImage({
   env?: IEnv;
   context?: ServiceContext;
   args: ImageGenerationParams;
-  user: IUser;
+  user?: IUser;
 }): Promise<ImageResponse> {
   if (!args.prompt) {
     return {

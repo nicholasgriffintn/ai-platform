@@ -1,6 +1,5 @@
 import type {
   AIProvider,
-  ChatCompletionParameters,
   DecisionRequest,
   ProviderRuntime,
 } from "@ngriffin_uk/polychat-ai-providers";
@@ -13,7 +12,7 @@ import type { CompletionResult } from "../types.js";
 
 const env = { API_BASE_URL: "https://api.test" };
 
-type GetResponse = (params: ChatCompletionParameters, userId?: number) => Promise<unknown>;
+type GetResponse = AIProvider["getResponse"];
 
 function createRuntime(getResponse: GetResponse, options: { decisionTarget?: boolean } = {}) {
   const modelConfigs: Record<string, ModelConfigItem> = {

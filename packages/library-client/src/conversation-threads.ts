@@ -1,11 +1,11 @@
 import type { ConversationThread, ListPage } from "@ngriffin_uk/polychat-schemas";
 
-import { resource } from "./resource.js";
-
-const conversations = resource<unknown>("/conversations");
+import { requestApi } from "./openapi-client.js";
 
 export function getConversationBranches(
   conversationId: string,
 ): Promise<ListPage<ConversationThread>> {
-  return conversations.sub<ConversationThread>(conversationId, "branches").list();
+  return requestApi("get", "/conversations/{conversation_id}/branches", {
+    path: { conversation_id: conversationId },
+  });
 }

@@ -5,6 +5,8 @@ import type { AssistantMessageData } from "~/types";
 
 const logger = getLogger({ prefix: "services/chat/messages/assistant-format" });
 
+type FormattedAssistantMessage = AssistantMessageData & { finish_reason: string };
+
 export function formatAssistantMessage({
   content = "",
   thinking = "",
@@ -22,12 +24,12 @@ export function formatAssistantMessage({
   platform = "api",
   timestamp = Date.now(),
   id = generateId(),
-  finish_reason = null,
+  finish_reason,
   mode,
   refusal = null,
   annotations = null,
   provenance,
-}: Partial<AssistantMessageData>): AssistantMessageData {
+}: Partial<AssistantMessageData>): FormattedAssistantMessage {
   if (tool_calls && !Array.isArray(tool_calls)) {
     logger.warn("Invalid tool_calls format, expected array", {
       tool_calls,

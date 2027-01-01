@@ -83,7 +83,9 @@ export class ModelConfigValidator implements Validator {
 
       logger.info("Selected models", { selectedModels: governed.models, tier });
 
-      if (governed.models.length === 0) {
+      const primaryModelName = governed.models[0];
+
+      if (primaryModelName === undefined) {
         return {
           validation: {
             isValid: false,
@@ -94,7 +96,6 @@ export class ModelConfigValidator implements Validator {
         };
       }
 
-      const primaryModelName = governed.models[0];
       const primaryModelConfig = await resolveRequestModelConfig(
         options,
         primaryModelName,

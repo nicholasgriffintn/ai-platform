@@ -98,7 +98,7 @@ export function useHomeChatModeConfig(): {
       `${currentConversationId ?? ""}:${conversationModeMetadata?.mode ?? ""}:${modeParam ?? ""}:${homeChatMode}`,
   );
   const effectiveActiveModeId = !isPro && activeModeId === "live" ? "chat" : activeModeId;
-  const hydratedConversationIdRef = useRef<string | undefined>(undefined);
+  const [hydratedConversationId, setHydratedConversationId] = useState<string>();
   const liveConversationMode = useMemo(
     () =>
       buildConversationModeMetadata({
@@ -260,20 +260,18 @@ export function useHomeChatModeConfig(): {
     }
   }
 
-  useEffect(() => {
-    if (!currentConversationId) {
-      hydratedConversationIdRef.current = undefined;
+  if (!currentConversationId && hydratedConversationId) {
+    setHydratedConversationId(undefined);
+  }
 
-      return;
-    }
-
-    if (!conversationModeMetadata || hydratedConversationIdRef.current === currentConversationId) {
-      return;
-    }
-
-    hydratedConversationIdRef.current = currentConversationId;
+  if (
+    currentConversationId &&
+    conversationModeMetadata &&
+    hydratedConversationId !== currentConversationId
+  ) {
+    setHydratedConversationId(currentConversationId);
     setActiveModeId(resolveHomeChatModeId(conversationModeMetadata.mode));
-  }, [conversationModeMetadata, currentConversationId]);
+  }
 
   useEffect(() => {
     if (activeModeId === "chat") {

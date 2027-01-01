@@ -6,6 +6,7 @@ import type {
 } from "@ngriffin_uk/polychat-schemas";
 import { SANDBOX_RUNS_CAPABILITY_ID } from "@ngriffin_uk/polychat-schemas";
 import { byNameThenId } from "@ngriffin_uk/polychat-utility-core";
+import { and, sql, type SQL } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
 import { isConversationUnread } from "~/modules/conversations/application/conversation-unread";
@@ -39,7 +40,8 @@ type FacetRow = Pick<
   "workspace_id" | "workspace_name" | "project_id" | "project_name" | "owner_user_id" | "owner_name"
 >;
 
-const CANDIDATES_QUERY = `
+function candidatesQuery(userId: number) {
+  return sql`
   WITH candidates AS (
     SELECT
       'task:' || pt.id AS id,
@@ -75,9 +77,9 @@ const CANDIDATES_QUERY = `
     FROM project_task pt
     JOIN project p ON p.id = pt.project_id AND p.archived_at IS NULL
     JOIN workspace w ON w.id = pt.workspace_id
-    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = pt.workspace_id AND viewer.user_id = ?
+    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = pt.workspace_id AND viewer.user_id = ${userId}
     LEFT JOIN user_resource_state org
-      ON org.conversation_id = pt.conversation_id AND org.user_id = ?
+      ON org.conversation_id = pt.conversation_id AND org.user_id = ${userId}
     JOIN user owner ON owner.id = COALESCE(pt.runner_identity_user_id, pt.assignee_user_id, pt.created_by_user_id)
     WHERE (
       pt.status IN ('blocked', 'review', 'queued', 'running')
@@ -133,11 +135,11 @@ const CANDIDATES_QUERY = `
     FROM activity_record ar
     JOIN project p ON p.id = ar.project_id AND p.archived_at IS NULL
     JOIN workspace w ON w.id = p.workspace_id
-    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ?
+    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
     LEFT JOIN user_resource_state org
-      ON org.conversation_id = ar.conversation_id AND org.user_id = ?
+      ON org.conversation_id = ar.conversation_id AND org.user_id = ${userId}
     JOIN user owner ON owner.id = ar.created_by_user_id
-    WHERE ar.capability_id = ?
+    WHERE ar.capability_id = ${SANDBOX_RUNS_CAPABILITY_ID}
       AND ar.group_id IS NOT NULL
       AND (
         ar.status IN ('queued', 'running', 'waiting', 'failed')
@@ -190,9 +192,9 @@ const CANDIDATES_QUERY = `
     JOIN conversation parent ON parent.id = d.parent_conversation_id AND parent.project_id IS NOT NULL
     JOIN project p ON p.id = parent.project_id AND p.archived_at IS NULL
     JOIN workspace w ON w.id = p.workspace_id
-    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ?
+    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
     LEFT JOIN user_resource_state org
-      ON org.conversation_id = d.parent_conversation_id AND org.user_id = ?
+      ON org.conversation_id = d.parent_conversation_id AND org.user_id = ${userId}
     JOIN user owner ON owner.id = parent.user_id
     WHERE (
       d.state IN ('queued', 'running', 'awaiting_input', 'awaiting_approval', 'awaiting_takeover')
@@ -230,9 +232,9 @@ const CANDIDATES_QUERY = `
       AND tc.scope_type = 'project'
     JOIN project p ON p.id = tc.scope_id AND p.archived_at IS NULL
     JOIN workspace w ON w.id = p.workspace_id
-    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ?
+    JOIN resource_grant viewer ON viewer.kind = 'membership' AND viewer.workspace_id = p.workspace_id AND viewer.user_id = ${userId}
     LEFT JOIN user_resource_state org
-      ON org.conversation_id = tc.home_conversation_id AND org.user_id = ?
+      ON org.conversation_id = tc.home_conversation_id AND org.user_id = ${userId}
     JOIN user owner ON owner.id = tc.actor_user_id
     WHERE m.is_archived = 0
       AND json_valid(m.data)
@@ -261,48 +263,20 @@ const CANDIDATES_QUERY = `
         OR org.snoozed_next_response_at IS NOT NULL
       )
   )`;
+}
 
-function filtersQuery(query: WorkAttentionQuery): { sql: string; values: unknown[] } {
-  const clauses: string[] = [];
-  const values: unknown[] = [];
+function matchesFilters(query: WorkAttentionQuery): SQL {
+  const conditions = [
+    query.kind ? sql`kind = ${query.kind}` : undefined,
+    query.workspace_id ? sql`workspace_id = ${query.workspace_id}` : undefined,
+    query.project_id ? sql`project_id = ${query.project_id}` : undefined,
+    query.owner_user_id ? sql`owner_user_id = ${query.owner_user_id}` : undefined,
+    query.type ? sql`item_type = ${query.type}` : undefined,
+    query.from ? sql`date(occurred_at) >= date(${query.from})` : undefined,
+    query.to ? sql`date(occurred_at) <= date(${query.to})` : undefined,
+  ];
 
-  const add = (clause: string, value: unknown) => {
-    clauses.push(clause);
-    values.push(value);
-  };
-
-  if (query.kind) {
-    add("kind = ?", query.kind);
-  }
-
-  if (query.workspace_id) {
-    add("workspace_id = ?", query.workspace_id);
-  }
-
-  if (query.project_id) {
-    add("project_id = ?", query.project_id);
-  }
-
-  if (query.owner_user_id) {
-    add("owner_user_id = ?", query.owner_user_id);
-  }
-
-  if (query.type) {
-    add("item_type = ?", query.type);
-  }
-
-  if (query.from) {
-    add("date(occurred_at) >= date(?)", query.from);
-  }
-
-  if (query.to) {
-    add("date(occurred_at) <= date(?)", query.to);
-  }
-
-  return {
-    sql: clauses.length > 0 ? ` WHERE ${clauses.join(" AND ")}` : "",
-    values,
-  };
+  return and(...conditions) ?? sql`TRUE`;
 }
 
 function formatItem(row: AttentionRow): WorkAttentionItem {
@@ -325,56 +299,34 @@ function formatItem(row: AttentionRow): WorkAttentionItem {
   };
 }
 
-function candidateValues(userId: number): unknown[] {
-  return [
-    userId,
-    userId,
-    userId,
-    userId,
-    SANDBOX_RUNS_CAPABILITY_ID,
-    userId,
-    userId,
-    userId,
-    userId,
-  ];
-}
-
 export class AttentionRepository extends BaseRepository {
   async list(userId: number, query: WorkAttentionQuery) {
-    const filters = filtersQuery(query);
-    const baseValues = candidateValues(userId);
+    const candidates = candidatesQuery(userId);
+    const filters = matchesFilters(query);
     const cursor = query.after
-      ? " WHERE (occurred_at, id) < (SELECT occurred_at, id FROM candidates WHERE id = ?)"
-      : "";
-    const rows = await this.runQuery<AttentionRow>(
-      `${CANDIDATES_QUERY}
-       SELECT * FROM (SELECT *, COUNT(*) OVER () AS total FROM candidates${filters.sql})${cursor}
-       ORDER BY occurred_at DESC, id DESC
-       LIMIT ?`,
-      [...baseValues, ...filters.values, ...(query.after ? [query.after] : []), query.limit + 1],
-    );
+      ? sql`(occurred_at, id) < (SELECT occurred_at, id FROM candidates WHERE id = ${query.after})`
+      : sql`TRUE`;
+    const rows = await this.database.all<AttentionRow>(sql`${candidates}
+      SELECT * FROM (SELECT *, COUNT(*) OVER () AS total FROM candidates WHERE ${filters})
+      WHERE ${cursor}
+      ORDER BY occurred_at DESC, id DESC
+      LIMIT ${query.limit + 1}`);
 
     if (rows.length > 0 || !query.after) {
       return { items: rows.map(formatItem), total: rows[0]?.total ?? 0 };
     }
 
-    const count = await this.runQuery<CountRow>(
-      `${CANDIDATES_QUERY}
-       SELECT COUNT(*) AS total FROM candidates${filters.sql}`,
-      [...baseValues, ...filters.values],
-      true,
+    const count = await this.database.get<CountRow | undefined>(
+      sql`${candidates} SELECT COUNT(*) AS total FROM candidates WHERE ${filters}`,
     );
 
     return { items: [], total: count?.total ?? 0 };
   }
 
   async listFacets(userId: number) {
-    const rows = await this.runQuery<FacetRow>(
-      `${CANDIDATES_QUERY}
-       SELECT DISTINCT workspace_id, workspace_name, project_id, project_name, owner_user_id, owner_name
-       FROM candidates`,
-      candidateValues(userId),
-    );
+    const rows = await this.database.all<FacetRow>(sql`${candidatesQuery(userId)}
+      SELECT DISTINCT workspace_id, workspace_name, project_id, project_name, owner_user_id, owner_name
+      FROM candidates`);
     const workspaces = new Map(
       rows.map((row) => [row.workspace_id, { id: row.workspace_id, name: row.workspace_name }]),
     );

@@ -10,7 +10,7 @@ import {
 import { UserSettingsRepository } from "~/modules/user/infrastructure/UserSettingsRepository";
 import type {
   EmbeddingMutationResult,
-  EmbeddingProvider,
+  KnowledgeBaseProvider,
   EmbeddingQueryResult,
   EmbeddingVector,
   EmbeddingWriteOptions,
@@ -29,7 +29,7 @@ export interface BedrockEmbeddingProviderConfig {
   secretAccessKey: string;
 }
 
-export class BedrockEmbeddingProvider implements EmbeddingProvider {
+export class BedrockEmbeddingProvider implements KnowledgeBaseProvider {
   private knowledgeBaseId: string;
   private knowledgeBaseCustomDataSourceId?: string;
   private region: string;
@@ -57,13 +57,13 @@ export class BedrockEmbeddingProvider implements EmbeddingProvider {
     secretKey: string;
   } {
     const delimiter = "::@@::";
-    const parts = apiKey.split(delimiter);
+    const [accessKey, secretKey, ...rest] = apiKey.split(delimiter);
 
-    if (parts.length !== 2) {
+    if (accessKey === undefined || secretKey === undefined || rest.length > 0) {
       throw new AssistantError("Invalid AWS credentials format", ErrorType.CONFIGURATION_ERROR);
     }
 
-    return { accessKey: parts[0], secretKey: parts[1] };
+    return { accessKey, secretKey };
   }
 
   async generate(
@@ -219,7 +219,7 @@ export class BedrockEmbeddingProvider implements EmbeddingProvider {
     );
   }
 
-  async getQuery(query: string): Promise<{ data: any; status: { success: boolean } }> {
+  async getQuery(query: string): Promise<{ data: string; status: { success: boolean } }> {
     return {
       data: query,
       status: { success: true },

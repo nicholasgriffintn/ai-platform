@@ -1,4 +1,7 @@
 import {
+  deletedResponseSchema,
+  teammateFeedbackResponseSchema,
+  removedResponseSchema,
   createTeammateGroupSchema,
   createTeammateSchema,
   teammateRosterEntrySchema,
@@ -107,6 +110,9 @@ defineResource(
         auth: true,
         summary: "List teammate groups",
         description: "Group conversations you started, newest activity first, with their members.",
+        responses: {
+          200: { description: "Group conversations", schema: listSchema(teammateGroupSchema) },
+        },
         handler: async ({ serviceContext }) =>
           listPageOf(await listTeammateGroups(serviceContext), (group) => group.conversationId),
       })
@@ -125,6 +131,7 @@ defineResource(app, { idParam: "teammate_id", tags: ["teammates"] }, (teammates)
     .list({
       auth: true,
       summary: "List teammates",
+      responses: { 200: { description: "Teammates", schema: listSchema(teammateResponseSchema) } },
       handler: async ({ serviceContext }) =>
         listPageOf(await getUserTeammates(serviceContext), (teammate) => teammate.id),
     })
@@ -141,6 +148,7 @@ defineResource(app, { idParam: "teammate_id", tags: ["teammates"] }, (teammates)
       description:
         "Creates a teammate from a built-in role, a job description, or both. The role supplies the brief, suggested tools and kind.",
       bodySchema: hireTeammateSchema,
+      responses: { 200: { description: "The hired teammate", schema: teammateResponseSchema } },
       handler: ({ serviceContext, body }) => hireTeammate(serviceContext, body),
     })
     .read({
@@ -163,6 +171,7 @@ defineResource(app, { idParam: "teammate_id", tags: ["teammates"] }, (teammates)
       auth: true,
       summary: "Delete a teammate",
       paramSchema: teammateParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ serviceContext, params }) => {
         await deleteTeammate(serviceContext, params.teammate_id);
 
@@ -176,6 +185,7 @@ defineResource(app, { idParam: "teammate_id", tags: ["teammates"] }, (teammates)
         "One verdict per person per conversation builds the teammate's scorecard. Saying it again replaces the earlier verdict.",
       paramSchema: teammateParamsSchema,
       bodySchema: recordTeammateFeedbackSchema,
+      responses: { 200: { description: "Recorded", schema: teammateFeedbackResponseSchema } },
       handler: async ({ serviceContext, params, body }) => {
         await recordTeammateFeedback(serviceContext, params.teammate_id, body);
 
@@ -189,6 +199,7 @@ defineResource(app, { idParam: "teammate_id", tags: ["teammates"] }, (teammates)
         "Copies a personal teammate into a workspace so the workspace owns it, keeping a link back to the source.",
       paramSchema: teammateParamsSchema,
       bodySchema: publishTeammateToWorkspaceSchema,
+      responses: { 200: { description: "The teammate", schema: teammateResponseSchema } },
       handler: ({ serviceContext, params, body }) =>
         publishTeammateToWorkspace(serviceContext, params.teammate_id, body.workspace_id),
     });
@@ -200,6 +211,7 @@ defineResource(app, { idParam: "teammate_id", tags: ["teammates"] }, (teammates)
       "Workspace defaults reach every project. Setting removed records that one project does not want this teammate, without removing it from the workspace.",
     paramSchema: teammateProjectParamsSchema,
     bodySchema: updateTeammateProjectSchema,
+    responses: { 200: { description: "Removed", schema: removedResponseSchema } },
     handler: async ({ serviceContext, params, body }) => {
       await (body.removed ? removeInheritedTeammateFromProject : restoreInheritedTeammateToProject)(
         serviceContext,
@@ -217,6 +229,7 @@ defineResource(app, { idParam: "teammate_id", tags: ["teammates"] }, (teammates)
       auth: true,
       summary: "List a teammate's scoped contexts",
       paramSchema: teammateParamsSchema,
+      responses: { 200: { description: "Contexts", schema: listSchema(teammateContextSchema) } },
       handler: async ({ serviceContext, params }) =>
         listPageOf(
           (await listTeammateContexts(serviceContext, params.teammate_id)).contexts,

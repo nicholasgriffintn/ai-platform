@@ -1,4 +1,5 @@
 import {
+  deletedResponseSchema,
   errorResponseSchema,
   listSavedItemsQuerySchema,
   saveItemSchema,
@@ -42,7 +43,7 @@ export function defineSavedItems(conversations: ResourceBuilder): void {
       auth: true,
       summary: "Stop keeping an item",
       paramSchema: savedItemParamsSchema,
-      responses: { 200: { description: "Deletion status" } },
+      responses: { 200: { description: "Deletion status", schema: deletedResponseSchema } },
       handler: ({ serviceContext, params }) => unsaveItem(serviceContext, params.item_id),
     });
 }

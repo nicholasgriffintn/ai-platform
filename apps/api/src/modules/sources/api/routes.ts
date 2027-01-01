@@ -1,4 +1,8 @@
 import {
+  deletedResponseSchema,
+  studioModelListSchema,
+  listSchema,
+  replicateModelSchema,
   addCollectionOutputsSchema,
   addCollectionSourcesSchema,
   createSourceCoverSchema,
@@ -23,6 +27,7 @@ import {
   sourceCollectionListResponseSchema,
   sourceCollectionSchema,
   sourceListQuerySchema,
+  scopedSourceListResponseSchema,
   sourceListResponseSchema,
   sourceSchema,
   knowledgeSearchQuerySchema,
@@ -185,7 +190,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
       description:
         "Personal sources, or a project's when project_id is set. scope=context lists the project's context collection; scope=conversation lists the available context sources in full, as conversations read them.",
       querySchema: sourceListQuerySchema,
-      responses: { 200: { description: "Sources", schema: sourceListResponseSchema } },
+      responses: { 200: { description: "Sources", schema: scopedSourceListResponseSchema } },
       handler: ({ query, serviceContext, user }) => {
         if (query.scope === "context" && query.project_id) {
           return listProjectContextSources(serviceContext, user.id, query.project_id);
@@ -267,6 +272,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
       auth: true,
       summary: "Delete a source",
       paramSchema: sourceParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext, user }) => {
         await deleteSource(serviceContext, user.id, params.source_id);
 
@@ -471,7 +477,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
     auth: true,
     summary: "Stream one read-aloud passage of a source",
     paramSchema: sourceListenPassageParamsSchema,
-    responses: { 200: { description: "Passage audio" } },
+    responses: { 200: { description: "Passage audio", mediaTypes: ["audio/*"] } },
     handler: ({ params, raw, serviceContext, user }) =>
       readSourceListenAudio(
         serviceContext,
@@ -486,7 +492,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
     auth: true,
     summary: "Download a source's cover art",
     paramSchema: sourceParamsSchema,
-    responses: { 200: { description: "Cover image" } },
+    responses: { 200: { description: "Cover image", mediaTypes: ["image/*"] } },
     handler: async ({ params, serviceContext, user }) =>
       readSourceCoverObject(
         serviceContext,
@@ -510,6 +516,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
     auth: "user-or-anonymous",
     summary: "List image and video generation models",
     querySchema: studioModelsQuerySchema,
+    responses: { 200: { description: "Generation models", schema: studioModelListSchema } },
     handler: async ({ query, serviceContext, user }) =>
       listPageOf(
         await listCanvasModels({ env: serviceContext.env, mode: query.mode, userId: user?.id }),
@@ -520,6 +527,9 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
   generations.collection("replicate_models", "model_id").list({
     auth: "user-or-anonymous",
     summary: "List Replicate models",
+    responses: {
+      200: { description: "Replicate models", schema: listSchema(replicateModelSchema) },
+    },
     handler: async () => listPageOf(listReplicateModels(), (model) => model.id),
   });
 
@@ -559,7 +569,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
     auth: "user-or-anonymous",
     summary: "Download a source's file",
     paramSchema: sourceParamsSchema,
-    responses: { 200: { description: "Source file" } },
+    responses: { 200: { description: "Source file", mediaTypes: ["*/*"] } },
     handler: async ({ params, raw, serviceContext, user }) => {
       const file = await readPrivateFile({
         context: serviceContext,
@@ -611,6 +621,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
       auth: true,
       summary: "Delete a source collection",
       paramSchema: collectionParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext, user }) => {
         await deleteSourceCollection(serviceContext, user.id, params.collection_id);
 
@@ -652,7 +663,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
       auth: false,
       summary: "Read a podcast show's RSS feed",
       paramSchema: feedParamsSchema,
-      responses: { 200: { description: "RSS feed" } },
+      responses: { 200: { description: "RSS feed", mediaTypes: ["application/rss+xml"] } },
       handler: ({ params, raw, serviceContext }) =>
         readPodcastFeed(
           serviceContext,
@@ -665,7 +676,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
         auth: false,
         summary: "Download a podcast episode from its feed",
         paramSchema: feedFileParamsSchema,
-        responses: { 200: { description: "Episode audio" } },
+        responses: { 200: { description: "Episode audio", mediaTypes: ["audio/*"] } },
         handler: ({ params, serviceContext }) =>
           readPodcastFeedFile(serviceContext, params.token, params.source_id, "audio"),
       },
@@ -676,7 +687,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
         auth: false,
         summary: "Download a podcast episode's cover art from its feed",
         paramSchema: feedFileParamsSchema,
-        responses: { 200: { description: "Cover image" } },
+        responses: { 200: { description: "Cover image", mediaTypes: ["image/*"] } },
         handler: ({ params, serviceContext }) =>
           readPodcastFeedFile(serviceContext, params.token, params.source_id, "cover"),
       },
@@ -687,6 +698,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
     auth: true,
     summary: "Turn off a podcast show's RSS feed",
     paramSchema: collectionParamsSchema,
+    responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
     handler: async ({ params, serviceContext, user }) => {
       await disablePodcastFeed(serviceContext, user.id, params.collection_id);
 
@@ -777,6 +789,7 @@ defineResource(app, { idParam: "source_id", tags: ["sources"] }, (sources) => {
       auth: true,
       summary: "Remove a knowledge sync",
       paramSchema: syncParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext }) => {
         await deleteKnowledgeSync(serviceContext, params.sync_id);
 

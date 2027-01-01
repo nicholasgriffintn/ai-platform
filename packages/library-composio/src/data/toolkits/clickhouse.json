@@ -23,21 +23,22 @@
 		}
 	],
 	"toolkitSlug": "clickhouse",
-	"toolkitVersion": "20260826_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 6,
-	"readToolCount": 6,
-	"writeToolCount": 0,
+	"readToolCount": 5,
+	"writeToolCount": 1,
 	"scopes": [],
 	"operations": {
 		"read": [
-			"CLICKHOUSE_EXECUTE_QUERY",
 			"CLICKHOUSE_GET_DATABASE_SCHEMA",
 			"CLICKHOUSE_GET_PLAY_INTERFACE",
 			"CLICKHOUSE_GET_TABLE_SCHEMA",
 			"CLICKHOUSE_LIST_DATABASES",
 			"CLICKHOUSE_LIST_TABLES"
 		],
-		"write": [],
+		"write": [
+			"CLICKHOUSE_EXECUTE_QUERY"
+		],
 		"important": [
 			"CLICKHOUSE_EXECUTE_QUERY",
 			"CLICKHOUSE_GET_DATABASE_SCHEMA",
@@ -45,7 +46,9 @@
 			"CLICKHOUSE_LIST_DATABASES",
 			"CLICKHOUSE_LIST_TABLES"
 		],
-		"destructive": [],
+		"destructive": [
+			"CLICKHOUSE_EXECUTE_QUERY"
+		],
 		"idempotent": [],
 		"openWorld": [
 			"CLICKHOUSE_GET_DATABASE_SCHEMA",

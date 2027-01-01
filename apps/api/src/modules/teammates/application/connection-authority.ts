@@ -1,6 +1,6 @@
 import {
   CONNECTOR_ACCOUNT_REFERENCE_KIND,
-  connectorOperationsForAccess,
+  connectorOperationsForAccessAsync,
   getConnectorProviderConfig,
   isConnectorConnectionKindForAuth,
 } from "@ngriffin_uk/polychat-ai-integrations";
@@ -12,8 +12,8 @@ import type {
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import type { ProviderConnectionRecord } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
 import { ProviderConnectionRepository } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
+import type { ProviderConnectionRecord } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
 import { TeammateContextRepository } from "~/modules/teammates/infrastructure/TeammateContextRepository";
 
 import { requireProjectTeammate, requireWorkspaceTeammate } from "./access";
@@ -31,7 +31,11 @@ async function inheritOwnerReadAuthority(params: {
   userId: number;
   provider: NonNullable<ReturnType<typeof getConnectorProviderConfig>>;
 }): Promise<TeammateConnectorAuthority | null> {
-  const allowedOperations = connectorOperationsForAccess(params.provider, "read");
+  const allowedOperations = await connectorOperationsForAccessAsync(
+    params.context.env,
+    params.provider,
+    "read",
+  );
 
   if (allowedOperations.length === 0) {
     return null;
@@ -140,7 +144,8 @@ export async function resolveTeammateConnectorAuthority(params: {
 
   for (const item of resolved) {
     if (
-      ownsResource(params.userId, item.connection?.user_id) &&
+      item.connection &&
+      ownsResource(params.userId, item.connection.user_id) &&
       item.connection.provider === params.provider &&
       item.connection.status === "connected" &&
       isConnectorConnectionKindForAuth(item.connection.kind, provider.auth.authType) &&
@@ -169,16 +174,22 @@ export async function resolveTeammateConnectorAuthority(params: {
     provider.auth.optionalCredentials
   ) {
     return {
-      allowedOperations: connectorOperationsForAccess(provider, "read"),
+      allowedOperations: await connectorOperationsForAccessAsync(
+        params.context.env,
+        provider,
+        "read",
+      ),
       connection: null,
       credentialSource: "public",
       grantRevision: 0,
     };
   }
 
-  if (matching.length !== 1) {
+  const [match, ...otherMatches] = matching;
+
+  if (!match || otherMatches.length > 0) {
     throw new AssistantError(
-      matching.length === 0
+      !match
         ? `This teammate has no ${params.provider} account grant`
         : `Choose one ${params.provider} account for this teammate context`,
       ErrorType.AUTHORISATION_ERROR,
@@ -186,7 +197,7 @@ export async function resolveTeammateConnectorAuthority(params: {
     );
   }
 
-  const [{ grant, connection }] = matching;
+  const { grant, connection } = match;
 
   return {
     allowedOperations: grant.allowedOperations,

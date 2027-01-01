@@ -142,12 +142,14 @@ export class MemoryManager {
   public async handleMemory(
     lastUser: { text: string; id?: string },
     completionId: string,
-    userSettings: IUserSettings,
+    userSettings: IUserSettings | undefined,
     operationPrefix: string,
   ): Promise<MemoryEvent[]> {
     const events: MemoryEvent[] = [];
 
-    if (userSettings?.memories_save_enabled) {
+    const user = this.user;
+
+    if (user && userSettings?.memories_save_enabled) {
       try {
         const gate = lastUser.text.trim()
           ? await gateMemoryClassification({
@@ -171,7 +173,7 @@ export class MemoryManager {
           );
           const { object: classification } = await generateModelObject({
             env: this.env,
-            user: this.user,
+            user,
             model: modelToUse,
             provider: providerToUse,
             reasoningEffort: "none",

@@ -19,26 +19,23 @@ import type {
   UpsertPolicyRequest,
   VersionDetail,
 } from "@ngriffin_uk/polychat-schemas";
-import { toQueryString } from "@ngriffin_uk/polychat-utility-core";
 
-import { platformRequest, segment, workspacePath } from "./request.js";
+import { requestApi } from "../openapi-client.js";
 
 export async function searchModelSources(
   workspaceId: string,
   params: { q: string; kind: ModelAssetKind; projectId?: string; limit?: number },
 ): Promise<SourceSearchResult[]> {
   return (
-    await platformRequest<{ results: SourceSearchResult[] }>(
-      workspacePath(
-        workspaceId,
-        `/sources${toQueryString({
-          q: params.q,
-          kind: params.kind,
-          project_id: params.projectId,
-          limit: params.limit,
-        })}`,
-      ),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/sources", {
+      path: { workspace_id: workspaceId },
+      query: {
+        q: params.q,
+        kind: params.kind,
+        project_id: params.projectId,
+        limit: params.limit,
+      },
+    })
   ).results;
 }
 
@@ -47,16 +44,14 @@ export async function listModelLibrary(
   params: { kind?: ModelAssetKind; projectId?: string; approvedOnly?: boolean } = {},
 ): Promise<LibraryEntry[]> {
   return (
-    await platformRequest<{ entries: LibraryEntry[] }>(
-      workspacePath(
-        workspaceId,
-        `/library${toQueryString({
-          kind: params.kind,
-          project_id: params.projectId,
-          approved_only: params.approvedOnly,
-        })}`,
-      ),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/library", {
+      path: { workspace_id: workspaceId },
+      query: {
+        kind: params.kind,
+        project_id: params.projectId,
+        approved_only: params.approvedOnly ? "true" : undefined,
+      },
+    })
   ).entries;
 }
 
@@ -64,15 +59,18 @@ export function importModelAsset(
   workspaceId: string,
   input: ImportAssetRequest,
 ): Promise<VersionDetail> {
-  return platformRequest(workspacePath(workspaceId, "/imports"), { method: "POST", body: input });
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/imports", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function importBucketModel(
   workspaceId: string,
   input: ImportBucketModelRequest,
 ): Promise<VersionDetail> {
-  return platformRequest(workspacePath(workspaceId, "/imports"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/imports", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
@@ -81,11 +79,16 @@ export function createModelUpload(
   workspaceId: string,
   input: CreateUploadRequest,
 ): Promise<UploadSession> {
-  return platformRequest(workspacePath(workspaceId, "/uploads"), { method: "POST", body: input });
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/uploads", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function getModelUpload(workspaceId: string, uploadId: string): Promise<UploadSession> {
-  return platformRequest(workspacePath(workspaceId, `/uploads/${segment(uploadId)}`));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/uploads/{upload_id}", {
+    path: { workspace_id: workspaceId, upload_id: uploadId },
+  });
 }
 
 export function uploadModelPart(
@@ -95,25 +98,33 @@ export function uploadModelPart(
   partNumber: number,
   bytes: Blob,
 ): Promise<{ partNumber: number; etag: string }> {
-  return platformRequest(
-    workspacePath(
-      workspaceId,
-      `/uploads/${segment(uploadId)}/files/${fileIndex}/parts/${partNumber}`,
-    ),
-    { method: "PATCH", body: bytes, contentType: "application/octet-stream" },
+  return requestApi(
+    "patch",
+    "/model_platform/workspaces/{workspace_id}/uploads/{upload_id}/files/{file_id}/parts/{part_id}",
+    {
+      path: {
+        workspace_id: workspaceId,
+        upload_id: uploadId,
+        file_id: fileIndex,
+        part_id: partNumber,
+      },
+      headers: { "Content-Type": "application/octet-stream" },
+      body: bytes,
+      timeoutMs: null,
+    },
   );
 }
 
 export function completeModelUpload(workspaceId: string, uploadId: string): Promise<UploadSession> {
-  return platformRequest(workspacePath(workspaceId, `/uploads/${segment(uploadId)}`), {
-    method: "PATCH",
+  return requestApi("patch", "/model_platform/workspaces/{workspace_id}/uploads/{upload_id}", {
+    path: { workspace_id: workspaceId, upload_id: uploadId },
     body: { status: "completed" },
   });
 }
 
 export function abortModelUpload(workspaceId: string, uploadId: string): Promise<UploadSession> {
-  return platformRequest(workspacePath(workspaceId, `/uploads/${segment(uploadId)}`), {
-    method: "DELETE",
+  return requestApi("delete", "/model_platform/workspaces/{workspace_id}/uploads/{upload_id}", {
+    path: { workspace_id: workspaceId, upload_id: uploadId },
   });
 }
 
@@ -121,8 +132,8 @@ export function registerUploadedModel(
   workspaceId: string,
   input: RegisterUploadedModelRequest,
 ): Promise<VersionDetail> {
-  return platformRequest(workspacePath(workspaceId, "/versions"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/versions", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
@@ -132,40 +143,45 @@ export function getModelVersion(
   versionId: string,
   projectId?: string,
 ): Promise<VersionDetail> {
-  return platformRequest(
-    workspacePath(
-      workspaceId,
-      `/versions/${segment(versionId)}${toQueryString({ project_id: projectId })}`,
-    ),
-  );
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/versions/{version_id}", {
+    path: { workspace_id: workspaceId, version_id: versionId },
+    query: { project_id: projectId },
+  });
 }
 
 export function reinspectModelVersion(
   workspaceId: string,
   versionId: string,
 ): Promise<VersionDetail> {
-  return platformRequest(workspacePath(workspaceId, `/versions/${segment(versionId)}/reinspect`), {
-    method: "POST",
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/versions/{version_id}/reinspect",
+    { path: { workspace_id: workspaceId, version_id: versionId } },
+  );
 }
 
 export function getModelPolicies(workspaceId: string): Promise<PoliciesResponse> {
-  return platformRequest(workspacePath(workspaceId, "/policies"));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/policies", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function saveModelPolicy(
   workspaceId: string,
   input: UpsertPolicyRequest,
 ): Promise<ModelPolicy> {
-  return platformRequest(workspacePath(workspaceId, "/policies"), { method: "PATCH", body: input });
+  return requestApi("patch", "/model_platform/workspaces/{workspace_id}/policies", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function dryRunModelPolicy(
   workspaceId: string,
   input: PolicyDryRunRequest,
 ): Promise<PolicyDryRunResult> {
-  return platformRequest(workspacePath(workspaceId, "/policies/dry_run"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/policies/dry_run", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
@@ -175,9 +191,10 @@ export async function listModelDecisions(
   params: { state?: ModelDecisionState; projectId?: string } = {},
 ): Promise<DecisionsResponse["decisions"]> {
   return (
-    await platformRequest<DecisionsResponse>(
-      workspacePath(workspaceId, `/decisions${toQueryString(params)}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/decisions", {
+      path: { workspace_id: workspaceId },
+      query: params,
+    })
   ).decisions;
 }
 
@@ -185,7 +202,10 @@ export function requestModelDecision(
   workspaceId: string,
   input: RequestDecisionInput,
 ): Promise<ModelDecision> {
-  return platformRequest(workspacePath(workspaceId, "/decisions"), { method: "POST", body: input });
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/decisions", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function resolveModelDecision(
@@ -193,8 +213,8 @@ export function resolveModelDecision(
   decisionId: string,
   input: ResolveDecisionInput,
 ): Promise<ModelDecision> {
-  return platformRequest(workspacePath(workspaceId, `/decisions/${segment(decisionId)}`), {
-    method: "PATCH",
+  return requestApi("patch", "/model_platform/workspaces/{workspace_id}/decisions/{decision_id}", {
+    path: { workspace_id: workspaceId, decision_id: decisionId },
     body: input,
   });
 }

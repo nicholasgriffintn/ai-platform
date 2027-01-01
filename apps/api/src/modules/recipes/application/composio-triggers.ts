@@ -16,8 +16,8 @@ import type {
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import type { RecipeComposioTriggerRecord } from "~/modules/recipes/infrastructure/RecipeComposioTriggerRepository";
 import { RecipeComposioTriggerRepository } from "~/modules/recipes/infrastructure/RecipeComposioTriggerRepository";
+import type { RecipeComposioTriggerRecord } from "~/modules/recipes/infrastructure/RecipeComposioTriggerRepository";
 
 import { requireOwnedRecipeInstallation } from "./owned-installation";
 
@@ -180,7 +180,8 @@ export async function createRecipeComposioTrigger(params: {
       .getTriggerByExternalId(remote.triggerId);
 
     if (
-      ownsResource(params.userId, existing?.created_by_user_id) &&
+      existing &&
+      ownsResource(params.userId, existing.created_by_user_id) &&
       existing.installation_id === record.id
     ) {
       return toTrigger(existing);

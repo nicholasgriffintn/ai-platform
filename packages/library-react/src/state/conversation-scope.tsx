@@ -2,15 +2,8 @@ import type { AccountModelSelection } from "@ngriffin_uk/polychat-library-chat";
 import { useChatStore } from "@ngriffin_uk/polychat-library-client";
 import type { ResponseAgent } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useStableCallback } from "@ngriffin_uk/polychat-utility-react";
+import { createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
 
 export interface ConversationScope {
   currentConversationId: string | undefined;
@@ -70,15 +63,7 @@ export function useLocalConversationScope(
 ): ConversationScope {
   const [conversationId, setConversationId] = useState(initialConversationId);
   const conversationIdRef = useRef(conversationId);
-  const onChangeRef = useRef(onChange);
-
-  useEffect(() => {
-    conversationIdRef.current = conversationId;
-  }, [conversationId]);
-
-  useEffect(() => {
-    onChangeRef.current = onChange;
-  }, [onChange]);
+  const notifyChange = useStableCallback((id: string | undefined) => onChange?.(id));
 
   return useMemo<ConversationScope>(() => {
     const modelSelection: AccountModelSelection | undefined =
@@ -86,7 +71,7 @@ export function useLocalConversationScope(
     const update = (id: string | undefined) => {
       conversationIdRef.current = id;
       setConversationId(id);
-      onChangeRef.current?.(id);
+      notifyChange(id);
     };
 
     return {
@@ -106,5 +91,5 @@ export function useLocalConversationScope(
       ...(agent ? { agent } : {}),
       ...(defaultAgent ? { defaultAgent } : {}),
     };
-  }, [agent, conversationId, defaultAgent]);
+  }, [agent, conversationId, defaultAgent, notifyChange]);
 }

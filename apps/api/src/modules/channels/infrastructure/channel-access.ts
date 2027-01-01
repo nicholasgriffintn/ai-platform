@@ -1,8 +1,51 @@
-export const CHANNEL_MEMBER_GUARD = `(channel_binding.scope_type = 'personal' AND channel_binding.scope_id = CAST(CAST(? AS INTEGER) AS TEXT)) OR
-  (channel_binding.scope_type = 'project' AND EXISTS (SELECT 1 FROM project JOIN resource_grant workspace_member
-    ON workspace_member.kind = 'membership' AND workspace_member.workspace_id = project.workspace_id WHERE project.id = channel_binding.scope_id AND workspace_member.user_id = ?))`;
+import { and, type Column, eq, exists, inArray, or, type SQL, sql } from "drizzle-orm";
 
-export const CHANNEL_ADMIN_GUARD = `(channel_binding.scope_type = 'personal' AND channel_binding.scope_id = CAST(CAST(? AS INTEGER) AS TEXT)) OR
-  (channel_binding.scope_type = 'project' AND EXISTS (SELECT 1 FROM project JOIN resource_grant workspace_member
-    ON workspace_member.kind = 'membership' AND workspace_member.workspace_id = project.workspace_id WHERE project.id = channel_binding.scope_id AND workspace_member.user_id = ?
-    AND workspace_member.role IN ('owner', 'admin')))`;
+import type { DatabaseClient } from "~/infrastructure/database/client";
+import { channelBinding, project, resourceGrant } from "~/infrastructure/database/schema";
+
+interface ChannelAccessOptions {
+  personalGuard?: SQL;
+  roleGuard?: SQL;
+}
+
+export function channelAccess(
+  database: DatabaseClient,
+  user: number | Column,
+  { personalGuard, roleGuard }: ChannelAccessOptions = {},
+): SQL | undefined {
+  return or(
+    and(
+      eq(channelBinding.scope_type, "personal"),
+      eq(channelBinding.scope_id, sql`CAST(CAST(${user} AS INTEGER) AS TEXT)`),
+      personalGuard,
+    ),
+    and(
+      eq(channelBinding.scope_type, "project"),
+      exists(
+        database
+          .select({ found: sql`1` })
+          .from(project)
+          .innerJoin(
+            resourceGrant,
+            and(
+              eq(resourceGrant.kind, "membership"),
+              eq(resourceGrant.workspace_id, project.workspace_id),
+            ),
+          )
+          .where(
+            and(
+              eq(project.id, channelBinding.scope_id),
+              sql`${resourceGrant.user_id} = ${user}`,
+              roleGuard,
+            ),
+          ),
+      ),
+    ),
+  );
+}
+
+export function channelAdminAccess(database: DatabaseClient, user: number): SQL | undefined {
+  return channelAccess(database, user, {
+    roleGuard: inArray(resourceGrant.role, ["owner", "admin"]),
+  });
+}

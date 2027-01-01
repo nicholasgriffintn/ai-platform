@@ -11,15 +11,81 @@
       "source": "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/data-residency"
     }
   },
+  "rules": [
+    {
+      "match": "^gemini-(\\d|flash|pro)(?!.*(image|tts|live|embedding))",
+      "values": {
+        "supportsUrlContext": true,
+        "supportsWebFetch": true,
+        "supportsSearchGrounding": true,
+        "supportsCodeExecution": true
+      }
+    },
+    {
+      "match": "^gemini-4-|^gemini-helium",
+      "values": {
+        "supportsUrlContext": true,
+        "supportsWebFetch": true,
+        "supportsSearchGrounding": true,
+        "supportsCodeExecution": true,
+        "supportsComputerUse": true,
+        "supportsMcp": true,
+        "supportsPromptCaching": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh"],
+          "defaultEffort": "high"
+        }
+      }
+    },
+    {
+      "match": "^gemini-3\\.[568]",
+      "values": {
+        "supportsComputerUse": true,
+        "supportsPromptCaching": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": ["low", "medium", "high"],
+          "defaultEffort": "high"
+        }
+      }
+    }
+  ],
   "overrides": {
     "gemini-3.1-flash-lite": {
       "isFeatured": true
     },
     "gemini-3.5-flash": {
-      "isFeatured": true
+      "deprecated": true,
+      "deprecationMessage": "Auto-routed to gemini-3.6-flash. Retires November 19, 2026 on Vertex AI.",
+      "replacementModel": "gemini-3.8-flash"
+    },
+    "gemini-3.6-flash": {
+      "deprecated": true,
+      "deprecationMessage": "Retires November 19, 2026 on Vertex AI. Use gemini-3.8-flash.",
+      "replacementModel": "gemini-3.8-flash"
+    },
+    "gemini-3.7-flash": {
+      "deprecated": true,
+      "deprecationMessage": "Retires January 28, 2027 on Vertex AI. Use gemini-3.8-flash.",
+      "replacementModel": "gemini-3.8-flash"
     },
     "gemini-3.8-flash": {
       "isFeatured": true
+    },
+    "gemini-4-carbon": {
+      "isFeatured": true
+    },
+    "gemini-helium": {
+      "isFeatured": true
+    },
+    "gemini-2.5-pro": {
+      "deprecated": true,
+      "deprecationMessage": "Retired October 16, 2026 on Vertex AI. Use gemini-3.8-flash or gemini-4-carbon.",
+      "replacementModel": "gemini-3.8-flash"
+    },
+    "gemini-2.5-flash": {
+      "deprecated": true,
+      "deprecationMessage": "Retired October 16, 2026 on Vertex AI. Use gemini-3.8-flash.",
+      "replacementModel": "gemini-3.8-flash"
     }
   }
 }

@@ -1,4 +1,7 @@
-import { getConnectorOperationConfig } from "@ngriffin_uk/polychat-ai-integrations";
+import {
+  getConnectorOperationConfigAsync,
+  type ComposioOperationsEnvironment,
+} from "@ngriffin_uk/polychat-ai-integrations";
 import { operationIsGranted } from "@ngriffin_uk/polychat-library-policy";
 import {
   RECIPE_EXCLUDED_CONNECTOR_PROVIDERS_KEY,
@@ -185,12 +188,13 @@ export function validateRecipeConfiguration(
   }
 }
 
-export function requireRecipeConnectorAccess(
+export async function requireRecipeConnectorAccess(
+  env: ComposioOperationsEnvironment,
   recipe: AssistantRecipe | undefined,
   configuration: unknown,
   provider: RecipeConnectorProvider,
   operation?: string,
-): void {
+): Promise<void> {
   if (!recipe) {
     return;
   }
@@ -210,7 +214,8 @@ export function requireRecipeConnectorAccess(
   const accessDenied =
     operation &&
     recipe.connectorPolicy?.access &&
-    getConnectorOperationConfig(provider, operation)?.access !== recipe.connectorPolicy.access;
+    (await getConnectorOperationConfigAsync(env, provider, operation))?.access !==
+      recipe.connectorPolicy.access;
 
   if (mappingMissing || operationDenied || accessDenied) {
     throw new AssistantError(

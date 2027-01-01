@@ -2,27 +2,16 @@ import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { inlineTaskSteps } from "@ngriffin_uk/polychat-ai-workflows";
 import {
   busyRetryDelaySeconds,
-  finalFailureError,
   isTaskError,
   ownershipLostError,
-  settleTaskFailure,
-  settleTaskSuccess,
   DEFAULT_TASK_MAX_ATTEMPTS,
   type TaskHandlerRegistry,
 } from "@ngriffin_uk/polychat-library-tasks";
 import { generateId, isRecord, readOptionalString } from "@ngriffin_uk/polychat-utility-core";
-import {
-  getErrorMessage,
-  isConfigurationError,
-  toError,
-} from "@ngriffin_uk/polychat-utility-server/errors";
-import { z } from "zod/v4";
+import { getErrorMessage, toError } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { evaluateServerFlag, isTaskFlagType, taskFlags } from "~/modules/experiments/application";
-import {
-  TaskRepository,
-  type UpdateTaskParams,
-} from "~/modules/queue/infrastructure/TaskRepository";
+import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
 import type { IEnv } from "~/types";
 
 import type {
@@ -38,9 +27,8 @@ import type {
 
 const logger = getLogger({ prefix: "services/tasks/executor" });
 
-const BOOKKEEPING_RETRIES = 5;
+const BOOKKEEPING_RETRIES = 10;
 const DONE: TaskStepOutcome = { status: "done" };
-const durableClaimSchema = z.object({ ownerToken: z.string() });
 
 export function describeTaskFailure(result: Pick<TaskResult, "message" | "data">): string {
   const message = result.message || "Unknown error during task execution";
@@ -76,29 +64,32 @@ export class TaskExecutor {
       return;
     }
 
-    if (this.handlers.resolve(message.task_type).durable) {
-      await this.runDurable(message, instanceId, step);
+    const handler = this.handlers.resolve(message.task_type);
 
-      return;
+    try {
+      if (handler.durable) {
+        await this.runDurable(handler, message, instanceId, step);
+      } else {
+        await this.runAttempts(handler, message, instanceId, step);
+      }
+    } catch (error) {
+      await this.fail(handler, message, instanceId, step, toError(error));
+
+      throw error;
     }
+  }
 
+  private async runAttempts(
+    handler: TaskHandler,
+    message: TaskMessage,
+    instanceId: string,
+    step: TaskStep,
+  ): Promise<void> {
     for (let pollAttempt = 0; ; pollAttempt++) {
       const name = pollAttempt === 0 ? "run" : `run-${pollAttempt}`;
-      let outcome: TaskStepOutcome;
-
-      try {
-        outcome = await step.do(name, { retries: this.retries(message) }, (attempt) =>
-          this.attempt(message, instanceId, name, attempt, pollAttempt),
-        );
-      } catch (error) {
-        await step.do(`${name}-settle`, { retries: BOOKKEEPING_RETRIES }, async () => {
-          await this.taskRepository.failOpenTask(message.taskId, getErrorMessage(error));
-
-          return DONE;
-        });
-
-        throw error;
-      }
+      const outcome = await step.do(name, { retries: this.retries(message) }, () =>
+        this.attempt(handler, message, instanceId, pollAttempt),
+      );
 
       if (outcome.status !== "wait") {
         return;
@@ -108,60 +99,96 @@ export class TaskExecutor {
     }
   }
 
-  private async runDurable(message: TaskMessage, instanceId: string, step: TaskStep) {
-    const handler = this.handlers.resolve(message.task_type);
-    const claim = await step.text("claim", { retries: BOOKKEEPING_RETRIES }, async () => {
-      const ownerToken = `${instanceId}:${generateId()}`;
-      const claimed = await this.taskRepository.claimTaskForExecution(message.taskId, {
-        ownerToken,
-        instanceId,
-      });
+  private async runDurable(
+    handler: TaskHandler,
+    message: TaskMessage,
+    instanceId: string,
+    step: TaskStep,
+  ): Promise<void> {
+    const ownerToken = instanceId;
+    const started = await step.text("start", { retries: BOOKKEEPING_RETRIES }, async () =>
+      (await this.taskRepository.beginAttempt({ taskId: message.taskId, instanceId, ownerToken }))
+        ? ownerToken
+        : "",
+    );
 
-      if (!claimed) {
-        return "";
-      }
-
-      return JSON.stringify({ ownerToken });
-    });
-
-    if (!claim) {
-      logger.info(`Task ${message.taskId} is not claimable by this run, skipping`);
+    if (!started) {
+      logger.info(`Task ${message.taskId} moved on without this run, stopping`);
 
       return;
     }
 
-    const { ownerToken } = durableClaimSchema.parse(JSON.parse(claim));
     const fence = this.fence(message.taskId, ownerToken);
-    const retries = this.retries(message);
-    const steps: TaskSteps = {
-      run: async (name, work) => {
-        await step.text(name, { retries }, () =>
-          this.recordStep(message.taskId, name, async () => {
-            await fence.assertOwned();
-            await work();
-
-            return "";
-          }),
-        );
-      },
-      value: async (name, schema, work) => {
-        const stored = await step.text(name, { retries }, () =>
-          this.recordStep(message.taskId, name, async () => {
-            await fence.assertOwned();
-
-            return JSON.stringify((await work()) ?? null);
-          }),
-        );
-
-        return schema.parse(JSON.parse(stored));
-      },
-    };
-    const execution: TaskExecutionContext = {
+    const result = await handler.handle(message, this.env, {
       attempt: 1,
       isRetry: false,
       pollAttempt: 0,
       fence,
-      steps,
+      steps: this.durableSteps(message, fence, step),
+    });
+
+    if (result.status === "error") {
+      throw new Error(describeTaskFailure(result));
+    }
+
+    await step.text("settle", { retries: BOOKKEEPING_RETRIES }, async () => {
+      await this.settle(message.taskId, ownerToken, result);
+
+      return "";
+    });
+  }
+
+  private durableSteps(message: TaskMessage, fence: TaskExecutionFence, step: TaskStep): TaskSteps {
+    const retries = this.retries(message);
+
+    return {
+      run: async (name, work) => {
+        await step.text(name, { retries }, async () => {
+          await fence.assertOwned();
+          await work();
+
+          return "";
+        });
+      },
+      value: async (name, schema, work) => {
+        const stored = await step.text(name, { retries }, async () => {
+          await fence.assertOwned();
+
+          return JSON.stringify((await work()) ?? null);
+        });
+
+        return schema.parse(JSON.parse(stored));
+      },
+      sleep: (name, seconds) => step.sleep(name, seconds),
+    };
+  }
+
+  private async attempt(
+    handler: TaskHandler,
+    message: TaskMessage,
+    instanceId: string,
+    pollAttempt: number,
+  ): Promise<TaskStepOutcome> {
+    const ownerToken = generateId();
+    const task = await this.taskRepository.beginAttempt({
+      taskId: message.taskId,
+      instanceId,
+      ownerToken,
+    });
+
+    if (!task) {
+      logger.info(`Task ${message.taskId} moved on without this run, stopping`);
+
+      return DONE;
+    }
+
+    const attempt = task.attempts ?? 1;
+    const execution: TaskExecutionContext = {
+      attempt,
+      isRetry: attempt > 1,
+      pollAttempt,
+      fence: this.fence(message.taskId, ownerToken),
+      steps: inlineTaskSteps,
     };
 
     try {
@@ -171,39 +198,77 @@ export class TaskExecutor {
         throw new Error(describeTaskFailure(result));
       }
 
-      await step.text("settle", { retries: BOOKKEEPING_RETRIES }, async () => {
-        const settlement = settleTaskSuccess(result);
+      await this.settle(message.taskId, ownerToken, result);
 
-        await this.taskRepository.updateOwnedTask(
-          message.taskId,
-          ownerToken,
-          settlement.status === "suspended"
-            ? { status: "suspended" }
-            : { status: "completed", completed_at: settlement.completedAt },
-        );
-
-        return "";
-      });
+      return result.status === "pending"
+        ? { status: "wait", seconds: Math.max(1, result.retryAfterSeconds ?? 1) }
+        : DONE;
     } catch (error) {
-      await step.text("fail", { retries: BOOKKEEPING_RETRIES }, async () => {
-        if (
-          !(await this.taskRepository.isTaskExecutionOwner({ taskId: message.taskId, ownerToken }))
-        ) {
-          return "";
-        }
+      if (isTaskError(error, "ownership_lost")) {
+        logger.info(`Task ${message.taskId} moved on without this run, stopping`);
 
-        await handler.onFinalFailure?.(message, this.env, toError(error), execution);
+        return DONE;
+      }
+
+      if (isTaskError(error, "lease_busy")) {
         await this.taskRepository.updateOwnedTask(message.taskId, ownerToken, {
-          status: "failed",
-          completed_at: new Date().toISOString(),
-          error_message: getErrorMessage(error),
+          status: "queued",
+          attempts: attempt - 1,
         });
 
-        return "";
+        return { status: "wait", seconds: busyRetryDelaySeconds(error) };
+      }
+
+      logger.warn(`Task ${message.taskId} failed on attempt ${attempt}`, {
+        error: getErrorMessage(error),
       });
 
       throw error;
     }
+  }
+
+  private async fail(
+    handler: TaskHandler,
+    message: TaskMessage,
+    instanceId: string,
+    step: TaskStep,
+    error: Error,
+  ): Promise<void> {
+    try {
+      await step.text("compensate", { retries: this.retries(message) }, async () => {
+        const ownerToken = generateId();
+
+        if (
+          handler.onFinalFailure &&
+          (await this.taskRepository.takeOwnership({
+            taskId: message.taskId,
+            instanceId,
+            ownerToken,
+          }))
+        ) {
+          await handler.onFinalFailure(message, this.env, error, {
+            attempt: 1,
+            isRetry: false,
+            pollAttempt: 0,
+            fence: this.fence(message.taskId, ownerToken),
+            steps: inlineTaskSteps,
+          });
+        }
+
+        return "";
+      });
+    } catch (compensationError) {
+      logger.error(`Task ${message.taskId} could not clean up after failing`, {
+        error: getErrorMessage(compensationError),
+      });
+    }
+
+    await step.text("fail", { retries: BOOKKEEPING_RETRIES }, async () => {
+      await this.taskRepository.failStoppedWorkflowTask(message.taskId, instanceId, error.message);
+
+      return "";
+    });
+    logger.error(`Task ${message.taskId} failed`, { error: error.message });
   }
 
   private retries(message: TaskMessage): number {
@@ -239,118 +304,6 @@ export class TaskExecutor {
     return { status: "run" };
   }
 
-  private async attempt(
-    message: TaskMessage,
-    instanceId: string,
-    stepName: string,
-    attempt: number,
-    pollAttempt: number,
-  ): Promise<TaskStepOutcome> {
-    const handler = this.handlers.resolve(message.task_type);
-    const ownerToken = `${instanceId}:${generateId()}`;
-    const claimed = await this.taskRepository.claimTaskForExecution(message.taskId, {
-      ownerToken,
-      instanceId,
-    });
-
-    if (!claimed) {
-      logger.info(`Task ${message.taskId} is not claimable by this run, skipping`);
-
-      return DONE;
-    }
-
-    if (attempt > 1) {
-      await this.taskRepository.failRunningTaskExecutions(
-        message.taskId,
-        "The previous attempt ended before recording an outcome.",
-      );
-    }
-
-    const fence = this.fence(message.taskId, ownerToken);
-    const execution: TaskExecutionContext = {
-      attempt,
-      isRetry: attempt > 1,
-      pollAttempt,
-      fence,
-      steps: inlineTaskSteps,
-    };
-    const startTime = Date.now();
-    const executionId = await this.recordExecutionStart(message.taskId, stepName);
-
-    try {
-      const result = await handler.handle(message, this.env, execution);
-
-      if (result.status === "error") {
-        throw new Error(describeTaskFailure(result));
-      }
-
-      await fence.assertOwned();
-      await this.recordExecutionSuccess(executionId, Date.now() - startTime, result);
-
-      if (result.status === "pending") {
-        await this.settle(message.taskId, ownerToken, { status: "queued" });
-
-        return { status: "wait", seconds: Math.max(1, result.retryAfterSeconds ?? 1) };
-      }
-
-      const settlement = settleTaskSuccess(result);
-
-      await this.settle(
-        message.taskId,
-        ownerToken,
-        settlement.status === "suspended"
-          ? { status: "suspended" }
-          : { status: "completed", completed_at: settlement.completedAt },
-      );
-
-      return DONE;
-    } catch (error) {
-      await this.recordExecutionFailure(executionId, Date.now() - startTime, toError(error));
-
-      if (isTaskError(error, "ownership_lost")) {
-        logger.info(`Task ${message.taskId} moved on without this run, stopping`);
-
-        return DONE;
-      }
-
-      if (isTaskError(error, "lease_busy")) {
-        await this.settle(message.taskId, ownerToken, { status: "queued" });
-
-        return { status: "wait", seconds: busyRetryDelaySeconds(error) };
-      }
-
-      const settlement = settleTaskFailure(error, {
-        attempts: attempt - 1,
-        maxAttempts: message.max_attempts ?? DEFAULT_TASK_MAX_ATTEMPTS,
-        retryable: !isConfigurationError(error) && !isTaskError(error, "invalid_payload"),
-      });
-
-      if (settlement.status === "failed") {
-        await handler.onFinalFailure?.(message, this.env, toError(error), execution);
-        await this.settle(message.taskId, ownerToken, {
-          status: "failed",
-          attempts: settlement.attempts,
-          completed_at: new Date().toISOString(),
-          error_message: settlement.error,
-        });
-        logger.error(`Task ${message.taskId} failed after ${settlement.attempts} attempts`);
-
-        throw finalFailureError(message.taskId, error);
-      }
-
-      await this.settle(message.taskId, ownerToken, {
-        status: "queued",
-        attempts: settlement.attempts,
-        error_message: settlement.error,
-      });
-      logger.warn(
-        `Task ${message.taskId} failed, attempt ${settlement.attempts}/${message.max_attempts ?? DEFAULT_TASK_MAX_ATTEMPTS}`,
-      );
-
-      throw error;
-    }
-  }
-
   private fence(taskId: string, ownerToken: string): TaskExecutionFence {
     return {
       ownerToken,
@@ -362,68 +315,22 @@ export class TaskExecutor {
     };
   }
 
-  private async settle(
-    taskId: string,
-    ownerToken: string,
-    params: UpdateTaskParams,
-  ): Promise<void> {
-    if (!(await this.taskRepository.updateOwnedTask(taskId, ownerToken, params))) {
-      throw ownershipLostError(taskId);
+  private async settle(taskId: string, ownerToken: string, result: TaskResult): Promise<void> {
+    if (result.status === "pending") {
+      await this.taskRepository.updateOwnedTask(taskId, ownerToken, {
+        status: "queued",
+        attempts: 0,
+      });
+
+      return;
     }
-  }
 
-  private async recordStep(taskId: string, name: string, work: () => Promise<string>) {
-    const startedAt = Date.now();
-    const executionId = await this.recordExecutionStart(taskId, name);
-
-    try {
-      const value = await work();
-
-      await this.taskRepository.updateTaskExecution(
-        executionId,
-        "completed",
-        Date.now() - startedAt,
-      );
-
-      return value;
-    } catch (error) {
-      await this.recordExecutionFailure(executionId, Date.now() - startedAt, toError(error));
-
-      throw error;
-    }
-  }
-
-  private async recordExecutionStart(taskId: string, step: string): Promise<string> {
-    const execution = await this.taskRepository.createTaskExecution(taskId, step);
-
-    return execution?.id || generateId();
-  }
-
-  private async recordExecutionSuccess(
-    executionId: string,
-    executionTimeMs: number,
-    result: TaskResult,
-  ): Promise<void> {
-    await this.taskRepository.updateTaskExecution(
-      executionId,
-      "completed",
-      executionTimeMs,
-      undefined,
-      result.data,
-    );
-  }
-
-  private async recordExecutionFailure(
-    executionId: string,
-    executionTimeMs: number,
-    error: Error,
-  ): Promise<void> {
-    await this.taskRepository.updateTaskExecution(
-      executionId,
-      "failed",
-      executionTimeMs,
-      error.message,
-      { stack: error.stack },
+    await this.taskRepository.updateOwnedTask(
+      taskId,
+      ownerToken,
+      result.status === "suspended"
+        ? { status: "suspended" }
+        : { status: "completed", completed_at: new Date().toISOString() },
     );
   }
 }

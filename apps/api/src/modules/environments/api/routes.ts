@@ -1,5 +1,16 @@
 import { ownsResource } from "@ngriffin_uk/polychat-library-policy";
 import {
+  environmentRemovalSchema,
+  environmentActionResultSchema,
+  sandboxRunControlSchema,
+  sandboxPreviewAccessSchema,
+  revokedResponseSchema,
+  listSchema,
+  sandboxRunInstructionEnvelopeSchema,
+  sandboxRunInstructionSchema,
+  sandboxRunEventEnvelopeSchema,
+  recordGoalIterationResponseSchema,
+  settledResponseSchema,
   computerUseAvailabilitySchema,
   createSandboxPreviewRequestSchema,
   environmentActionSchema,
@@ -92,7 +103,13 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
       summary: "Close or forget an environment",
       paramSchema: environmentParamsSchema,
       querySchema: environmentQuerySchema,
-      responses: { 409: { description: "Cannot be removed", schema: errorResponseSchema } },
+      responses: {
+        200: {
+          description: "The environment is closed or forgotten",
+          schema: environmentRemovalSchema,
+        },
+        409: { description: "Cannot be removed", schema: errorResponseSchema },
+      },
       handler: ({ serviceContext, user, params, query }) =>
         removeEnvironment({ context: serviceContext, user }, params.environment_id, query.kind),
     });
@@ -106,7 +123,7 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
     querySchema: environmentQuerySchema,
     bodySchema: environmentActionSchema,
     responses: {
-      200: { description: "The action result" },
+      200: { description: "The action result", schema: environmentActionResultSchema },
       409: {
         description: "The environment does not support the action",
         schema: errorResponseSchema,
@@ -122,6 +139,7 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
     description: "Returns pause, cancellation and inspection state for worker coordination.",
     middleware: sandboxOnly,
     paramSchema: environmentParamsSchema,
+    responses: { 200: { description: "Run control state", schema: sandboxRunControlSchema } },
     handler: ({ serviceContext, user, params }) =>
       getSandboxRunControlState({
         context: serviceContext,
@@ -139,7 +157,10 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
       middleware: sandboxOnly,
       paramSchema: environmentParamsSchema,
       bodySchema: createSandboxPreviewRequestSchema,
-      responses: { 409: { description: "Run or service is not previewable" } },
+      responses: {
+        200: { description: "Preview access", schema: sandboxPreviewAccessSchema },
+        409: { description: "Run or service is not previewable" },
+      },
       handler: ({ serviceContext, user, params, body }) =>
         createSandboxPreview({
           context: serviceContext,
@@ -153,6 +174,7 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
       summary: "Get a sandbox preview",
       middleware: sandboxOnly,
       paramSchema: environmentPreviewParamsSchema,
+      responses: { 200: { description: "Preview access", schema: sandboxPreviewAccessSchema } },
       handler: ({ serviceContext, user, params }) =>
         getSandboxPreview({
           context: serviceContext,
@@ -166,6 +188,7 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
       summary: "Revoke a sandbox preview",
       middleware: sandboxOnly,
       paramSchema: environmentPreviewParamsSchema,
+      responses: { 200: { description: "Revoked", schema: revokedResponseSchema } },
       handler: async ({ serviceContext, user, params }) => {
         await revokeSandboxPreview({
           context: serviceContext,
@@ -186,6 +209,12 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
       middleware: sandboxOnly,
       paramSchema: environmentParamsSchema,
       querySchema: listRunInstructionsQuerySchema,
+      responses: {
+        200: {
+          description: "Run instructions",
+          schema: listSchema(sandboxRunInstructionEnvelopeSchema),
+        },
+      },
       handler: async ({ serviceContext, user, params, query }) =>
         listPageOf(
           await listSandboxRunInstructionsForUser({
@@ -204,6 +233,7 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
       paramSchema: environmentParamsSchema,
       bodySchema: submitRunInstructionSchema,
       responses: {
+        200: { description: "The instruction", schema: sandboxRunInstructionSchema },
         409: { description: "Instruction conflicts with terminal or approval state" },
       },
       handler: ({ serviceContext, user, params, body }) =>
@@ -230,6 +260,9 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
     middleware: sandboxOnly,
     paramSchema: environmentParamsSchema,
     querySchema: listRunInstructionsQuerySchema,
+    responses: {
+      200: { description: "Run events", schema: listSchema(sandboxRunEventEnvelopeSchema) },
+    },
     handler: async ({ serviceContext, user, params, query }) =>
       listPageOf(
         await listSandboxRunEventsForUser({
@@ -249,6 +282,7 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
     middleware: sandboxOnly,
     paramSchema: environmentParamsSchema,
     bodySchema: recordGoalIterationRequestSchema,
+    responses: { 200: { description: "Goal state", schema: recordGoalIterationResponseSchema } },
     handler: ({ serviceContext, params, body }) =>
       handleRecordRunGoalIteration(serviceContext, params.environment_id, body),
   });
@@ -259,6 +293,7 @@ defineResource(app, { idParam: "environment_id", tags: ["environments"] }, (envi
     middleware: sandboxOnly,
     paramSchema: environmentParamsSchema,
     bodySchema: sandboxRunUsageReportSchema,
+    responses: { 200: { description: "Settled", schema: settledResponseSchema } },
     handler: ({ serviceContext, user, params, body }) => {
       if (body.runId !== params.environment_id || !ownsResource(user.id, body.userId)) {
         throw new AssistantError("Usage report does not match the run", ErrorType.PARAMS_ERROR);

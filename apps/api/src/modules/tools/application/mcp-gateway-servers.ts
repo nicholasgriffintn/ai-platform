@@ -257,10 +257,10 @@ const HOSTED_MCP_TOOL_ID = "mcp";
 const NATIVE_MCP_TOOL_NAMES = ["mcp_list_tools", "mcp_call_tool"] as const;
 
 export function withConfiguredMcpTool(
-  enabledTools: string[] | undefined,
+  enabledTools: string[],
   servers: readonly McpGatewayServer[],
-): string[] | undefined {
-  if (servers.length === 0 || !enabledTools) {
+): string[] {
+  if (servers.length === 0) {
     return enabledTools;
   }
 
@@ -268,10 +268,10 @@ export function withConfiguredMcpTool(
 }
 
 export function mergeNativeMcpToolNames(params: {
-  enabledTools: string[] | undefined;
+  enabledTools: string[];
   useNativeGateway: boolean;
-}): string[] | undefined {
-  if (!params.enabledTools?.includes(HOSTED_MCP_TOOL_ID) || !params.useNativeGateway) {
+}): string[] {
+  if (!params.enabledTools.includes(HOSTED_MCP_TOOL_ID) || !params.useNativeGateway) {
     return params.enabledTools;
   }
 

@@ -171,6 +171,10 @@ export class ArtefactWriter {
       const chunk = this.buffer[0];
       const needed = size - offset;
 
+      if (!chunk) {
+        throw new AssistantError("Artefact buffer ran out of bytes", ErrorType.STORAGE_ERROR);
+      }
+
       if (chunk.byteLength <= needed) {
         part.set(chunk, offset);
         offset += chunk.byteLength;

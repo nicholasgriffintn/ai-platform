@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 export const PET_SWAP_FADE_MS = 160;
 
@@ -15,19 +15,16 @@ export function usePetSwapTransition<T>(
 ): PetSwapTransition<T> {
   const [displayed, setDisplayed] = useState(value);
   const [visible, setVisible] = useState(ready);
-  const valueRef = useRef(value);
   const displayedIdentityRef = useRef(identity);
   const displayedReadyRef = useRef(ready);
 
-  useEffect(() => {
-    valueRef.current = value;
-  }, [value]);
+  const displayLatest = useEffectEvent(() => setDisplayed(value));
 
   useEffect(() => {
     if (!ready || !displayedReadyRef.current || !transitionEnabled) {
       displayedIdentityRef.current = identity;
       displayedReadyRef.current = ready;
-      setDisplayed(valueRef.current);
+      displayLatest();
       setVisible(ready);
 
       return undefined;
@@ -45,7 +42,7 @@ export function usePetSwapTransition<T>(
     const timeout = window.setTimeout(() => {
       displayedIdentityRef.current = identity;
       displayedReadyRef.current = ready;
-      setDisplayed(valueRef.current);
+      displayLatest();
       frame = window.requestAnimationFrame(() => setVisible(true));
     }, PET_SWAP_FADE_MS);
 

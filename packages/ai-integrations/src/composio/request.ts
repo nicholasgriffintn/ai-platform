@@ -10,6 +10,44 @@ export interface ComposioEnvironment {
 
 export type ComposioHttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
+export interface ComposioDeprecatedToolkit {
+  slug: string;
+  version: string;
+  sunsetDate?: string;
+}
+
+export type ComposioDeprecationHandler = (deprecations: ComposioDeprecatedToolkit[]) => void;
+
+let deprecationHandler: ComposioDeprecationHandler | undefined;
+
+export function setComposioDeprecationHandler(handler: ComposioDeprecationHandler | undefined) {
+  deprecationHandler = handler;
+}
+
+function parseDeprecationHeader(value: string | null): ComposioDeprecatedToolkit[] {
+  if (!value) {
+    return [];
+  }
+
+  return value.split(",").flatMap((entry) => {
+    const [slug, version, sunsetDate] = entry.trim().split(":");
+
+    return slug && version ? [{ slug, version, sunsetDate: sunsetDate || undefined }] : [];
+  });
+}
+
+function notifyDeprecations(response: Response) {
+  if (!deprecationHandler) {
+    return;
+  }
+
+  const deprecations = parseDeprecationHeader(response.headers.get("Composio-Deprecated-Toolkits"));
+
+  if (deprecations.length > 0) {
+    deprecationHandler(deprecations);
+  }
+}
+
 export function requireComposioApiKey(env: ComposioEnvironment): string {
   const apiKey = env.COMPOSIO_API_KEY?.trim();
 
@@ -61,6 +99,8 @@ export async function composioRequest<T>(params: {
   } catch {
     throw new AssistantError("Could not reach Composio", ErrorType.NETWORK_ERROR, 502);
   }
+
+  notifyDeprecations(response);
 
   let payload: unknown;
 

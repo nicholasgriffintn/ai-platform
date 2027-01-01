@@ -1,6 +1,10 @@
+import {
+  recipeComposioTriggerSchema,
+  recipeWebhookTriggerSchema,
+  recipeWebhookTriggerSecretSchema,
+} from "@ngriffin_uk/polychat-schemas";
 import type {
   ComposioTriggerType,
-  CreateInstallationTriggerRequest,
   InstallationTrigger,
   RecipeComposioTrigger,
   RecipeComposioTriggerCreateRequest,
@@ -12,40 +16,32 @@ import type {
   RecipeWebhookTriggersResponse,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, resource } from "./resource.js";
-
-function installationPath(installationId: string, suffix: string): string {
-  return `/recipes/installations/${encodeURIComponent(installationId)}${suffix}`;
-}
-
-function triggerPath(installationId: string, triggerId: string, suffix = ""): string {
-  return installationPath(installationId, `/triggers/${encodeURIComponent(triggerId)}${suffix}`);
-}
+import { listApiItems, requestApi } from "./openapi-client.js";
 
 function listInstallationTriggers(installationId: string): Promise<InstallationTrigger[]> {
-  return resource<InstallationTrigger>(installationPath(installationId, "/triggers")).listAll();
+  return listApiItems("/recipes/installations/{installation_id}/triggers", {
+    path: { installation_id: installationId },
+  });
 }
 
-function createInstallationTrigger<TResult>(
-  installationId: string,
-  request: CreateInstallationTriggerRequest,
-): Promise<TResult> {
-  return requestJson<TResult>(installationPath(installationId, "/triggers"), "POST", request);
-}
-
-export function updateInstallationTrigger<TResult>(
+export function updateInstallationTrigger(
   installationId: string,
   triggerId: string,
   status: "active" | "paused",
-): Promise<TResult> {
-  return requestJson<TResult>(triggerPath(installationId, triggerId), "PATCH", { status });
+): Promise<InstallationTrigger> {
+  return requestApi("patch", "/recipes/installations/{installation_id}/triggers/{trigger_id}", {
+    path: { installation_id: installationId, trigger_id: triggerId },
+    body: { status },
+  });
 }
 
 export async function deleteInstallationTrigger(
   installationId: string,
   triggerId: string,
 ): Promise<void> {
-  await requestJson<unknown>(triggerPath(installationId, triggerId), "DELETE");
+  await requestApi("delete", "/recipes/installations/{installation_id}/triggers/{trigger_id}", {
+    path: { installation_id: installationId, trigger_id: triggerId },
+  });
 }
 
 export async function listRecipeComposioTriggerTypes(
@@ -53,9 +49,10 @@ export async function listRecipeComposioTriggerTypes(
   providerId: RecipeConnectorProvider,
 ): Promise<{ triggerTypes: ComposioTriggerType[] }> {
   return {
-    triggerTypes: await resource<ComposioTriggerType>(
-      installationPath(installationId, "/trigger_types"),
-    ).listAll({ provider_id: providerId }),
+    triggerTypes: await listApiItems("/recipes/installations/{installation_id}/trigger_types", {
+      path: { installation_id: installationId },
+      query: { provider_id: providerId },
+    }),
   };
 }
 
@@ -69,11 +66,16 @@ export async function listRecipeComposioTriggers(
   };
 }
 
-export function createRecipeComposioTrigger(
+export async function createRecipeComposioTrigger(
   installationId: string,
   input: RecipeComposioTriggerCreateRequest,
 ): Promise<RecipeComposioTrigger> {
-  return createInstallationTrigger(installationId, { ...input, broker: "composio" });
+  return recipeComposioTriggerSchema.parse(
+    await requestApi("post", "/recipes/installations/{installation_id}/triggers", {
+      path: { installation_id: installationId },
+      body: { ...input, broker: "composio" },
+    }),
+  );
 }
 
 export async function listRecipeWebhookTriggers(
@@ -86,28 +88,35 @@ export async function listRecipeWebhookTriggers(
   };
 }
 
-export function createRecipeWebhookTrigger(
+export async function createRecipeWebhookTrigger(
   installationId: string,
   input: RecipeWebhookTriggerCreateRequest,
 ): Promise<RecipeWebhookTriggerSecret> {
-  return createInstallationTrigger(installationId, { ...input, broker: "webhook" });
+  return recipeWebhookTriggerSecretSchema.parse(
+    await requestApi("post", "/recipes/installations/{installation_id}/triggers", {
+      path: { installation_id: installationId },
+      body: { ...input, broker: "webhook" },
+    }),
+  );
 }
 
-export function updateRecipeWebhookTriggerStatus(
+export async function updateRecipeWebhookTriggerStatus(
   installationId: string,
   triggerId: string,
   status: "active" | "paused",
 ): Promise<RecipeWebhookTrigger> {
-  return updateInstallationTrigger(installationId, triggerId, status);
+  return recipeWebhookTriggerSchema.parse(
+    await updateInstallationTrigger(installationId, triggerId, status),
+  );
 }
 
 export function rotateRecipeWebhookTrigger(
   installationId: string,
   triggerId: string,
 ): Promise<RecipeWebhookTriggerSecret> {
-  return requestJson<RecipeWebhookTriggerSecret>(
-    triggerPath(installationId, triggerId, "/rotate"),
-    "POST",
-    {},
+  return requestApi(
+    "post",
+    "/recipes/installations/{installation_id}/triggers/{trigger_id}/rotate",
+    { path: { installation_id: installationId, trigger_id: triggerId } },
   );
 }

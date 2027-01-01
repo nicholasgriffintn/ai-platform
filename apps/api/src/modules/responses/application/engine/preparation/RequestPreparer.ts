@@ -111,7 +111,7 @@ import {
 } from "~/modules/workspaces/application/chatContext";
 import type {
   ChatMode,
-  CoreChatOptions,
+  ChatTurnOptions,
   IUser,
   IUserSettings,
   MemoryScope,
@@ -122,7 +122,7 @@ import type {
 
 const logger = getLogger({ prefix: "services/chat/preparation/RequestPreparer" });
 
-function assertBackgroundRequestIsSupported(options: CoreChatOptions, primaryProvider: string) {
+function assertBackgroundRequestIsSupported(options: ChatTurnOptions, primaryProvider: string) {
   if (!options.background) {
     return;
   }
@@ -156,7 +156,7 @@ export interface PreparedRequest {
   settingsDisabledTools: string[];
   activeGoal: Goal | null;
   toolOptions?: ChatHostedToolSettings;
-  requestOptions: CoreChatOptions["options"];
+  requestOptions: ChatTurnOptions["options"];
   memoryScope: MemoryScope;
   notebook: NotebookRunScope | null;
   connectedConnectorProviders?: RecipeConnectorProvider[];
@@ -171,8 +171,8 @@ interface SavedToolConfiguration {
 }
 
 interface RequestScope {
-  options: CoreChatOptions;
-  user: IUser | null | undefined;
+  options: ChatTurnOptions;
+  user: IUser | undefined;
   repositories: Repositories;
   projectContext: ProjectChatContext | null;
   hasFixedProjectTaskTools: boolean;
@@ -183,16 +183,16 @@ interface RequestScope {
 }
 
 export class RequestPreparer {
-  constructor(private env: CoreChatOptions["env"]) {}
+  constructor(private env: ChatTurnOptions["env"]) {}
 
-  private async resolveScope(options: CoreChatOptions): Promise<RequestScope> {
+  private async resolveScope(options: ChatTurnOptions): Promise<RequestScope> {
     const { platform = "api", mode = "normal" } = options;
     const user = options.context?.user;
     const repositories = options.context?.repositories ?? createRepositories(this.env);
     const poly = options.context ? await isAdmittedPolyRun(options, repositories) : false;
     const projectContext =
       options.context && !poly ? await resolveProjectChatContext(options.context, options) : null;
-    const scopedOptions: CoreChatOptions = poly
+    const scopedOptions: ChatTurnOptions = poly
       ? {
           ...options,
           conversation_type: "poly",
@@ -320,8 +320,7 @@ export class RequestPreparer {
       .list({ type: "user", id: user.id }, "tool");
   }
 
-  private resolveMessageText(validationContext: ValidationContext): string {
-    const { lastMessage } = validationContext;
+  private resolveMessageText(lastMessage: Message): string {
     const lastMessageContent = Array.isArray(lastMessage.content)
       ? lastMessage.content
       : [{ type: "text" as const, text: lastMessage.content as string }];
@@ -353,7 +352,7 @@ export class RequestPreparer {
   }
 
   async prepare(
-    options: CoreChatOptions,
+    options: ChatTurnOptions,
     validationContext: ValidationContext,
     writeFence?: ConversationWriteFence,
     runId?: string,
@@ -365,7 +364,7 @@ export class RequestPreparer {
       messageWithContext,
     } = validationContext;
 
-    if (!sanitisedMessages || !primaryModelConfig || !messageWithContext) {
+    if (!sanitisedMessages || !lastMessage || !primaryModelConfig || !messageWithContext) {
       throw new AssistantError("Missing required validation context", ErrorType.PARAMS_ERROR);
     }
 
@@ -467,7 +466,7 @@ export class RequestPreparer {
 
     const finalMessage = isApprovalResolution
       ? toolIntentRequest
-      : this.resolveMessageText(validationContext);
+      : this.resolveMessageText(lastMessage);
 
     const requestedSubject = scope.options.conversation_subject ?? null;
     const requestedSubjectProjectId = scope.options.metadata?.project_id ?? null;

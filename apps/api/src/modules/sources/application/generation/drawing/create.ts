@@ -19,7 +19,12 @@ const paintingResponseSchema = z.object({ image: z.string().min(1) });
 
 function gatewayOptions(email: string | undefined) {
   return {
-    gateway: { id: resolveAiGatewayId(), skipCache: false, cacheTtl: 3360, metadata: { email } },
+    gateway: {
+      id: resolveAiGatewayId(),
+      skipCache: false,
+      cacheTtl: 3360,
+      metadata: { email: email ?? null },
+    },
   };
 }
 

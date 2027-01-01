@@ -185,7 +185,10 @@ export class SandboxRunCoordinator extends Agent<IEnv> implements SandboxRunCoor
     );
     await this.applyEventEffects(event);
     this.broadcastEnvelope(envelope);
-    this.notifySync(event.runId);
+
+    if (event.runId) {
+      this.notifySync(event.runId);
+    }
   }
 
   async listEvents(after: number): Promise<CoordinatorEventEnvelope[]> {

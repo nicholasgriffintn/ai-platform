@@ -3,6 +3,7 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 
 import type { ChatCompletionParameters } from "../../../types/index.js";
 import { GREENPT_API_BASE_URL, GREENPT_API_KEY_ENV } from "../../../utils/greenpt.js";
+import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
 type GreenPtApiOperation = "embeddings";
@@ -32,6 +33,7 @@ export class GreenPtProvider extends BaseProvider {
   name = "greenpt";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = compatibleAdapter;
 
   protected getProviderKeyName(): string {
     return GREENPT_API_KEY_ENV;

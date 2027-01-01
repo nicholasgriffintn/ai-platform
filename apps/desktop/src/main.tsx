@@ -1,4 +1,5 @@
 import { initSentry } from "@ngriffin_uk/polychat-library-client";
+import { createPolychatMutationCache } from "@ngriffin_uk/polychat-library-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -19,7 +20,7 @@ if (!container) {
   throw new Error("Polychat desktop could not find its root element.");
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({ mutationCache: createPolychatMutationCache() });
 
 createRoot(container).render(
   <StrictMode>

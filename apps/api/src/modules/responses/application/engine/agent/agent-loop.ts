@@ -271,7 +271,7 @@ async function runChatAgentLoop(
   const titleRun = startConversationTitle({
     completionId: params.completionId,
     conversationManager: params.conversationManager,
-    messages: params.requestParams.messages,
+    messages: params.requestParams.messages ?? [],
     sink,
     context: params.context,
     store: params.requestParams.store,
@@ -441,7 +441,7 @@ async function runChatAgentLoop(
       }
 
       if (state.finalAnswerForced) {
-        return undefined;
+        return null;
       }
 
       state.finalAnswerNotice ??= FINAL_ANSWER_NOTICE;

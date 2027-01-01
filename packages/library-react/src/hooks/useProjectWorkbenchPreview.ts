@@ -8,7 +8,7 @@ import type {
   ProjectWorkbenchPreviewDisplayState,
   ProjectWorkbenchServiceItem,
 } from "@ngriffin_uk/polychat-utility-react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { sandboxPreviewRefreshInterval } from "../lib/sandbox-preview-refresh.js";
@@ -58,6 +58,23 @@ function displayState(
   return accessIsExpired(access) ? "expired" : access.state;
 }
 
+export const projectWorkbenchPreviewQueryOptions = (
+  runId: string | undefined,
+  access: SandboxPreviewAccess | undefined,
+) =>
+  queryOptions({
+    queryKey: [...PROJECT_WORKBENCH_PREVIEW_QUERY_KEY, runId, access?.previewId],
+    queryFn: async (): Promise<SandboxPreviewAccess> => {
+      if (!runId || !access) {
+        throw new Error("No preview access is selected");
+      }
+
+      const restored = await fetchSandboxPreview(runId, access.previewId);
+
+      return { ...restored, url: access.url };
+    },
+  });
+
 export function useProjectWorkbenchPreview({
   runId,
   services,
@@ -77,16 +94,7 @@ export function useProjectWorkbenchPreview({
       ? localAccess
       : undefined;
   const accessQuery = useQuery({
-    queryKey: [...PROJECT_WORKBENCH_PREVIEW_QUERY_KEY, runId, scopedAccess?.previewId],
-    queryFn: async () => {
-      if (!runId || !scopedAccess) {
-        throw new Error("No preview access is selected");
-      }
-
-      const restored = await fetchSandboxPreview(runId, scopedAccess.previewId);
-
-      return { ...restored, url: scopedAccess.url };
-    },
+    ...projectWorkbenchPreviewQueryOptions(runId, scopedAccess),
     enabled: Boolean(runId && scopedAccess),
     initialData: scopedAccess,
     refetchInterval: (query) =>

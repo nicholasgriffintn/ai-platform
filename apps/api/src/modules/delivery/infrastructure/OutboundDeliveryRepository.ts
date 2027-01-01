@@ -1,8 +1,22 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
+import { and, eq, getTableColumns } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { OutboundDeliveryRow } from "~/infrastructure/database/schema";
+import { type OutboundDeliveryRow, delivery } from "~/infrastructure/database/schema";
+import { requiredColumn, typedColumn } from "~/infrastructure/database/sql";
+
+const outboundDeliveryColumns = {
+  ...getTableColumns(delivery),
+  updated_at: requiredColumn(delivery.updated_at),
+  user_id: requiredColumn(delivery.user_id),
+  kind: requiredColumn(delivery.kind),
+  scope_id: requiredColumn(delivery.scope_id),
+  operation_id: requiredColumn(delivery.operation_id),
+  payload_digest: requiredColumn(delivery.payload_digest),
+  payload_json: requiredColumn(delivery.payload_json),
+  state: typedColumn<OutboundDeliveryRow["state"]>(delivery.state),
+};
 
 export interface OutboundDeliveryRecord {
   id: string;
@@ -48,28 +62,33 @@ export class OutboundDeliveryRepository extends BaseRepository {
   }): Promise<OutboundDeliveryRecord> {
     const now = new Date().toISOString();
 
-    await this.executeRun(
-      `INSERT OR IGNORE INTO delivery (
-         delivery_type, id, user_id, kind, scope_id, operation_id, payload_digest,
-         payload_json, state, created_at, updated_at
-       ) VALUES ('outbound', ?, ?, ?, ?, ?, ?, ?, 'prepared', ?, ?)`,
-      [
-        input.id,
-        input.userId,
-        input.kind,
-        input.scopeId,
-        input.operationId,
-        input.payloadDigest,
-        JSON.stringify(input.payload),
-        now,
-        now,
-      ],
-    );
-    const row = await this.runQuery<OutboundDeliveryRow>(
-      "SELECT * FROM delivery WHERE delivery_type = 'outbound' AND id = ? AND user_id = ?",
-      [input.id, input.userId],
-      true,
-    );
+    await this.database
+      .insert(delivery)
+      .values({
+        delivery_type: "outbound",
+        id: input.id,
+        user_id: input.userId,
+        kind: input.kind,
+        scope_id: input.scopeId,
+        operation_id: input.operationId,
+        payload_digest: input.payloadDigest,
+        payload_json: input.payload,
+        state: "prepared",
+        created_at: now,
+        updated_at: now,
+      })
+      .onConflictDoNothing();
+    const row = await this.database
+      .select(outboundDeliveryColumns)
+      .from(delivery)
+      .where(
+        and(
+          eq(delivery.delivery_type, "outbound"),
+          eq(delivery.id, input.id),
+          eq(delivery.user_id, input.userId),
+        ),
+      )
+      .get();
 
     if (
       !row ||
@@ -95,24 +114,40 @@ export class OutboundDeliveryRepository extends BaseRepository {
     now: string;
     leaseExpiresAt: string;
   }): Promise<"execute" | "sent" | "in_progress" | "indeterminate"> {
-    const claimed = await this.runQuery<OutboundDeliveryRow>(
-      `UPDATE delivery
-       SET state = 'sending', execution_token = ?, execution_lease_expires_at = ?, updated_at = ?
-       WHERE delivery_type = 'outbound' AND id = ? AND user_id = ? AND state = 'prepared'
-       RETURNING *`,
-      [input.executionToken, input.leaseExpiresAt, input.now, input.id, input.userId],
-      true,
-    );
+    const claimed = await this.database
+      .update(delivery)
+      .set({
+        state: "sending",
+        execution_token: input.executionToken,
+        execution_lease_expires_at: input.leaseExpiresAt,
+        updated_at: input.now,
+      })
+      .where(
+        and(
+          eq(delivery.delivery_type, "outbound"),
+          eq(delivery.id, input.id),
+          eq(delivery.user_id, input.userId),
+          eq(delivery.state, "prepared"),
+        ),
+      )
+      .returning(outboundDeliveryColumns)
+      .get();
 
     if (claimed) {
       return "execute";
     }
 
-    const current = await this.runQuery<OutboundDeliveryRow>(
-      "SELECT * FROM delivery WHERE delivery_type = 'outbound' AND id = ? AND user_id = ?",
-      [input.id, input.userId],
-      true,
-    );
+    const current = await this.database
+      .select(outboundDeliveryColumns)
+      .from(delivery)
+      .where(
+        and(
+          eq(delivery.delivery_type, "outbound"),
+          eq(delivery.id, input.id),
+          eq(delivery.user_id, input.userId),
+        ),
+      )
+      .get();
 
     if (!current) {
       throw new AssistantError("Outbound delivery not found", ErrorType.NOT_FOUND, 404);
@@ -134,12 +169,17 @@ export class OutboundDeliveryRepository extends BaseRepository {
       return "in_progress";
     }
 
-    await this.executeRun(
-      `UPDATE delivery
-       SET state = 'indeterminate', updated_at = ?
-       WHERE delivery_type = 'outbound' AND id = ? AND user_id = ? AND state = 'sending'`,
-      [input.now, input.id, input.userId],
-    );
+    await this.database
+      .update(delivery)
+      .set({ state: "indeterminate", updated_at: input.now })
+      .where(
+        and(
+          eq(delivery.delivery_type, "outbound"),
+          eq(delivery.id, input.id),
+          eq(delivery.user_id, input.userId),
+          eq(delivery.state, "sending"),
+        ),
+      );
 
     return "indeterminate";
   }
@@ -150,12 +190,18 @@ export class OutboundDeliveryRepository extends BaseRepository {
     executionToken: string;
     sentAt: string;
   }): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE delivery
-       SET state = 'sent', sent_at = ?, updated_at = ?
-       WHERE delivery_type = 'outbound' AND id = ? AND user_id = ? AND state = 'sending' AND execution_token = ?`,
-      [input.sentAt, input.sentAt, input.id, input.userId, input.executionToken],
-    );
+    const result = await this.database
+      .update(delivery)
+      .set({ state: "sent", sent_at: input.sentAt, updated_at: input.sentAt })
+      .where(
+        and(
+          eq(delivery.delivery_type, "outbound"),
+          eq(delivery.id, input.id),
+          eq(delivery.user_id, input.userId),
+          eq(delivery.state, "sending"),
+          eq(delivery.execution_token, input.executionToken),
+        ),
+      );
 
     return Boolean(result.meta?.changes);
   }
@@ -166,11 +212,17 @@ export class OutboundDeliveryRepository extends BaseRepository {
     executionToken: string;
     recordedAt: string;
   }): Promise<void> {
-    await this.executeRun(
-      `UPDATE delivery
-       SET state = 'indeterminate', updated_at = ?
-       WHERE delivery_type = 'outbound' AND id = ? AND user_id = ? AND state = 'sending' AND execution_token = ?`,
-      [input.recordedAt, input.id, input.userId, input.executionToken],
-    );
+    await this.database
+      .update(delivery)
+      .set({ state: "indeterminate", updated_at: input.recordedAt })
+      .where(
+        and(
+          eq(delivery.delivery_type, "outbound"),
+          eq(delivery.id, input.id),
+          eq(delivery.user_id, input.userId),
+          eq(delivery.state, "sending"),
+          eq(delivery.execution_token, input.executionToken),
+        ),
+      );
   }
 }

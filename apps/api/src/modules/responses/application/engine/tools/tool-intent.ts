@@ -160,8 +160,7 @@ export function resolveToolIntentRequest(
   messages: readonly Message[],
   currentMessage: string,
 ): string {
-  for (let index = messages.length - 1; index >= 0; index--) {
-    const message = messages[index];
+  for (const message of messages.toReversed()) {
     const isApprovalReply = isRecord(message.data) && isRecord(message.data.toolInteraction);
 
     if (message.role !== "user" || isApprovalReply) {

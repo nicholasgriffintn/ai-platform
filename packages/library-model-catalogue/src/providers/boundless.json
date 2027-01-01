@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://inference.boundless.network/models"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://inference.boundless.network/models"
+    }
+  }
+}

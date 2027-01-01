@@ -4,6 +4,7 @@ import {
 } from "@ngriffin_uk/polychat-ai-providers";
 import type { AsyncInvocationMetadata } from "@ngriffin_uk/polychat-ai-providers";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
+import { readTrimmedString } from "@ngriffin_uk/polychat-utility-core";
 
 import { getChatProvider, listChatProviders } from "~/infrastructure/providers/capabilities/chat";
 import { resolveExecutableModelForRequest } from "~/modules/models/application/access";
@@ -21,7 +22,7 @@ async function buildBaseParams(
   message: Message,
   context: AsyncRefreshContext,
 ): Promise<ChatCompletionParameters> {
-  const model = message.model || metadata.context?.version;
+  const model = message.model || readTrimmedString(metadata.context?.version);
   const resolved = await resolveExecutableModelForRequest({
     env: context.env,
     user: context.user,

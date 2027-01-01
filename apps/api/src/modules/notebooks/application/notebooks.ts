@@ -285,7 +285,7 @@ export async function promoteNotebookNote(
   const linked = await listLinkedSources(context, notebookId);
   const linkedNote = linked.find((source) => source.id === noteId);
 
-  if (!linkedNote || notebookSourceRole(linkedNote) !== "note") {
+  if (!note || !linkedNote || notebookSourceRole(linkedNote) !== "note") {
     throw new AssistantError("Note not found in this notebook", ErrorType.NOT_FOUND, 404);
   }
 

@@ -61,13 +61,8 @@ export function NoteEditor({
     [capturedFrom, onSave],
   );
   const { isSaving, forceSave } = useAutoSave({ text, onSave: saveText, enabled: canSave });
-  const forceSaveRef = useRef(forceSave);
 
-  useEffect(() => {
-    forceSaveRef.current = forceSave;
-  }, [forceSave]);
-
-  useEffect(() => () => void forceSaveRef.current(), []);
+  useEffect(() => () => void forceSave(), [forceSave]);
 
   useEffect(() => {
     onTextChange?.(text);
@@ -224,8 +219,6 @@ export function NoteEditor({
 
             return result.content;
           } catch {
-            toast.error("Poly couldn't make notes from that link");
-
             return undefined;
           }
         }}

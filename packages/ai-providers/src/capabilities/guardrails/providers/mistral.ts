@@ -2,9 +2,11 @@ import type { Ai } from "@cloudflare/workers-types";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { identifierToWords } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { z } from "zod/v4";
 
 import type { ProviderEnv, ProviderUser } from "../../../env.js";
 import type { ProviderRuntime } from "../../../runtime.js";
+import { requireProviderPayload } from "../../../types/index.js";
 import type {
   GuardrailInput,
   GuardrailResult,
@@ -23,6 +25,10 @@ const MISTRAL_CATEGORY_REASONS: Readonly<Record<string, string>> = {
   dangerous_and_criminal_content: "dangerous or criminal content",
   jailbreaking: "trying to get round the assistant's instructions",
 };
+
+const moderationResponseSchema = z.object({
+  results: z.array(z.object({ categories: z.record(z.string(), z.unknown()) })),
+});
 
 export interface MistralGuardConfig {
   ai: Ai;
@@ -73,17 +79,15 @@ export class MistralGuardProvider implements GuardrailsProvider {
         this.config.user?.id,
       );
 
-      const results = response.results;
-      const combinedResults = results.reduce((acc: any, result: any) => {
-        for (const [category, flagged] of Object.entries(result.categories)) {
-          if (flagged) {
-            acc[category] = true;
-          }
-        }
-
-        return acc;
-      }, {});
-      const violations = Object.keys(combinedResults);
+      const payload = requireProviderPayload(response, "Mistral Guard");
+      const { results } = moderationResponseSchema.parse(payload);
+      const violations = [
+        ...new Set(
+          results.flatMap(({ categories }) =>
+            Object.keys(categories).filter((category) => categories[category]),
+          ),
+        ),
+      ];
       const reasons = violations.map(
         (category) => MISTRAL_CATEGORY_REASONS[category] ?? identifierToWords(category),
       );
@@ -91,7 +95,7 @@ export class MistralGuardProvider implements GuardrailsProvider {
 
       logger.debug("Mistral Guard validation result", {
         violations,
-        data: response.response,
+        data: payload.response,
       });
 
       return {
@@ -99,7 +103,7 @@ export class MistralGuardProvider implements GuardrailsProvider {
         isValid,
         violations,
         reasons,
-        rawResponse: response.response,
+        rawResponse: payload.response,
       };
     } catch (error) {
       if (error instanceof AssistantError) {

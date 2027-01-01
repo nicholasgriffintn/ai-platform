@@ -5,7 +5,6 @@ import {
   type EnabledCapability,
 } from "@ngriffin_uk/polychat-library-react";
 import type { AssistantRecipe, RecipeInstallation } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { Ellipsis, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -60,13 +59,12 @@ export function RecipeCapabilityCard({
               recipeId: target.id,
               projectId: targetInstallation.projectId ?? undefined,
             })
-            .then(() =>
-              toast.success(
-                "Dry run started. Nothing will be sent or changed; the run shows up in Scheduled.",
-              ),
-            )
-            .catch((error: unknown) =>
-              toast.error(getErrorMessage(error, "The dry run could not start")),
+            .then(
+              () =>
+                toast.success(
+                  "Dry run started. Nothing will be sent or changed; the run shows up in Scheduled.",
+                ),
+              () => undefined,
             )
         }
         isDryRunning={dryRun.isPending}

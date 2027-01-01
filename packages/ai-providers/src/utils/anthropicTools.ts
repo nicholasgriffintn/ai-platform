@@ -91,11 +91,23 @@ type AnthropicToolChoice =
   | { type: "tool"; name: string; disable_parallel_tool_use?: boolean }
   | { type: "none" };
 
+function isClaude55OrLater(modelConfig: ModelConfigItem | undefined): boolean {
+  if (!modelConfig) {
+    return false;
+  }
+
+  const label = `${modelConfig.family ?? ""} ${modelConfig.matchingModel} ${modelConfig.name ?? ""}`;
+
+  return /claude-(opus|sonnet|haiku|fable|mythos)-5\.[5-9]/i.test(label);
+}
+
 export function buildAnthropicToolChoice(
   toolChoice: ChatCompletionParameters["tool_choice"],
   parallelToolCalls: boolean | undefined,
+  modelConfig?: ModelConfigItem,
 ): AnthropicToolChoice | undefined {
   const parallelUse = parallelToolCalls === false ? { disable_parallel_tool_use: true } : {};
+  const restrictToolChoice = isClaude55OrLater(modelConfig);
 
   if (toolChoice === undefined) {
     return parallelToolCalls === false ? { type: "auto", ...parallelUse } : undefined;
@@ -110,7 +122,7 @@ export function buildAnthropicToolChoice(
   }
 
   if (toolChoice === "required") {
-    return { type: "any", ...parallelUse };
+    return restrictToolChoice ? { type: "auto", ...parallelUse } : { type: "any", ...parallelUse };
   }
 
   if (
@@ -118,7 +130,9 @@ export function buildAnthropicToolChoice(
     toolChoice.type === "function" &&
     toolChoice.function?.name
   ) {
-    return { type: "tool", name: toolChoice.function.name, ...parallelUse };
+    return restrictToolChoice
+      ? { type: "auto", ...parallelUse }
+      : { type: "tool", name: toolChoice.function.name, ...parallelUse };
   }
 
   return undefined;

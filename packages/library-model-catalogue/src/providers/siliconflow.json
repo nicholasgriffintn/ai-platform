@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://cloud.siliconflow.com/models"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://cloud.siliconflow.com/models"
+    }
+  }
+}

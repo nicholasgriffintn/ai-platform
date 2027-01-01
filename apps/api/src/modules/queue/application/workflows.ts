@@ -12,7 +12,9 @@ import type { IEnv } from "~/types";
 
 import { TaskService } from "./TaskService";
 
-export const workflows = createWorkflows<IEnv, TaskType>({
+type CronTrigger = "*/15 * * * *" | "0 2 * * *" | "0 3 * * *" | "30 3 * * *" | "0 4 * * *";
+
+export const workflows = createWorkflows<IEnv, TaskType, CronTrigger>({
   queue: (env) => ({
     enqueue: (request) => new TaskService(env, new TaskRepository(env)).enqueueTask(request),
   }),

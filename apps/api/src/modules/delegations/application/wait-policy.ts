@@ -27,7 +27,7 @@ export async function isRunWaitingForDelegations(
     .listByParentRunId(parentRunId);
 
   return (
-    delegations.length > 0 &&
+    delegations[0] !== undefined &&
     delegations[0].waitFor !== "none" &&
     !isDelegationGroupReady(delegations)
   );

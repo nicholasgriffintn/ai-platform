@@ -13,7 +13,7 @@ import type {
 } from "@ngriffin_uk/polychat-schemas";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { ModelsSection } from "../ModelsSection.js";
 
@@ -26,7 +26,8 @@ export function DecisionSections() {
 
   const resolve = async (decision: ModelDecision, state: "approved" | "rejected" | "revoked") => {
     setBusyId(decision.id);
-    await runWithToast(`Decision ${state}`, () =>
+    await toastOnSuccess(
+      `Decision ${state}`,
       mutations.resolveDecision.mutateAsync({ decisionId: decision.id, input: { state } }),
     );
     setBusyId(null);
@@ -74,17 +75,22 @@ export function PolicySections({ projectName }: { projectName?: string }) {
     enforcement: ModelGovernanceEnforcement,
     scopeProjectId: string | null,
   ) =>
-    runWithToast("Policy revision saved", async () => {
-      await mutations.savePolicy.mutateAsync({ projectId: scopeProjectId, rules, enforcement });
-      setDryRuns((current) => ({ ...current, [scope]: { changes: [], evaluated: 0 } }));
-    });
+    toastOnSuccess(
+      "Policy revision saved",
+      mutations.savePolicy
+        .mutateAsync({ projectId: scopeProjectId, rules, enforcement })
+        .then(() => {
+          setDryRuns((current) => ({ ...current, [scope]: { changes: [], evaluated: 0 } }));
+        }),
+    );
 
   const dryRun = (scope: string, rules: PolicyRule[], scopeProjectId: string | null) =>
-    runWithToast("Preview ready", async () => {
-      const result = await mutations.dryRunPolicy.mutateAsync({ projectId: scopeProjectId, rules });
-
-      setDryRuns((current) => ({ ...current, [scope]: result }));
-    });
+    toastOnSuccess(
+      "Preview ready",
+      mutations.dryRunPolicy.mutateAsync({ projectId: scopeProjectId, rules }).then((result) => {
+        setDryRuns((current) => ({ ...current, [scope]: result }));
+      }),
+    );
 
   if (!policies.data) {
     return <CardSkeleton />;

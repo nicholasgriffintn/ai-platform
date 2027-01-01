@@ -1,6 +1,6 @@
 import type { AgentFinishAssessment } from "@ngriffin_uk/polychat-ai-agents";
 import { getPromptText } from "@ngriffin_uk/polychat-ai-prompts";
-import { isTerminalGoalStatus } from "@ngriffin_uk/polychat-library-goals";
+import { isTerminalGoalStatus, type AwaitedUserAction } from "@ngriffin_uk/polychat-library-goals";
 import { goalSchema, type Goal, type GoalSurface } from "@ngriffin_uk/polychat-schemas";
 
 import type { ConversationManager } from "~/modules/conversations/application/manager";
@@ -28,7 +28,7 @@ export interface GoalFinishGate {
     summary: string;
     step: number;
     commandCount: number;
-    awaitingUserAction?: "approval" | "question";
+    awaitingUserAction?: AwaitedUserAction;
   }): Promise<AgentFinishAssessment>;
   observeToolResult(result: GoalToolResult): Promise<void>;
   hasActiveGoal(): boolean;

@@ -1,47 +1,9 @@
 import Foundation
+import PolychatAPI
 
-struct PolyAgendaItem: Decodable, Identifiable, Equatable {
-    let kind: String
-    let itemId: String
-    let title: String
-    let status: String
-    let conversationId: String
-
-    var id: String { "\(kind):\(itemId)" }
-
-    enum CodingKeys: String, CodingKey {
-        case kind
-        case itemId = "id"
-        case title
-        case status
-        case conversationId = "conversation_id"
-    }
-}
-
-struct PolyLookAround: Codable, Equatable {
-    let enabled: Bool
-    let timezone: String?
-}
-
-struct PolyAgenda: Decodable, Equatable {
-    let contextId: String
-    let conversationId: String
-    let needsYou: [PolyAgendaItem]
-    let workingOn: [PolyAgendaItem]
-    let noted: [PolyAgendaItem]
-    let pausedUntil: String?
-    let lookAround: PolyLookAround
-
-    enum CodingKeys: String, CodingKey {
-        case contextId = "context_id"
-        case conversationId = "conversation_id"
-        case needsYou = "needs_you"
-        case workingOn = "working_on"
-        case noted
-        case pausedUntil = "paused_until"
-        case lookAround = "look_around"
-    }
-}
+typealias PolyAgenda = Components.Schemas.PolyAgenda
+typealias PolyAgendaItem = Components.Schemas.PolyAgendaItem
+typealias PolyLookAround = Components.Schemas.PolyLookAround
 
 struct PolyContextResponse: Decodable {
     let id: String

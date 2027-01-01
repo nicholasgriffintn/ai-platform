@@ -6,6 +6,7 @@ import { createStreamingParameters, getToolsForProvider } from "../../../paramet
 import type { ChatCompletionParameters } from "../../../types/index.js";
 import { buildOpenAIResponsesBody } from "../../../utils/openaiResponses.js";
 import { resolvePrivateAssetUrls } from "../../../utils/privateAssets.js";
+import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
 const DEFAULT_REGION = "us-east-1";
@@ -18,6 +19,7 @@ export class BedrockMantleProvider extends BaseProvider {
   name = "bedrock-mantle";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = compatibleAdapter;
 
   protected getProviderKeyName(): string {
     return "BEDROCK_MANTLE_API_KEY";

@@ -1,6 +1,6 @@
 import { apiService, useChatStore } from "@ngriffin_uk/polychat-library-client";
 import type { Goal } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
@@ -11,6 +11,14 @@ const ACTIVE_GOAL_REFETCH_MS = 2_000;
 export function goalRefetchInterval(goal: Pick<Goal, "status"> | null | undefined): number | false {
   return goal?.status === "active" ? ACTIVE_GOAL_REFETCH_MS : false;
 }
+
+export const goalQueryOptions = (conversationId?: string) =>
+  queryOptions<Goal | null>({
+    queryKey: [GOAL_QUERY_KEY, conversationId],
+    queryFn: () => apiService.getConversationGoal(conversationId as string),
+    retry: false,
+    staleTime: 15_000,
+  });
 
 export function useGoal(
   conversationId?: string,
@@ -32,12 +40,9 @@ export function useGoal(
     isAuthenticated &&
     options?.enabled !== false;
 
-  const query = useQuery<Goal | null>({
-    queryKey: [GOAL_QUERY_KEY, conversationId],
-    queryFn: () => apiService.getConversationGoal(conversationId as string),
+  const query = useQuery({
+    ...goalQueryOptions(conversationId),
     enabled,
-    retry: false,
-    staleTime: 15_000,
     refetchInterval: (activeQuery) =>
       liveOrPoll(
         activeQuery,
@@ -59,12 +64,14 @@ export function useGoal(
     mutationFn: (objective: string) =>
       apiService.setConversationGoal(conversationId as string, objective),
     onSuccess: writeGoal,
+    meta: { errorToast: "Could not update the goal" },
   });
 
   const updateGoal = useMutation({
     mutationFn: (status: "active" | "paused" | "cleared") =>
       apiService.updateConversationGoal(conversationId as string, status),
     onSuccess: (goal) => writeGoal(goal?.status === "cleared" ? null : goal),
+    meta: { errorToast: "Could not update the goal" },
   });
 
   return {

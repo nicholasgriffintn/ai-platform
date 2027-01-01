@@ -1,5 +1,9 @@
 import { recordModelTurnUsage, userCreditActor } from "@ngriffin_uk/polychat-ai-billing";
-import { extractTextFromMessageContent } from "@ngriffin_uk/polychat-ai-providers";
+import {
+  extractTextFromMessageContent,
+  readProviderText,
+  readProviderToolCalls,
+} from "@ngriffin_uk/polychat-ai-providers";
 import {
   extractUsagePayload,
   normaliseTokenUsage,
@@ -170,7 +174,7 @@ export async function createModelCompletion(params: {
     const response = await getAIResponse({ ...chatParams, stream: false });
     const rawUsage = extractUsagePayload(response);
     const usage = normaliseTokenUsage(rawUsage);
-    const toolCalls: ToolCall[] = Array.isArray(response?.tool_calls) ? response.tool_calls : [];
+    const toolCalls = readProviderToolCalls(response);
 
     await recordUsage(usage, rawUsage);
 
@@ -184,10 +188,7 @@ export async function createModelCompletion(params: {
           index: 0,
           message: {
             role: "assistant",
-            content:
-              typeof response?.response === "string" && response.response
-                ? response.response
-                : null,
+            content: readProviderText(response) || null,
             ...(toolCalls.length > 0
               ? {
                   tool_calls: toolCalls.map((call) => ({
@@ -250,11 +251,8 @@ export async function createModelCompletion(params: {
         });
         await recordUsage(turn.usage, turn.rawUsage);
       } else {
-        const text =
-          typeof providerResponse?.response === "string" ? providerResponse.response : "";
-        const toolCalls: ToolCall[] = Array.isArray(providerResponse?.tool_calls)
-          ? providerResponse.tool_calls
-          : [];
+        const text = readProviderText(providerResponse);
+        const toolCalls = readProviderToolCalls(providerResponse);
         const rawUsage = extractUsagePayload(providerResponse);
         const usage = normaliseTokenUsage(rawUsage);
 

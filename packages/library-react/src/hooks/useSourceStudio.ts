@@ -13,7 +13,7 @@ import {
 } from "@ngriffin_uk/polychat-library-client";
 import type { ExecuteReplicateRequest } from "@ngriffin_uk/polychat-schemas";
 import type { CanvasGenerateRequest, CanvasMode } from "@ngriffin_uk/polychat-schemas/experiences";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 
@@ -33,30 +33,35 @@ export const SOURCE_STUDIO_QUERY_KEYS = {
 
 const isActive = (status: string) => ["queued", "processing"].includes(status);
 
-export function useCanvasModels(mode: CanvasMode, enabled = true) {
-  return useQuery({
+export const canvasModelsQueryOptions = (mode: CanvasMode) =>
+  queryOptions({
     queryKey: SOURCE_STUDIO_QUERY_KEYS.models(mode),
     queryFn: () => fetchStudioModels(mode),
     staleTime: MODELS_STALE_TIME,
-    enabled,
   });
+
+export function useCanvasModels(mode: CanvasMode, enabled = true) {
+  return useQuery({ ...canvasModelsQueryOptions(mode), enabled });
 }
 
 export function useGenerateCanvasOutputs() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (request: CanvasGenerateRequest) => startStudioGeneration(request),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["sources"] }),
+    meta: { invalidates: [["sources"]], awaitInvalidation: true },
   });
 }
+
+export const canvasGenerationsQueryOptions = (mode?: CanvasMode, projectId?: string) =>
+  queryOptions({
+    queryKey: SOURCE_STUDIO_QUERY_KEYS.generations(mode, projectId),
+    queryFn: () => listStudioGenerations(mode, projectId),
+  });
 
 export function useCanvasGenerations(mode?: CanvasMode, enabled = true, projectId?: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: SOURCE_STUDIO_QUERY_KEYS.generations(mode, projectId),
-    queryFn: () => listStudioGenerations(mode, projectId),
+    ...canvasGenerationsQueryOptions(mode, projectId),
     enabled,
     refetchInterval: (query) =>
       liveOrPoll(
@@ -70,20 +75,28 @@ export function useCanvasGenerations(mode?: CanvasMode, enabled = true, projectI
   });
 }
 
-export function useReplicateModels() {
-  return useQuery({
+export const replicateModelsQueryOptions = () =>
+  queryOptions({
     queryKey: SOURCE_STUDIO_QUERY_KEYS.replicateModels,
     queryFn: () => fetchReplicateModels(),
     staleTime: MODELS_STALE_TIME,
   });
+
+export function useReplicateModels() {
+  return useQuery(replicateModelsQueryOptions());
 }
+
+export const replicatePredictionsQueryOptions = (projectId?: string) =>
+  queryOptions({
+    queryKey: SOURCE_STUDIO_QUERY_KEYS.predictions(projectId),
+    queryFn: () => fetchReplicatePredictions(projectId),
+  });
 
 export function useReplicatePredictions(projectId?: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: SOURCE_STUDIO_QUERY_KEYS.predictions(projectId),
-    queryFn: () => fetchReplicatePredictions(projectId),
+    ...replicatePredictionsQueryOptions(projectId),
     refetchInterval: (query) =>
       liveOrPoll(
         query,
@@ -96,12 +109,17 @@ export function useReplicatePredictions(projectId?: string) {
   });
 }
 
+export const replicatePredictionQueryOptions = (sourceId: string | null) =>
+  queryOptions({
+    queryKey: SOURCE_STUDIO_QUERY_KEYS.prediction(sourceId),
+    queryFn: () => fetchReplicatePrediction(sourceId!),
+  });
+
 export function useReplicatePrediction(sourceId: string | null) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: SOURCE_STUDIO_QUERY_KEYS.prediction(sourceId),
-    queryFn: () => fetchReplicatePrediction(sourceId!),
+    ...replicatePredictionQueryOptions(sourceId),
     enabled: Boolean(sourceId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -120,34 +138,36 @@ export function useExecuteReplicateModel(projectId?: string) {
     mutationFn: (request: ExecuteReplicateRequest) => runReplicateModel(request, projectId),
     onSuccess: (prediction) => {
       queryClient.setQueryData(SOURCE_STUDIO_QUERY_KEYS.prediction(prediction.id), prediction);
-      void queryClient.invalidateQueries({ queryKey: ["sources"] });
     },
+    meta: { invalidates: [["sources"]] },
   });
 }
 
-export function useFetchDrawings(enabled = true, projectId?: string) {
-  return useQuery({
+export const drawingsQueryOptions = (projectId?: string) =>
+  queryOptions({
     queryKey: SOURCE_STUDIO_QUERY_KEYS.drawings(projectId),
     queryFn: () => fetchDrawings(projectId),
-    enabled,
   });
+
+export function useFetchDrawings(enabled = true, projectId?: string) {
+  return useQuery({ ...drawingsQueryOptions(projectId), enabled });
 }
 
-export function useFetchDrawing(sourceId: string | undefined) {
-  return useQuery({
+export const drawingQueryOptions = (sourceId: string | undefined) =>
+  queryOptions({
     queryKey: SOURCE_STUDIO_QUERY_KEYS.drawing(sourceId),
     queryFn: () => fetchDrawing(sourceId!),
-    enabled: Boolean(sourceId),
   });
+
+export function useFetchDrawing(sourceId: string | undefined) {
+  return useQuery({ ...drawingQueryOptions(sourceId), enabled: Boolean(sourceId) });
 }
 
 export function useGenerateDrawing() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({ drawing, projectId }: { drawing: File; projectId?: string }) =>
       paintDrawing(drawing, projectId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["sources"] }),
+    meta: { invalidates: [["sources"]], awaitInvalidation: true },
   });
 }
 

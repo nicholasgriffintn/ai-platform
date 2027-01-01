@@ -5,47 +5,38 @@ import {
   type DocumentCommentSubject,
   type ListPage,
 } from "@ngriffin_uk/polychat-schemas";
-import { safeParseJson } from "@ngriffin_uk/polychat-utility-core";
 import {
   AssistantError,
   ErrorType,
   getErrorMessage,
 } from "@ngriffin_uk/polychat-utility-server/errors";
+import { and, eq, exists, inArray, isNull, or, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import { outputResourceSql, sourceResourceSql } from "~/infrastructure/database/resource-storage";
+import {
+  documentComment,
+  project,
+  resource,
+  resourceGrant,
+} from "~/infrastructure/database/schema";
+import { follows } from "~/infrastructure/database/sql";
 
 const COMMENT_PAGE_SIZE = 100;
 
-interface DocumentCommentRow {
-  id: string;
-  output_id: string | null;
-  source_id: string | null;
-  parent_id: string | null;
-  anchor_json: string | null;
-  source_revision: number;
-  body: string;
-  author_user_id: number;
-  resolved: number;
-  revision: number;
-  mentioned_teammate_id: string | null;
-  task_id: string | null;
-  created_at: string;
-  updated_at: string | null;
-}
+type DocumentCommentRow = typeof documentComment.$inferSelect;
 
-const SUBJECTS = {
-  output: { column: "output_id", resources: outputResourceSql },
-  source: { column: "source_id", resources: sourceResourceSql },
+const SUBJECT_COLUMNS = {
+  output: documentComment.output_id,
+  source: documentComment.source_id,
 } as const;
 
-function readGuard(subject: DocumentCommentSubject): string {
-  const { column, resources } = SUBJECTS[subject.type];
-
-  return `EXISTS (SELECT 1 FROM ${resources} subject WHERE subject.id = document_comment.${column}
-  AND ((subject.project_id IS NULL AND subject.created_by_user_id = ?) OR EXISTS
-    (SELECT 1 FROM project JOIN resource_grant workspace_member ON workspace_member.kind = 'membership' AND workspace_member.workspace_id = project.workspace_id
-      WHERE project.id = subject.project_id AND workspace_member.user_id = ?)))`;
+function isWorkspaceMember(userId: number) {
+  return and(
+    eq(resourceGrant.kind, "membership"),
+    eq(resourceGrant.workspace_id, project.workspace_id),
+    eq(resourceGrant.user_id, userId),
+  );
 }
 
 function formatComment(row: DocumentCommentRow): DocumentComment {
@@ -54,11 +45,11 @@ function formatComment(row: DocumentCommentRow): DocumentComment {
     outputId: row.output_id,
     sourceId: row.source_id,
     parentId: row.parent_id,
-    anchor: row.anchor_json === null ? null : safeParseJson<unknown>(row.anchor_json),
+    anchor: row.anchor_json,
     sourceRevision: row.source_revision,
     body: row.body,
     authorUserId: row.author_user_id,
-    resolved: row.resolved === 1,
+    resolved: row.resolved,
     revision: row.revision,
     mentionedTeammateId: row.mentioned_teammate_id,
     taskId: row.task_id,
@@ -77,15 +68,72 @@ export class DocumentCommentRepository extends BaseRepository {
       throw new AssistantError("Comment cursor not found", ErrorType.PARAMS_ERROR, 400);
     }
 
-    const { column } = SUBJECTS[subject.type];
-    const rows = await this.runQuery<DocumentCommentRow>(
-      `SELECT * FROM document_comment WHERE ${column} = ? AND
-       (? IS NULL OR (created_at, id) > (SELECT created_at, id FROM document_comment WHERE ${column} = ? AND id = ?))
-       AND ${readGuard(subject)} ORDER BY created_at, id LIMIT ${COMMENT_PAGE_SIZE + 1}`,
-      [subject.id, after ?? null, subject.id, after ?? null, userId, userId],
-    );
+    const isSubject = eq(SUBJECT_COLUMNS[subject.type], subject.id);
+    const cursor = after
+      ? follows(
+          [documentComment.created_at, documentComment.id],
+          this.database
+            .select({ created_at: documentComment.created_at, id: documentComment.id })
+            .from(documentComment)
+            .where(and(isSubject, eq(documentComment.id, after))),
+        )
+      : undefined;
+    const rows = await this.database
+      .select()
+      .from(documentComment)
+      .where(and(isSubject, cursor, this.canRead(subject, userId)))
+      .orderBy(documentComment.created_at, documentComment.id)
+      .limit(COMMENT_PAGE_SIZE + 1);
 
     return toListPage(rows.map(formatComment), COMMENT_PAGE_SIZE, (comment) => comment.id);
+  }
+
+  private subjectResource(subject: DocumentCommentSubject) {
+    return and(
+      eq(resource.resource_type, subject.type),
+      eq(resource.id, SUBJECT_COLUMNS[subject.type]),
+    );
+  }
+
+  private canRead(subject: DocumentCommentSubject, userId: number) {
+    const isProjectMember = exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(project)
+        .innerJoin(resourceGrant, isWorkspaceMember(userId))
+        .where(eq(project.id, resource.project_id)),
+    );
+
+    return exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(resource)
+        .where(
+          and(
+            this.subjectResource(subject),
+            or(
+              and(isNull(resource.project_id), eq(resource.created_by_user_id, userId)),
+              isProjectMember,
+            ),
+          ),
+        ),
+    );
+  }
+
+  private canResolve(subject: DocumentCommentSubject, userId: number) {
+    const isProjectAdmin = exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(resource)
+        .innerJoin(project, eq(project.id, resource.project_id))
+        .innerJoin(resourceGrant, isWorkspaceMember(userId))
+        .where(and(this.subjectResource(subject), inArray(resourceGrant.role, ["owner", "admin"]))),
+    );
+
+    return and(
+      this.canRead(subject, userId),
+      or(eq(documentComment.author_user_id, userId), isProjectAdmin),
+    );
   }
 
   async get(
@@ -93,47 +141,51 @@ export class DocumentCommentRepository extends BaseRepository {
     commentId: string,
     userId: number,
   ): Promise<DocumentComment | null> {
-    const row = await this.runQuery<DocumentCommentRow>(
-      `SELECT * FROM document_comment WHERE ${SUBJECTS[subject.type].column} = ? AND id = ? AND ${readGuard(subject)}`,
-      [subject.id, commentId, userId, userId],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(documentComment)
+      .where(
+        and(
+          eq(SUBJECT_COLUMNS[subject.type], subject.id),
+          eq(documentComment.id, commentId),
+          this.canRead(subject, userId),
+        ),
+      )
+      .get();
 
     return row ? formatComment(row) : null;
   }
 
   async create(
     comment: DocumentComment,
-    effects: D1PreparedStatement[] = [],
+    effects: BatchItem<"sqlite">[] = [],
   ): Promise<DocumentComment> {
-    const statement = this.env.DB.prepare(
-      `INSERT INTO document_comment
-       (id, output_id, source_id, parent_id, anchor_json, source_revision, body, author_user_id,
-        resolved, revision, mentioned_teammate_id, task_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?, ?) RETURNING *`,
-    ).bind(
-      comment.id,
-      comment.outputId,
-      comment.sourceId,
-      comment.parentId,
-      comment.anchor ? JSON.stringify(comment.anchor) : null,
-      comment.sourceRevision,
-      comment.body,
-      comment.authorUserId,
-      comment.mentionedTeammateId,
-      comment.taskId,
-      comment.createdAt,
-    );
+    const statement = this.database.insert(documentComment).values({
+      id: comment.id,
+      output_id: comment.outputId,
+      source_id: comment.sourceId,
+      parent_id: comment.parentId,
+      anchor_json: comment.anchor ?? null,
+      source_revision: comment.sourceRevision,
+      body: comment.body,
+      author_user_id: comment.authorUserId,
+      resolved: false,
+      revision: 1,
+      mentioned_teammate_id: comment.mentionedTeammateId,
+      task_id: comment.taskId,
+      created_at: comment.createdAt,
+    });
 
     try {
-      const results = await this.executeBatch<DocumentCommentRow>([...effects, statement]);
-      const row = results.at(-1)?.results[0];
+      await this.executeStatements<BatchItem<"sqlite">>([...effects, statement]);
 
-      if (!row) {
-        throw new AssistantError("Could not save the comment", ErrorType.DATABASE_ERROR);
-      }
-
-      return formatComment(row);
+      return {
+        ...comment,
+        anchor: comment.anchor ?? null,
+        resolved: false,
+        revision: 1,
+        updatedAt: null,
+      };
     } catch (error) {
       const message = getErrorMessage(error);
 
@@ -163,27 +215,24 @@ export class DocumentCommentRepository extends BaseRepository {
     resolved: boolean,
     userId: number,
   ): Promise<DocumentComment> {
-    const { column, resources } = SUBJECTS[subject.type];
-    const row = await this.runQuery<DocumentCommentRow>(
-      `UPDATE document_comment SET resolved = ?, revision = revision + 1, updated_at = ?
-       WHERE ${column} = ? AND id = ? AND parent_id IS NULL AND revision = ? AND ${readGuard(subject)}
-       AND (author_user_id = ? OR EXISTS (SELECT 1 FROM ${resources} subject JOIN project ON project.id = subject.project_id
-         JOIN resource_grant workspace_member ON workspace_member.kind = 'membership' AND workspace_member.workspace_id = project.workspace_id
-         WHERE subject.id = document_comment.${column} AND workspace_member.user_id = ? AND workspace_member.role IN ('owner', 'admin')))
-       RETURNING *`,
-      [
-        resolved ? 1 : 0,
-        new Date().toISOString(),
-        subject.id,
-        commentId,
-        revision,
-        userId,
-        userId,
-        userId,
-        userId,
-      ],
-      true,
-    );
+    const row = await this.database
+      .update(documentComment)
+      .set({
+        resolved,
+        revision: sql`${documentComment.revision} + 1`,
+        updated_at: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(SUBJECT_COLUMNS[subject.type], subject.id),
+          eq(documentComment.id, commentId),
+          isNull(documentComment.parent_id),
+          eq(documentComment.revision, revision),
+          this.canResolve(subject, userId),
+        ),
+      )
+      .returning()
+      .get();
 
     if (!row) {
       throw new AssistantError(

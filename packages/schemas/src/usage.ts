@@ -263,6 +263,11 @@ export const recordOffPlatformUsageRequestSchema = z.object({
   provenance: runProvenanceSchema,
 });
 
+export const recordOffPlatformUsageResponseSchema = z.object({
+  success: z.literal(true),
+  message: z.string(),
+});
+
 export type RecordOffPlatformUsageRequest = z.infer<typeof recordOffPlatformUsageRequestSchema>;
 
 export const usageEventSchema = z.object({

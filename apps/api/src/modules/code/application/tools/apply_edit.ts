@@ -1,3 +1,4 @@
+import { readCodeCompletion } from "~/modules/code/application/completion-text";
 import { handleCreateApplyEditCompletions } from "~/modules/code/application/createApplyEditCompletions";
 import type { ApiToolDefinition } from "~/types/functions";
 
@@ -29,13 +30,9 @@ export const apply_edit_completion: ApiToolDefinition = {
       ],
     });
 
-    const completionText =
-      response?.choices?.[0]?.message?.content ??
-      response?.choices?.[0]?.text ??
-      response?.response ??
-      "";
+    const completion = readCodeCompletion(response);
 
-    if (!completionText) {
+    if (!completion.text) {
       return {
         status: "error",
         name: "apply_edit_completion",
@@ -48,9 +45,9 @@ export const apply_edit_completion: ApiToolDefinition = {
     return {
       status: "success",
       name: "apply_edit_completion",
-      content: completionText,
+      content: completion.text,
       data: {
-        model: response?.model ?? args.model,
+        model: completion.model ?? args.model,
         raw: response,
       },
       role: "tool",

@@ -8,9 +8,7 @@ import {
   type StartedJobList,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, resource, withQuery } from "./resource.js";
-
-export const jobs = resource<Job>("/jobs");
+import { listApiItems, requestApi } from "./openapi-client.js";
 
 function isJobOf<TKind extends JobKind>(kind: TKind, job: Job): job is JobOf<TKind> {
   return job.kind === kind;
@@ -18,7 +16,7 @@ function isJobOf<TKind extends JobKind>(kind: TKind, job: Job): job is JobOf<TKi
 
 export async function startJobs(request: CreateJobRequest): Promise<StartedJobList> {
   return startedJobListSchema.parse(
-    await requestJson<unknown>("/jobs", "POST", request, { timeoutMs: null }),
+    await requestApi("post", "/jobs", { body: request, timeoutMs: null }),
   );
 }
 
@@ -41,7 +39,7 @@ export async function listJobsOfKind<TKind extends JobKind>(
   kind: TKind,
   query: { project_id?: string; external_id?: string } = {},
 ): Promise<JobOf<TKind>[]> {
-  const listed = await jobs.listAll({ kind, ...query });
+  const listed = await listApiItems("/jobs", { query: { kind, ...query } });
 
   return listed.map((job) => jobSchema.parse(job)).filter((job) => isJobOf(kind, job));
 }
@@ -52,10 +50,10 @@ export async function readJobOfKind<TKind extends JobKind>(
   projectId?: string,
 ): Promise<JobOf<TKind>> {
   const job = jobSchema.parse(
-    await requestJson<unknown>(
-      withQuery(`/jobs/${encodeURIComponent(jobId)}`, { kind, project_id: projectId }),
-      "GET",
-    ),
+    await requestApi("get", "/jobs/{job_id}", {
+      path: { job_id: jobId },
+      query: { kind, project_id: projectId },
+    }),
   );
 
   if (!isJobOf(kind, job)) {
@@ -67,10 +65,9 @@ export async function readJobOfKind<TKind extends JobKind>(
 
 export async function cancelJob(jobId: string, kind?: JobKind): Promise<Job> {
   return jobSchema.parse(
-    await requestJson<unknown>(
-      withQuery(`/jobs/${encodeURIComponent(jobId)}/cancel`, { kind }),
-      "POST",
-      {},
-    ),
+    await requestApi("post", "/jobs/{job_id}/cancel", {
+      path: { job_id: jobId },
+      query: { kind },
+    }),
   );
 }

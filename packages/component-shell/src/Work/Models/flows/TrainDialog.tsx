@@ -32,7 +32,7 @@ import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import {
   applyRecommendation,
@@ -90,9 +90,9 @@ export function TrainDialog({
       return;
     }
 
-    const result = await runWithToast(
+    const result = await toastOnSuccess(
       (started) => (started.run ? "Training run started" : "Spend request filed for approval"),
-      () => mutations.startRun.mutateAsync(request),
+      mutations.startRun.mutateAsync(request),
     );
 
     if (result) {

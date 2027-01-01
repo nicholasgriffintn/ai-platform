@@ -5,23 +5,29 @@ import {
   startMcpOAuthConnection,
   useChatStore,
 } from "@ngriffin_uk/polychat-library-client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
 const KEY = ["mcp-connections"] as const;
 
+export const mcpConnectionsQueryOptions = () =>
+  queryOptions({ queryKey: KEY, queryFn: listMcpConnections });
+
 export function useMcpConnections(enabled = true) {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
-  const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: KEY });
+
+  const refreshKeys = [KEY];
 
   return {
-    query: useQuery({
-      queryKey: KEY,
-      queryFn: listMcpConnections,
-      enabled: enabled && isAuthenticated,
+    query: useQuery({ ...mcpConnectionsQueryOptions(), enabled: enabled && isAuthenticated }),
+    create: useMutation({
+      mutationFn: createMcpConnection,
+      meta: { invalidates: refreshKeys, awaitInvalidation: true },
+      gcTime: 0,
     }),
-    create: useMutation({ mutationFn: createMcpConnection, onSuccess: refresh, gcTime: 0 }),
-    remove: useMutation({ mutationFn: deleteMcpConnection, onSuccess: refresh }),
+    remove: useMutation({
+      mutationFn: deleteMcpConnection,
+      meta: { invalidates: refreshKeys, awaitInvalidation: true },
+    }),
     startSignIn: useMutation({ mutationFn: startMcpOAuthConnection, gcTime: 0 }),
   };
 }

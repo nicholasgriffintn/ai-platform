@@ -5,8 +5,16 @@ import {
   submitBrowserApproval,
 } from "@ngriffin_uk/polychat-library-client";
 import type { SubmitBrowserApproval } from "@ngriffin_uk/polychat-schemas";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+
+export const browserSessionQueryOptions = (sessionId: string | undefined) =>
+  queryOptions({
+    queryKey: ["browser-session", sessionId],
+    queryFn: () => fetchBrowserSession(sessionId ?? ""),
+    retry: false,
+    gcTime: 0,
+  });
 
 export function useBrowserSession(sessionId: string | undefined) {
   const queryClient = useQueryClient();
@@ -15,13 +23,10 @@ export function useBrowserSession(sessionId: string | undefined) {
   const [closedSessionId, setClosedSessionId] = useState<string | null>(null);
   const closed = Boolean(sessionId) && closedSessionId === sessionId;
   const [actionError, setActionError] = useState<string | null>(null);
-  const queryKey = ["browser-session", sessionId];
+  const sessionQuery = browserSessionQueryOptions(sessionId);
   const query = useQuery({
-    queryKey,
-    queryFn: () => fetchBrowserSession(sessionId ?? ""),
+    ...sessionQuery,
     enabled: Boolean(sessionId) && !closed,
-    retry: false,
-    gcTime: 0,
     refetchInterval: (state) =>
       state.state.error ||
       ["completed", "failed", "cancelled"].includes(state.state.data?.status ?? "")
@@ -41,7 +46,7 @@ export function useBrowserSession(sessionId: string | undefined) {
       await action();
       if (close) {
         setClosedSessionId(sessionId);
-        queryClient.removeQueries({ queryKey });
+        queryClient.removeQueries({ queryKey: sessionQuery.queryKey });
       } else {
         await query.refetch();
       }

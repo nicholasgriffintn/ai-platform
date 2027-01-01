@@ -27,7 +27,8 @@ import {
   getToolsForProvider,
   shouldEnableStreaming,
 } from "../../../parameters.js";
-import type { ChatCompletionParameters, Message } from "../../../types/index.js";
+import type { ProviderResponse, ChatCompletionParameters, Message } from "../../../types/index.js";
+import { workersAdapter } from "../adapters/workers.js";
 import { BaseProvider } from "./base.js";
 
 const logger = getLogger({ prefix: "lib/providers/workers" });
@@ -153,6 +154,7 @@ export class WorkersProvider extends BaseProvider {
   name = "workers-ai";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = workersAdapter;
 
   protected getProviderKeyName(): string {
     return "";
@@ -357,7 +359,7 @@ export class WorkersProvider extends BaseProvider {
     };
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     const { model, env } = params;
 
     if (!model) {

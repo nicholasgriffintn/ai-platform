@@ -4,7 +4,6 @@ import {
   WORK_TEAMMATE_WAKE_TASK_TYPE,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { SCHEDULES } from "~/config/schedules";
 import { defineSchedule, type AppWorkflows } from "~/modules/queue/application/workflows";
 import { runWorkRhythm } from "~/modules/teammates/application/wakes";
 
@@ -17,7 +16,7 @@ export function registerTeammatesQueue(workflows: AppWorkflows): void {
   workflows.register(TEAMMATE_CONTEXT_CLEANUP_TASK_TYPE, new TeammateContextCleanupHandler());
   workflows.register(WORK_TEAMMATE_WAKE_TASK_TYPE, new WorkTeammateWakeHandler());
   workflows.every(
-    SCHEDULES.WORK_RHYTHM,
+    "*/15 * * * *",
     defineSchedule({
       name: "work-rhythm",
       run: ({ env }) => runWorkRhythm(env),

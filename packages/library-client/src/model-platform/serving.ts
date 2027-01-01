@@ -23,16 +23,15 @@ import type {
   ScaleDeploymentRequest,
   UpdateAliasRequest,
 } from "@ngriffin_uk/polychat-schemas";
-import { toQueryString } from "@ngriffin_uk/polychat-utility-core";
 
-import { platformRequest, segment, workspacePath } from "./request.js";
+import { requestApi } from "../openapi-client.js";
 
 export function planDeployment(
   workspaceId: string,
   input: DeploymentPlanRequest,
 ): Promise<DeploymentPlan> {
-  return platformRequest(workspacePath(workspaceId, "/deployments/plan"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/deployments/plan", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
@@ -42,9 +41,10 @@ export async function listDeployments(
   projectId?: string,
 ): Promise<DeploymentsResponse["deployments"]> {
   return (
-    await platformRequest<DeploymentsResponse>(
-      workspacePath(workspaceId, `/deployments${toQueryString({ project_id: projectId })}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/deployments", {
+      path: { workspace_id: workspaceId },
+      query: { project_id: projectId },
+    })
   ).deployments;
 }
 
@@ -52,8 +52,8 @@ export function createDeployment(
   workspaceId: string,
   input: CreateDeploymentRequest,
 ): Promise<DeploymentStartResult> {
-  return platformRequest(workspacePath(workspaceId, "/deployments"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/deployments", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
@@ -62,7 +62,11 @@ export function getDeployment(
   workspaceId: string,
   deploymentId: string,
 ): Promise<DeploymentDetail> {
-  return platformRequest(workspacePath(workspaceId, `/deployments/${segment(deploymentId)}`));
+  return requestApi(
+    "get",
+    "/model_platform/workspaces/{workspace_id}/deployments/{deployment_id}",
+    { path: { workspace_id: workspaceId, deployment_id: deploymentId } },
+  );
 }
 
 export function scaleDeployment(
@@ -70,10 +74,11 @@ export function scaleDeployment(
   deploymentId: string,
   input: ScaleDeploymentRequest,
 ): Promise<ModelDeployment> {
-  return platformRequest(workspacePath(workspaceId, `/deployments/${segment(deploymentId)}`), {
-    method: "PATCH",
-    body: input,
-  });
+  return requestApi(
+    "patch",
+    "/model_platform/workspaces/{workspace_id}/deployments/{deployment_id}",
+    { path: { workspace_id: workspaceId, deployment_id: deploymentId }, body: input },
+  );
 }
 
 export function changeDeploymentState(
@@ -81,12 +86,10 @@ export function changeDeploymentState(
   deploymentId: string,
   action: DeploymentAction,
 ): Promise<ModelDeployment> {
-  return platformRequest(
-    workspacePath(workspaceId, `/deployments/${segment(deploymentId)}/actions`),
-    {
-      method: "POST",
-      body: { action },
-    },
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/deployments/{deployment_id}/actions",
+    { path: { workspace_id: workspaceId, deployment_id: deploymentId }, body: { action } },
   );
 }
 
@@ -95,12 +98,10 @@ export function runDeploymentPlayground(
   deploymentId: string,
   input: PlaygroundRequest,
 ): Promise<PlaygroundResponse> {
-  return platformRequest(
-    workspacePath(workspaceId, `/deployments/${segment(deploymentId)}/playground`),
-    {
-      method: "POST",
-      body: input,
-    },
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/deployments/{deployment_id}/playground",
+    { path: { workspace_id: workspaceId, deployment_id: deploymentId }, body: input },
   );
 }
 
@@ -109,18 +110,24 @@ export async function listAliases(
   projectId?: string,
 ): Promise<AliasesResponse["aliases"]> {
   return (
-    await platformRequest<AliasesResponse>(
-      workspacePath(workspaceId, `/aliases${toQueryString({ project_id: projectId })}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/aliases", {
+      path: { workspace_id: workspaceId },
+      query: { project_id: projectId },
+    })
   ).aliases;
 }
 
 export function createAlias(workspaceId: string, input: CreateAliasRequest): Promise<ModelAlias> {
-  return platformRequest(workspacePath(workspaceId, "/aliases"), { method: "POST", body: input });
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/aliases", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function getAlias(workspaceId: string, aliasId: string): Promise<AliasDetail> {
-  return platformRequest(workspacePath(workspaceId, `/aliases/${segment(aliasId)}`));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/aliases/{alias_id}", {
+    path: { workspace_id: workspaceId, alias_id: aliasId },
+  });
 }
 
 export function updateAlias(
@@ -128,15 +135,15 @@ export function updateAlias(
   aliasId: string,
   input: UpdateAliasRequest,
 ): Promise<ModelAlias> {
-  return platformRequest(workspacePath(workspaceId, `/aliases/${segment(aliasId)}`), {
-    method: "PATCH",
+  return requestApi("patch", "/model_platform/workspaces/{workspace_id}/aliases/{alias_id}", {
+    path: { workspace_id: workspaceId, alias_id: aliasId },
     body: input,
   });
 }
 
 export async function deleteAlias(workspaceId: string, aliasId: string): Promise<void> {
-  await platformRequest(workspacePath(workspaceId, `/aliases/${segment(aliasId)}`), {
-    method: "DELETE",
+  await requestApi("delete", "/model_platform/workspaces/{workspace_id}/aliases/{alias_id}", {
+    path: { workspace_id: workspaceId, alias_id: aliasId },
   });
 }
 
@@ -145,16 +152,19 @@ export function promoteAlias(
   aliasId: string,
   input: PromoteAliasRequest,
 ): Promise<PromotionResult> {
-  return platformRequest(workspacePath(workspaceId, `/aliases/${segment(aliasId)}/promote`), {
-    method: "POST",
-    body: input,
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/aliases/{alias_id}/promote",
+    { path: { workspace_id: workspaceId, alias_id: aliasId }, body: input },
+  );
 }
 
 export function rollbackAlias(workspaceId: string, aliasId: string): Promise<ModelAlias> {
-  return platformRequest(workspacePath(workspaceId, `/aliases/${segment(aliasId)}/rollback`), {
-    method: "POST",
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/aliases/{alias_id}/rollback",
+    { path: { workspace_id: workspaceId, alias_id: aliasId } },
+  );
 }
 
 export async function listModelRoutes(
@@ -162,9 +172,10 @@ export async function listModelRoutes(
   projectId?: string,
 ): Promise<RoutesResponse["routes"]> {
   return (
-    await platformRequest<RoutesResponse>(
-      workspacePath(workspaceId, `/routes${toQueryString({ project_id: projectId })}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/routes", {
+      path: { workspace_id: workspaceId },
+      query: { project_id: projectId },
+    })
   ).routes;
 }
 
@@ -172,17 +183,22 @@ export function createModelRoute(
   workspaceId: string,
   input: CreateRouteRequest,
 ): Promise<ModelRoute> {
-  return platformRequest(workspacePath(workspaceId, "/routes"), { method: "POST", body: input });
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/routes", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function retireModelRoute(workspaceId: string, routeId: string): Promise<ModelRoute> {
-  return platformRequest(workspacePath(workspaceId, `/routes/${segment(routeId)}`), {
-    method: "DELETE",
+  return requestApi("delete", "/model_platform/workspaces/{workspace_id}/routes/{route_id}", {
+    path: { workspace_id: workspaceId, route_id: routeId },
   });
 }
 
 export function getModelRouteHealth(workspaceId: string, routeId: string): Promise<RouteHealth> {
-  return platformRequest(workspacePath(workspaceId, `/routes/${segment(routeId)}/health`));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/routes/{route_id}/health", {
+    path: { workspace_id: workspaceId, route_id: routeId },
+  });
 }
 
 export async function listRouteSuggestions(
@@ -190,8 +206,10 @@ export async function listRouteSuggestions(
   versionId: string,
 ): Promise<RouteSuggestion[]> {
   return (
-    await platformRequest<{ suggestions: RouteSuggestion[] }>(
-      workspacePath(workspaceId, `/versions/${segment(versionId)}/route_suggestions`),
+    await requestApi(
+      "get",
+      "/model_platform/workspaces/{workspace_id}/versions/{version_id}/route_suggestions",
+      { path: { workspace_id: workspaceId, version_id: versionId } },
     )
   ).suggestions;
 }

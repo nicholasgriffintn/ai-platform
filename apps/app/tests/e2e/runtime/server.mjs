@@ -1421,6 +1421,7 @@ function createRuntimeOptions(apiBundle, port, seedMaterial) {
           MEMORY_SYNTHESIS_ENABLED: "false",
           MISTRAL_API_KEY: "e2e-mistral-key",
           OPENAI_API_KEY: "e2e-openai-key",
+          PRIVATE_ASSETS_BUCKET_NAME: "PRIVATE_ASSETS_BUCKET",
           PRIVATE_KEY: serverEncryptionKeyBytes.toString("base64"),
           REPLICATE_API_TOKEN: "e2e-replicate-token",
           SES_EMAIL_FROM: "e2e@polychat.invalid",
@@ -1430,7 +1431,6 @@ function createRuntimeOptions(apiBundle, port, seedMaterial) {
         d1Databases: { DB: "polychat-e2e" },
         kvNamespaces: ["CACHE"],
         r2Buckets: {
-          ASSETS_BUCKET: "ASSETS_BUCKET",
           PRIVATE_ASSETS_BUCKET: "PRIVATE_ASSETS_BUCKET",
         },
         workflows: {

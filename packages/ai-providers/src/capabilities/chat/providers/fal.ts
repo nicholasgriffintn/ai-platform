@@ -4,6 +4,7 @@ import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../../../
 import type { ProviderStorage } from "../../../host.js";
 import { buildInputSchemaInput } from "../../../input-schema.js";
 import type { ChatCompletionParameters, Message } from "../../../types/index.js";
+import { predictionAdapter } from "../adapters/prediction.js";
 import { BaseProvider } from "./base.js";
 
 function flattenTranscript(messages: Message[]): string {
@@ -25,6 +26,7 @@ export class FalAIProvider extends BaseProvider {
   name = "fal";
   supportsStreaming = false;
   isOpenAiCompatible = false;
+  adapter = predictionAdapter;
 
   protected getProviderKeyName(): string {
     return "FAL_KEY";

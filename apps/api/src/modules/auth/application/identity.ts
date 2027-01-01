@@ -8,7 +8,7 @@ import {
   toAssistantAuthUser,
 } from "~/modules/auth/application/authUser";
 import { resolveGitHubUser } from "~/modules/auth/application/github";
-import { UserRepository } from "~/modules/user/infrastructure/UserRepository";
+import { type UserChanges, UserRepository } from "~/modules/user/infrastructure/UserRepository";
 
 export function createAssistantIdentityStore(
   context: ServiceContext,
@@ -49,7 +49,7 @@ async function resolveAppleUser(
   const name = getStringRecordValue(identity.claims, "name");
 
   if (existing) {
-    const updates: Record<string, string> = {};
+    const updates: UserChanges = {};
 
     if (name) {
       updates.name = name;

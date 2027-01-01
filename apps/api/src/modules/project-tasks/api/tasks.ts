@@ -1,4 +1,5 @@
 import {
+  succeededResponseSchema,
   acceptTaskBreakdownSchema,
   answerStandupSchema,
   createProjectTaskLinkSchema,
@@ -121,6 +122,7 @@ export function defineProjectTasks(projects: ResourceBuilder): void {
       tags: ["projects", "tasks"],
       summary: "Delete a project task",
       paramSchema: taskParamsSchema,
+      responses: { 200: { description: "Done", schema: succeededResponseSchema } },
       handler: ({ serviceContext, params }) =>
         deleteProjectTask(serviceContext, params.project_id, params.task_id),
     })
@@ -405,6 +407,7 @@ export function defineProjectTasks(projects: ResourceBuilder): void {
       tags: ["projects", "tasks"],
       summary: "Remove a task link",
       paramSchema: taskParamsSchema.extend({ link_id: z.string().min(1) }),
+      responses: { 204: { description: "The link is removed" } },
       handler: ({ serviceContext, params }) =>
         unlinkTasks(serviceContext, params.project_id, params.task_id, params.link_id),
     });

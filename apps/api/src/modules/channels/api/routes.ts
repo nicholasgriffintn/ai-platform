@@ -1,4 +1,6 @@
 import {
+  deletedResponseSchema,
+  revokedResponseSchema,
   channelBindingSchema,
   channelPairingChallengeSchema,
   createChannelBindingSchema,
@@ -49,6 +51,7 @@ defineResource(
         auth: true,
         summary: "Disconnect a channel",
         paramSchema: bindingParamsSchema,
+        responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
         handler: async ({ serviceContext, params }) => {
           await deleteChannelBinding(serviceContext, params.binding_id);
 
@@ -82,6 +85,7 @@ defineResource(
         summary: "Revoke a linked sender",
         paramSchema: senderParamsSchema,
         querySchema: revokeChannelSenderQuerySchema,
+        responses: { 200: { description: "Revoked", schema: revokedResponseSchema } },
         handler: async ({ serviceContext, params, query }) => {
           await revokeChannelSender(
             serviceContext,

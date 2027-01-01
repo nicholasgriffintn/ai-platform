@@ -75,7 +75,7 @@ describe("recipe webhook", () => {
           TaskRepository,
           {
             createTaskIfAbsent,
-            claimTaskForDispatch: vi.fn().mockResolvedValue(true),
+            markTaskQueued: vi.fn().mockResolvedValue(undefined),
             getTaskById: async () => null,
           },
         ],

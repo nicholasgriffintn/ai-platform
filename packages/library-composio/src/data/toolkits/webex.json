@@ -23,7 +23,7 @@
 		}
 	],
 	"toolkitSlug": "webex",
-	"toolkitVersion": "20260721_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 26,
 	"readToolCount": 14,
 	"writeToolCount": 12,
@@ -112,7 +112,6 @@
 			"WEBEX_WEBHOOKS_GET_WEBHOOK"
 		],
 		"destructive": [
-			"WEBEX_MESSAGING_DELETE_MEMBERSHIP",
 			"WEBEX_MESSAGING_DELETE_MESSAGE",
 			"WEBEX_MESSAGING_DELETE_ROOM",
 			"WEBEX_WEBHOOKS_DELETE_WEBHOOK"

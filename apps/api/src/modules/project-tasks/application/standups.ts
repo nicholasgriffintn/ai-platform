@@ -312,7 +312,10 @@ export async function runDueStandups(env: IEnv, now = new Date()): Promise<void>
   await runEachSettled(projects, async (project) => {
     const settings = readSettings(project);
 
-    if (settings.enabled && isDailyScheduleDue(settings, project.standup_last_run_at, now)) {
+    if (
+      settings.enabled &&
+      isDailyScheduleDue(settings, project.standup_last_run_at ?? null, now)
+    ) {
       await openStandup(env, project, settings, now);
     }
   });

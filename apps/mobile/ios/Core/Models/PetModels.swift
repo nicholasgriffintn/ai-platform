@@ -1,4 +1,5 @@
 import Foundation
+import PolychatAPI
 
 struct PetSelection: Codable, Equatable, Hashable {
     enum Source: String, Codable {
@@ -14,22 +15,10 @@ struct PetSelection: Codable, Equatable, Hashable {
     var key: String { "\(source.rawValue):\(id)" }
 }
 
-struct UserPet: Decodable, Identifiable, Equatable {
-    let id: String
-    let name: String
-    let layoutId: String
+typealias UserPet = Components.Schemas.UserPet
 
-    enum CodingKeys: String, CodingKey {
-        case id
-        case name
-        case layoutId = "layout_id"
-    }
-
+extension UserPet: @retroactive Identifiable {
     var selection: PetSelection { PetSelection(source: .custom, id: id) }
-}
-
-struct UserPetsPage: Decodable {
-    let data: [UserPet]
 }
 
 struct PetSelectionUpdate: Encodable {

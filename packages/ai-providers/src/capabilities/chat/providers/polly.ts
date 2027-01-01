@@ -6,7 +6,7 @@ import { AwsClient } from "aws4fetch";
 
 import type { ProviderStorage } from "../../../host.js";
 import { trackProviderMetrics } from "../../../metrics.js";
-import type { ChatCompletionParameters } from "../../../types/index.js";
+import type { ProviderResponse, ChatCompletionParameters } from "../../../types/index.js";
 import { formatProviderError } from "../../../utils/errors.js";
 import { parseAwsCredentials } from "../../../utils/helpers.js";
 import { BaseProvider } from "./base.js";
@@ -73,7 +73,7 @@ export class PollyProvider extends BaseProvider {
     return {};
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     this.validateParams(params);
 
     const pollyUrl = await this.getEndpoint(params);

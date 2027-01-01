@@ -23,7 +23,7 @@
 		}
 	],
 	"toolkitSlug": "linear",
-	"toolkitVersion": "20260924_00",
+	"toolkitVersion": "20261223_00",
 	"toolCount": 47,
 	"readToolCount": 22,
 	"writeToolCount": 25,
@@ -103,9 +103,6 @@
 			"LINEAR_WHO_AM_I"
 		],
 		"destructive": [
-			"LINEAR_DELETE_LINEAR_ISSUE",
-			"LINEAR_REMOVE_ISSUE_LABEL",
-			"LINEAR_REMOVE_REACTION",
 			"LINEAR_RUN_QUERY_OR_MUTATION"
 		],
 		"idempotent": [

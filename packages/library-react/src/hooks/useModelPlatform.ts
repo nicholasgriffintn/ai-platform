@@ -116,7 +116,7 @@ import {
   type UpdateAliasRequest,
   type UpsertPolicyRequest,
 } from "@ngriffin_uk/polychat-schemas";
-import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 
@@ -197,25 +197,33 @@ function isTransitional(status: DeploymentStatus): boolean {
   return TRANSITIONAL_DEPLOYMENT_STATUSES.includes(status);
 }
 
+const PLATFORM_ERROR_TOAST = "That did not work";
+
 function usePlatformMutation<TInput, TResult>(
   workspaceId: string,
   mutationFn: (input: TInput) => Promise<TResult>,
 ) {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn,
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: modelPlatformKeys.all(workspaceId) }),
+    meta: {
+      errorToast: PLATFORM_ERROR_TOAST,
+      invalidates: [modelPlatformKeys.all(workspaceId)],
+      awaitInvalidation: true,
+    },
   });
 }
+
+export const modelsOverviewQueryOptions = (workspaceId: string, projectId?: string) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.overview(workspaceId, projectId),
+    queryFn: () => getModelsOverview(workspaceId, projectId),
+  });
 
 export function useModelsOverview(workspaceId: string, projectId?: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.overview(workspaceId, projectId),
-    queryFn: () => getModelsOverview(workspaceId, projectId),
+    ...modelsOverviewQueryOptions(workspaceId, projectId),
     enabled: Boolean(workspaceId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -235,12 +243,21 @@ export function useModelsOverview(workspaceId: string, projectId?: string) {
   });
 }
 
+export const modelLibraryQueryOptions = (
+  workspaceId: string,
+  kind?: ModelAssetKind,
+  projectId?: string,
+) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.library(workspaceId, kind, projectId),
+    queryFn: () => listModelLibrary(workspaceId, { kind, projectId }),
+  });
+
 export function useModelLibrary(workspaceId: string, kind?: ModelAssetKind, projectId?: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.library(workspaceId, kind, projectId),
-    queryFn: () => listModelLibrary(workspaceId, { kind, projectId }),
+    ...modelLibraryQueryOptions(workspaceId, kind, projectId),
     enabled: Boolean(workspaceId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -257,6 +274,18 @@ export function useModelLibrary(workspaceId: string, kind?: ModelAssetKind, proj
   });
 }
 
+export const modelSourceSearchQueryOptions = (
+  workspaceId: string,
+  q: string,
+  kind: ModelAssetKind,
+  projectId?: string,
+) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.sources(workspaceId, q, kind, projectId),
+    queryFn: () => searchModelSources(workspaceId, { q, kind, projectId }),
+    staleTime: 60_000,
+  });
+
 export function useModelSourceSearch(
   workspaceId: string,
   q: string,
@@ -264,19 +293,26 @@ export function useModelSourceSearch(
   projectId?: string,
 ) {
   return useQuery({
-    queryKey: modelPlatformKeys.sources(workspaceId, q, kind, projectId),
-    queryFn: () => searchModelSources(workspaceId, { q, kind, projectId }),
+    ...modelSourceSearchQueryOptions(workspaceId, q, kind, projectId),
     enabled: Boolean(workspaceId) && q.trim().length >= 2,
-    staleTime: 60_000,
   });
 }
+
+export const modelVersionQueryOptions = (
+  workspaceId: string,
+  versionId: string,
+  projectId?: string,
+) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.version(workspaceId, versionId, projectId),
+    queryFn: () => getModelVersion(workspaceId, versionId, projectId),
+  });
 
 export function useModelVersion(workspaceId: string, versionId: string, projectId?: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.version(workspaceId, versionId, projectId),
-    queryFn: () => getModelVersion(workspaceId, versionId, projectId),
+    ...modelVersionQueryOptions(workspaceId, versionId, projectId),
     enabled: Boolean(workspaceId && versionId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -296,12 +332,17 @@ export function useModelVersion(workspaceId: string, versionId: string, projectI
   });
 }
 
+export const datasetsQueryOptions = (workspaceId: string, projectId?: string) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.datasets(workspaceId, projectId),
+    queryFn: () => listDatasets(workspaceId, projectId),
+  });
+
 export function useDatasets(workspaceId: string, projectId?: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.datasets(workspaceId, projectId),
-    queryFn: () => listDatasets(workspaceId, projectId),
+    ...datasetsQueryOptions(workspaceId, projectId),
     enabled: Boolean(workspaceId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -315,12 +356,17 @@ export function useDatasets(workspaceId: string, projectId?: string) {
   });
 }
 
+export const datasetQueryOptions = (workspaceId: string, versionId: string) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.dataset(workspaceId, versionId),
+    queryFn: () => getDataset(workspaceId, versionId),
+  });
+
 export function useDataset(workspaceId: string, versionId: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.dataset(workspaceId, versionId),
-    queryFn: () => getDataset(workspaceId, versionId),
+    ...datasetQueryOptions(workspaceId, versionId),
     enabled: Boolean(workspaceId && versionId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -332,13 +378,12 @@ export function useDataset(workspaceId: string, versionId: string) {
   });
 }
 
-export function useDatasetRows(
+export const datasetRowsQueryOptions = (
   workspaceId: string,
   versionId: string,
   params: { split: DatasetSplit; offset: number; limit: number; flaggedOnly: boolean },
-  enabled = true,
-) {
-  return useQuery({
+) =>
+  queryOptions({
     queryKey: modelPlatformKeys.datasetRows(
       workspaceId,
       versionId,
@@ -347,24 +392,44 @@ export function useDatasetRows(
       params.flaggedOnly,
     ),
     queryFn: () => listDatasetRows(workspaceId, versionId, params),
+  });
+
+export function useDatasetRows(
+  workspaceId: string,
+  versionId: string,
+  params: { split: DatasetSplit; offset: number; limit: number; flaggedOnly: boolean },
+  enabled = true,
+) {
+  return useQuery({
+    ...datasetRowsQueryOptions(workspaceId, versionId, params),
     enabled: enabled && Boolean(workspaceId && versionId),
   });
 }
 
-export function useUploadPreview(workspaceId: string, uploadId: string | undefined) {
-  return useQuery({
+export const uploadPreviewQueryOptions = (workspaceId: string, uploadId: string | undefined) =>
+  queryOptions({
     queryKey: modelPlatformKeys.uploadPreview(workspaceId, uploadId ?? ""),
     queryFn: () => previewDatasetUpload(workspaceId, uploadId ?? ""),
+  });
+
+export function useUploadPreview(workspaceId: string, uploadId: string | undefined) {
+  return useQuery({
+    ...uploadPreviewQueryOptions(workspaceId, uploadId),
     enabled: Boolean(workspaceId && uploadId),
   });
 }
+
+export const trainingRunsQueryOptions = (workspaceId: string, projectId?: string) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.runs(workspaceId, projectId),
+    queryFn: () => listTrainingRuns(workspaceId, projectId),
+  });
 
 export function useTrainingRuns(workspaceId: string, projectId?: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.runs(workspaceId, projectId),
-    queryFn: () => listTrainingRuns(workspaceId, projectId),
+    ...trainingRunsQueryOptions(workspaceId, projectId),
     enabled: Boolean(workspaceId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -377,12 +442,17 @@ export function useTrainingRuns(workspaceId: string, projectId?: string) {
   });
 }
 
+export const trainingRunQueryOptions = (workspaceId: string, runId: string) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.run(workspaceId, runId),
+    queryFn: () => getTrainingRun(workspaceId, runId),
+  });
+
 export function useTrainingRun(workspaceId: string, runId: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.run(workspaceId, runId),
-    queryFn: () => getTrainingRun(workspaceId, runId),
+    ...trainingRunQueryOptions(workspaceId, runId),
     enabled: Boolean(workspaceId && runId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -395,28 +465,45 @@ export function useTrainingRun(workspaceId: string, runId: string) {
   });
 }
 
-export function useTrainingPlan(workspaceId: string, request: TrainingPlanRequest | null) {
-  return useQuery({
+export const trainingPlanQueryOptions = (
+  workspaceId: string,
+  request: TrainingPlanRequest | null,
+) =>
+  queryOptions({
     queryKey: ["model-platform", workspaceId, "training-plan", request] as const,
     queryFn: workspaceId && request ? () => planTraining(workspaceId, request) : skipToken,
     staleTime: 60_000,
   });
+
+export function useTrainingPlan(workspaceId: string, request: TrainingPlanRequest | null) {
+  return useQuery(trainingPlanQueryOptions(workspaceId, request));
 }
 
-export function useDeploymentPlan(workspaceId: string, request: DeploymentPlanRequest | null) {
-  return useQuery({
+export const deploymentPlanQueryOptions = (
+  workspaceId: string,
+  request: DeploymentPlanRequest | null,
+) =>
+  queryOptions({
     queryKey: ["model-platform", workspaceId, "deployment-plan", request] as const,
     queryFn: workspaceId && request ? () => planDeployment(workspaceId, request) : skipToken,
     staleTime: 60_000,
   });
+
+export function useDeploymentPlan(workspaceId: string, request: DeploymentPlanRequest | null) {
+  return useQuery(deploymentPlanQueryOptions(workspaceId, request));
 }
+
+export const deploymentsQueryOptions = (workspaceId: string, projectId?: string) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.deployments(workspaceId, projectId),
+    queryFn: () => listDeployments(workspaceId, projectId),
+  });
 
 export function useDeployments(workspaceId: string, projectId?: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.deployments(workspaceId, projectId),
-    queryFn: () => listDeployments(workspaceId, projectId),
+    ...deploymentsQueryOptions(workspaceId, projectId),
     enabled: Boolean(workspaceId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -431,12 +518,17 @@ export function useDeployments(workspaceId: string, projectId?: string) {
   });
 }
 
+export const deploymentQueryOptions = (workspaceId: string, deploymentId: string) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.deployment(workspaceId, deploymentId),
+    queryFn: () => getDeployment(workspaceId, deploymentId),
+  });
+
 export function useDeployment(workspaceId: string, deploymentId: string) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.deployment(workspaceId, deploymentId),
-    queryFn: () => getDeployment(workspaceId, deploymentId),
+    ...deploymentQueryOptions(workspaceId, deploymentId),
     enabled: Boolean(workspaceId && deploymentId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -451,68 +543,108 @@ export function useDeployment(workspaceId: string, deploymentId: string) {
   });
 }
 
-export function useAliases(workspaceId: string, projectId?: string) {
-  return useQuery({
+export const aliasesQueryOptions = (workspaceId: string, projectId?: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.aliases(workspaceId, projectId),
     queryFn: () => listAliases(workspaceId, projectId),
+  });
+
+export function useAliases(workspaceId: string, projectId?: string) {
+  return useQuery({
+    ...aliasesQueryOptions(workspaceId, projectId),
     enabled: Boolean(workspaceId),
   });
 }
 
-export function useAlias(workspaceId: string, aliasId: string) {
-  return useQuery({
+export const aliasQueryOptions = (workspaceId: string, aliasId: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.alias(workspaceId, aliasId),
     queryFn: () => getAlias(workspaceId, aliasId),
+  });
+
+export function useAlias(workspaceId: string, aliasId: string) {
+  return useQuery({
+    ...aliasQueryOptions(workspaceId, aliasId),
     enabled: Boolean(workspaceId && aliasId),
   });
 }
 
-export function useModelRoutes(workspaceId: string, projectId?: string) {
-  return useQuery({
+export const modelRoutesQueryOptions = (workspaceId: string, projectId?: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.routes(workspaceId, projectId),
     queryFn: () => listModelRoutes(workspaceId, projectId),
+  });
+
+export function useModelRoutes(workspaceId: string, projectId?: string) {
+  return useQuery({
+    ...modelRoutesQueryOptions(workspaceId, projectId),
     enabled: Boolean(workspaceId),
   });
 }
 
-export function useModelRouteHealth(workspaceId: string, routeId: string | undefined) {
-  return useQuery({
+export const modelRouteHealthQueryOptions = (workspaceId: string, routeId: string | undefined) =>
+  queryOptions({
     queryKey: modelPlatformKeys.health(workspaceId, routeId ?? ""),
     queryFn: () => getModelRouteHealth(workspaceId, routeId ?? ""),
+  });
+
+export function useModelRouteHealth(workspaceId: string, routeId: string | undefined) {
+  return useQuery({
+    ...modelRouteHealthQueryOptions(workspaceId, routeId),
     enabled: Boolean(workspaceId && routeId),
   });
 }
 
-export function useRouteSuggestions(workspaceId: string, versionId: string, enabled = true) {
-  return useQuery({
+export const routeSuggestionsQueryOptions = (workspaceId: string, versionId: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.suggestions(workspaceId, versionId),
     queryFn: () => listRouteSuggestions(workspaceId, versionId),
+  });
+
+export function useRouteSuggestions(workspaceId: string, versionId: string, enabled = true) {
+  return useQuery({
+    ...routeSuggestionsQueryOptions(workspaceId, versionId),
     enabled: enabled && Boolean(workspaceId && versionId),
   });
 }
 
-export function useGraders(workspaceId: string, projectId?: string) {
-  return useQuery({
+export const gradersQueryOptions = (workspaceId: string, projectId?: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.graders(workspaceId, projectId),
     queryFn: () => listGraders(workspaceId, projectId),
+  });
+
+export function useGraders(workspaceId: string, projectId?: string) {
+  return useQuery({
+    ...gradersQueryOptions(workspaceId, projectId),
     enabled: Boolean(workspaceId),
   });
 }
 
-export function useEvalSuites(workspaceId: string, projectId?: string) {
-  return useQuery({
+export const evalSuitesQueryOptions = (workspaceId: string, projectId?: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.suites(workspaceId, projectId),
     queryFn: () => listEvalSuites(workspaceId, projectId),
+  });
+
+export function useEvalSuites(workspaceId: string, projectId?: string) {
+  return useQuery({
+    ...evalSuitesQueryOptions(workspaceId, projectId),
     enabled: Boolean(workspaceId),
   });
 }
+
+export const evalRunsQueryOptions = (workspaceId: string, suiteId: string | undefined) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.evalRuns(workspaceId, suiteId ?? ""),
+    queryFn: () => listEvalRuns(workspaceId, suiteId ?? ""),
+  });
 
 export function useEvalRuns(workspaceId: string, suiteId: string | undefined) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: modelPlatformKeys.evalRuns(workspaceId, suiteId ?? ""),
-    queryFn: () => listEvalRuns(workspaceId, suiteId ?? ""),
+    ...evalRunsQueryOptions(workspaceId, suiteId),
     enabled: Boolean(workspaceId && suiteId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -528,21 +660,38 @@ export function useEvalRuns(workspaceId: string, suiteId: string | undefined) {
   });
 }
 
-export function useEvalCaseResults(workspaceId: string, runId: string | undefined) {
-  return useQuery({
+export const evalCaseResultsQueryOptions = (workspaceId: string, runId: string | undefined) =>
+  queryOptions({
     queryKey: modelPlatformKeys.caseResults(workspaceId, runId ?? ""),
     queryFn: () => listEvalCaseResults(workspaceId, runId ?? ""),
+  });
+
+export function useEvalCaseResults(workspaceId: string, runId: string | undefined) {
+  return useQuery({
+    ...evalCaseResultsQueryOptions(workspaceId, runId),
     enabled: Boolean(workspaceId && runId),
   });
 }
 
-export function useModelPolicies(workspaceId: string) {
-  return useQuery({
+export const modelPoliciesQueryOptions = (workspaceId: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.policies(workspaceId),
     queryFn: () => getModelPolicies(workspaceId),
-    enabled: Boolean(workspaceId),
   });
+
+export function useModelPolicies(workspaceId: string) {
+  return useQuery({ ...modelPoliciesQueryOptions(workspaceId), enabled: Boolean(workspaceId) });
 }
+
+export const modelDecisionsQueryOptions = (
+  workspaceId: string,
+  state?: ModelDecisionState,
+  projectId?: string,
+) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.decisions(workspaceId, state, projectId),
+    queryFn: () => listModelDecisions(workspaceId, { state, projectId }),
+  });
 
 export function useModelDecisions(
   workspaceId: string,
@@ -550,62 +699,79 @@ export function useModelDecisions(
   projectId?: string,
 ) {
   return useQuery({
-    queryKey: modelPlatformKeys.decisions(workspaceId, state, projectId),
-    queryFn: () => listModelDecisions(workspaceId, { state, projectId }),
+    ...modelDecisionsQueryOptions(workspaceId, state, projectId),
     enabled: Boolean(workspaceId),
   });
 }
 
-export function useModelProviders(workspaceId: string) {
-  return useQuery({
+export const modelProvidersQueryOptions = (workspaceId: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.providers(workspaceId),
     queryFn: () => listModelProviders(workspaceId),
-    enabled: Boolean(workspaceId),
     staleTime: 60_000,
   });
+
+export function useModelProviders(workspaceId: string) {
+  return useQuery({ ...modelProvidersQueryOptions(workspaceId), enabled: Boolean(workspaceId) });
 }
 
-export function useModelPermissions(workspaceId: string) {
-  return useQuery({
+export const modelPermissionsQueryOptions = (workspaceId: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.permissions(workspaceId),
     queryFn: () => getModelPermissions(workspaceId),
-    enabled: Boolean(workspaceId),
   });
+
+export function useModelPermissions(workspaceId: string) {
+  return useQuery({ ...modelPermissionsQueryOptions(workspaceId), enabled: Boolean(workspaceId) });
 }
+
+export const myModelPermissionsQueryOptions = (workspaceId: string) =>
+  queryOptions({
+    queryKey: modelPlatformKeys.myPermissions(workspaceId),
+    queryFn: () => getMyModelPermissions(workspaceId),
+    staleTime: 60_000,
+  });
 
 export function useMyModelPermissions(workspaceId: string) {
   return useQuery({
-    queryKey: modelPlatformKeys.myPermissions(workspaceId),
-    queryFn: () => getMyModelPermissions(workspaceId),
+    ...myModelPermissionsQueryOptions(workspaceId),
     enabled: Boolean(workspaceId),
-    staleTime: 60_000,
   });
 }
 
-export function useModelSpend(workspaceId: string) {
-  return useQuery({
+export const modelSpendQueryOptions = (workspaceId: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.spend(workspaceId),
     queryFn: () => getModelSpend(workspaceId),
-    enabled: Boolean(workspaceId),
   });
+
+export function useModelSpend(workspaceId: string) {
+  return useQuery({ ...modelSpendQueryOptions(workspaceId), enabled: Boolean(workspaceId) });
 }
 
-export function useSpendRequests(workspaceId: string) {
-  return useQuery({
+export const spendRequestsQueryOptions = (workspaceId: string) =>
+  queryOptions({
     queryKey: modelPlatformKeys.spendRequests(workspaceId),
     queryFn: () => listSpendRequests(workspaceId),
-    enabled: Boolean(workspaceId),
   });
+
+export function useSpendRequests(workspaceId: string) {
+  return useQuery({ ...spendRequestsQueryOptions(workspaceId), enabled: Boolean(workspaceId) });
 }
 
-export function useModelAudit(workspaceId: string, params: Partial<ModelAuditQuery> = {}) {
-  return useQuery({
+export const modelAuditQueryOptions = (workspaceId: string, params: Partial<ModelAuditQuery>) =>
+  queryOptions({
     queryKey: modelPlatformKeys.audit(
       workspaceId,
       params.target_type ?? null,
       params.target_id ?? null,
     ),
     queryFn: () => listModelAudit(workspaceId, params),
+  });
+
+export function useModelAudit(workspaceId: string, params: Partial<ModelAuditQuery> = {}) {
+  return useQuery({
+    ...modelAuditQueryOptions(workspaceId, params),
     enabled: Boolean(workspaceId),
   });
 }
@@ -662,6 +828,7 @@ export function useModelPlatformMutations(workspaceId: string) {
     playground: useMutation({
       mutationFn: ({ deploymentId, input }: { deploymentId: string; input: PlaygroundRequest }) =>
         runDeploymentPlayground(workspaceId, deploymentId, input),
+      meta: { errorToast: PLATFORM_ERROR_TOAST },
     }),
     createAlias: usePlatformMutation(workspaceId, (input: CreateAliasRequest) =>
       createAlias(workspaceId, input),
@@ -726,6 +893,7 @@ export function useModelPlatformMutations(workspaceId: string) {
     ),
     dryRunPolicy: useMutation({
       mutationFn: (input: PolicyDryRunRequest) => dryRunModelPolicy(workspaceId, input),
+      meta: { errorToast: PLATFORM_ERROR_TOAST },
     }),
     requestDecision: usePlatformMutation(workspaceId, (input: RequestDecisionInput) =>
       requestModelDecision(workspaceId, input),
@@ -781,13 +949,19 @@ export function useModelPlatformMutations(workspaceId: string) {
         format: BomFormat;
         routeId?: string;
       }) => exportModelBom(workspaceId, versionId, { format, routeId }),
+      meta: { errorToast: PLATFORM_ERROR_TOAST },
     }),
     exportCard: useMutation({
       mutationFn: (versionId: string) => exportModelCard(workspaceId, versionId),
+      meta: { errorToast: PLATFORM_ERROR_TOAST },
     }),
     exportTrainingContent: useMutation({
       mutationFn: (versionId: string) => exportTrainingContentSummary(workspaceId, versionId),
+      meta: { errorToast: PLATFORM_ERROR_TOAST },
     }),
-    exportInventory: useMutation({ mutationFn: () => exportModelInventory(workspaceId) }),
+    exportInventory: useMutation({
+      mutationFn: () => exportModelInventory(workspaceId),
+      meta: { errorToast: PLATFORM_ERROR_TOAST },
+    }),
   };
 }

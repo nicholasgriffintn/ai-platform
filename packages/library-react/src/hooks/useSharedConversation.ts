@@ -1,43 +1,42 @@
 import type { Message } from "@ngriffin_uk/polychat-library-chat/conversation-types";
 import { ApiError, fetchSharedConversationHistory } from "@ngriffin_uk/polychat-library-client";
-import { useEffect, useState } from "react";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+
+const NO_MESSAGES: Message[] = [];
+
+const sharedConversationQueryOptions = (shareId: string | undefined) =>
+  queryOptions({
+    queryKey: ["shared-conversation", shareId],
+    queryFn: () => fetchSharedConversationHistory(shareId ?? ""),
+    enabled: Boolean(shareId),
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+function describeSharedConversationError(shareId: string | undefined, error: Error | null) {
+  if (!shareId) {
+    return "Invalid share link";
+  }
+
+  if (!error) {
+    return null;
+  }
+
+  if (!(error instanceof ApiError)) {
+    return "An error occurred while loading the shared conversation.";
+  }
+
+  return error.status === 404
+    ? "This shared conversation was not found or is no longer available."
+    : "Failed to load the shared conversation.";
+}
 
 export function useSharedConversation(shareId: string | undefined) {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error, isPending } = useQuery(sharedConversationQueryOptions(shareId));
 
-  useEffect(() => {
-    const fetchSharedConversation = async () => {
-      if (!shareId) {
-        setError("Invalid share link");
-        setIsLoading(false);
-
-        return;
-      }
-
-      try {
-        setIsLoading(true);
-        const data = await fetchSharedConversationHistory(shareId);
-
-        setMessages(data.messages);
-        setIsLoading(false);
-      } catch (err) {
-        console.error("Error fetching shared conversation:", err);
-        if (err instanceof ApiError && err.status === 404) {
-          setError("This shared conversation was not found or is no longer available.");
-        } else if (err instanceof ApiError) {
-          setError("Failed to load the shared conversation.");
-        } else {
-          setError("An error occurred while loading the shared conversation.");
-        }
-
-        setIsLoading(false);
-      }
-    };
-
-    void fetchSharedConversation();
-  }, [shareId]);
-
-  return { messages, isLoading, error };
+  return {
+    messages: data?.messages ?? NO_MESSAGES,
+    isLoading: Boolean(shareId) && isPending,
+    error: describeSharedConversationError(shareId, error),
+  };
 }

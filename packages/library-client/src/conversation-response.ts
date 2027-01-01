@@ -5,12 +5,22 @@ import {
   itemsToMessages,
   responseSchema,
   storedItemsSchema,
+  type PermissionMode,
   type PlatformResponse,
 } from "@ngriffin_uk/polychat-schemas";
 
 type ConversationResponse = Omit<
   Partial<Conversation>,
-  "messages" | "latest_response" | "type" | "title"
+  | "messages"
+  | "latest_response"
+  | "type"
+  | "title"
+  | "parent_conversation_id"
+  | "parent_message_id"
+  | "share_id"
+  | "last_message_at"
+  | "permission_mode"
+  | "group"
 > & {
   id?: unknown;
   items?: unknown;
@@ -18,6 +28,12 @@ type ConversationResponse = Omit<
   latest_response?: unknown;
   type?: unknown;
   title?: unknown;
+  parent_conversation_id?: string | null;
+  parent_message_id?: string | null;
+  share_id?: string | null;
+  last_message_at?: string | null;
+  permission_mode?: PermissionMode | null;
+  group?: unknown;
   item_count?: unknown;
   has_more_items?: unknown;
   oldest_item_id?: unknown;
@@ -72,12 +88,18 @@ export function normaliseConversationResponse(
     item_count: itemCount,
     has_more_items: hasMoreItems,
     oldest_item_id: oldestItemId,
+    group: _group,
     ...rest
   } = conversation;
   const resolvedLatestResponse = normaliseLatestResponse(latestResponse);
 
   return {
     ...rest,
+    parent_conversation_id: conversation.parent_conversation_id ?? undefined,
+    parent_message_id: conversation.parent_message_id ?? undefined,
+    share_id: conversation.share_id ?? undefined,
+    last_message_at: conversation.last_message_at ?? undefined,
+    permission_mode: conversation.permission_mode ?? undefined,
     id: typeof conversation.id === "string" ? conversation.id : fallbackId,
     type: conversationTypeSchema.safeParse(conversation.type).data ?? "chat",
     title: typeof conversation.title === "string" ? conversation.title : fallbackTitle,

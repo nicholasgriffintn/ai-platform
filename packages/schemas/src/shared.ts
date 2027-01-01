@@ -105,11 +105,24 @@ export const successResponseSchema = z.object({
   message: z.string(),
 });
 
+export const deletedResponseSchema = z.object({ deleted: z.boolean() });
+export const succeededResponseSchema = z.object({ success: z.boolean() });
+export const messageResponseSchema = z.object({ success: z.boolean(), message: z.string() });
+
 export const statusResponseSchema = z.object({
   status: z.string().meta({ example: "ok" }),
   timestamp: z.string().meta({ example: "2021-01-01T00:00:00.000Z" }),
   version: z.string().meta({ example: "1.0.0" }),
   environment: z.string().meta({ example: "development" }),
-  responseTime: z.number().meta({ example: 100 }),
-  checks: z.record(z.string(), z.any()).meta({ example: { database: { status: "healthy" } } }),
+  responseTime: z.number().optional().meta({ example: 100 }),
+  checks: z
+    .record(z.string(), z.any())
+    .optional()
+    .meta({ example: { database: { status: "healthy" } } }),
 });
+
+export type StatusResponse = z.infer<typeof statusResponseSchema>;
+
+export const revokedResponseSchema = z.object({ revoked: z.boolean() });
+export const removedResponseSchema = z.object({ removed: z.boolean() });
+export const cancelledResponseSchema = z.object({ cancelled: z.boolean() });

@@ -16,35 +16,95 @@ import {
   sha256Hex,
 } from "@ngriffin_uk/polychat-utility-server/crypto";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  isNull,
+  or,
+  sql,
+  type SQL,
+  inArray,
+  ne,
+} from "drizzle-orm";
 import z from "zod/v4";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { TaskNotificationDeliveryRow } from "~/infrastructure/database/schema";
+import {
+  type TaskNotificationDeliveryRow,
+  delivery,
+  notificationEndpoint,
+  projectTask,
+  resourceGrant,
+  user,
+  project,
+  userResourceState,
+} from "~/infrastructure/database/schema";
+import {
+  currentTimestamp,
+  excluded,
+  keepValue,
+  requiredColumn,
+  typedColumn,
+} from "~/infrastructure/database/sql";
 import type { IEnv } from "~/types";
 
-/**
- * The tasks in a user's inbox. Binds the user id five times: membership, receipt,
- * backlog assignee, and completed creator or assignee.
- */
-const INBOX_SOURCE = `FROM project_task pt
-       JOIN project p ON p.id = pt.project_id
-       JOIN resource_grant member ON member.kind = 'membership' AND member.workspace_id = pt.workspace_id AND member.user_id = ?
-       LEFT JOIN user_resource_state receipt
-         ON receipt.user_id = ?
-        AND receipt.task_id = pt.id
-        AND receipt.task_version = pt.attention_version
-       WHERE receipt.dismissed_at IS NULL
-         AND pt.kind = 'task'
-         AND json_extract(pt.details, '$.handoff.version') IS NOT pt.attention_version
-         AND (
-           pt.status IN ('blocked', 'review')
-           OR (pt.status = 'backlog' AND pt.assignee_user_id = ?)
-           OR (
-             pt.status = 'done'
-             AND (pt.created_by_user_id = ? OR pt.assignee_user_id = ?)
-             AND datetime(pt.completed_at) >= datetime('now', '-30 days')
-           )
-         )`;
+const registrationColumns = {
+  ...getTableColumns(notificationEndpoint),
+  installation_id: requiredColumn(notificationEndpoint.installation_id),
+  endpoint_hash: requiredColumn(notificationEndpoint.endpoint_hash),
+  state: requiredColumn(notificationEndpoint.state),
+  updated_at: requiredColumn(notificationEndpoint.updated_at),
+  platform: typedColumn<RegistrationRow["platform"]>(notificationEndpoint.platform),
+};
+
+const deliveryColumns = {
+  ...getTableColumns(delivery),
+  updated_at: requiredColumn(delivery.updated_at),
+  user_id: requiredColumn(delivery.user_id),
+  dedupe_key: requiredColumn(delivery.dedupe_key),
+  registration_id: requiredColumn(delivery.registration_id),
+  task_id: requiredColumn(delivery.task_id),
+  task_version: requiredColumn(delivery.task_version),
+  category: requiredColumn(delivery.category),
+  attempts: requiredColumn(delivery.attempts),
+  status: typedColumn<TaskNotificationDeliveryRow["status"]>(delivery.status),
+};
+
+function preferenceValue(category: keyof TaskNotificationPreferences) {
+  return sql<number>`COALESCE(json_extract(${user.task_notification_preferences}, ${`$.${category}`}), 1)`;
+}
+
+const preferenceColumns = {
+  enabled: preferenceValue("enabled"),
+  decisions: preferenceValue("decisions"),
+  failures: preferenceValue("failures"),
+  completions: preferenceValue("completions"),
+  assignments: preferenceValue("assignments"),
+};
+
+function needsAttentionFrom(userId: number, completedRecently?: SQL) {
+  return or(
+    inArray(projectTask.status, ["blocked", "review"]),
+    and(eq(projectTask.status, "backlog"), eq(projectTask.assignee_user_id, userId)),
+    and(
+      eq(projectTask.status, "done"),
+      or(eq(projectTask.created_by_user_id, userId), eq(projectTask.assignee_user_id, userId)),
+      completedRecently,
+    ),
+  );
+}
+
+function isTaskWorkspaceMember(userId: number) {
+  return and(
+    eq(resourceGrant.kind, "membership"),
+    eq(resourceGrant.workspace_id, projectTask.workspace_id),
+    eq(resourceGrant.user_id, userId),
+  );
+}
 
 const DEFAULT_PREFERENCES: TaskNotificationPreferences = {
   enabled: true,
@@ -118,7 +178,7 @@ function toBoolean(value: number | boolean): boolean {
   return value === true || value === 1;
 }
 
-function formatPreferences(row: PreferenceRow | null): TaskNotificationPreferences {
+function formatPreferences(row: PreferenceRow | null | undefined): TaskNotificationPreferences {
   if (!row) {
     return DEFAULT_PREFERENCES;
   }
@@ -152,11 +212,21 @@ const webDestinationSchema = z.object({
 
 export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" | "PRIVATE_KEY">> {
   async readWebDestination(userId: number, endpointId: string) {
-    const row = await this.runQuery<{ installation_id: string; destination_json: unknown }>(
-      "SELECT installation_id, destination_json FROM notification_endpoint WHERE user_id = ? AND id = ? AND platform = 'web' AND state = 'registered'",
-      [userId, endpointId],
-      true,
-    );
+    const row = await this.database
+      .select({
+        installation_id: requiredColumn(notificationEndpoint.installation_id),
+        destination_json: notificationEndpoint.destination_json,
+      })
+      .from(notificationEndpoint)
+      .where(
+        and(
+          eq(notificationEndpoint.user_id, userId),
+          eq(notificationEndpoint.id, endpointId),
+          eq(notificationEndpoint.platform, "web"),
+          eq(notificationEndpoint.state, "registered"),
+        ),
+      )
+      .get();
 
     return row ? this.decryptDestination(userId, row) : null;
   }
@@ -191,12 +261,11 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
   }
 
   async getPreferences(userId: number): Promise<TaskNotificationPreferences> {
-    const row = await this.runQuery<PreferenceRow>(
-      `SELECT COALESCE(json_extract(task_notification_preferences, '$.enabled'), 1) AS enabled, COALESCE(json_extract(task_notification_preferences, '$.decisions'), 1) AS decisions, COALESCE(json_extract(task_notification_preferences, '$.failures'), 1) AS failures, COALESCE(json_extract(task_notification_preferences, '$.completions'), 1) AS completions, COALESCE(json_extract(task_notification_preferences, '$.assignments'), 1) AS assignments
-       FROM user WHERE id = ?`,
-      [userId],
-      true,
-    );
+    const row = await this.database
+      .select(preferenceColumns)
+      .from(user)
+      .where(eq(user.id, userId))
+      .get();
 
     return formatPreferences(row);
   }
@@ -205,22 +274,25 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
     userId: number,
     updates: Partial<TaskNotificationPreferences>,
   ): Promise<TaskNotificationPreferences> {
-    await this.executeRun(
-      `UPDATE user SET task_notification_preferences = json_patch(
-         COALESCE(task_notification_preferences, '{}'), json(?)
-       ) WHERE id = ?`,
-      [JSON.stringify({ ...updates, updated_at: new Date().toISOString() }), userId],
-    );
+    await this.database
+      .update(user)
+      .set({
+        task_notification_preferences: sql`json_patch(COALESCE(${user.task_notification_preferences}, '{}'), json(${JSON.stringify({ ...updates, updated_at: new Date().toISOString() })}))`,
+        updated_at: keepValue(user.updated_at),
+      })
+      .where(eq(user.id, userId));
 
     return this.getPreferences(userId);
   }
 
   async listRegistrations(userId: number): Promise<TaskNotificationRegistration[]> {
-    const rows = await this.runQuery<RegistrationRow>(
-      `SELECT * FROM notification_endpoint
-       WHERE platform = 'web' AND user_id = ? ORDER BY updated_at DESC`,
-      [userId],
-    );
+    const rows = await this.database
+      .select(registrationColumns)
+      .from(notificationEndpoint)
+      .where(
+        and(eq(notificationEndpoint.platform, "web"), eq(notificationEndpoint.user_id, userId)),
+      )
+      .orderBy(desc(notificationEndpoint.updated_at));
 
     return rows.map(formatRegistration);
   }
@@ -244,46 +316,62 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
       payload: { endpoint, p256dh, authSecret },
       additionalData: `${userId}:${input.platform}:${input.installationId}`,
     });
-    const database = this.env.DB;
     const id = generateId();
 
-    await database.batch([
-      database
-        .prepare(
-          `DELETE FROM notification_endpoint
-           WHERE platform = ? AND endpoint_hash = ?
-             AND NOT (user_id = ? AND installation_id = ?)`,
-        )
-        .bind(input.platform, endpointHash, userId, input.installationId),
-      database
-        .prepare(
-          `INSERT INTO notification_endpoint
-             (id, user_id, installation_id, platform, endpoint_hash, destination_json, state,
-              failure_code, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'registered', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-           ON CONFLICT(user_id, platform, installation_id) WHERE platform = 'web' DO UPDATE SET
-             endpoint_hash = excluded.endpoint_hash,
-             destination_json = excluded.destination_json,
-             state = 'registered',
-             failure_code = NULL,
-             updated_at = CURRENT_TIMESTAMP`,
-        )
-        .bind(
-          id,
-          userId,
-          input.installationId,
-          input.platform,
-          endpointHash,
-          JSON.stringify(destination),
+    await this.database.batch([
+      this.database
+        .delete(notificationEndpoint)
+        .where(
+          and(
+            eq(notificationEndpoint.platform, input.platform),
+            eq(notificationEndpoint.endpoint_hash, endpointHash),
+            or(
+              ne(notificationEndpoint.user_id, userId),
+              ne(notificationEndpoint.installation_id, input.installationId),
+            ),
+          ),
         ),
+      this.database
+        .insert(notificationEndpoint)
+        .values({
+          id,
+          user_id: userId,
+          installation_id: input.installationId,
+          platform: input.platform,
+          endpoint_hash: endpointHash,
+          destination_json: destination,
+          state: "registered",
+          failure_code: null,
+          created_at: currentTimestamp,
+          updated_at: currentTimestamp,
+        })
+        .onConflictDoUpdate({
+          target: [
+            notificationEndpoint.user_id,
+            notificationEndpoint.platform,
+            notificationEndpoint.installation_id,
+          ],
+          targetWhere: sql`platform = 'web'`,
+          set: {
+            endpoint_hash: excluded(notificationEndpoint.endpoint_hash),
+            destination_json: excluded(notificationEndpoint.destination_json),
+            state: "registered",
+            failure_code: null,
+          },
+        }),
     ]);
 
-    const row = await this.runQuery<RegistrationRow>(
-      `SELECT * FROM notification_endpoint
-       WHERE user_id = ? AND platform = ? AND installation_id = ?`,
-      [userId, input.platform, input.installationId],
-      true,
-    );
+    const row = await this.database
+      .select(registrationColumns)
+      .from(notificationEndpoint)
+      .where(
+        and(
+          eq(notificationEndpoint.user_id, userId),
+          eq(notificationEndpoint.platform, input.platform),
+          eq(notificationEndpoint.installation_id, input.installationId),
+        ),
+      )
+      .get();
 
     if (!row) {
       throw new Error("Notification registration was not persisted");
@@ -293,36 +381,62 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
   }
 
   async removeRegistration(userId: number, installationId: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM notification_endpoint WHERE user_id = ? AND installation_id = ?",
-      [userId, installationId],
-    );
+    await this.database
+      .delete(notificationEndpoint)
+      .where(
+        and(
+          eq(notificationEndpoint.user_id, userId),
+          eq(notificationEndpoint.installation_id, installationId),
+        ),
+      );
   }
 
   async listInbox(userId: number, limit: number): Promise<TaskInboxRow[]> {
-    return this.runQuery<TaskInboxRow>(
-      `SELECT
-         pt.id AS task_id,
-         pt.attention_version AS task_version,
-         pt.project_id,
-         pt.workspace_id,
-         p.name AS project_name,
-         pt.objective,
-         pt.status,
-         pt.blocked_reason,
-         pt.blocked_detail,
-         pt.assignee_user_id,
-         pt.created_by_user_id,
-         pt.conversation_id,
-         pt.updated_at,
-         pt.completed_at,
-         receipt.read_at,
-         SUM(receipt.read_at IS NULL) OVER () AS unread_total
-       ${INBOX_SOURCE}
-       ORDER BY (receipt.read_at IS NULL) DESC, pt.updated_at DESC
-       LIMIT ?`,
-      [userId, userId, userId, userId, userId, limit],
-    );
+    const isUnread = isNull(userResourceState.read_at);
+
+    return this.database
+      .select({
+        task_id: projectTask.id,
+        task_version: projectTask.attention_version,
+        project_id: projectTask.project_id,
+        workspace_id: projectTask.workspace_id,
+        project_name: project.name,
+        objective: projectTask.objective,
+        status: typedColumn<TaskInboxRow["status"]>(projectTask.status),
+        blocked_reason: projectTask.blocked_reason,
+        blocked_detail: projectTask.blocked_detail,
+        assignee_user_id: projectTask.assignee_user_id,
+        created_by_user_id: projectTask.created_by_user_id,
+        conversation_id: projectTask.conversation_id,
+        updated_at: requiredColumn(projectTask.updated_at),
+        completed_at: projectTask.completed_at,
+        read_at: userResourceState.read_at,
+        unread_total: sql<number>`SUM(${isUnread}) OVER ()`,
+      })
+      .from(projectTask)
+      .innerJoin(project, eq(project.id, projectTask.project_id))
+      .innerJoin(resourceGrant, isTaskWorkspaceMember(userId))
+      .leftJoin(
+        userResourceState,
+        and(
+          eq(userResourceState.user_id, userId),
+          eq(userResourceState.task_id, projectTask.id),
+          eq(userResourceState.task_version, projectTask.attention_version),
+        ),
+      )
+      .where(
+        and(
+          isNull(userResourceState.dismissed_at),
+          eq(projectTask.kind, "task"),
+          sql`json_extract(${projectTask.details}, '$.handoff.version') IS NOT ${projectTask.attention_version}`,
+          needsAttentionFrom(
+            userId,
+            sql`datetime(${projectTask.completed_at}) >= datetime('now', '-30 days')`,
+          ),
+        ),
+      )
+      .orderBy(desc(isUnread), desc(projectTask.updated_at))
+      .limit(limit);
   }
 
   async updateInboxReceipts(
@@ -330,47 +444,36 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
     itemIds: string[],
     action: "read" | "dismiss",
   ): Promise<number> {
-    const timestampColumn = action === "read" ? "read_at" : "dismissed_at";
-    const statement = this.env.DB.prepare(
-      `INSERT INTO user_resource_state
-         (resource_type, user_id, task_id, task_version, read_at, dismissed_at)
-       SELECT 'task', ?, pt.id, pt.attention_version,
-         ${action === "read" ? "CURRENT_TIMESTAMP" : "NULL"},
-         ${action === "dismiss" ? "CURRENT_TIMESTAMP" : "NULL"}
-       FROM project_task pt
-       JOIN resource_grant member ON member.kind = 'membership' AND member.workspace_id = pt.workspace_id AND member.user_id = ?
-       WHERE pt.id = ? AND pt.attention_version = ?
-         AND (
-           pt.status IN ('blocked', 'review')
-           OR (pt.status = 'backlog' AND pt.assignee_user_id = ?)
-           OR (pt.status = 'done' AND (pt.created_by_user_id = ? OR pt.assignee_user_id = ?))
-         )
-       ON CONFLICT(user_id, task_id, task_version) WHERE task_id IS NOT NULL DO UPDATE SET
-         ${timestampColumn} = CURRENT_TIMESTAMP`,
-    );
+    const acknowledgedAt = sql.identifier(action === "read" ? "read_at" : "dismissed_at");
     const statements = [...new Set(itemIds)].flatMap((itemId) => {
       const parsed = parseTaskInboxItemId(itemId);
 
-      return parsed
-        ? [
-            statement.bind(
-              userId,
-              userId,
-              parsed.taskId,
-              parsed.taskVersion,
-              userId,
-              userId,
-              userId,
-            ),
-          ]
-        : [];
+      if (!parsed) {
+        return [];
+      }
+
+      const isTaskVersion = and(
+        eq(projectTask.id, parsed.taskId),
+        eq(projectTask.attention_version, parsed.taskVersion),
+      );
+
+      return [
+        this.database.run(sql`INSERT INTO user_resource_state
+            (resource_type, user_id, task_id, task_version, ${acknowledgedAt})
+          SELECT 'task', ${userId}, ${projectTask.id}, ${projectTask.attention_version}, CURRENT_TIMESTAMP
+          FROM ${projectTask}
+          JOIN ${resourceGrant} ON ${isTaskWorkspaceMember(userId)}
+          WHERE ${and(isTaskVersion, needsAttentionFrom(userId))}
+          ON CONFLICT(user_id, task_id, task_version) WHERE task_id IS NOT NULL
+          DO UPDATE SET ${acknowledgedAt} = CURRENT_TIMESTAMP`),
+      ];
     });
 
     if (statements.length === 0) {
       return 0;
     }
 
-    const results = await this.executeBatch(statements);
+    const results = await this.executeStatements(statements);
 
     return results.reduce((total, result) => total + (result.meta.changes ?? 0), 0);
   }
@@ -383,27 +486,41 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
   ): Promise<string[]> {
     const ids = await Promise.all(
       [...new Set(userIds)].map(async (userId) => {
-        const registrations = await this.runQuery<{ id: string }>(
-          `SELECT registration.id
-         FROM notification_endpoint registration
-         LEFT JOIN user preference ON preference.id = registration.user_id
-         WHERE registration.platform = 'web' AND registration.user_id = ? AND registration.state = 'registered'
-           AND COALESCE(json_extract(preference.task_notification_preferences, '$.enabled'), 1) = 1
-           AND COALESCE(json_extract(preference.task_notification_preferences, '$.${category}'), 1) = 1`,
-          [userId],
-        );
+        const registrations = await this.database
+          .select({ id: notificationEndpoint.id })
+          .from(notificationEndpoint)
+          .leftJoin(user, eq(user.id, notificationEndpoint.user_id))
+          .where(
+            and(
+              eq(notificationEndpoint.platform, "web"),
+              eq(notificationEndpoint.user_id, userId),
+              eq(notificationEndpoint.state, "registered"),
+              sql`COALESCE(json_extract(${user.task_notification_preferences}, '$.enabled'), 1) = 1`,
+              sql`COALESCE(json_extract(${user.task_notification_preferences}, '$.0'), 1) = 1`,
+            ),
+          );
 
         return Promise.all(
           registrations.map(async (registration) => {
             const id = generateId();
             const dedupeKey = `${registration.id}:${createTaskInboxItemId(taskId, taskVersion)}`;
-            const result = await this.executeRun(
-              `INSERT OR IGNORE INTO delivery
-             (delivery_type, id, dedupe_key, registration_id, user_id, task_id, task_version, category, status,
-              attempts, created_at, updated_at)
-           VALUES ('task', ?, ?, ?, ?, ?, ?, ?, 'pending', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-              [id, dedupeKey, registration.id, userId, taskId, taskVersion, category],
-            );
+            const result = await this.database
+              .insert(delivery)
+              .values({
+                delivery_type: "task",
+                id,
+                dedupe_key: dedupeKey,
+                registration_id: registration.id,
+                user_id: userId,
+                task_id: taskId,
+                task_version: taskVersion,
+                category,
+                status: "pending",
+                attempts: 0,
+                created_at: currentTimestamp,
+                updated_at: currentTimestamp,
+              })
+              .onConflictDoNothing();
 
             return (result.meta.changes ?? 0) > 0 ? id : null;
           }),
@@ -415,108 +532,71 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
   }
 
   async getDeliveryContext(deliveryId: string): Promise<TaskNotificationDeliveryContext | null> {
-    const row = await this.runQuery<
-      TaskNotificationDeliveryRow &
-        RegistrationRow & {
-          registration_id_value: string;
-          registration_updated_at: string;
-          task_workspace_id: string;
-          task_project_id: string;
-          task_attention_version: number;
-          task_status: ProjectTaskStatus;
-          task_blocked_reason: ProjectTaskBlockedReason | null;
-          task_assignee_user_id: number | null;
-          task_created_by_user_id: number;
-          has_workspace_access: number;
-          preference_enabled: number | null;
-          preference_decisions: number | null;
-          preference_failures: number | null;
-          preference_completions: number | null;
-          preference_assignments: number | null;
-        }
-    >(
-      `SELECT delivery.*,
-         registration.id AS registration_id_value,
-         registration.installation_id,
-         registration.platform,
-         registration.endpoint_hash,
-         registration.destination_json,
-         registration.state,
-         registration.failure_code,
-         registration.updated_at AS registration_updated_at,
-         task.workspace_id AS task_workspace_id,
-         task.project_id AS task_project_id,
-         task.attention_version AS task_attention_version,
-         task.status AS task_status,
-         task.blocked_reason AS task_blocked_reason,
-         task.assignee_user_id AS task_assignee_user_id,
-         task.created_by_user_id AS task_created_by_user_id,
-         EXISTS(
-           SELECT 1 FROM resource_grant member
-           WHERE member.kind = 'membership' AND member.workspace_id = task.workspace_id AND member.user_id = delivery.user_id
-         ) AS has_workspace_access,
-         COALESCE(json_extract(preference.task_notification_preferences, '$.enabled'), 1) AS preference_enabled,
-         COALESCE(json_extract(preference.task_notification_preferences, '$.decisions'), 1) AS preference_decisions,
-         COALESCE(json_extract(preference.task_notification_preferences, '$.failures'), 1) AS preference_failures,
-         COALESCE(json_extract(preference.task_notification_preferences, '$.completions'), 1) AS preference_completions,
-         COALESCE(json_extract(preference.task_notification_preferences, '$.assignments'), 1) AS preference_assignments
-       FROM delivery delivery
-       JOIN notification_endpoint registration ON registration.platform = 'web' AND registration.id = delivery.registration_id
-       JOIN project_task task ON task.id = delivery.task_id
-       LEFT JOIN user preference ON preference.id = delivery.user_id
-       WHERE delivery.delivery_type = 'task' AND delivery.id = ?`,
-      [deliveryId],
-      true,
+    const hasWorkspaceAccess = exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(resourceGrant)
+        .where(
+          and(
+            eq(resourceGrant.kind, "membership"),
+            eq(resourceGrant.workspace_id, projectTask.workspace_id),
+            eq(resourceGrant.user_id, delivery.user_id),
+          ),
+        ),
     );
+    const row = await this.database
+      .select({
+        delivery: deliveryColumns,
+        registration: registrationColumns,
+        task: {
+          id: projectTask.id,
+          workspaceId: projectTask.workspace_id,
+          projectId: projectTask.project_id,
+          attentionVersion: projectTask.attention_version,
+          status: projectTask.status,
+          blockedReason: projectTask.blocked_reason,
+          assigneeUserId: projectTask.assignee_user_id,
+          createdByUserId: projectTask.created_by_user_id,
+        },
+        hasWorkspaceAccess: sql<number>`${hasWorkspaceAccess}`,
+        preferences: preferenceColumns,
+      })
+      .from(delivery)
+      .innerJoin(
+        notificationEndpoint,
+        and(
+          eq(notificationEndpoint.platform, "web"),
+          eq(notificationEndpoint.id, delivery.registration_id),
+        ),
+      )
+      .innerJoin(projectTask, eq(projectTask.id, delivery.task_id))
+      .leftJoin(user, eq(user.id, delivery.user_id))
+      .where(and(eq(delivery.delivery_type, "task"), eq(delivery.id, deliveryId)))
+      .get();
 
     if (!row) {
       return null;
     }
 
-    const destination = await this.decryptDestination(row.user_id, row);
+    const userId = row.delivery.user_id;
+    const destination = await this.decryptDestination(userId, row.registration);
 
     if (!destination) {
       throw new Error("Notification destination is invalid");
     }
 
     return {
-      delivery: row,
+      delivery: row.delivery,
       registration: {
-        id: row.registration_id_value,
-        user_id: row.user_id,
-        installation_id: row.installation_id,
-        platform: row.platform,
-        endpoint_hash: row.endpoint_hash,
-        destination_json: row.destination_json,
+        ...row.registration,
+        user_id: userId,
         endpoint: destination.endpoint,
-        p256dh: typeof destination.p256dh === "string" ? destination.p256dh : null,
+        p256dh: destination.p256dh,
         authSecret: destination.auth ?? null,
-        state: row.state,
-        failure_code: row.failure_code,
-        updated_at: row.registration_updated_at,
       },
-      task: {
-        id: row.task_id,
-        workspaceId: row.task_workspace_id,
-        projectId: row.task_project_id,
-        attentionVersion: row.task_attention_version,
-        status: row.task_status,
-        blockedReason: row.task_blocked_reason,
-        assigneeUserId: row.task_assignee_user_id,
-        createdByUserId: row.task_created_by_user_id,
-      },
-      hasWorkspaceAccess: toBoolean(row.has_workspace_access),
-      preferences: formatPreferences(
-        row.preference_enabled === null
-          ? null
-          : {
-              enabled: row.preference_enabled,
-              decisions: row.preference_decisions ?? 1,
-              failures: row.preference_failures ?? 1,
-              completions: row.preference_completions ?? 1,
-              assignments: row.preference_assignments ?? 1,
-            },
-      ),
+      task: row.task,
+      hasWorkspaceAccess: toBoolean(row.hasWorkspaceAccess),
+      preferences: formatPreferences(row.preferences),
     };
   }
 
@@ -530,45 +610,45 @@ export class TaskNotificationRepository extends BaseRepository<Pick<IEnv, "DB" |
       incrementAttempts?: boolean;
     },
   ): Promise<void> {
-    await this.executeRun(
-      `UPDATE delivery SET
-         status = ?,
-         provider_message_id = ?,
-         failure_code = ?,
-         next_attempt_at = ?,
-         attempts = attempts + ?,
-         updated_at = CURRENT_TIMESTAMP
-       WHERE delivery_type = 'task' AND id = ?`,
-      [
-        updates.status,
-        updates.providerMessageId ?? null,
-        updates.failureCode ?? null,
-        updates.nextAttemptAt ?? null,
-        updates.incrementAttempts ? 1 : 0,
-        deliveryId,
-      ],
-    );
+    await this.database
+      .update(delivery)
+      .set({
+        status: updates.status,
+        provider_message_id: updates.providerMessageId ?? null,
+        failure_code: updates.failureCode ?? null,
+        next_attempt_at: updates.nextAttemptAt ?? null,
+        attempts: sql`${delivery.attempts} + ${updates.incrementAttempts ? 1 : 0}`,
+      })
+      .where(and(eq(delivery.delivery_type, "task"), eq(delivery.id, deliveryId)));
   }
 
   async listPendingDeliveryIds(limit = 100): Promise<string[]> {
-    const rows = await this.runQuery<{ id: string }>(
-      `SELECT id FROM delivery
-       WHERE delivery_type = 'task' AND status = 'pending'
-         AND (next_attempt_at IS NULL OR datetime(next_attempt_at) <= datetime('now'))
-       ORDER BY created_at ASC LIMIT ?`,
-      [limit],
-    );
+    const rows = await this.database
+      .select({ id: delivery.id })
+      .from(delivery)
+      .where(
+        and(
+          eq(delivery.delivery_type, "task"),
+          eq(delivery.status, "pending"),
+          or(
+            isNull(delivery.next_attempt_at),
+            sql`datetime(${delivery.next_attempt_at}) <= datetime('now')`,
+          ),
+        ),
+      )
+      .orderBy(asc(delivery.created_at))
+      .limit(limit);
 
     return rows.map((row) => row.id);
   }
 
   async markRegistrationFailed(registrationId: string, failureCode: string): Promise<void> {
-    await this.executeRun(
-      `UPDATE notification_endpoint
-       SET state = 'failed', failure_code = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE platform = 'web' AND id = ?`,
-      [failureCode, registrationId],
-    );
+    await this.database
+      .update(notificationEndpoint)
+      .set({ state: "failed", failure_code: failureCode })
+      .where(
+        and(eq(notificationEndpoint.platform, "web"), eq(notificationEndpoint.id, registrationId)),
+      );
   }
 }
 

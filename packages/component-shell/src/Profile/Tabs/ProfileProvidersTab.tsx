@@ -14,9 +14,8 @@ import {
   ConfirmationDialog,
   EmptyState,
 } from "@ngriffin_uk/polychat-component-ui";
-import type { ProviderSetting } from "@ngriffin_uk/polychat-library-client";
 import { useTrackEvent, useUser } from "@ngriffin_uk/polychat-library-react";
-import { formatProviderLabel } from "@ngriffin_uk/polychat-schemas";
+import { formatProviderLabel, type ProviderSetting } from "@ngriffin_uk/polychat-schemas";
 import { RefreshCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";

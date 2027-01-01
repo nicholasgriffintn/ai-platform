@@ -23,9 +23,9 @@
 		}
 	],
 	"toolkitSlug": "webflow",
-	"toolkitVersion": "20260826_00",
-	"toolCount": 59,
-	"readToolCount": 27,
+	"toolkitVersion": "20261113_00",
+	"toolCount": 60,
+	"readToolCount": 28,
 	"writeToolCount": 32,
 	"scopes": [
 		"assets:read",
@@ -35,6 +35,7 @@
 		"cms:write",
 		"comments:read",
 		"components:read",
+		"custom_code:read",
 		"forms:read",
 		"pages:read",
 		"pages:write",
@@ -53,6 +54,7 @@
 			"WEBFLOW_GET_LIVE_COLLECTION_ITEM",
 			"WEBFLOW_GET_ORDER",
 			"WEBFLOW_GET_PAGE",
+			"WEBFLOW_GET_PAGE_CUSTOM_CODE",
 			"WEBFLOW_GET_PAGE_DOM",
 			"WEBFLOW_GET_SITE_INFO",
 			"WEBFLOW_GET_TOKEN_AUTHORIZED_BY",
@@ -166,10 +168,7 @@
 			"WEBFLOW_DELETE_COLLECTION_FIELD",
 			"WEBFLOW_DELETE_COLLECTION_ITEM",
 			"WEBFLOW_DELETE_COLLECTION_ITEMS",
-			"WEBFLOW_DELETE_WEBHOOK",
-			"WEBFLOW_REFUND_ORDER",
-			"WEBFLOW_UNPUBLISH_LIVE_COLLECTION_ITEM",
-			"WEBFLOW_UNPUBLISH_LIVE_COLLECTION_ITEMS"
+			"WEBFLOW_DELETE_WEBHOOK"
 		],
 		"idempotent": [],
 		"openWorld": [
@@ -197,6 +196,7 @@
 			"WEBFLOW_GET_LIVE_COLLECTION_ITEM",
 			"WEBFLOW_GET_ORDER",
 			"WEBFLOW_GET_PAGE",
+			"WEBFLOW_GET_PAGE_CUSTOM_CODE",
 			"WEBFLOW_GET_SITE_INFO",
 			"WEBFLOW_GET_TOKEN_AUTHORIZED_BY",
 			"WEBFLOW_GET_WEBHOOK",

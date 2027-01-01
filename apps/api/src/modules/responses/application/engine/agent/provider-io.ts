@@ -26,6 +26,7 @@ export interface AgentModelToolCall {
 export interface AgentModelResponse {
   response?: string;
   thinking?: string;
+  signature?: string;
   parts?: Message["parts"];
   tool_calls?: AgentModelToolCall[];
   citations?: string[] | null;
@@ -136,6 +137,7 @@ class AgentProviderIO {
     return {
       response: resolveModelResponseText(value.response),
       thinking: typeof value.thinking === "string" ? value.thinking : undefined,
+      signature: typeof value.signature === "string" ? value.signature : undefined,
       parts: normaliseMessageParts(value.parts),
       tool_calls: toolCalls,
       citations,

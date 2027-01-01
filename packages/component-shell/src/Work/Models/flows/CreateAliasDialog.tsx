@@ -9,7 +9,7 @@ import { useModelPlatformMutations, useModelRoutes } from "@ngriffin_uk/polychat
 import type { AliasGate } from "@ngriffin_uk/polychat-schemas";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { AliasGateFields } from "./AliasGateFields.js";
 
@@ -30,7 +30,8 @@ export function CreateAliasDialog({
   const [requiresApproval, setRequiresApproval] = useState(false);
 
   const submit = async () => {
-    const alias = await runWithToast("Alias created", () =>
+    const alias = await toastOnSuccess(
+      "Alias created",
       mutations.createAlias.mutateAsync({
         projectId: projectId ?? null,
         name,

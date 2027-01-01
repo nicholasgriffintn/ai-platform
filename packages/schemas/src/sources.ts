@@ -3,6 +3,7 @@ import z from "zod/v4";
 import { sourceDocumentMetadataSchema } from "./documents.js";
 import { knowledgeOriginSchema } from "./knowledge.js";
 import { listSchema } from "./platform/list.js";
+import { queryListSchema } from "./platform/query.js";
 import { readingFormIdSchema } from "./reading.js";
 import { sourceGenerationTypeSchema } from "./source-media.js";
 
@@ -92,15 +93,9 @@ export const projectKnowledgeSearchQuerySchema = z
   .extend(knowledgeSearchFiltersSchema.shape)
   .strict();
 
-const csvList = <TSchema extends z.ZodType>(schema: TSchema) =>
-  z.preprocess(
-    (value) => (typeof value === "string" ? value.split(",").filter(Boolean) : value),
-    z.array(schema),
-  );
-
 export const sourceCollectionListQuerySchema = z.object({
   project_id: z.string().min(1).optional(),
-  kinds: csvList(sourceCollectionKindSchema).optional(),
+  kinds: queryListSchema(sourceCollectionKindSchema).optional(),
 });
 
 export const knowledgeSearchQuerySchema = z
@@ -108,12 +103,12 @@ export const knowledgeSearchQuerySchema = z
     project_id: z.string().min(1).optional(),
     query: z.string().trim().min(1).max(1000),
     top_k: z.coerce.number().int().min(1).max(30).optional(),
-    kinds: csvList(knowledgeKindSchema).optional(),
-    resource_types: csvList(z.enum(["source", "output"])).optional(),
-    origins: csvList(knowledgeOriginSchema).optional(),
-    providers: csvList(z.string().trim().min(1).max(100)).optional(),
-    collection_ids: csvList(z.string().min(1)).optional(),
-    sync_ids: csvList(z.string().min(1)).optional(),
+    kinds: queryListSchema(knowledgeKindSchema).optional(),
+    resource_types: queryListSchema(z.enum(["source", "output"])).optional(),
+    origins: queryListSchema(knowledgeOriginSchema).optional(),
+    providers: queryListSchema(z.string().trim().min(1).max(100)).optional(),
+    collection_ids: queryListSchema(z.string().min(1)).optional(),
+    sync_ids: queryListSchema(z.string().min(1)).optional(),
     since: z.iso.datetime({ offset: true }).optional(),
     until: z.iso.datetime({ offset: true }).optional(),
     include_external: z
@@ -285,7 +280,9 @@ export const enrichSourceSchema = z
 
 export const sourceListResponseSchema = listSchema(sourceSummarySchema);
 
-export const sourceDetailListResponseSchema = listSchema(sourceSchema);
+export const scopedSourceListResponseSchema = listSchema(
+  z.union([sourceSummarySchema, sourceSchema]),
+);
 
 export const sourceListScopeSchema = z.enum(["all", "context", "conversation"]);
 

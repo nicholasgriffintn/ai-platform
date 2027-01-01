@@ -29,13 +29,15 @@ export function getPrivateFileResourceFromUrl(
 
     const match = parsedUrl.pathname.match(/^\/(sources|outputs)\/([^/]+)\/content$/);
 
-    if (!match) {
+    const [, collection, id] = match ?? [];
+
+    if (!id) {
       return undefined;
     }
 
     return {
-      kind: match[1] === "sources" ? "source" : "output",
-      id: decodeURIComponent(match[2]),
+      kind: collection === "sources" ? "source" : "output",
+      id: decodeURIComponent(id),
     };
   } catch {
     return undefined;

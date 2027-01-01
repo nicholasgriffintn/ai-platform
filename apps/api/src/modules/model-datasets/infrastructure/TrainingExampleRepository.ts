@@ -1,6 +1,9 @@
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { generateId, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
+import { eq, inArray, sql, and, count, desc, gte } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { trainingExamples, conversation, project } from "~/infrastructure/database/schema";
+import { keepValue, requiredColumn } from "~/infrastructure/database/sql";
 
 export interface CreateTrainingExampleData {
   userId?: number;
@@ -82,128 +85,97 @@ export interface UpdateTrainingExampleData {
   include_in_training?: boolean;
 }
 
+type TrainingExampleRow = typeof trainingExamples.$inferSelect;
+
+function matchesFilters(filters: TrainingExampleFilters) {
+  return and(
+    filters.userId === undefined ? undefined : eq(trainingExamples.user_id, filters.userId),
+    filters.conversationId
+      ? eq(trainingExamples.conversation_id, filters.conversationId)
+      : undefined,
+    filters.source ? eq(trainingExamples.source, filters.source) : undefined,
+    filters.appName ? eq(trainingExamples.app_name, filters.appName) : undefined,
+    filters.exported === undefined ? undefined : eq(trainingExamples.exported, filters.exported),
+    filters.includeInTraining === undefined
+      ? undefined
+      : eq(trainingExamples.include_in_training, filters.includeInTraining),
+    filters.minFeedbackRating === undefined
+      ? undefined
+      : gte(trainingExamples.feedback_rating, filters.minFeedbackRating),
+    filters.minQualityScore === undefined
+      ? undefined
+      : gte(trainingExamples.quality_score, filters.minQualityScore),
+    filters.since ? gte(trainingExamples.created_at, filters.since.toISOString()) : undefined,
+  );
+}
+
 export class TrainingExampleRepository extends BaseRepository {
-  async create(data: CreateTrainingExampleData): Promise<Record<string, any>> {
+  async create(data: CreateTrainingExampleData): Promise<TrainingExampleRow> {
     const id = generateId();
 
-    const result = await this.runQuery<Record<string, any>>(
-      `INSERT INTO training_examples (
-        id, user_id, conversation_id, source, app_name,
-        user_prompt, assistant_response, system_prompt, model_used,
-        feedback_rating, feedback_comment, metadata, quality_score,
-        include_in_training, exported, task_category, difficulty_level,
-        language_code, user_prompt_tokens, assistant_response_tokens,
-        response_time_ms, conversation_turn, conversation_context,
-        user_satisfaction_signals, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-      RETURNING *`,
-      [
+    const result = await this.database
+      .insert(trainingExamples)
+      .values({
         id,
-        data.userId || null,
-        data.conversationId || null,
-        data.source,
-        data.appName || null,
-        data.userPrompt,
-        data.assistantResponse,
-        data.systemPrompt || null,
-        data.modelUsed || null,
-        data.feedbackRating || null,
-        data.feedbackComment || null,
-        data.metadata ? JSON.stringify(data.metadata) : null,
-        data.qualityScore || null,
-        data.includeInTraining !== undefined ? (data.includeInTraining ? 1 : 0) : 1,
-        data.taskCategory || null,
-        data.difficultyLevel || null,
-        data.languageCode || "en",
-        data.userPromptTokens || null,
-        data.assistantResponseTokens || null,
-        data.responseTimeMs || null,
-        data.conversationTurn || 1,
-        data.conversationContext ? JSON.stringify(data.conversationContext) : null,
-        data.userSatisfactionSignals ? JSON.stringify(data.userSatisfactionSignals) : null,
-      ],
-      true,
-    );
+        user_id: data.userId || null,
+        conversation_id: data.conversationId || null,
+        source: data.source,
+        app_name: data.appName || null,
+        user_prompt: data.userPrompt,
+        assistant_response: data.assistantResponse,
+        system_prompt: data.systemPrompt || null,
+        model_used: data.modelUsed || null,
+        feedback_rating: data.feedbackRating || null,
+        feedback_comment: data.feedbackComment || null,
+        metadata: data.metadata ?? null,
+        quality_score: data.qualityScore || null,
+        include_in_training: data.includeInTraining ?? true,
+        exported: false,
+        task_category: data.taskCategory || null,
+        difficulty_level: data.difficultyLevel || null,
+        language_code: data.languageCode || "en",
+        user_prompt_tokens: data.userPromptTokens || null,
+        assistant_response_tokens: data.assistantResponseTokens || null,
+        response_time_ms: data.responseTimeMs || null,
+        conversation_turn: data.conversationTurn || 1,
+        conversation_context: data.conversationContext ?? null,
+        user_satisfaction_signals: data.userSatisfactionSignals ?? null,
+        created_at: sql`datetime('now')`,
+        updated_at: sql`datetime('now')`,
+      })
+      .returning()
+      .get();
 
-    return result || {};
+    return this.requireWrittenRow(result);
   }
 
-  async findById(id: string): Promise<Record<string, any> | null> {
-    return await this.runQuery<Record<string, any>>(
-      "SELECT * FROM training_examples WHERE id = ?",
-      [id],
-      true,
+  async findById(id: string): Promise<TrainingExampleRow | null> {
+    return (
+      (await this.database
+        .select()
+        .from(trainingExamples)
+        .where(eq(trainingExamples.id, id))
+        .get()) ?? null
     );
   }
 
-  async findMany(filters: TrainingExampleFilters = {}): Promise<Record<string, any>[]> {
-    const conditions: string[] = [];
-    const params: any[] = [];
-
-    if (filters.userId !== undefined) {
-      conditions.push("user_id = ?");
-      params.push(filters.userId);
-    }
-
-    if (filters.conversationId) {
-      conditions.push("conversation_id = ?");
-      params.push(filters.conversationId);
-    }
-
-    if (filters.source) {
-      conditions.push("source = ?");
-      params.push(filters.source);
-    }
-
-    if (filters.appName) {
-      conditions.push("app_name = ?");
-      params.push(filters.appName);
-    }
-
-    if (filters.exported !== undefined) {
-      conditions.push("exported = ?");
-      params.push(filters.exported ? 1 : 0);
-    }
-
-    if (filters.includeInTraining !== undefined) {
-      conditions.push("include_in_training = ?");
-      params.push(filters.includeInTraining ? 1 : 0);
-    }
-
-    if (filters.minFeedbackRating !== undefined) {
-      conditions.push("feedback_rating >= ?");
-      params.push(filters.minFeedbackRating);
-    }
-
-    if (filters.minQualityScore !== undefined) {
-      conditions.push("quality_score >= ?");
-      params.push(filters.minQualityScore);
-    }
-
-    if (filters.since) {
-      conditions.push("created_at >= ?");
-      params.push(filters.since.toISOString());
-    }
-
-    let query = "SELECT * FROM training_examples";
-
-    if (conditions.length > 0) {
-      query += ` WHERE ${conditions.join(" AND ")}`;
-    }
-
-    query += " ORDER BY created_at DESC";
+  async findMany(filters: TrainingExampleFilters = {}): Promise<TrainingExampleRow[]> {
+    const query = this.database
+      .select()
+      .from(trainingExamples)
+      .where(matchesFilters(filters))
+      .orderBy(desc(trainingExamples.created_at))
+      .$dynamic();
 
     if (filters.limit) {
-      query += " LIMIT ?";
-      params.push(filters.limit);
+      query.limit(filters.limit);
     }
 
     if (filters.offset) {
-      query += " OFFSET ?";
-      params.push(filters.offset);
+      query.offset(filters.offset);
     }
 
-    return await this.runQuery<Record<string, any>>(query, params, false);
+    return query;
   }
 
   async listForWorkspace(filters: {
@@ -214,37 +186,33 @@ export class TrainingExampleRepository extends BaseRepository {
     since: string | null;
     limit: number;
   }): Promise<WorkspaceTrainingExample[]> {
-    const conditions = ["p.workspace_id = ?", "te.include_in_training = 1"];
-    const params: Array<string | number> = [filters.workspaceId];
-
-    if (filters.projectId) {
-      conditions.push("c.project_id = ?");
-      params.push(filters.projectId);
-    }
-
-    if (filters.minQualityScore !== null) {
-      conditions.push("te.quality_score >= ?");
-      params.push(filters.minQualityScore);
-    }
-
-    if (filters.since) {
-      conditions.push("te.created_at >= ?");
-      params.push(filters.since);
-    }
-
-    params.push(filters.limit);
-
-    return this.runQuery<WorkspaceTrainingExample>(
-      `SELECT te.id, te.conversation_id, te.user_prompt, te.assistant_response, te.system_prompt,
-        te.feedback_rating, te.quality_score, te.created_at
-       FROM training_examples te
-       JOIN conversation c ON c.id = te.conversation_id
-       JOIN project p ON p.id = c.project_id
-       WHERE ${conditions.join(" AND ")}
-       ORDER BY te.created_at DESC
-       LIMIT ?`,
-      params,
-    );
+    return this.database
+      .select({
+        id: trainingExamples.id,
+        conversation_id: requiredColumn(trainingExamples.conversation_id),
+        user_prompt: trainingExamples.user_prompt,
+        assistant_response: trainingExamples.assistant_response,
+        system_prompt: trainingExamples.system_prompt,
+        feedback_rating: trainingExamples.feedback_rating,
+        quality_score: trainingExamples.quality_score,
+        created_at: trainingExamples.created_at,
+      })
+      .from(trainingExamples)
+      .innerJoin(conversation, eq(conversation.id, trainingExamples.conversation_id))
+      .innerJoin(project, eq(project.id, conversation.project_id))
+      .where(
+        and(
+          eq(project.workspace_id, filters.workspaceId),
+          eq(trainingExamples.include_in_training, true),
+          filters.projectId ? eq(conversation.project_id, filters.projectId) : undefined,
+          filters.minQualityScore === null
+            ? undefined
+            : gte(trainingExamples.quality_score, filters.minQualityScore),
+          filters.since ? gte(trainingExamples.created_at, filters.since) : undefined,
+        ),
+      )
+      .orderBy(desc(trainingExamples.created_at))
+      .limit(filters.limit);
   }
 
   async markAsExported(ids: string[]): Promise<number> {
@@ -252,140 +220,64 @@ export class TrainingExampleRepository extends BaseRepository {
       return 0;
     }
 
-    const placeholders = ids.map(() => "?").join(",");
-    const result = await this.executeRun(
-      `UPDATE training_examples
-       SET exported = 1, exported_at = datetime('now')
-       WHERE id IN (${placeholders})`,
-      ids,
-    );
+    const result = await this.database
+      .update(trainingExamples)
+      .set({
+        exported: true,
+        exported_at: sql`datetime('now')`,
+        updated_at: keepValue(trainingExamples.updated_at),
+      })
+      .where(inArray(trainingExamples.id, ids));
 
     return result.meta.changes;
   }
 
   async updateIncludeInTraining(id: string, includeInTraining: boolean): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE training_examples
-       SET include_in_training = ?
-       WHERE id = ?`,
-      [includeInTraining ? 1 : 0, id],
-    );
+    const result = await this.database
+      .update(trainingExamples)
+      .set({
+        include_in_training: includeInTraining,
+        updated_at: keepValue(trainingExamples.updated_at),
+      })
+      .where(eq(trainingExamples.id, id));
 
     return result.meta.changes > 0;
   }
 
   async updateQualityScore(id: string, qualityScore: number): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE training_examples
-       SET quality_score = ?
-       WHERE id = ?`,
-      [qualityScore, id],
-    );
+    const result = await this.database
+      .update(trainingExamples)
+      .set({ quality_score: qualityScore, updated_at: keepValue(trainingExamples.updated_at) })
+      .where(eq(trainingExamples.id, id));
 
     return result.meta.changes > 0;
   }
 
   async updateById(id: string, updates: UpdateTrainingExampleData): Promise<boolean> {
-    const setClauses: string[] = [];
-    const params: any[] = [];
-
-    if (updates.feedback_rating !== undefined) {
-      setClauses.push("feedback_rating = ?");
-      params.push(updates.feedback_rating);
-    }
-
-    if (updates.feedback_comment !== undefined) {
-      setClauses.push("feedback_comment = ?");
-      params.push(updates.feedback_comment);
-    }
-
-    if (updates.quality_score !== undefined) {
-      setClauses.push("quality_score = ?");
-      params.push(updates.quality_score);
-    }
-
-    if (updates.include_in_training !== undefined) {
-      setClauses.push("include_in_training = ?");
-      params.push(updates.include_in_training ? 1 : 0);
-    }
-
-    if (setClauses.length === 0) {
+    if (!hasDefinedValue(updates)) {
       return false;
     }
 
-    params.push(id);
-    const result = await this.executeRun(
-      `UPDATE training_examples
-       SET ${setClauses.join(", ")}
-       WHERE id = ?`,
-      params,
-    );
+    const result = await this.database
+      .update(trainingExamples)
+      .set({ ...updates, updated_at: keepValue(trainingExamples.updated_at) })
+      .where(eq(trainingExamples.id, id));
 
     return result.meta.changes > 0;
   }
 
   async countByFilters(filters: TrainingExampleFilters = {}): Promise<number> {
-    const conditions: string[] = [];
-    const params: any[] = [];
+    const result = await this.database
+      .select({ count: count() })
+      .from(trainingExamples)
+      .where(matchesFilters(filters))
+      .get();
 
-    if (filters.userId !== undefined) {
-      conditions.push("user_id = ?");
-      params.push(filters.userId);
-    }
-
-    if (filters.conversationId) {
-      conditions.push("conversation_id = ?");
-      params.push(filters.conversationId);
-    }
-
-    if (filters.source) {
-      conditions.push("source = ?");
-      params.push(filters.source);
-    }
-
-    if (filters.appName) {
-      conditions.push("app_name = ?");
-      params.push(filters.appName);
-    }
-
-    if (filters.exported !== undefined) {
-      conditions.push("exported = ?");
-      params.push(filters.exported ? 1 : 0);
-    }
-
-    if (filters.includeInTraining !== undefined) {
-      conditions.push("include_in_training = ?");
-      params.push(filters.includeInTraining ? 1 : 0);
-    }
-
-    if (filters.minFeedbackRating !== undefined) {
-      conditions.push("feedback_rating >= ?");
-      params.push(filters.minFeedbackRating);
-    }
-
-    if (filters.minQualityScore !== undefined) {
-      conditions.push("quality_score >= ?");
-      params.push(filters.minQualityScore);
-    }
-
-    if (filters.since) {
-      conditions.push("created_at >= ?");
-      params.push(filters.since.toISOString());
-    }
-
-    let query = "SELECT COUNT(*) as count FROM training_examples";
-
-    if (conditions.length > 0) {
-      query += ` WHERE ${conditions.join(" AND ")}`;
-    }
-
-    const result = await this.runQuery<{ count: number }>(query, params, true);
-
-    return result?.count || 0;
+    return result?.count ?? 0;
   }
 
   async deleteById(id: string): Promise<boolean> {
-    const result = await this.executeRun("DELETE FROM training_examples WHERE id = ?", [id]);
+    const result = await this.database.delete(trainingExamples).where(eq(trainingExamples.id, id));
 
     return result.meta.changes > 0;
   }

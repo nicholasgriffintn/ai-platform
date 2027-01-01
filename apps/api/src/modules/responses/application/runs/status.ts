@@ -80,7 +80,7 @@ export async function handleGetChatRun(context: ServiceContext, runId: string) {
   const [hydratedRun] = await hydrateChatRunUsage(context.repositories, [run]);
 
   return {
-    run: await hydrateDelegatedUsage(context, hydratedRun),
+    run: await hydrateDelegatedUsage(context, hydratedRun ?? run),
     messages: await withRunPartialMessage(context, run, messages.map(formatStoredMessage)),
   };
 }
@@ -95,7 +95,7 @@ export async function handleGetChatRunSnapshot(
     await requireChatRunAccess(context, runId),
   );
   const [hydratedRun] = await hydrateChatRunUsage(context.repositories, [authoritativeRun]);
-  const run = await hydrateDelegatedUsage(context, hydratedRun);
+  const run = await hydrateDelegatedUsage(context, hydratedRun ?? authoritativeRun);
   const messages = await context.repositories
     .get(MessageRepository)
     .getRunMessages(run.conversationId, run.id);

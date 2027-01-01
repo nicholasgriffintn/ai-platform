@@ -17,7 +17,7 @@ import type { ModelBudget } from "@ngriffin_uk/polychat-schemas";
 import { formatUsd } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { ModelsSection } from "../ModelsSection.js";
 
@@ -35,7 +35,8 @@ function BudgetDialog({ budget, onClose }: { budget: ModelBudget | null; onClose
   );
 
   const submit = async () => {
-    const saved = await runWithToast("Budget saved", () =>
+    const saved = await toastOnSuccess(
+      "Budget saved",
       mutations.saveBudget.mutateAsync({
         projectId: projectId ?? null,
         monthlyLimitUsd: limit,
@@ -140,7 +141,8 @@ export function SpendSection() {
                   size="sm"
                   variant="outline"
                   onClick={() =>
-                    void runWithToast("Budget removed", () =>
+                    void toastOnSuccess(
+                      "Budget removed",
                       mutations.deleteBudget.mutateAsync(projectId),
                     )
                   }
@@ -162,7 +164,8 @@ export function SpendSection() {
           requests={requests.data ?? []}
           canResolve={can("approve")}
           onResolve={(request, state) =>
-            void runWithToast(state === "approved" ? "Approved and started" : "Rejected", () =>
+            void toastOnSuccess(
+              state === "approved" ? "Approved and started" : "Rejected",
               mutations.resolveSpend.mutateAsync({ requestId: request.id, input: { state } }),
             )
           }

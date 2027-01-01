@@ -1,6 +1,6 @@
 import type { Conversation } from "@ngriffin_uk/polychat-library-chat/conversation-types";
 import { type SandboxTaskType, sandboxTaskTypeSchema } from "@ngriffin_uk/polychat-schemas";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
 export function useProjectCodingTaskType({
   projectId,
@@ -16,7 +16,6 @@ export function useProjectCodingTaskType({
     Record<string, SandboxTaskType>
   >({});
   const [prevProjectId, setPrevProjectId] = useState(projectId);
-  const previousConversationIdRef = useRef<string | null>(null);
   const taskType = currentConversationId
     ? (taskTypesByConversation[currentConversationId] ?? draftTaskType)
     : draftTaskType;
@@ -26,20 +25,6 @@ export function useProjectCodingTaskType({
     setDraftTaskType("feature-implementation");
     setTaskTypesByConversation({});
   }
-
-  useEffect(() => {
-    if (!currentConversationId) {
-      previousConversationIdRef.current = null;
-
-      return;
-    }
-
-    if (previousConversationIdRef.current && !taskTypesByConversation[currentConversationId]) {
-      setDraftTaskType("feature-implementation");
-    }
-
-    previousConversationIdRef.current = currentConversationId;
-  }, [currentConversationId, taskTypesByConversation]);
 
   const persistedTaskType = [...(currentConversation?.messages ?? [])]
     .reverse()
@@ -61,6 +46,13 @@ export function useProjectCodingTaskType({
         ...current,
         [currentConversationId]: persistedTaskType,
       }));
+    } else if (
+      currentConversationId &&
+      prevPersistedConversationId &&
+      currentConversationId !== prevPersistedConversationId &&
+      !taskTypesByConversation[currentConversationId]
+    ) {
+      setDraftTaskType("feature-implementation");
     }
   }
 

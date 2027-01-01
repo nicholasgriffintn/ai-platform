@@ -1,5 +1,6 @@
 import {
   acceptProjectTask,
+  CHATS_QUERY_KEY,
   answerProjectTaskQuestions,
   createProjectTask,
   deleteProjectTask,
@@ -22,8 +23,9 @@ import type {
   ResolveProjectTaskToolApprovalInput,
   UpdateProjectTaskInput,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 
 export const projectTasksQueryKey = (projectId: string) => ["project-tasks", projectId] as const;
@@ -56,14 +58,19 @@ export function projectTasksRefetchInterval(
   return hasWorkInFlight(tasks) ? ACTIVE_REFETCH_MS : IDLE_REFETCH_MS;
 }
 
+export const projectTaskQueryOptions = (projectId: string, taskId: string) =>
+  queryOptions({
+    queryKey: projectTaskDetailQueryKey(projectId, taskId),
+    queryFn: () => getProjectTask(projectId, taskId),
+  });
+
 export function useProjectTask(projectId: string, taskId: string) {
   const liveOrPoll = useLiveOrPoll();
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
   const isPro = useChatStore((state) => state.isPro);
 
   return useQuery({
-    queryKey: projectTaskDetailQueryKey(projectId, taskId),
-    queryFn: () => getProjectTask(projectId, taskId),
+    ...projectTaskQueryOptions(projectId, taskId),
     enabled: Boolean(projectId && taskId) && isAuthenticated && isPro,
     refetchInterval: (query) => {
       const task = query.state.data?.task;
@@ -78,6 +85,12 @@ export function useProjectTask(projectId: string, taskId: string) {
   });
 }
 
+export const projectTasksQueryOptions = (projectId: string) =>
+  queryOptions({
+    queryKey: projectTasksQueryKey(projectId),
+    queryFn: () => listProjectTasks(projectId),
+  });
+
 export function useProjectTasks(projectId: string) {
   const liveOrPoll = useLiveOrPoll();
   const queryClient = useQueryClient();
@@ -85,8 +98,7 @@ export function useProjectTasks(projectId: string) {
   const isPro = useChatStore((state) => state.isPro);
 
   const query = useQuery({
-    queryKey: projectTasksQueryKey(projectId),
-    queryFn: () => listProjectTasks(projectId),
+    ...projectTasksQueryOptions(projectId),
     enabled: Boolean(projectId) && isAuthenticated && isPro,
     refetchInterval: (activeQuery) =>
       liveOrPoll(
@@ -118,77 +130,107 @@ export function useProjectTasks(projectId: string) {
     queryClient.setQueryData(projectTaskDetailQueryKey(projectId, task.id), (current: unknown) =>
       current && typeof current === "object" ? { ...current, task } : current,
     );
-
-    if (task.conversationId) {
-      void queryClient.invalidateQueries({ queryKey: ["goal", task.conversationId] });
-    }
   };
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({
-      queryKey: projectTasksQueryKey(projectId),
-    });
-    void queryClient.invalidateQueries({ queryKey: TASK_ATTENTION_QUERY_KEY });
-    void queryClient.invalidateQueries({ queryKey: ["project-task", projectId] });
-  };
+  const invalidateKeys = [
+    projectTasksQueryKey(projectId),
+    TASK_ATTENTION_QUERY_KEY,
+    ["project-task", projectId],
+  ];
+  const taskChangeKeys = (task: ProjectTask) =>
+    task.conversationId ? [...invalidateKeys, ["goal", task.conversationId]] : invalidateKeys;
 
-  const create = useMutation({
-    mutationFn: (input: CreateProjectTaskInput) => createProjectTask(projectId, input),
-    onSuccess: ({ task }) => {
-      writeTask(task);
-      invalidate();
-    },
-  });
+  const taskConversationKeys = (task: ProjectTask) =>
+    task.conversationId
+      ? [...taskChangeKeys(task), [CHATS_QUERY_KEY, task.conversationId]]
+      : invalidateKeys;
 
-  const update = useMutation({
-    mutationFn: ({ taskId, input }: { taskId: string; input: UpdateProjectTaskInput }) =>
-      updateProjectTask(projectId, taskId, input),
-    onSuccess: ({ task }) => {
-      writeTask(task);
-      invalidate();
-    },
-  });
+  const create = useMutation(
+    typedMutationOptions({
+      mutationFn: (input: CreateProjectTaskInput) => createProjectTask(projectId, input),
+      onSuccess: ({ task }) => {
+        writeTask(task);
+      },
+      meta: {
+        invalidates: (_variables, { task }) => taskChangeKeys(task),
+      },
+    }),
+  );
 
-  const start = useMutation({
-    mutationFn: (taskId: string) => startProjectTask(projectId, taskId),
-    onSuccess: ({ task }) => {
-      writeTask(task);
-      invalidate();
-    },
-  });
+  const update = useMutation(
+    typedMutationOptions({
+      mutationFn: ({ taskId, input }: { taskId: string; input: UpdateProjectTaskInput }) =>
+        updateProjectTask(projectId, taskId, input),
+      onSuccess: ({ task }) => {
+        writeTask(task);
+      },
+      meta: {
+        invalidates: (_variables, { task }) => taskChangeKeys(task),
+      },
+    }),
+  );
 
-  const accept = useMutation({
-    mutationFn: (taskId: string) => acceptProjectTask(projectId, taskId),
-    onSuccess: ({ task }) => {
-      writeTask(task);
-      invalidate();
-    },
-  });
+  const start = useMutation(
+    typedMutationOptions({
+      mutationFn: (taskId: string) => startProjectTask(projectId, taskId),
+      onSuccess: ({ task }) => {
+        writeTask(task);
+      },
+      meta: {
+        invalidates: (_variables, { task }) => taskChangeKeys(task),
+      },
+    }),
+  );
 
-  const answer = useMutation({
-    networkMode: "always",
-    mutationFn: ({ taskId, input }: { taskId: string; input: AnswerUserQuestionsInput }) =>
-      answerProjectTaskQuestions(projectId, taskId, input),
-    onSuccess: ({ task }) => {
-      writeTask(task);
-      invalidate();
-    },
-  });
+  const accept = useMutation(
+    typedMutationOptions({
+      mutationFn: (taskId: string) => acceptProjectTask(projectId, taskId),
+      onSuccess: ({ task }) => {
+        writeTask(task);
+      },
+      meta: {
+        errorToast: "Unable to accept this task",
+        invalidates: (_variables, { task }) => taskChangeKeys(task),
+      },
+    }),
+  );
 
-  const approval = useMutation({
-    networkMode: "always",
-    mutationFn: ({
-      taskId,
-      input,
-    }: {
-      taskId: string;
-      input: ResolveProjectTaskToolApprovalInput;
-    }) => resolveProjectTaskToolApproval(projectId, taskId, input),
-    onSuccess: ({ task }) => {
-      writeTask(task);
-      invalidate();
-    },
-  });
+  const answer = useMutation(
+    typedMutationOptions({
+      networkMode: "always",
+      mutationFn: ({ taskId, input }: { taskId: string; input: AnswerUserQuestionsInput }) =>
+        answerProjectTaskQuestions(projectId, taskId, input),
+      onSuccess: ({ task }) => {
+        writeTask(task);
+      },
+      meta: {
+        errorToast: "Unable to continue this task",
+        invalidates: (_variables, { task }) => taskConversationKeys(task),
+        awaitInvalidation: true,
+      },
+    }),
+  );
+
+  const approval = useMutation(
+    typedMutationOptions({
+      networkMode: "always",
+      mutationFn: ({
+        taskId,
+        input,
+      }: {
+        taskId: string;
+        input: ResolveProjectTaskToolApprovalInput;
+      }) => resolveProjectTaskToolApproval(projectId, taskId, input),
+      onSuccess: ({ task }) => {
+        writeTask(task);
+      },
+      meta: {
+        errorToast: "Unable to continue this task",
+        invalidates: (_variables, { task }) => taskConversationKeys(task),
+        awaitInvalidation: true,
+      },
+    }),
+  );
 
   const remove = useMutation({
     mutationFn: (taskId: string) => deleteProjectTask(projectId, taskId),
@@ -201,13 +243,13 @@ export function useProjectTasks(projectId: string) {
             : current,
       );
       queryClient.removeQueries({ queryKey: projectTaskDetailQueryKey(projectId, taskId) });
-      invalidate();
     },
+    meta: { errorToast: "Unable to delete this task", invalidates: invalidateKeys },
   });
 
   const saveFlow = useMutation({
     mutationFn: (flow: ProjectFlow) => setProjectFlow(projectId, flow),
-    onSuccess: invalidate,
+    meta: { errorToast: "Unable to save the pipeline", invalidates: invalidateKeys },
   });
 
   return {
@@ -226,28 +268,28 @@ export function useProjectTasks(projectId: string) {
   };
 }
 
+export const taskAttentionQueryOptions = () =>
+  queryOptions({ queryKey: TASK_ATTENTION_QUERY_KEY, queryFn: listTaskInbox, staleTime: 30_000 });
+
 export function useTaskAttention() {
   const liveOrPoll = useLiveOrPoll();
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
   const isPro = useChatStore((state) => state.isPro);
 
   const query = useQuery({
-    queryKey: TASK_ATTENTION_QUERY_KEY,
-    queryFn: listTaskInbox,
+    ...taskAttentionQueryOptions(),
     enabled: isAuthenticated && isPro,
-    staleTime: 30_000,
     refetchInterval: (activeQuery) => liveOrPoll(activeQuery, 15_000, "project_task.changed"),
   });
 
-  const queryClient = useQueryClient();
   const updateReceipt = useMutation({
     mutationFn: ({ itemIds, action }: { itemIds: string[]; action: "read" | "dismiss" }) =>
       updateTaskInboxReceipts(itemIds, action),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: TASK_ATTENTION_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: ["work", "inbox"] }),
-      ]),
+    meta: {
+      errorToast: "Unable to update this notification. Please try again.",
+      invalidates: [TASK_ATTENTION_QUERY_KEY, ["work", "inbox"]],
+      awaitInvalidation: true,
+    },
   });
 
   return {
@@ -255,8 +297,8 @@ export function useTaskAttention() {
     unread: query.data?.unread ?? 0,
     isLoading: query.isLoading,
     error: query.error,
-    markRead: (itemIds: string[]) => updateReceipt.mutateAsync({ itemIds, action: "read" }),
-    dismiss: (itemIds: string[]) => updateReceipt.mutateAsync({ itemIds, action: "dismiss" }),
+    markRead: (itemIds: string[]) => updateReceipt.mutate({ itemIds, action: "read" }),
+    dismiss: (itemIds: string[]) => updateReceipt.mutate({ itemIds, action: "dismiss" }),
     refresh: query.refetch,
   };
 }

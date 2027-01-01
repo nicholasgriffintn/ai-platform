@@ -334,7 +334,7 @@ export class SessionManager {
         completionId,
         snapshotMessage,
         compactionMessage,
-        [...archiveIds, compactionMessage.id],
+        compactionMessage.id ? [...archiveIds, compactionMessage.id] : archiveIds,
       );
     } catch (error) {
       logger.warn("Failed to persist session compaction", {

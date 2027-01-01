@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -21,11 +21,7 @@ export function useOverlayDismiss<T extends HTMLElement>({
   autoFocus = true,
 }: OverlayDismissOptions): RefObject<T | null> {
   const containerRef = useRef<T>(null);
-  const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
+  const dismiss = useEffectEvent(onClose);
 
   useEffect(() => {
     if (!open) {
@@ -40,7 +36,7 @@ export function useOverlayDismiss<T extends HTMLElement>({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onCloseRef.current();
+        dismiss();
 
         return;
       }

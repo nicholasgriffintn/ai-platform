@@ -13,86 +13,95 @@ import type {
   UpdateNotebookInput,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestBlob, requestJson, resource } from "./resource.js";
-
-const notebooks = resource<Notebook, CreateNotebookInput, UpdateNotebookInput>("/notebooks");
-
-function notebookPath(notebookId: string, suffix = ""): string {
-  return `/notebooks/${encodeURIComponent(notebookId)}${suffix}`;
-}
+import { listApiItems, requestApi, requestApiBlob } from "./openapi-client.js";
 
 export function listNotebooks(projectId?: string): Promise<Notebook[]> {
-  return notebooks.listAll({ project_id: projectId });
+  return listApiItems("/notebooks", { query: { project_id: projectId } });
 }
 
 export function getNotebook(notebookId: string): Promise<NotebookDetail> {
-  return requestJson(notebookPath(notebookId), "GET");
+  return requestApi("get", "/notebooks/{notebook_id}", { path: { notebook_id: notebookId } });
 }
 
 export function createNotebook(input: CreateNotebookInput): Promise<Notebook> {
-  return notebooks.create(input);
+  return requestApi("post", "/notebooks", { body: input });
 }
 
 export function updateNotebook(notebookId: string, input: UpdateNotebookInput): Promise<Notebook> {
-  return notebooks.update(notebookId, input);
+  return requestApi("patch", "/notebooks/{notebook_id}", {
+    path: { notebook_id: notebookId },
+    body: input,
+  });
 }
 
 export function deleteNotebook(notebookId: string): Promise<void> {
-  return notebooks.delete(notebookId);
+  return requestApi("delete", "/notebooks/{notebook_id}", {
+    path: { notebook_id: notebookId },
+  }).then(() => undefined);
 }
 
 export function addNotebookSources(
   notebookId: string,
   input: LinkNotebookSourcesInput,
 ): Promise<NotebookDetail> {
-  return requestJson(notebookPath(notebookId, "/sources"), "POST", input, { timeoutMs: null });
+  return requestApi("post", "/notebooks/{notebook_id}/sources", {
+    path: { notebook_id: notebookId },
+    body: input,
+    timeoutMs: null,
+  });
 }
 
 export function removeNotebookSource(
   notebookId: string,
   sourceId: string,
 ): Promise<NotebookDetail> {
-  return requestJson(
-    notebookPath(notebookId, `/sources/${encodeURIComponent(sourceId)}`),
-    "DELETE",
-  );
+  return requestApi("delete", "/notebooks/{notebook_id}/sources/{source_id}", {
+    path: { notebook_id: notebookId, source_id: sourceId },
+  });
 }
 
 export function createNotebookNote(
   notebookId: string,
   input: CreateNotebookNoteInput,
 ): Promise<SourceSummary> {
-  return requestJson(notebookPath(notebookId, "/notes"), "POST", input);
+  return requestApi("post", "/notebooks/{notebook_id}/notes", {
+    path: { notebook_id: notebookId },
+    body: input,
+  });
 }
 
 export function promoteNotebookNote(notebookId: string, noteId: string): Promise<NotebookDetail> {
-  return requestJson(
-    notebookPath(notebookId, `/notes/${encodeURIComponent(noteId)}/promote`),
-    "POST",
-    {},
-  );
+  return requestApi("post", "/notebooks/{notebook_id}/notes/{note_id}/promote", {
+    path: { notebook_id: notebookId, note_id: noteId },
+  });
 }
 
 export function researchForNotebook(
   notebookId: string,
   input: NotebookResearchInput,
 ): Promise<NotebookResearchResponse> {
-  return requestJson(notebookPath(notebookId, "/research"), "POST", input, { timeoutMs: null });
+  return requestApi("post", "/notebooks/{notebook_id}/research", {
+    path: { notebook_id: notebookId },
+    body: input,
+    timeoutMs: null,
+  });
 }
 
 export function startNotebookStudio(
   notebookId: string,
   input: NotebookStudioRequestInput,
 ): Promise<NotebookStudioResponse> {
-  return requestJson(notebookPath(notebookId, "/studio"), "POST", input, { timeoutMs: null });
-}
-
-function progressPath(notebookId: string, outputId: string): string {
-  return notebookPath(notebookId, `/outputs/${encodeURIComponent(outputId)}/progress`);
+  return requestApi("post", "/notebooks/{notebook_id}/studio", {
+    path: { notebook_id: notebookId },
+    body: input,
+    timeoutMs: null,
+  });
 }
 
 export function getStudyProgress(notebookId: string, outputId: string): Promise<StudyProgress> {
-  return requestJson(progressPath(notebookId, outputId), "GET");
+  return requestApi("get", "/notebooks/{notebook_id}/outputs/{output_id}/progress", {
+    path: { notebook_id: notebookId, output_id: outputId },
+  });
 }
 
 export function saveStudyProgress(
@@ -100,7 +109,10 @@ export function saveStudyProgress(
   outputId: string,
   progress: StudyProgress,
 ): Promise<StudyProgress> {
-  return requestJson(progressPath(notebookId, outputId), "PATCH", progress);
+  return requestApi("patch", "/notebooks/{notebook_id}/outputs/{output_id}/progress", {
+    path: { notebook_id: notebookId, output_id: outputId },
+    body: progress,
+  });
 }
 
 export function getNotebookSceneImage(
@@ -108,7 +120,7 @@ export function getNotebookSceneImage(
   outputId: string,
   index: number,
 ): Promise<Blob> {
-  return requestBlob(
-    notebookPath(notebookId, `/outputs/${encodeURIComponent(outputId)}/scenes/${index}`),
-  );
+  return requestApiBlob("/notebooks/{notebook_id}/outputs/{output_id}/scenes/{scene_index}", {
+    path: { notebook_id: notebookId, output_id: outputId, scene_index: index },
+  });
 }

@@ -1,8 +1,9 @@
-import { recordD1ResultMeta } from "@ngriffin_uk/polychat-ai-billing";
 import type { UsageReservationKind, UsageReservationStatus } from "@ngriffin_uk/polychat-schemas";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { and, asc, eq, exists, inArray, isNotNull, lte, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { usageBalance, usageReservation } from "~/infrastructure/database/schema";
+import { excluded } from "~/infrastructure/database/sql";
 import type { IEnv } from "~/types";
 
 import { usageBalanceId } from "./UsageBalanceRepository";
@@ -38,86 +39,83 @@ export class UsageReservationRepository extends BaseRepository<Pick<IEnv, "DB">>
       graceCreditMicros: number;
     },
   ): Promise<boolean> {
-    const statements = [
-      this.env.DB.prepare(
-        `INSERT INTO usage_balance (
-           id, user_id, period, plan_id, included_credit_micros, grace_credit_micros
-         ) VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT (user_id, period) DO NOTHING`,
-      ).bind(
-        usageBalanceId(params.userId, params.period),
-        params.userId,
-        params.period,
-        params.planId,
-        params.includedCreditMicros,
-        params.graceCreditMicros,
-      ),
-      this.env.DB.prepare(
-        `INSERT INTO usage_reservation (
-           id, user_id, period, kind, ref_id, credit_micros, status, expires_at
-         ) VALUES (?, ?, ?, ?, ?, ?, 'held', ?)
-         ON CONFLICT (kind, ref_id) DO UPDATE SET
-           id = excluded.id,
-           period = excluded.period,
-           credit_micros = excluded.credit_micros,
-           status = 'held',
-           expires_at = excluded.expires_at,
-           updated_at = CURRENT_TIMESTAMP
-         WHERE usage_reservation.status IN ('settled', 'released')
-           AND usage_reservation.user_id = excluded.user_id`,
-      ).bind(
-        params.id,
-        params.userId,
-        params.period,
-        params.kind,
-        params.refId,
-        params.creditMicros,
-        params.expiresAt ?? null,
-      ),
-      this.env.DB.prepare(
-        `UPDATE usage_balance
-         SET reserved_credit_micros = reserved_credit_micros + ?,
-             updated_at = CURRENT_TIMESTAMP
-         WHERE user_id = ? AND period = ?
-           AND changes() > 0
-           AND EXISTS (
-             SELECT 1 FROM usage_reservation
-             WHERE id = ? AND status = 'held'
-           )`,
-      ).bind(params.creditMicros, params.userId, params.period, params.id),
-    ];
-    const results = await this.env.DB.batch(statements);
+    const results = await this.database.batch([
+      this.database
+        .insert(usageBalance)
+        .values({
+          id: usageBalanceId(params.userId, params.period),
+          user_id: params.userId,
+          period: params.period,
+          plan_id: params.planId,
+          included_credit_micros: params.includedCreditMicros,
+          grace_credit_micros: params.graceCreditMicros,
+        })
+        .onConflictDoNothing({ target: [usageBalance.user_id, usageBalance.period] }),
+      this.database
+        .insert(usageReservation)
+        .values({
+          id: params.id,
+          user_id: params.userId,
+          period: params.period,
+          kind: params.kind,
+          ref_id: params.refId,
+          credit_micros: params.creditMicros,
+          status: "held",
+          expires_at: params.expiresAt ?? null,
+        })
+        .onConflictDoUpdate({
+          target: [usageReservation.kind, usageReservation.ref_id],
+          set: {
+            id: excluded(usageReservation.id),
+            period: excluded(usageReservation.period),
+            credit_micros: excluded(usageReservation.credit_micros),
+            status: "held",
+            expires_at: excluded(usageReservation.expires_at),
+          },
+          setWhere: and(
+            inArray(usageReservation.status, ["settled", "released"]),
+            eq(usageReservation.user_id, excluded(usageReservation.user_id)),
+          ),
+        }),
+      this.database
+        .update(usageBalance)
+        .set({
+          reserved_credit_micros: sql`${usageBalance.reserved_credit_micros} + ${params.creditMicros}`,
+        })
+        .where(
+          and(
+            eq(usageBalance.user_id, params.userId),
+            eq(usageBalance.period, params.period),
+            sql`changes() > 0`,
+            exists(
+              this.database
+                .select({ found: sql`1` })
+                .from(usageReservation)
+                .where(
+                  and(eq(usageReservation.id, params.id), eq(usageReservation.status, "held")),
+                ),
+            ),
+          ),
+        ),
+    ]);
 
-    for (const result of results) {
-      recordD1ResultMeta(result.meta);
-
-      if (!result.success) {
-        throw new AssistantError(
-          "Could not persist the durable usage reservation",
-          ErrorType.DATABASE_ERROR,
-        );
-      }
-    }
-
-    return (results[1]?.meta?.changes ?? 0) > 0;
+    return results[1].meta.changes > 0;
   }
 
   async createReservation(params: CreateUsageReservationParams): Promise<boolean> {
-    const result = await this.executeRun(
-      `INSERT INTO usage_reservation (
-				id, user_id, period, kind, ref_id, credit_micros, status, expires_at
-			 ) VALUES (?, ?, ?, ?, ?, ?, 'held', ?)
-			 ON CONFLICT (kind, ref_id) DO NOTHING`,
-      [
-        params.id,
-        params.userId,
-        params.period,
-        params.kind,
-        params.refId,
-        params.creditMicros,
-        params.expiresAt ?? null,
-      ],
-    );
+    const result = await this.database
+      .insert(usageReservation)
+      .values({
+        id: params.id,
+        user_id: params.userId,
+        period: params.period,
+        kind: params.kind,
+        ref_id: params.refId,
+        credit_micros: params.creditMicros,
+        status: "held",
+        expires_at: params.expiresAt ?? null,
+      })
+      .onConflictDoNothing({ target: [usageReservation.kind, usageReservation.ref_id] });
 
     return (result.meta?.changes ?? 0) > 0;
   }
@@ -128,63 +126,90 @@ export class UsageReservationRepository extends BaseRepository<Pick<IEnv, "DB">>
     outcome: Extract<UsageReservationStatus, "settled" | "released">,
     expectedReservationId?: string,
   ): Promise<UsageReservationRow | null> {
-    const statements = [
-      this.env.DB.prepare(
-        `UPDATE usage_reservation
-         SET status = 'releasing', updated_at = CURRENT_TIMESTAMP
-         WHERE kind = ? AND ref_id = ? AND status = 'held'
-           AND (? IS NULL OR id = ?)`,
-      ).bind(kind, refId, expectedReservationId ?? null, expectedReservationId ?? null),
-      this.env.DB.prepare(
-        `UPDATE usage_balance
-         SET reserved_credit_micros = MAX(
-               0,
-               reserved_credit_micros - COALESCE((
-                 SELECT credit_micros FROM usage_reservation
-                 WHERE kind = ? AND ref_id = ? AND status = 'releasing'
-               ), 0)
-             ),
-             updated_at = CURRENT_TIMESTAMP
-         WHERE user_id = (
-                 SELECT user_id FROM usage_reservation
-                 WHERE kind = ? AND ref_id = ? AND status = 'releasing'
-               )
-           AND period = (
-                 SELECT period FROM usage_reservation
-                 WHERE kind = ? AND ref_id = ? AND status = 'releasing'
-               )`,
-      ).bind(kind, refId, kind, refId, kind, refId),
-      this.env.DB.prepare(
-        `UPDATE usage_reservation
-         SET status = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE kind = ? AND ref_id = ? AND status = 'releasing'
-         RETURNING *`,
-      ).bind(outcome, kind, refId),
-    ];
-    const results = await this.env.DB.batch(statements);
+    const results = await this.database.batch([
+      this.database
+        .update(usageReservation)
+        .set({ status: "releasing" })
+        .where(
+          and(
+            eq(usageReservation.kind, kind),
+            eq(usageReservation.ref_id, refId),
+            eq(usageReservation.status, "held"),
+            expectedReservationId === undefined
+              ? undefined
+              : eq(usageReservation.id, expectedReservationId),
+          ),
+        ),
+      this.database
+        .update(usageBalance)
+        .set({
+          reserved_credit_micros: sql`MAX(0, ${usageBalance.reserved_credit_micros} - COALESCE(${this.database
+            .select({ credit_micros: usageReservation.credit_micros })
+            .from(usageReservation)
+            .where(
+              and(
+                eq(usageReservation.kind, kind),
+                eq(usageReservation.ref_id, refId),
+                eq(usageReservation.status, "releasing"),
+              ),
+            )}, 0))`,
+        })
+        .where(
+          and(
+            eq(
+              usageBalance.user_id,
+              this.database
+                .select({ user_id: usageReservation.user_id })
+                .from(usageReservation)
+                .where(
+                  and(
+                    eq(usageReservation.kind, kind),
+                    eq(usageReservation.ref_id, refId),
+                    eq(usageReservation.status, "releasing"),
+                  ),
+                ),
+            ),
+            eq(
+              usageBalance.period,
+              this.database
+                .select({ period: usageReservation.period })
+                .from(usageReservation)
+                .where(
+                  and(
+                    eq(usageReservation.kind, kind),
+                    eq(usageReservation.ref_id, refId),
+                    eq(usageReservation.status, "releasing"),
+                  ),
+                ),
+            ),
+          ),
+        ),
+      this.database
+        .update(usageReservation)
+        .set({ status: outcome })
+        .where(
+          and(
+            eq(usageReservation.kind, kind),
+            eq(usageReservation.ref_id, refId),
+            eq(usageReservation.status, "releasing"),
+          ),
+        )
+        .returning(),
+    ]);
 
-    for (const result of results) {
-      recordD1ResultMeta(result.meta);
-
-      if (!result.success) {
-        throw new AssistantError(
-          "Could not finish the durable usage reservation",
-          ErrorType.DATABASE_ERROR,
-        );
-      }
-    }
-
-    return (results[2]?.results[0] as UsageReservationRow | undefined) ?? null;
+    return results[2][0] ?? null;
   }
 
   async getReservation(
     kind: UsageReservationKind,
     refId: string,
   ): Promise<UsageReservationRow | null> {
-    return this.runQuery<UsageReservationRow>(
-      "SELECT * FROM usage_reservation WHERE kind = ? AND ref_id = ?",
-      [kind, refId],
-      true,
+    return (
+      (await this.database
+        .select()
+        .from(usageReservation)
+        .where(and(eq(usageReservation.kind, kind), eq(usageReservation.ref_id, refId)))
+        .get()) ?? null
     );
   }
 
@@ -193,13 +218,10 @@ export class UsageReservationRepository extends BaseRepository<Pick<IEnv, "DB">>
       return [];
     }
 
-    const placeholders = refIds.map(() => "?").join(", ");
-
-    return this.runQuery<UsageReservationRow>(
-      `SELECT * FROM usage_reservation
-       WHERE kind = ? AND ref_id IN (${placeholders})`,
-      [kind, ...refIds],
-    );
+    return this.database
+      .select()
+      .from(usageReservation)
+      .where(and(eq(usageReservation.kind, kind), inArray(usageReservation.ref_id, refIds)));
   }
 
   async listExpiredHeldReservations(
@@ -207,13 +229,19 @@ export class UsageReservationRepository extends BaseRepository<Pick<IEnv, "DB">>
     before: string,
     limit: number,
   ): Promise<UsageReservationRow[]> {
-    return this.runQuery<UsageReservationRow>(
-      `SELECT * FROM usage_reservation
-       WHERE kind = ? AND status = 'held' AND expires_at IS NOT NULL AND expires_at <= ?
-       ORDER BY expires_at ASC
-       LIMIT ?`,
-      [kind, before, limit],
-    );
+    return this.database
+      .select()
+      .from(usageReservation)
+      .where(
+        and(
+          eq(usageReservation.kind, kind),
+          eq(usageReservation.status, "held"),
+          isNotNull(usageReservation.expires_at),
+          lte(usageReservation.expires_at, before),
+        ),
+      )
+      .orderBy(asc(usageReservation.expires_at))
+      .limit(limit);
   }
 
   async transitionHeldReservation(
@@ -221,12 +249,16 @@ export class UsageReservationRepository extends BaseRepository<Pick<IEnv, "DB">>
     refId: string,
     status: Extract<UsageReservationStatus, "settled" | "released">,
   ): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE usage_reservation
-			 SET status = ?, updated_at = CURRENT_TIMESTAMP
-			 WHERE kind = ? AND ref_id = ? AND status = 'held'`,
-      [status, kind, refId],
-    );
+    const result = await this.database
+      .update(usageReservation)
+      .set({ status: status })
+      .where(
+        and(
+          eq(usageReservation.kind, kind),
+          eq(usageReservation.ref_id, refId),
+          eq(usageReservation.status, "held"),
+        ),
+      );
 
     return (result.meta?.changes ?? 0) > 0;
   }

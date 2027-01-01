@@ -23,6 +23,25 @@ export {
   recipeConnectorOperationIds,
 } from "./policy.js";
 export {
+  connectorOperationRequiresApprovalAsync,
+  connectorOperationsForAccessAsync,
+  getConnectorOperationConfigAsync,
+  getConnectorProviderOperationAccessAsync,
+  isConnectorOperationSupportedAsync,
+  isConnectorOperationWriteAsync,
+} from "./policy-async.js";
+export {
+  buildOperationsKVPayload,
+  getCachedOperationsSync,
+  invalidateOperationsCache,
+  loadToolkitOperation,
+  loadToolkitOperations,
+  warmOperationsCache,
+  KV_KEY_PREFIX,
+  type ComposioOperationsEnvironment,
+  type ComposioOperationsKV,
+} from "./composio/operations-loader.js";
+export {
   connectorProviders,
   connectorOperationsForAccess,
   getConnectorProviderConfig,
@@ -62,7 +81,11 @@ export {
   type ComposioToolSchema,
   type ComposioToolSearchResult,
 } from "./composio/client.js";
-export { type ComposioEnvironment, type ComposioHttpMethod } from "./composio/request.js";
+export {
+  setComposioDeprecationHandler,
+  type ComposioEnvironment,
+  type ComposioHttpMethod,
+} from "./composio/request.js";
 export {
   deleteComposioTriggerInstance,
   getComposioTriggerType,
@@ -131,6 +154,7 @@ export {
   getConfiguredComposioToolkit,
   isComposioConnectorSessionHandle,
   listConfiguredComposioToolkits,
+  requireConfiguredComposioToolkit,
   type ConfiguredComposioToolkit,
 } from "@ngriffin_uk/polychat-library-composio";
 export {

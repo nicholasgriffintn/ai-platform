@@ -286,6 +286,7 @@ export const modelConfigItemSchema = z.object({
   apiBaseUrl: z.string().optional(),
   apiShape: z.string().optional(),
   requiresResponsesApi: z.boolean().optional(),
+  requiresChatCompletionsApi: z.boolean().optional(),
   prefersResponsesApiForReasoning: z.boolean().optional(),
   bedrockApiOperation: z.string().optional(),
   bedrockStreamingApiOperation: z.string().optional(),
@@ -306,10 +307,11 @@ export const modelConfigItemSchema = z.object({
 
 export const modelSchema = modelConfigItemSchema;
 
-export const modelsResponseSchema = z.object({
-  success: z.boolean(),
-  message: z.string(),
-  data: z.record(z.string(), modelConfigItemSchema),
+export const listedModelSchema = modelConfigItemSchema.extend({ id: z.string() });
+export const modelCatalogueSchema = listSchema(listedModelSchema);
+export const modelListSchema = modelCatalogueSchema.extend({
+  capabilities: z.array(z.string()),
+  modalities: z.array(modelModalitySchema).readonly(),
 });
 
 export const modelResponseSchema = z.object({
@@ -440,3 +442,21 @@ export type PromptRequirements = {
   benefitsFromMultipleModels?: boolean;
   modelComparisonReason?: string;
 };
+
+export const studioModelSchema = modelConfigItemSchema
+  .pick({
+    description: true,
+    costPerRun: true,
+    strengths: true,
+    isFeatured: true,
+    inputSchema: true,
+  })
+  .extend({
+    id: z.string(),
+    name: z.string(),
+    provider: z.string(),
+    modalities: modelModalitiesSchema.optional(),
+    requiresReferenceImage: z.boolean().optional(),
+  });
+
+export const studioModelListSchema = listSchema(studioModelSchema);

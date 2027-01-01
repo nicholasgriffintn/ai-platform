@@ -27,10 +27,10 @@
 		}
 	],
 	"toolkitSlug": "serpapi",
-	"toolkitVersion": "20261022_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 59,
-	"readToolCount": 59,
-	"writeToolCount": 0,
+	"readToolCount": 58,
+	"writeToolCount": 1,
 	"scopes": [],
 	"operations": {
 		"read": [
@@ -75,7 +75,6 @@
 			"SERPAPI_NEWS_SEARCH",
 			"SERPAPI_OPEN_TABLE_REVIEWS",
 			"SERPAPI_PLAY_SEARCH",
-			"SERPAPI_QUERY_GOOGLE_AI_MODE",
 			"SERPAPI_SCHOLAR_SEARCH",
 			"SERPAPI_SEARCH",
 			"SERPAPI_SEARCH_APPLE_APP_STORE",
@@ -94,7 +93,9 @@
 			"SERPAPI_YANDEX_SEARCH",
 			"SERPAPI_YOU_TUBE_SEARCH"
 		],
-		"write": [],
+		"write": [
+			"SERPAPI_QUERY_GOOGLE_AI_MODE"
+		],
 		"important": [
 			"SERPAPI_AMAZON_SEARCH",
 			"SERPAPI_BAIDU_SEARCH",

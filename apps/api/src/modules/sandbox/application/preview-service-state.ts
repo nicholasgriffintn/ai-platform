@@ -9,18 +9,13 @@ export function resolvePreviewServiceState(
   events: readonly SandboxRunEvent[],
   serviceName: string,
 ): PreviewServiceState | null {
-  let state: PreviewServiceState | null = null;
-
-  for (const event of events) {
-    if (event.serviceName !== serviceName) {
-      continue;
-    }
-
-    state = {
-      port: event.servicePort ?? state?.port,
-      status: event.serviceStatus ?? state?.status ?? "stopped",
-    };
-  }
-
-  return state;
+  return events
+    .filter((event) => event.serviceName === serviceName)
+    .reduce<PreviewServiceState | null>(
+      (state, event) => ({
+        port: event.servicePort ?? state?.port,
+        status: event.serviceStatus ?? state?.status ?? "stopped",
+      }),
+      null,
+    );
 }

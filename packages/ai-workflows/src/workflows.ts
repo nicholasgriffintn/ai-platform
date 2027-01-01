@@ -33,24 +33,24 @@ export interface CreateWorkflowsOptions<TEnv, TType extends string> {
   now?: () => number;
 }
 
-export interface Workflows<TEnv, TType extends string = string> {
+export interface Workflows<TEnv, TType extends string = string, TCron extends string = string> {
   on<TPayload>(type: TType, definition: TaskDefinition<TEnv, TPayload, TType>): void;
   on(type: TType, definition: RawTaskDefinition<TEnv, TType>): void;
   poll<TPayload>(type: TType, definition: PollDefinition<TEnv, TPayload, TType>): void;
   register(type: TType, handler: TaskHandler<TEnv, TType>): void;
-  every(cron: string, definition: ScheduleDefinition<TEnv, TType>): void;
+  every(cron: TCron, definition: ScheduleDefinition<TEnv, TType>): void;
   always(definition: ScheduleDefinition<TEnv, TType>): void;
   enqueue(env: TEnv, request: TaskEnqueueRequest<TType>): Promise<string>;
   handlers(): TaskHandlerRegistry<TaskHandler<TEnv, TType>>;
-  crons(): string[];
+  crons(): TCron[];
   runCron(env: TEnv, event: CronEvent): Promise<CronRunReport>;
 }
 
-export function createWorkflows<TEnv, TType extends string = string>(
+export function createWorkflows<TEnv, TType extends string = string, TCron extends string = string>(
   options: CreateWorkflowsOptions<TEnv, TType>,
-): Workflows<TEnv, TType> {
+): Workflows<TEnv, TType, TCron> {
   const registry = createTaskHandlerRegistry<TaskHandler<TEnv, TType>>();
-  const schedules = new Map<string, ScheduleDefinition<TEnv, TType>[]>();
+  const schedules = new Map<TCron, ScheduleDefinition<TEnv, TType>[]>();
   const everyTick: ScheduleDefinition<TEnv, TType>[] = [];
   const now = options.now ?? Date.now;
 
@@ -217,7 +217,7 @@ export function createWorkflows<TEnv, TType extends string = string>(
         enqueue: (request) => queue.enqueue(request),
       };
       const report: CronRunReport = { cron: event.cron, matched: [], skipped: [], failed: [] };
-      const matching = schedules.get(event.cron) ?? [];
+      const matching = [...schedules].find(([cron]) => cron === event.cron)?.[1] ?? [];
 
       for (const definition of everyTick) {
         await runSchedule(definition, context, report);

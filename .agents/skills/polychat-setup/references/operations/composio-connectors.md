@@ -8,7 +8,7 @@ Composio owns credentials and execution schemas for its configured connectors. P
 - Set a stable, environment-specific `COMPOSIO_USER_NAMESPACE`. Changing it requires reconnection.
 - Bind `PRIVATE_ASSETS_BUCKET` and set matching `API_BASE_URL`/`APP_BASE_URL`.
 - Set Composio's callback verifier to `${API_BASE_URL}/connectors/composio_callback` and the signed webhook to `${API_BASE_URL}/webhooks/composio`.
-- Subscribe to `composio.trigger.message` and `composio.connected_account.expired`.
+- Subscribe to `composio.trigger.message`, `composio.connected_account.expired`, `composio.connected_account.activated` and `composio.trigger.disabled`.
 - Apply the current migration set for the authorised target; do not use historical migration numbers from older guides.
 
 After enabled auth configs or tool restrictions change, synchronise the catalogue from the owning package:

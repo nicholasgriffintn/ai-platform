@@ -19,6 +19,42 @@
         "supportsSearchGrounding": true,
         "supportsCodeExecution": true
       }
+    },
+    {
+      "match": "^gemini-4-",
+      "values": {
+        "supportsUrlContext": true,
+        "supportsWebFetch": true,
+        "supportsSearchGrounding": true,
+        "supportsCodeExecution": true,
+        "supportsComputerUse": true,
+        "supportsMcp": true,
+        "supportsPromptCaching": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh"],
+          "defaultEffort": "high"
+        }
+      }
+    },
+    {
+      "match": "^gemini-helium",
+      "values": {
+        "reasoningConfig": {
+          "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh"],
+          "defaultEffort": "medium"
+        }
+      }
+    },
+    {
+      "match": "^gemini-3\\.[568]",
+      "values": {
+        "supportsComputerUse": true,
+        "supportsPromptCaching": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": ["low", "medium", "high"],
+          "defaultEffort": "high"
+        }
+      }
     }
   ],
   "overrides": {
@@ -36,6 +72,16 @@
       "hostedToolCosts": {
         "grounding": 0.035
       }
+    },
+    "gemini-2.5-pro": {
+      "deprecated": true,
+      "deprecationMessage": "Auto-routed to gemini-3.8-flash since December 1, 2026. Billed at 3.8 Flash rates.",
+      "replacementModel": "gemini-3.8-flash"
+    },
+    "gemini-2.5-flash": {
+      "deprecated": true,
+      "deprecationMessage": "Auto-routed to gemini-3.5-flash-lite since December 1, 2026. Billed at new rates.",
+      "replacementModel": "gemini-3.5-flash-lite"
     },
     "gemini-flash-latest": {
       "isFree": true,
@@ -65,6 +111,21 @@
       "supportsAudio": true,
       "supportsRealtimeTranslationSession": true
     },
+    "gemini-3.5-flash": {
+      "deprecated": true,
+      "deprecationMessage": "Auto-routed to gemini-3.6-flash. Update model string.",
+      "replacementModel": "gemini-3.6-flash"
+    },
+    "gemini-3.7-flash": {
+      "deprecated": true,
+      "deprecationMessage": "Auto-routed to gemini-3.8-flash. Update model string.",
+      "replacementModel": "gemini-3.8-flash"
+    },
+    "gemini-4-argon": {
+      "deprecated": true,
+      "deprecationMessage": "Deprecated December 15, 2026. Auto-routes to gemini-4-carbon.",
+      "replacementModel": "gemini-4-carbon"
+    },
     "lyria-3-clip-preview": {
       "costPer1kInputTokens": 0,
       "costPer1kOutputTokens": 0
@@ -74,10 +135,147 @@
       "costPer1kOutputTokens": 0
     },
     "gemini-3.8-flash": {
+      "isFeatured": true,
+      "costPer1kInputTokens": 0.0015,
+      "costPer1kOutputTokens": 0.0075
+    },
+    "gemini-4-carbon": {
       "isFeatured": true
+    },
+    "gemini-helium": {
+      "isFeatured": true
+    },
+    "gemini-nano-banana-3": {
+      "isFeatured": true
+    },
+    "gemini-2.5-flash-image": {
+      "deprecated": true,
+      "deprecationMessage": "Shuts down March 15, 2027. Use gemini-nano-banana-3 or gemini-3.1-flash-lite-image.",
+      "replacementModel": "gemini-nano-banana-3"
     }
   },
   "models": {
+    "gemini-4-carbon": {
+      "name": "Gemini 4 Carbon",
+      "description": "Google's most capable reasoning model. Agentic coding, science, cybersecurity. 1M context and 1M output.",
+      "contextWindow": 1000000,
+      "maxTokens": 1000000,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "supportsDocuments": true,
+      "supportsCodeExecution": true,
+      "supportsSearchGrounding": true,
+      "supportsWebFetch": true,
+      "supportsUrlContext": true,
+      "supportsComputerUse": true,
+      "supportsMcp": true,
+      "supportsPromptCaching": true,
+      "modalities": {
+        "input": ["text", "image", "audio", "video", "document"],
+        "output": ["text"]
+      },
+      "strengths": [
+        "reasoning",
+        "coding",
+        "vision",
+        "document",
+        "tool_use",
+        "search",
+        "math",
+        "analysis"
+      ],
+      "releaseDate": "November 10, 2026",
+      "lastUpdated": "November 10, 2026",
+      "costPer1kInputTokens": 0.004,
+      "costPer1kOutputTokens": 0.02,
+      "costPer1kCachedInputTokens": 0.0002,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh"],
+        "defaultEffort": "high"
+      },
+      "matchingModel": "gemini-4-carbon",
+      "family": "gemini"
+    },
+    "gemini-helium": {
+      "name": "Gemini Helium",
+      "description": "High-volume workload model with five thinking levels. Optimized for parallel subagents, computer use, and coding.",
+      "contextWindow": 1000000,
+      "maxTokens": 64000,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "supportsDocuments": true,
+      "supportsCodeExecution": true,
+      "supportsSearchGrounding": true,
+      "supportsComputerUse": true,
+      "supportsPromptCaching": true,
+      "modalities": {
+        "input": ["text", "image", "audio", "video", "document"],
+        "output": ["text"]
+      },
+      "strengths": ["coding", "reasoning", "vision", "document", "tool_use", "agents"],
+      "releaseDate": "December 18, 2026",
+      "lastUpdated": "December 18, 2026",
+      "costPer1kInputTokens": 0.0015,
+      "costPer1kOutputTokens": 0.0075,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh"],
+        "defaultEffort": "medium"
+      },
+      "matchingModel": "gemini-helium",
+      "family": "gemini"
+    },
+    "gemini-4-live": {
+      "name": "Gemini 4 Live",
+      "description": "Realtime voice model unifying fast dialogue and background reasoning. 2000+ voices, voice replication, proactive video.",
+      "contextWindow": 0,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text", "image", "audio", "video"],
+        "output": ["text", "audio"]
+      },
+      "strengths": ["audio", "vision", "video", "tool_use", "search"],
+      "releaseDate": "December 2, 2026",
+      "lastUpdated": "December 2, 2026",
+      "supportsSearchGrounding": true,
+      "supportsAudio": true,
+      "supportsRealtimeSession": true,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["minimal", "low", "medium", "high"],
+        "defaultEffort": "low"
+      },
+      "matchingModel": "gemini-4-live",
+      "family": "gemini"
+    },
+    "gemini-nano-banana-3": {
+      "name": "Nano Banana 3",
+      "description": "Image generation with native alpha transparency, layer decomposition, object segmentation, dense perception maps, and layered SVG output.",
+      "contextWindow": 65536,
+      "supportsToolCalls": true,
+      "supportsResponseFormat": false,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "maxTokens": 58982,
+      "modalities": {
+        "input": ["image", "text"],
+        "output": ["text", "image"]
+      },
+      "strengths": ["image", "creative", "vision", "document", "tool_use"],
+      "releaseDate": "December 8, 2026",
+      "reasoningConfig": {
+        "supportedEffortLevels": ["minimal", "medium", "high"],
+        "defaultEffort": "medium"
+      },
+      "lastUpdated": "December 8, 2026",
+      "supportsImageEdits": true,
+      "supportsSearchGrounding": true,
+      "matchingModel": "gemini-nano-banana-3",
+      "family": "gemini"
+    },
     "gemini-3.8-live": {
       "name": "Gemini 3.8 Live",
       "description": "Speech generation model for controllable voice, narration, and audio delivery",
@@ -98,6 +296,9 @@
       "supportsSearchGrounding": true,
       "supportsAudio": true,
       "supportsRealtimeSession": true,
+      "deprecated": true,
+      "deprecationMessage": "Upgrade to gemini-4-live or gemini-live-1.",
+      "replacementModel": "gemini-4-live",
       "matchingModel": "gemini-3.8-live",
       "family": "gemini"
     },
@@ -121,6 +322,9 @@
       "supportsSearchGrounding": true,
       "supportsAudio": true,
       "supportsRealtimeSession": true,
+      "deprecated": true,
+      "deprecationMessage": "Upgrade to gemini-4-live.",
+      "replacementModel": "gemini-4-live",
       "matchingModel": "gemini-3.8-live-extended-thinking",
       "family": "gemini"
     },
@@ -143,6 +347,9 @@
       "costPer1kOutputTokens": 0.021,
       "supportsStreaming": true,
       "supportsAudio": true,
+      "deprecated": true,
+      "deprecationMessage": "Use gemini-transcribe-live-1 instead.",
+      "replacementModel": "gemini-transcribe-live-1",
       "matchingModel": "gemini-3.5-transcribe-live",
       "family": "gemini"
     },
@@ -164,7 +371,31 @@
       "lastUpdated": "September 25, 2026",
       "costPer1kInputTokens": 0.002,
       "costPer1kOutputTokens": 0.012,
+      "deprecated": true,
+      "deprecationMessage": "Use gemini-transcribe-1 instead.",
+      "replacementModel": "gemini-transcribe-1",
       "matchingModel": "gemini-3.5-transcribe",
+      "family": "gemini"
+    },
+    "gemini-transcribe-1": {
+      "name": "Gemini Transcribe 1",
+      "description": "Speech-to-text with 8h audio, word-level timestamps, 8-speaker diarization, 1000-term custom vocabulary, 93 languages.",
+      "contextWindow": 98304,
+      "supportsToolCalls": false,
+      "supportsResponseFormat": false,
+      "supportsAttachments": false,
+      "supportsTemperature": true,
+      "maxTokens": 32768,
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "strengths": ["audio", "transcription", "document"],
+      "releaseDate": "December 10, 2026",
+      "lastUpdated": "December 10, 2026",
+      "costPer1kInputTokens": 0.00125,
+      "costPer1kOutputTokens": 0.0075,
+      "matchingModel": "gemini-transcribe-1",
       "family": "gemini"
     },
     "gemini-3.8-flash-lite-tts": {
@@ -236,7 +467,7 @@
     },
     "gemini-omni-1.2-flash": {
       "name": "Gemini Omni 1.2 Flash",
-      "description": "Omni-modal model for text, vision, audio, and multimodal agent tasks",
+      "description": "Video generation with native audio, conversational editing, keyframe interpolation, and consistency across reference images.",
       "contextWindow": 131072,
       "supportsToolCalls": false,
       "supportsResponseFormat": false,
@@ -254,9 +485,28 @@
       },
       "lastUpdated": "November 5, 2026",
       "costPer1kInputTokens": 0.0015,
-      "costPer1kOutputTokens": 0.009,
+      "costPer1kOutputTokens": 0.012,
       "matchingModel": "gemini-omni-1.2-flash",
       "family": "gemini"
+    },
+    "lyria-4": {
+      "name": "Lyria 4",
+      "description": "Music generation model producing full songs (45s-5min) with instrumental references, iterative stem editing, and SynthID provenance.",
+      "contextWindow": 0,
+      "maxTokens": 0,
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "modalities": {
+        "input": ["text", "audio"],
+        "output": ["audio"]
+      },
+      "strengths": ["audio", "creative"],
+      "releaseDate": "December 15, 2026",
+      "lastUpdated": "December 15, 2026",
+      "costPerRun": 0.1,
+      "matchingModel": "lyria-4",
+      "family": "lyria"
     }
   }
 }

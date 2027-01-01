@@ -15,7 +15,6 @@ import {
   useWorkspaces,
 } from "@ngriffin_uk/polychat-library-react";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
-import { toast } from "sonner";
 
 import { SignInEmptyState } from "../Account/SignInEmptyState.js";
 import { PageShell } from "../Shell/PageShell.js";
@@ -41,17 +40,8 @@ export function AttentionPage({ surface }: { surface: "chat" | "work" }) {
   );
   const decisionItems = decisions.data?.data ?? [];
   const loadError = tasks.error ?? decisions.error;
-  const updateReceipt = async (id: string, action: "read" | "dismiss") => {
-    try {
-      if (action === "read") {
-        await tasks.markRead([id]);
-      } else {
-        await tasks.dismiss([id]);
-      }
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to update this notification. Please try again."));
-    }
-  };
+  const updateReceipt = (id: string, action: "read" | "dismiss") =>
+    action === "read" ? tasks.markRead([id]) : tasks.dismiss([id]);
 
   return (
     <PageShell.Content className="max-w-5xl">
@@ -111,8 +101,8 @@ export function AttentionPage({ surface }: { surface: "chat" | "work" }) {
                   });
                 }
               }}
-              onRead={(item) => void updateReceipt(item.id, "read")}
-              onDismiss={(item) => void updateReceipt(item.id, "dismiss")}
+              onRead={(item) => updateReceipt(item.id, "read")}
+              onDismiss={(item) => updateReceipt(item.id, "dismiss")}
             />
           )}
         </div>

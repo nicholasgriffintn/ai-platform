@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://api.vultrinference.com/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://api.vultrinference.com/"
+    }
+  }
+}

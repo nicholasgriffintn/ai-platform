@@ -9,10 +9,9 @@ import type {
   SandboxRunInstructionKind,
   SandboxServiceAction,
 } from "@ngriffin_uk/polychat-schemas";
-import { generateId, getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
+import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import type { ProjectWorkbenchApprovalItem } from "@ngriffin_uk/polychat-utility-react";
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 interface InstructionInput {
   kind: SandboxRunInstructionKind;
@@ -59,9 +58,7 @@ export function useProjectWorkbenchControls(params: {
     onSuccess: async () => {
       await params.onChanged();
     },
-    onError: (error) => {
-      toast.error(getErrorMessage(error, "The run control could not be updated"));
-    },
+    meta: { errorToast: "The run control could not be updated" },
   });
   const submitInstruction = (input: Omit<InstructionInput, "idempotencyKey">) =>
     instructionMutation.mutateAsync({ ...input, idempotencyKey: generateId() });

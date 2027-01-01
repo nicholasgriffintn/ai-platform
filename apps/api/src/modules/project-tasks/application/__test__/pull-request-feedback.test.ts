@@ -81,7 +81,7 @@ describe("recordPullRequestCheck", () => {
     await check("failure", "lint");
 
     expect(mocks.sendFixUp).toHaveBeenCalledTimes(1);
-    expect(mocks.sendFixUp.mock.calls[0][2]).toMatchObject({ source: "ci", from: "CI" });
+    expect(mocks.sendFixUp.mock.calls[0]?.[2]).toMatchObject({ source: "ci", from: "CI" });
     expect(stored.details.pullRequest?.checks).toMatchObject({
       headSha: SHA,
       state: "failing",

@@ -67,6 +67,13 @@ export async function resolveTurnAdmission(
     return null;
   }
 
+  if (!env) {
+    throw new AssistantError(
+      "Turn admission requires an environment",
+      ErrorType.CONFIGURATION_ERROR,
+    );
+  }
+
   try {
     const userId = scope.user?.id;
     const provider = params.modelConfig?.provider ?? scope.provider;

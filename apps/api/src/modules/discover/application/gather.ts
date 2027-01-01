@@ -1,6 +1,7 @@
 import {
-  connectorOperationRequiresApproval,
-  getConnectorOperationConfig,
+  connectorOperationRequiresApprovalAsync,
+  getConnectorOperationConfigAsync,
+  type ComposioOperationsEnvironment,
 } from "@ngriffin_uk/polychat-ai-integrations";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { inlineTaskSteps, type TaskSteps } from "@ngriffin_uk/polychat-ai-workflows";
@@ -46,8 +47,10 @@ import {
 } from "~/modules/discover/domain/research";
 import {
   DISCOVER_SIGNALS,
+  isDiscoverConnectorSignal,
   isDiscoverPublicSignal,
   listDiscoverFeedSignals,
+  listDiscoverSignalOperations,
 } from "~/modules/discover/domain/signal-catalogue";
 import {
   isDiscoverQuotaError,
@@ -99,20 +102,53 @@ export interface DiscoverGatherSummary {
   topics: string[];
 }
 
-function supportsSignal(providerId: string, operation: string): boolean {
-  const provider = recipeConnectorProviderSchema.safeParse(providerId);
+async function buildSignalSupportLookup(
+  env: ComposioOperationsEnvironment,
+  signals: readonly DiscoverSignal[],
+): Promise<(providerId: string, operation: string) => boolean> {
+  const checks = new Map<string, Promise<boolean>>();
 
-  if (!provider.success) {
-    return false;
+  for (const signal of signals) {
+    const provider = recipeConnectorProviderSchema.safeParse(signal.providerId);
+
+    if (!provider.success) {
+      continue;
+    }
+
+    if (!isDiscoverConnectorSignal(signal)) {
+      continue;
+    }
+
+    for (const operation of listDiscoverSignalOperations(signal)) {
+      const key = `${provider.data}:${operation}`;
+
+      if (!checks.has(key)) {
+        checks.set(
+          key,
+          (async () => {
+            const config = await getConnectorOperationConfigAsync(env, provider.data, operation);
+
+            return (
+              config?.access === "read" &&
+              !config.destructive &&
+              !(await connectorOperationRequiresApprovalAsync(env, provider.data, operation))
+            );
+          })(),
+        );
+      }
+    }
   }
 
-  const config = getConnectorOperationConfig(provider.data, operation);
+  const resolved = new Map<string, boolean>();
 
-  return (
-    config?.access === "read" &&
-    !config.destructive &&
-    !connectorOperationRequiresApproval(provider.data, operation)
+  await Promise.all(
+    [...checks.entries()].map(async ([key, promise]) => {
+      resolved.set(key, await promise);
+    }),
   );
+
+  return (providerId: string, operation: string) =>
+    resolved.get(`${providerId}:${operation}`) ?? false;
 }
 
 export async function listConnectedDiscoverProviders(
@@ -137,12 +173,15 @@ export async function resolveDiscoverSignals(
     "location" | "excludedProviders" | "includedProviders" | "feeds"
   >,
 ) {
+  const signals = [...DISCOVER_SIGNALS, ...listDiscoverFeedSignals(settings.feeds)];
+  const supports = await buildSignalSupportLookup(context.env, signals);
+
   return selectDiscoverSignals({
-    signals: [...DISCOVER_SIGNALS, ...listDiscoverFeedSignals(settings.feeds)],
+    signals,
     connectedProviders: await listConnectedDiscoverProviders(context),
     excludedProviders: new Set(settings.excludedProviders),
     includedProviders: new Set([...settings.includedProviders, DISCOVER_FEED_PROVIDER_ID]),
-    supports: supportsSignal,
+    supports,
     hasLocation: Boolean(settings.location),
   });
 }

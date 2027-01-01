@@ -15,6 +15,7 @@ import {
   resolveSandboxDeliveryPolicy,
   type SkillAvailability,
 } from "@ngriffin_uk/polychat-schemas";
+import { utcCalendarDate } from "@ngriffin_uk/polychat-utility-core";
 import { trimTemplateWhitespace } from "@ngriffin_uk/polychat-utility-server/strings";
 
 import { APP_DESCRIPTION, APP_NAME } from "~/config/app";
@@ -44,7 +45,7 @@ export interface SystemPromptOptions {
 export type { PromptMemoryPolicy } from "@ngriffin_uk/polychat-ai-prompts";
 
 function asToday(): string {
-  return new Date().toISOString().split("T")[0];
+  return utcCalendarDate(new Date());
 }
 
 function toSandboxDeliveryLabel(options: ChatRequestOptions["sandbox"]): string {

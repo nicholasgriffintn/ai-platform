@@ -10,7 +10,7 @@ import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useDebouncedValue } from "@ngriffin_uk/polychat-utility-react";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { BucketImportDialog } from "../flows/BucketImportDialog.js";
 import { UploadWeightsDialog } from "../flows/UploadWeightsDialog.js";
 import { useModelsScope } from "../ModelsScope.js";
@@ -64,7 +64,8 @@ export function LibraryPlace() {
   const importResult = async (result: SourceSearchResult) => {
     setImportingRef(result.sourceRef);
 
-    const detail = await runWithToast("Pinned and queued for inspection", () =>
+    const detail = await toastOnSuccess(
+      "Pinned and queued for inspection",
       mutations.importAsset.mutateAsync({
         source: "huggingface",
         kind: result.kind,

@@ -12,8 +12,8 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import type { ConnectorOperationApprovalRecord } from "~/modules/connectors/infrastructure/ConnectorOperationApprovalRepository";
 import { ConnectorOperationApprovalRepository } from "~/modules/connectors/infrastructure/ConnectorOperationApprovalRepository";
+import type { ConnectorOperationApprovalRecord } from "~/modules/connectors/infrastructure/ConnectorOperationApprovalRepository";
 import type { ConversationManager } from "~/modules/conversations/application/manager";
 import { ConversationRunRepository } from "~/modules/conversations/infrastructure/ConversationRunRepository";
 import { MessageRepository } from "~/modules/conversations/infrastructure/MessageRepository";
@@ -213,28 +213,19 @@ function parseStoredToolCall(value: unknown, expectedId: string): StoredToolCall
 }
 
 function findReplayBoundary(messages: Message[], approvalId: string): ReplayBoundary {
-  let pendingIndex = -1;
-
-  for (let index = messages.length - 1; index >= 0; index--) {
-    const message = messages[index];
-
-    if (
+  const pendingIndex = messages.findLastIndex(
+    (message) =>
       message.role === "tool" &&
       message.name === TOOL_NAME &&
       message.status === "pending" &&
       message.data?.approvalRequired === true &&
-      message.data?.approvalId === approvalId
-    ) {
-      pendingIndex = index;
-      break;
-    }
-  }
+      message.data?.approvalId === approvalId,
+  );
+  const pending = messages[pendingIndex];
 
-  if (pendingIndex < 0) {
+  if (!pending) {
     failReplay("The approved connector action is missing from conversation history");
   }
-
-  const pending = messages[pendingIndex];
 
   if (!pending.id || !pending.tool_call_id) {
     failReplay();
@@ -242,9 +233,7 @@ function findReplayBoundary(messages: Message[], approvalId: string): ReplayBoun
 
   let call: StoredToolCall | null = null;
 
-  for (let index = pendingIndex - 1; index >= 0; index--) {
-    const candidate = messages[index];
-
+  for (const candidate of messages.slice(0, pendingIndex).toReversed()) {
     if (candidate.role !== "assistant" || !Array.isArray(candidate.tool_calls)) {
       continue;
     }

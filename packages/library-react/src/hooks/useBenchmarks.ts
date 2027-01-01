@@ -1,4 +1,5 @@
 import { benchmarksService } from "@ngriffin_uk/polychat-library-client";
+import { isActiveBenchmarkRunStatus } from "@ngriffin_uk/polychat-schemas";
 import type {
   BenchmarkId,
   BenchmarkOfficialOverview,
@@ -9,8 +10,7 @@ import type {
   RetryBenchmarkRunRequest,
   StartBenchmarkRunsRequest,
 } from "@ngriffin_uk/polychat-schemas";
-import { isActiveBenchmarkRunStatus } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
 export const BENCHMARKS_QUERY_KEY = "benchmarks";
 
@@ -31,50 +31,72 @@ function hasActiveOfficialRun(overview: BenchmarkOfficialOverview | undefined): 
   );
 }
 
-export function useBenchmarkIndex() {
-  return useQuery({
+export const benchmarkIndexQueryOptions = () =>
+  queryOptions({
     queryKey: [BENCHMARKS_QUERY_KEY, "index"],
     queryFn: () => benchmarksService.index(),
     staleTime: BOARD_STALE_TIME,
   });
+
+export function useBenchmarkIndex() {
+  return useQuery(benchmarkIndexQueryOptions());
 }
 
-export function useBenchmarkBoard(benchmarkId: BenchmarkId) {
-  return useQuery({
+export const benchmarkBoardQueryOptions = (benchmarkId: BenchmarkId) =>
+  queryOptions({
     queryKey: [BENCHMARKS_QUERY_KEY, "board", benchmarkId],
     queryFn: () => benchmarksService.board(benchmarkId),
     staleTime: BOARD_STALE_TIME,
   });
+
+export function useBenchmarkBoard(benchmarkId: BenchmarkId) {
+  return useQuery(benchmarkBoardQueryOptions(benchmarkId));
 }
 
-export function useBenchmarkEntrant(benchmarkId: BenchmarkId, modelId: string) {
-  return useQuery({
+export const benchmarkEntrantQueryOptions = (benchmarkId: BenchmarkId, modelId: string) =>
+  queryOptions({
     queryKey: [BENCHMARKS_QUERY_KEY, "entrant", benchmarkId, modelId],
     queryFn: () => benchmarksService.entrant(benchmarkId, modelId),
     staleTime: BOARD_STALE_TIME,
   });
+
+export function useBenchmarkEntrant(benchmarkId: BenchmarkId, modelId: string) {
+  return useQuery(benchmarkEntrantQueryOptions(benchmarkId, modelId));
 }
 
-export function useSharedBenchmarkRun(token: string) {
-  return useQuery({
+export const sharedBenchmarkRunQueryOptions = (token: string) =>
+  queryOptions({
     queryKey: [BENCHMARKS_QUERY_KEY, "shared", token],
     queryFn: () => benchmarksService.shared(token),
   });
+
+export function useSharedBenchmarkRun(token: string) {
+  return useQuery(sharedBenchmarkRunQueryOptions(token));
 }
+
+export const myBenchmarkRunsQueryOptions = () =>
+  queryOptions({
+    queryKey: [BENCHMARKS_QUERY_KEY, "mine"],
+    queryFn: () => benchmarksService.myRuns(),
+  });
 
 export function useMyBenchmarkRuns(enabled = true) {
   return useQuery({
-    queryKey: [BENCHMARKS_QUERY_KEY, "mine"],
-    queryFn: () => benchmarksService.myRuns(),
+    ...myBenchmarkRunsQueryOptions(),
     enabled,
     refetchInterval: (query) => (hasActiveRun(query.state.data) ? ACTIVE_RUN_POLL_MS : false),
   });
 }
 
-export function useBenchmarkRun(runId: string | null) {
-  return useQuery({
+export const benchmarkRunQueryOptions = (runId: string | null) =>
+  queryOptions({
     queryKey: [BENCHMARKS_QUERY_KEY, "run", runId],
     queryFn: () => benchmarksService.run(runId ?? ""),
+  });
+
+export function useBenchmarkRun(runId: string | null) {
+  return useQuery({
+    ...benchmarkRunQueryOptions(runId),
     enabled: Boolean(runId),
     refetchInterval: (query) => {
       const run = query.state.data?.run;
@@ -91,56 +113,51 @@ export function useBenchmarkEstimate() {
 }
 
 export function useStartBenchmarkRuns() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (request: StartBenchmarkRunsRequest) => benchmarksService.start(request),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [BENCHMARKS_QUERY_KEY, "mine"] }),
+    meta: { invalidates: [[BENCHMARKS_QUERY_KEY, "mine"]], awaitInvalidation: true },
   });
 }
 
 export function useShareBenchmarkRun() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({ runId, visibility }: { runId: string; visibility: BenchmarkVisibility }) =>
       benchmarksService.share(runId, visibility),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [BENCHMARKS_QUERY_KEY] }),
+    meta: { invalidates: [[BENCHMARKS_QUERY_KEY]], awaitInvalidation: true },
   });
 }
 
 export function useDeleteBenchmarkRun() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (runId: string) => benchmarksService.remove(runId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [BENCHMARKS_QUERY_KEY, "mine"] }),
+    meta: { invalidates: [[BENCHMARKS_QUERY_KEY, "mine"]], awaitInvalidation: true },
   });
 }
 
 export function useCancelBenchmarkRun() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (runId: string) => benchmarksService.cancel(runId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [BENCHMARKS_QUERY_KEY] }),
+    meta: { invalidates: [[BENCHMARKS_QUERY_KEY]], awaitInvalidation: true },
   });
 }
 
 export function useRetryBenchmarkRun() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({ runId, ...request }: RetryBenchmarkRunRequest & { runId: string }) =>
       benchmarksService.retry(runId, request),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [BENCHMARKS_QUERY_KEY] }),
+    meta: { invalidates: [[BENCHMARKS_QUERY_KEY]], awaitInvalidation: true },
   });
 }
 
-export function useOfficialBenchmarkOverview(enabled = true) {
-  return useQuery({
+export const officialBenchmarkOverviewQueryOptions = () =>
+  queryOptions({
     queryKey: [BENCHMARKS_QUERY_KEY, "official"],
     queryFn: () => benchmarksService.official(),
+  });
+
+export function useOfficialBenchmarkOverview(enabled = true) {
+  return useQuery({
+    ...officialBenchmarkOverviewQueryOptions(),
     enabled,
     refetchInterval: (query) =>
       hasActiveOfficialRun(query.state.data) ? ACTIVE_RUN_POLL_MS : false,
@@ -148,23 +165,23 @@ export function useOfficialBenchmarkOverview(enabled = true) {
 }
 
 export function useQueueOfficialBenchmarkRuns() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (request: QueueOfficialBenchmarkRunsRequest) =>
       benchmarksService.queueOfficial(request),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [BENCHMARKS_QUERY_KEY] }),
+    meta: { invalidates: [[BENCHMARKS_QUERY_KEY]], awaitInvalidation: true },
   });
 }
 
-export function useArenaPair(benchmarkId: BenchmarkId, enabled: boolean) {
-  return useQuery({
+export const arenaPairQueryOptions = (benchmarkId: BenchmarkId) =>
+  queryOptions({
     queryKey: [BENCHMARKS_QUERY_KEY, "arena", benchmarkId],
     queryFn: () => benchmarksService.arena(benchmarkId),
-    enabled,
     staleTime: Number.POSITIVE_INFINITY,
     refetchOnWindowFocus: false,
   });
+
+export function useArenaPair(benchmarkId: BenchmarkId, enabled: boolean) {
+  return useQuery({ ...arenaPairQueryOptions(benchmarkId), enabled });
 }
 
 export function useArenaVote() {

@@ -1,5 +1,9 @@
 import { isConnectorOperationSupported } from "@ngriffin_uk/polychat-ai-integrations";
 import { renderPrompt } from "@ngriffin_uk/polychat-ai-prompts";
+import {
+  RECIPE_EXCLUDED_CONNECTOR_PROVIDERS_KEY,
+  recipeConnectorProviderSchema,
+} from "@ngriffin_uk/polychat-schemas";
 import type {
   AssistantRecipe,
   AssistantRecipeConnection,
@@ -7,10 +11,6 @@ import type {
   RecipeConfigurationField,
   RecipeConnectorProvider,
   RecipeInstallation,
-} from "@ngriffin_uk/polychat-schemas";
-import {
-  RECIPE_EXCLUDED_CONNECTOR_PROVIDERS_KEY,
-  recipeConnectorProviderSchema,
 } from "@ngriffin_uk/polychat-schemas";
 
 import { RECIPE_LOOKUP_TOOL, RECIPE_SETUP_TOOL } from "./catalog/shared";
@@ -239,7 +239,7 @@ function buildRecipeConfigurationContext(
       ...savedFields.map(
         (field) =>
           `- ${field.label} (${field.key}): ${formatRecipeConfigurationValue(
-            configuration[field.key],
+            configuration[field.key] ?? null,
           )}`,
       ),
       "Use saved recipe configuration as defaults. Do not ask me to reconfirm saved configuration values.",
@@ -313,7 +313,7 @@ function buildConnectorSelectionGuidance(params: {
     );
   } else if (connected.length === 1) {
     lines.push(
-      `${connected[0].name} is the only connected service for this recipe. Use it automatically and do not ask which service to use.`,
+      `${connected[0]?.name} is the only connected service for this recipe. Use it automatically and do not ask which service to use.`,
     );
   } else if (connected.length > 1) {
     const names = connected.map((connection) => connection.name).join(", ");

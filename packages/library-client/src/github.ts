@@ -4,13 +4,14 @@ import {
   type AgentPullRequestRequest,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson } from "./resource.js";
+import { requestApi } from "./openapi-client.js";
 
 export async function openBranchPullRequest(
   request: AgentPullRequestRequest,
 ): Promise<AgentPullRequest> {
   return agentPullRequestSchema.parse(
-    await requestJson<unknown>("/connections/github/pull_requests", "POST", request, {
+    await requestApi("post", "/connections/github/pull_requests", {
+      body: request,
       timeoutMs: null,
     }),
   );

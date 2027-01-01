@@ -11,10 +11,6 @@ import { WorkspaceRepository } from "~/modules/workspaces/infrastructure/Workspa
 import { requireTeammateAccess, TEAMMATE_CAPABILITY_KIND } from "./access";
 import { archiveProjectTeammateContexts } from "./context-lifecycle";
 
-/**
- * A workspace default reaches every project, so removing one from a single project is recorded
- * as an exclusion rather than by deleting a grant that was never there.
- */
 export async function removeInheritedTeammateFromProject(
   context: ServiceContext,
   projectId: string,

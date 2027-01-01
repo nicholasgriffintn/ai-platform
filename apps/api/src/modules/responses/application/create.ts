@@ -10,7 +10,11 @@ import {
   type StoredItem,
 } from "@ngriffin_uk/polychat-schemas";
 
-import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import {
+  withRequestLocation,
+  type RequestLocation,
+  type ServiceContext,
+} from "~/infrastructure/context/serviceContext";
 import {
   enqueueTeammateRun,
   resumeTeammateRun,
@@ -29,7 +33,7 @@ export interface CreateResponseInput {
   anonymousUser?: AnonymousUser;
   executionCtx?: ExecutionContext;
   signal?: AbortSignal;
-  location?: { longitude?: number; latitude?: number };
+  location?: RequestLocation;
   platform?: string;
 }
 
@@ -80,7 +84,7 @@ export function completionToResponse(
 }
 
 export async function createResponse({
-  context,
+  context: requestContext,
   request,
   authority,
   user,
@@ -90,6 +94,7 @@ export async function createResponse({
   location,
   platform,
 }: CreateResponseInput): Promise<PlatformResponse | Response> {
+  const context = withRequestLocation(requestContext, location);
   const teammateId = request.agent?.type === "teammate" ? request.agent.id : undefined;
   const command = toResponseCommand(request, {
     platform,
@@ -115,7 +120,6 @@ export async function createResponse({
         anonymousUser,
         executionCtx,
         signal,
-        location: location ?? {},
       });
 
   if (result instanceof Response) {

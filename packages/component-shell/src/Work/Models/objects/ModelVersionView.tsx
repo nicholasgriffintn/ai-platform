@@ -34,7 +34,7 @@ import { downloadTextFile } from "@ngriffin_uk/polychat-utility-react";
 import { Download } from "lucide-react";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { DeployDialog } from "../flows/DeployDialog.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { ModelsSection } from "../ModelsSection.js";
@@ -60,31 +60,34 @@ function ExportActions({ versionId }: { versionId: string }) {
   const mutations = useModelPlatformMutations(workspaceId);
 
   const bom = (format: BomFormat) =>
-    runWithToast("Bill of materials exported", async () => {
-      const document = await mutations.exportBom.mutateAsync({ versionId, format });
-
-      downloadTextFile(
-        `ai-bom-${versionId}.${format === "spdx" ? "spdx" : "cdx"}.json`,
-        JSON.stringify(document, null, 2),
-        "application/json",
-      );
-    });
+    toastOnSuccess(
+      "Bill of materials exported",
+      mutations.exportBom.mutateAsync({ versionId, format }).then((document) => {
+        downloadTextFile(
+          `ai-bom-${versionId}.${format === "spdx" ? "spdx" : "cdx"}.json`,
+          JSON.stringify(document, null, 2),
+          "application/json",
+        );
+      }),
+    );
   const card = () =>
-    runWithToast("Model card exported", async () => {
-      const { markdown } = await mutations.exportCard.mutateAsync(versionId);
-
-      downloadTextFile(`model-card-${versionId}.md`, markdown, "text/markdown");
-    });
+    toastOnSuccess(
+      "Model card exported",
+      mutations.exportCard.mutateAsync(versionId).then(({ markdown }) => {
+        downloadTextFile(`model-card-${versionId}.md`, markdown, "text/markdown");
+      }),
+    );
   const trainingContent = () =>
-    runWithToast("Training content summary exported", async () => {
-      const summary = await mutations.exportTrainingContent.mutateAsync(versionId);
-
-      downloadTextFile(
-        `training-content-${versionId}.json`,
-        JSON.stringify(summary, null, 2),
-        "application/json",
-      );
-    });
+    toastOnSuccess(
+      "Training content summary exported",
+      mutations.exportTrainingContent.mutateAsync(versionId).then((summary) => {
+        downloadTextFile(
+          `training-content-${versionId}.json`,
+          JSON.stringify(summary, null, 2),
+          "application/json",
+        );
+      }),
+    );
 
   return (
     <OptionsMenu
@@ -141,14 +144,14 @@ function RevokeDialog({
       variant="destructive"
       isLoading={mutations.revokeVersion.isPending}
       onConfirm={() =>
-        void runWithToast(
+        void toastOnSuccess(
           (result) =>
             `Revoked: ${result.retiredRouteIds.length} routes retired, ${result.pausedDeploymentIds.length} deployments paused`,
-          () =>
-            mutations.revokeVersion.mutateAsync({
-              versionId,
-              input: { reason: reason || "Revoked by a governor" },
-            }),
+
+          mutations.revokeVersion.mutateAsync({
+            versionId,
+            input: { reason: reason || "Revoked by a governor" },
+          }),
         ).then(() => onOpenChange(false))
       }
     >
@@ -183,7 +186,8 @@ function VersionBody({ data }: { data: VersionDetail }) {
 
   const resolve = async (decision: ModelDecision, state: "approved" | "rejected" | "revoked") => {
     setBusyId(decision.id);
-    await runWithToast(`Decision ${state}`, () =>
+    await toastOnSuccess(
+      `Decision ${state}`,
       mutations.resolveDecision.mutateAsync({ decisionId: decision.id, input: { state } }),
     );
     setBusyId(null);
@@ -214,7 +218,8 @@ function VersionBody({ data }: { data: VersionDetail }) {
               variant="primary"
               disabled={mutations.requestDecision.isPending}
               onClick={() =>
-                void runWithToast(isBlocked ? "Exception requested" : "Approval requested", () =>
+                void toastOnSuccess(
+                  isBlocked ? "Exception requested" : "Approval requested",
                   mutations.requestDecision.mutateAsync({
                     versionId,
                     projectId: projectId ?? null,
@@ -236,9 +241,7 @@ function VersionBody({ data }: { data: VersionDetail }) {
               size="sm"
               variant="outline"
               onClick={() =>
-                void runWithToast("Inspection queued", () =>
-                  mutations.reinspect.mutateAsync(versionId),
-                )
+                void toastOnSuccess("Inspection queued", mutations.reinspect.mutateAsync(versionId))
               }
             >
               Re-inspect
@@ -328,9 +331,7 @@ function VersionBody({ data }: { data: VersionDetail }) {
               routes={data.routes}
               canGovern={can("deploy")}
               onRetire={(route) =>
-                void runWithToast("Route retired", () =>
-                  mutations.retireRoute.mutateAsync(route.id),
-                )
+                void toastOnSuccess("Route retired", mutations.retireRoute.mutateAsync(route.id))
               }
             />
           </ModelsSection>
@@ -343,7 +344,8 @@ function VersionBody({ data }: { data: VersionDetail }) {
                 suggestions={suggestions.data ?? []}
                 isRegistering={mutations.createRoute.isPending}
                 onRegister={(suggestion) =>
-                  void runWithToast("Route registered", () =>
+                  void toastOnSuccess(
+                    "Route registered",
                     mutations.createRoute.mutateAsync({
                       versionId,
                       provider: suggestion.provider,

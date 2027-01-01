@@ -4,6 +4,7 @@ export * from "./hooks/use-flag.js";
 export * from "./hooks/use-track-event.js";
 export * from "./PageViewTracker.js";
 export * from "./hooks/useActivity.js";
+export * from "./hooks/useMutationAction.js";
 export * from "./hooks/useAgentApprovals.js";
 export * from "./hooks/useAgentWorktree.js";
 export * from "./hooks/useApiKeys.js";
@@ -88,6 +89,7 @@ export * from "./hooks/useSandbox.js";
 export * from "./hooks/useSavedItems.js";
 export * from "./hooks/useCorrections.js";
 export * from "./hooks/useSharedConversation.js";
+export * from "./hooks/useSharedOutput.js";
 export * from "./hooks/useSharedTeammates.js";
 export * from "./hooks/useSkills.js";
 export * from "./hooks/useSkillGuides.js";
@@ -240,6 +242,8 @@ import { noopSurfaceAnalytics, type SurfaceAnalytics } from "@ngriffin_uk/polych
 import { QueryClient, QueryClientProvider, type QueryClientConfig } from "@tanstack/react-query";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
+import { createPolychatMutationCache } from "./lib/mutations/mutation-cache.js";
+
 export interface PolychatProviderProps {
   children: ReactNode;
   queryClient?: QueryClient;
@@ -248,6 +252,7 @@ export interface PolychatProviderProps {
 
 export function createPolychatQueryClient(config: QueryClientConfig = {}): QueryClient {
   return new QueryClient({
+    mutationCache: createPolychatMutationCache(),
     ...config,
     defaultOptions: {
       ...config.defaultOptions,
@@ -285,6 +290,8 @@ export function useAnalytics(): SurfaceAnalytics {
   return useContext(AnalyticsContext);
 }
 
+export * from "./lib/mutations/mutation-meta.js";
+export { createPolychatMutationCache } from "./lib/mutations/mutation-cache.js";
 export * from "./hooks/useBrowserSession.js";
 export * from "./hooks/useKnowledge.js";
 export * from "./hooks/useKnowledgeSyncs.js";

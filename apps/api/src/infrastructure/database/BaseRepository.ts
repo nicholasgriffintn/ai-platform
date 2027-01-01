@@ -1,8 +1,13 @@
 import { recordD1ResultMeta } from "@ngriffin_uk/polychat-ai-billing";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import { chunkArray } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { chunkArray, isNonEmptyArray } from "@ngriffin_uk/polychat-utility-core";
+import {
+  AssistantError,
+  ErrorType,
+  getErrorMessage,
+} from "@ngriffin_uk/polychat-utility-server/errors";
 import { timeServerPhase } from "@ngriffin_uk/polychat-utility-server/server-timing";
+import type { BatchItem } from "drizzle-orm/batch";
 
 import { createDatabaseClient, type DatabaseClient } from "~/infrastructure/database/client";
 import { QueryBuilder } from "~/infrastructure/database/QueryBuilder";
@@ -28,11 +33,15 @@ export abstract class BaseRepository<Environment extends Pick<IEnv, "DB"> = IEnv
     this.database = createDatabaseClient(env.DB);
   }
 
-  protected async runQuery<T>(query: string, params: any[], returnFirst: true): Promise<T | null>;
-  protected async runQuery<T>(query: string, params?: any[], returnFirst?: false): Promise<T[]>;
   protected async runQuery<T>(
     query: string,
-    params: any[] = [],
+    params: unknown[],
+    returnFirst: true,
+  ): Promise<T | null>;
+  protected async runQuery<T>(query: string, params?: unknown[], returnFirst?: false): Promise<T[]>;
+  protected async runQuery<T>(
+    query: string,
+    params: unknown[] = [],
     returnFirst = false,
   ): Promise<T | T[] | null> {
     if (!this.env.DB) {
@@ -44,25 +53,40 @@ export abstract class BaseRepository<Environment extends Pick<IEnv, "DB"> = IEnv
       const bound = stmt.bind(...params);
 
       if (returnFirst) {
-        const result = await timeServerPhase("db", () => bound.first());
-
-        return result as T | null;
+        return await timeServerPhase("db", () => bound.first<T>());
       }
 
-      const result = await timeServerPhase("db", () => bound.all());
+      const result = await timeServerPhase("db", () => bound.all<T>());
 
       recordD1ResultMeta(result.meta);
 
-      return result.results as T[];
-    } catch (error: any) {
+      return result.results;
+    } catch (error) {
       logger.error("Database query error:", { error });
       throw new AssistantError(
-        `Error executing database query: ${error.message}`,
+        `Error executing database query: ${getErrorMessage(error)}`,
         ErrorType.UNKNOWN_ERROR,
         500,
         { originalError: error },
       );
     }
+  }
+
+  protected requireWrittenRow<TRow>(row: TRow | null | undefined): TRow {
+    if (row === null || row === undefined) {
+      throw new AssistantError(
+        "The database did not return the saved row",
+        ErrorType.DATABASE_ERROR,
+      );
+    }
+
+    return row;
+  }
+
+  protected async executeStatements<TStatement extends BatchItem<"sqlite">>(
+    statements: TStatement[],
+  ): Promise<TStatement["_"]["result"][]> {
+    return isNonEmptyArray(statements) ? this.database.batch(statements) : [];
   }
 
   protected static rowsPerInsert(columnCount: number): number {
@@ -84,7 +108,7 @@ export abstract class BaseRepository<Environment extends Pick<IEnv, "DB"> = IEnv
     return (await Promise.all(pages.map(select))).flat();
   }
 
-  protected async executeRun(query: string, params: any[] = []): Promise<D1Result> {
+  protected async executeRun(query: string, params: unknown[] = []): Promise<D1Result> {
     if (!this.env.DB) {
       throw new AssistantError("DB is not configured in executeRun", ErrorType.CONFIGURATION_ERROR);
     }
@@ -103,14 +127,14 @@ export abstract class BaseRepository<Environment extends Pick<IEnv, "DB"> = IEnv
       }
 
       return result;
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof AssistantError) {
         throw error;
       }
 
       logger.error("Database execution error:", { error });
       throw new AssistantError(
-        `Error executing database operation: ${error.message}`,
+        `Error executing database operation: ${getErrorMessage(error)}`,
         ErrorType.UNKNOWN_ERROR,
         500,
         { originalError: error },
@@ -133,14 +157,14 @@ export abstract class BaseRepository<Environment extends Pick<IEnv, "DB"> = IEnv
       }
 
       return results;
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof AssistantError) {
         throw error;
       }
 
       logger.error("Database transaction error:", { error });
       throw new AssistantError(
-        `Error executing database transaction: ${error.message}`,
+        `Error executing database transaction: ${getErrorMessage(error)}`,
         ErrorType.UNKNOWN_ERROR,
         500,
         { originalError: error },
@@ -287,6 +311,7 @@ export abstract class BaseRepository<Environment extends Pick<IEnv, "DB"> = IEnv
 
       if (Array.isArray(value)) {
         if (value.length === 0) {
+          clauses.push("1 = 0");
           continue;
         }
 

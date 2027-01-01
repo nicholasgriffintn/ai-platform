@@ -17,3 +17,14 @@ export const updateProviderCredentialsSchema = z.object({
   secretKey: z.string().nullable().optional(),
   configuration: z.record(z.string(), z.unknown()).optional(),
 });
+
+export const apiKeySummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  created_at: z.string(),
+});
+
+export const createdApiKeySchema = apiKeySummarySchema.extend({ apiKey: z.string() });
+
+export type ApiKeySummary = z.infer<typeof apiKeySummarySchema>;
+export type CreatedApiKey = z.infer<typeof createdApiKeySchema>;

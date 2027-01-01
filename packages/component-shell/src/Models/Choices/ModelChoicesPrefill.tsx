@@ -14,7 +14,6 @@ import {
 } from "@ngriffin_uk/polychat-schemas";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 const PRIORITY_OPTIONS = [
   { id: "value", label: "Best value" },
@@ -54,16 +53,10 @@ export function ModelChoicesPrefill({
   const run = (next: { provider?: string; priority?: SystemModelPriority }) => {
     const resolvedProvider = next.provider ?? provider;
 
-    suggest.mutate(
-      {
-        priority: next.priority ?? priority,
-        ...(resolvedProvider ? { provider: resolvedProvider } : {}),
-      },
-      {
-        onError: (error) =>
-          toast.error("Couldn't work out suggestions", { description: error.message }),
-      },
-    );
+    suggest.mutate({
+      priority: next.priority ?? priority,
+      ...(resolvedProvider ? { provider: resolvedProvider } : {}),
+    });
   };
 
   return (

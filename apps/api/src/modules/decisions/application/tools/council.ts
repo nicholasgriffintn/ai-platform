@@ -62,12 +62,14 @@ function resolveMembers(requested: unknown): PanelMember[] {
   return members.length > 0 ? members : resolveMembers(DEFAULT_COUNCIL_MEMBER_IDS);
 }
 
-function openingMemberId(members: readonly PanelMember[]): string {
-  return (members.find((member) => member.id === "chair") ?? members[0]).id;
-}
+function preferredMemberId(members: readonly PanelMember[], preferredId: string): string {
+  const member = members.find(({ id }) => id === preferredId) ?? members[0];
 
-function concludingMemberId(members: readonly PanelMember[]): string {
-  return (members.find((member) => member.id === "synthesiser") ?? members[0]).id;
+  if (!member) {
+    throw new AssistantError("A council needs at least one member", ErrorType.PARAMS_ERROR, 400);
+  }
+
+  return member.id;
 }
 
 function buildTurnResponse(turn: PanelTurn) {
@@ -134,8 +136,8 @@ export const run_council: ApiToolDefinition = {
       provider: request.request?.provider,
       question: String(args.question),
       members,
-      openingMemberId: openingMemberId(members),
-      concludingMemberId: concludingMemberId(members),
+      openingMemberId: preferredMemberId(members, "chair"),
+      concludingMemberId: preferredMemberId(members, "synthesiser"),
       turnBrief: TURN_BRIEF,
       conclusionBrief: CONCLUSION_BRIEF,
       maxTurns: Number(args.maxTurns) || MAX_COUNCIL_TURNS,

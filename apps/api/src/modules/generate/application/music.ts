@@ -39,7 +39,7 @@ export async function generateMusic({
   env?: IEnv;
   context?: ServiceContext;
   args: MusicGenerationParams;
-  user: IUser;
+  user?: IUser;
 }): Promise<MusicResponse> {
   try {
     const serviceContext = resolveServiceContext({ context, env, user });

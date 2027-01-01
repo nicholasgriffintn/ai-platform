@@ -5,14 +5,16 @@ import { fetchAIResponse } from "../../../fetch.js";
 import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../../../gateway.js";
 import type { ProviderStorage } from "../../../host.js";
 import { trackProviderMetrics } from "../../../metrics.js";
-import type { ChatCompletionParameters } from "../../../types/index.js";
+import type { ProviderResponse, ChatCompletionParameters } from "../../../types/index.js";
 import { parseDelimitedCredentials } from "../../../utils/helpers.js";
+import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
 export class AzureOpenAIProvider extends BaseProvider {
   name = "azure-openai";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = compatibleAdapter;
 
   protected getProviderKeyName(): string {
     return "AZURE_API_KEY";
@@ -134,7 +136,7 @@ export class AzureOpenAIProvider extends BaseProvider {
     return await this.defaultMapParameters(params, storageService, assetsUrl);
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     this.validateParams(params);
 
     const model = params.model;

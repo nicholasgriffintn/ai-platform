@@ -1,7 +1,7 @@
 import { Button, cn } from "@ngriffin_uk/polychat-component-ui";
 import { useDisagreeWithPolyHandoff, usePolyAgenda } from "@ngriffin_uk/polychat-library-react";
 import type { PolyAgendaItem, PolyHandoffJudgement } from "@ngriffin_uk/polychat-schemas";
-import { formatProbabilityPercent, getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
+import { formatProbabilityPercent } from "@ngriffin_uk/polychat-utility-core";
 import { toast } from "sonner";
 
 const VISIBLE_ITEMS = 3;
@@ -98,7 +98,6 @@ export function PolyAgendaStrip() {
   const disagreeWith = (item: PolyAgendaItem) => {
     disagree.mutate(item.id, {
       onSuccess: () => toast.success(`Poly will tell you when “${item.title}” has a result`),
-      onError: (error) => toast.error(getErrorMessage(error, "Poly could not take that on board")),
     });
   };
 

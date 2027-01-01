@@ -12,7 +12,7 @@ import type {
   RemoteApp,
   RemoteAppListResponse,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { capabilityCatalogQueryKey } from "./useCapabilityCatalog.js";
 
@@ -27,26 +27,34 @@ const withRenderableIcon = (app: RemoteApp): RemoteApp =>
     ? { ...app, icon: "app" }
     : app;
 
+export const remoteAppsQueryOptions = () =>
+  queryOptions({
+    queryKey: REMOTE_APPS_QUERY_KEY,
+    queryFn: fetchRemoteApps,
+    staleTime: REMOTE_APPS_STALE_TIME,
+  });
+
 export function useRemoteApps(options: { enabled?: boolean } = {}) {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
   const isAuthenticationLoading = useChatStore((state) => state.isAuthenticationLoading);
 
   return useQuery({
-    queryKey: REMOTE_APPS_QUERY_KEY,
-    queryFn: fetchRemoteApps,
+    ...remoteAppsQueryOptions(),
     select: (response) => response.apps.map(withRenderableIcon),
     enabled: (options.enabled ?? true) && isAuthenticated && !isAuthenticationLoading,
-    staleTime: REMOTE_APPS_STALE_TIME,
   });
 }
 
-export function useRemoteAppView(entry: RemoteAppEntry) {
-  return useQuery({
+export const remoteAppViewQueryOptions = (entry: RemoteAppEntry) =>
+  queryOptions({
     queryKey: ["remoteAppView", entry.server, entry.tool] as const,
     queryFn: () => openMcpAppEntry({ integration: entry.server, tool: entry.tool }),
     refetchOnWindowFocus: false,
     retry: false,
   });
+
+export function useRemoteAppView(entry: RemoteAppEntry) {
+  return useQuery(remoteAppViewQueryOptions(entry));
 }
 
 const withEnabled =

@@ -110,7 +110,9 @@ export type ChatCompletionParameters = Omit<ProviderChatCompletionParameters, "e
 };
 
 export type CoreChatOptions = ChatCompletionParameters & {
-  anonymousUser?: any;
+  anonymousUser?: AnonymousUser;
   context?: ServiceContext;
   stream_prelude_events?: ResponseEventInput[];
 };
+
+export type ChatTurnOptions = CoreChatOptions & { completion_id: string };

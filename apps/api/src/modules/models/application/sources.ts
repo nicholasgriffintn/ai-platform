@@ -64,9 +64,11 @@ export async function listSourcedModels(
   env: IEnv,
   userId: number,
 ): Promise<Record<string, ModelConfigItem>> {
-  const listed = await Promise.all(modelSources.map((source) => source.list?.(env, userId)));
+  const listed = await Promise.all(
+    modelSources.flatMap((source) => (source.list ? [source.list(env, userId)] : [])),
+  );
 
-  return Object.assign({}, ...listed.filter(Boolean));
+  return Object.assign({}, ...listed);
 }
 
 export async function loadModelStandings(

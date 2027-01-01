@@ -50,7 +50,7 @@ export class ModelEvalRepository extends BaseRepository<Pick<IEnv, "DB">> {
       )
       .returning(modelEvalSuite);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async getSuite(workspaceId: string, suiteId: string): Promise<ModelEvalSuiteRecord | null> {
@@ -136,7 +136,7 @@ export class ModelEvalRepository extends BaseRepository<Pick<IEnv, "DB">> {
       await publishModelPlatformChanged(this.env, suite?.workspace_id);
     }
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async getRun(runId: string): Promise<ModelEvalRunRecord | null> {

@@ -1,11 +1,10 @@
-import { SCHEDULES } from "~/config/schedules";
 import { reapComposioConnectorSessions } from "~/modules/connectors/application/composio-cleanup";
 import { deleteExpiredConnectorOperationApprovals } from "~/modules/connectors/application/connector-approval-cleanup";
 import { defineSchedule, type AppWorkflows } from "~/modules/queue/application/workflows";
 
 export function registerConnectorsQueue(workflows: AppWorkflows): void {
   workflows.every(
-    SCHEDULES.RECIPE_EXECUTION,
+    "*/15 * * * *",
     defineSchedule({
       name: "composio-session-reaper",
       run: async ({ env }) => {
@@ -15,7 +14,7 @@ export function registerConnectorsQueue(workflows: AppWorkflows): void {
   );
 
   workflows.every(
-    SCHEDULES.RECIPE_EXECUTION,
+    "*/15 * * * *",
     defineSchedule({
       name: "connector-approval-cleanup",
       run: async ({ env }) => {

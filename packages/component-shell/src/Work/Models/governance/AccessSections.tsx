@@ -13,7 +13,7 @@ import {
 import { downloadTextFile } from "@ngriffin_uk/polychat-utility-react";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { ModelsSection } from "../ModelsSection.js";
 
@@ -93,7 +93,8 @@ function PermissionsEditor({ permissions }: { permissions: ModelPermissions }) {
           variant="secondary"
           disabled={mutations.savePermissions.isPending}
           onClick={() =>
-            void runWithToast("Permissions saved", () =>
+            void toastOnSuccess(
+              "Permissions saved",
               mutations.savePermissions.mutateAsync({ grants, separationOfDuties: separation }),
             )
           }
@@ -132,15 +133,16 @@ export function AuditSection() {
   const mutations = useModelPlatformMutations(workspaceId);
 
   const exportInventory = () =>
-    runWithToast("Inventory exported", async () => {
-      const inventory = await mutations.exportInventory.mutateAsync();
-
-      downloadTextFile(
-        `ai-inventory-${inventory.generatedAt.slice(0, 10)}.json`,
-        JSON.stringify(inventory, null, 2),
-        "application/json",
-      );
-    });
+    toastOnSuccess(
+      "Inventory exported",
+      mutations.exportInventory.mutateAsync().then((inventory) => {
+        downloadTextFile(
+          `ai-inventory-${inventory.generatedAt.slice(0, 10)}.json`,
+          JSON.stringify(inventory, null, 2),
+          "application/json",
+        );
+      }),
+    );
 
   return (
     <ModelsSection

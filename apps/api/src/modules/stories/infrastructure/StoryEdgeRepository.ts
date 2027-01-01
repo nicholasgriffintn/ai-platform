@@ -1,6 +1,9 @@
 import type { StoryEdgeKind } from "@ngriffin_uk/polychat-schemas";
+import { desc, eq, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { storyEdge } from "~/infrastructure/database/schema";
+import { excluded } from "~/infrastructure/database/sql";
 
 export interface StoryEdgeRecord {
   from_story_id: string;
@@ -20,33 +23,39 @@ export interface StoryEdgeInsert {
 
 export class StoryEdgeRepository extends BaseRepository {
   async listFrom(storyId: string, limit: number): Promise<StoryEdgeRecord[]> {
-    return this.runQuery<StoryEdgeRecord>(
-      `SELECT from_story_id, to_story_id, kind, score FROM story_edge
-       WHERE from_story_id = ? ORDER BY score DESC LIMIT ?`,
-      [storyId, limit],
-    );
+    return this.database
+      .select({
+        from_story_id: storyEdge.from_story_id,
+        to_story_id: storyEdge.to_story_id,
+        kind: storyEdge.kind,
+        score: storyEdge.score,
+      })
+      .from(storyEdge)
+      .where(eq(storyEdge.from_story_id, storyId))
+      .orderBy(desc(storyEdge.score))
+      .limit(limit);
   }
 
   async upsertMany(edges: readonly StoryEdgeInsert[]): Promise<void> {
-    if (edges.length === 0) {
-      return;
-    }
-
-    await this.executeBatch(
+    await this.executeStatements(
       edges.map((edge) =>
-        this.env.DB.prepare(
-          `INSERT INTO story_edge (from_story_id, to_story_id, kind, score, created_by, created_at)
-           VALUES (?, ?, ?, ?, ?, ?)
-           ON CONFLICT (from_story_id, to_story_id) DO UPDATE SET kind = excluded.kind,
-             score = MAX(story_edge.score, excluded.score)`,
-        ).bind(
-          edge.fromStoryId,
-          edge.toStoryId,
-          edge.kind,
-          edge.score,
-          edge.createdBy,
-          edge.createdAt,
-        ),
+        this.database
+          .insert(storyEdge)
+          .values({
+            from_story_id: edge.fromStoryId,
+            to_story_id: edge.toStoryId,
+            kind: edge.kind,
+            score: edge.score,
+            created_by: edge.createdBy,
+            created_at: edge.createdAt,
+          })
+          .onConflictDoUpdate({
+            target: [storyEdge.from_story_id, storyEdge.to_story_id],
+            set: {
+              kind: excluded(storyEdge.kind),
+              score: sql`MAX(${storyEdge.score}, ${excluded(storyEdge.score)})`,
+            },
+          }),
       ),
     );
   }

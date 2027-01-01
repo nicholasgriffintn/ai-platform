@@ -9,6 +9,7 @@ const github = new Hono<{ Bindings: IEnv }>();
 
 addRoute(github, "post", "/", {
   tags: ["webhooks"],
+  responses: { 200: { description: "Accepted", mediaTypes: ["application/json"] } },
   handler: async ({ raw }) => {
     const result = await handleGithubWebhook({
       context: getServiceContext(raw),

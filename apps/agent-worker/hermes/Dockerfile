@@ -1,6 +1,6 @@
 FROM docker.io/library/node:26-trixie-slim
 
-ENV HERMES_VERSION=v2026.9.24
+ENV HERMES_VERSION=v1.1.3
 ENV HERMES_HOME=/workspace/hermes
 
 RUN apt-get update \
@@ -12,11 +12,11 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=ghcr.io/astral-sh/uv:0.12.10 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 
 RUN git clone --depth 1 --branch "${HERMES_VERSION}" https://github.com/NousResearch/hermes-agent.git /opt/hermes-agent \
     && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.12 /opt/hermes-venv \
-    && uv pip install --no-cache --compile-bytecode --python /opt/hermes-venv/bin/python -e /opt/hermes-agent "aiohttp==3.14.3" \
+    && uv pip install --no-cache --compile-bytecode --python /opt/hermes-venv/bin/python -e /opt/hermes-agent "aiohttp==3.14.5" \
     && (/opt/hermes-venv/bin/python -m compileall -q /opt/hermes-agent || true) \
     && ln -sf /opt/hermes-venv/bin/hermes /usr/local/bin/hermes \
     && hermes --help > /dev/null
@@ -31,7 +31,7 @@ RUN mkdir -p "${HERMES_HOME}" \
 WORKDIR /opt/daemon
 
 RUN printf '{"private":true,"type":"module"}' > package.json \
-    && npm install --omit=peer agents@0.28.0 zod@4.6.5 \
+    && npm install --omit=peer agents@0.38.1 zod@4.6.7 \
     && npm cache clean --force
 
 COPY daemon.ts start-hermes.sh /opt/daemon/

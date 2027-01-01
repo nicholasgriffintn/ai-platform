@@ -1,4 +1,4 @@
-import { connectorOperationRequiresApproval } from "@ngriffin_uk/polychat-ai-integrations";
+import { connectorOperationRequiresApprovalAsync } from "@ngriffin_uk/polychat-ai-integrations";
 import { ownsResource } from "@ngriffin_uk/polychat-library-policy";
 import type { RecipeConnectorProvider } from "@ngriffin_uk/polychat-schemas";
 import { canonicalJson, isDeadlinePassed } from "@ngriffin_uk/polychat-utility-core";
@@ -107,7 +107,13 @@ export async function authoriseConnectorOperation(params: {
   scope: ConnectorRunScope;
   approvalId?: string;
 }): Promise<ConnectorOperationApprovalDecision> {
-  if (!connectorOperationRequiresApproval(params.provider, params.operation)) {
+  if (
+    !(await connectorOperationRequiresApprovalAsync(
+      params.context.env,
+      params.provider,
+      params.operation,
+    ))
+  ) {
     return { required: false, approved: true };
   }
 

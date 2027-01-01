@@ -159,8 +159,10 @@ export async function snapshotSiteConnector(
     site.project,
   );
 
-  if (proposed.issues.length) {
-    throw new AssistantError(proposed.issues[0].message, ErrorType.PARAMS_ERROR, 400);
+  const [issue] = proposed.issues;
+
+  if (issue) {
+    throw new AssistantError(issue.message, ErrorType.PARAMS_ERROR, 400);
   }
 
   const completionId = context.connectorRunId;

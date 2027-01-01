@@ -24,14 +24,14 @@ function headerValues(email: Email, key: string): string[] {
 }
 
 function senderAddress(email: Email): string | null {
-  const fromHeaders = headerValues(email, "from");
+  const [fromHeader, ...otherFromHeaders] = headerValues(email, "from");
 
-  if (fromHeaders.length !== 1) {
+  if (!fromHeader || otherFromHeaders.length > 0) {
     return null;
   }
 
-  const addresses = addressParser(fromHeaders[0], { flatten: true });
-  const address = addresses.length === 1 ? addresses[0].address?.toLowerCase() : undefined;
+  const addresses = addressParser(fromHeader, { flatten: true });
+  const address = addresses.length === 1 ? addresses[0]?.address?.toLowerCase() : undefined;
 
   return address && emailChannelAddressSchema.safeParse(address).success ? address : null;
 }

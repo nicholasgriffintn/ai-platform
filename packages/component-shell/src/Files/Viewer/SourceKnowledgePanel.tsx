@@ -129,9 +129,7 @@ export function SourceKnowledgePanel({
   }
 
   const change = (controls: Parameters<typeof actions.controls.mutate>[0]) =>
-    actions.controls.mutate(controls, {
-      onError: (failure) => toast.error(getErrorMessage(failure, "That change did not stick.")),
-    });
+    actions.controls.mutate(controls);
   const topics = state.collections.filter((collection) => collection.kind === "topic");
   const entities = state.collections.filter((collection) => collection.kind === "entity");
   const folders = state.collections.filter(

@@ -19,7 +19,7 @@ export interface CanvasModel {
   provider: string;
   costPerRun?: number;
   requiresReferenceImage?: boolean;
-  modalities: {
+  modalities?: {
     input: string[];
     output?: string[];
   };

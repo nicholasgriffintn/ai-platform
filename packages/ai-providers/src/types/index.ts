@@ -7,3 +7,4 @@ export * from "./reranking.js";
 export * from "./search.js";
 export * from "./streaming.js";
 export type { ProviderEnv, ProviderRequestContext, ProviderUser } from "../env.js";
+export * from "./provider-response.js";

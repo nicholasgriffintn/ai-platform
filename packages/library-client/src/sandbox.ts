@@ -1,7 +1,7 @@
 import {
+  sandboxRunControlSchema,
   sandboxRunInstructionSchema,
   type ConnectSandboxInstallationInput,
-  type ListPage,
   type CreateSandboxPreviewRequest,
   type CreateSandboxConnectionInput,
   type SandboxConnection,
@@ -17,74 +17,34 @@ import {
   type UpdateSandboxRunControl,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { apiService } from "./api-service.js";
-import { actOnEnvironment, environmentPath, environments } from "./environments.js";
-import { fetchApi } from "./fetch-wrapper.js";
-import { createApiErrorFromResponse, returnFetchedData } from "./http.js";
-import { requestJson } from "./resource.js";
+import { actOnEnvironment } from "./environments.js";
+import { listApiItems, requestApi } from "./openapi-client.js";
 
 export async function fetchSandboxConnections(): Promise<{
   connections: SandboxConnection[];
   installConfig: SandboxInstallConfig;
 }> {
-  const page = await requestJson<
-    ListPage<SandboxConnection> & { install_config: SandboxInstallConfig }
-  >("/connections/github", "GET");
+  const page = await requestApi("get", "/connections/github");
 
   return { connections: page.data, installConfig: page.install_config };
 }
 
 export async function upsertSandboxConnection(input: CreateSandboxConnectionInput): Promise<void> {
-  const headers = await apiService.getHeaders();
-  const response = await fetchApi("/connections/github", {
-    method: "POST",
-    headers,
-    body: input,
-  });
-
-  if (!response.ok) {
-    throw await createApiErrorFromResponse(
-      response,
-      `Failed to save sandbox connection: ${response.statusText}`,
-    );
-  }
+  await requestApi("post", "/connections/github", { body: input });
 }
 
 export async function connectSandboxInstallation(
   input: ConnectSandboxInstallationInput,
 ): Promise<void> {
-  const headers = await apiService.getHeaders();
-  const response = await fetchApi("/connections/github", {
-    method: "POST",
-    headers,
-    body: input,
-  });
-
-  if (!response.ok) {
-    throw await createApiErrorFromResponse(
-      response,
-      `Failed to connect GitHub installation: ${response.statusText}`,
-    );
-  }
+  await requestApi("post", "/connections/github", { body: input });
 }
 
 export async function fetchSandboxConnectionRepositories(
   installationId: number,
 ): Promise<string[]> {
-  const headers = await apiService.getHeaders();
-  const response = await fetchApi(`/connections/github/${installationId}/repositories`, {
-    method: "GET",
-    headers,
+  const data = await requestApi("get", "/connections/github/{installation_id}/repositories", {
+    path: { installation_id: installationId },
   });
-
-  if (!response.ok) {
-    throw await createApiErrorFromResponse(
-      response,
-      `Failed to fetch sandbox repositories: ${response.statusText}`,
-    );
-  }
-
-  const data = await returnFetchedData<{ repositories: string[] }>(response);
 
   return data.repositories ?? [];
 }
@@ -93,34 +53,16 @@ export async function updateSandboxConnectionRepositories(
   installationId: number,
   input: SandboxConnectionRepositoriesPayload,
 ): Promise<void> {
-  const headers = await apiService.getHeaders();
-  const response = await fetchApi(`/connections/github/${installationId}/repositories`, {
-    method: "PATCH",
-    headers,
+  await requestApi("patch", "/connections/github/{installation_id}/repositories", {
+    path: { installation_id: installationId },
     body: input,
   });
-
-  if (!response.ok) {
-    throw await createApiErrorFromResponse(
-      response,
-      `Failed to update sandbox repositories: ${response.statusText}`,
-    );
-  }
 }
 
 export async function deleteSandboxConnection(installationId: number): Promise<void> {
-  const headers = await apiService.getHeaders();
-  const response = await fetchApi(`/connections/github/${installationId}`, {
-    method: "DELETE",
-    headers,
+  await requestApi("delete", "/connections/github/{installation_id}", {
+    path: { installation_id: installationId },
   });
-
-  if (!response.ok) {
-    throw await createApiErrorFromResponse(
-      response,
-      `Failed to delete sandbox connection: ${response.statusText}`,
-    );
-  }
 }
 
 export async function submitSandboxRunInstruction(params: {
@@ -136,46 +78,41 @@ export async function submitSandboxRunInstruction(params: {
   timeoutSeconds?: number;
   escalateAfterSeconds?: number;
 }): Promise<SandboxRunInstruction> {
-  const headers = await apiService.getHeaders();
-  const response = await fetchApi(environmentPath(params.runId, "/instructions"), {
-    method: "POST",
-    headers,
-    body: {
-      kind: params.kind ?? "message",
-      idempotencyKey: params.idempotencyKey,
-      content: params.content,
-      command: params.command,
-      requestId: params.requestId,
-      approvalStatus: params.approvalStatus,
-      serviceName: params.serviceName,
-      serviceAction: params.serviceAction,
-      timeoutSeconds: params.timeoutSeconds,
-      escalateAfterSeconds: params.escalateAfterSeconds,
-    },
-  });
-
-  if (!response.ok) {
-    throw await createApiErrorFromResponse(
-      response,
-      `Failed to submit run instruction: ${response.statusText}`,
-    );
-  }
-
-  return sandboxRunInstructionSchema.parse(await returnFetchedData<unknown>(response));
+  return sandboxRunInstructionSchema.parse(
+    await requestApi("post", "/environments/{environment_id}/instructions", {
+      path: { environment_id: params.runId },
+      body: {
+        kind: params.kind ?? "message",
+        idempotencyKey: params.idempotencyKey,
+        content: params.content,
+        command: params.command,
+        requestId: params.requestId,
+        approvalStatus: params.approvalStatus,
+        serviceName: params.serviceName,
+        serviceAction: params.serviceAction,
+        timeoutSeconds: params.timeoutSeconds,
+        escalateAfterSeconds: params.escalateAfterSeconds,
+      },
+    }),
+  );
 }
 
 export async function fetchSandboxRunEvents(runId: string): Promise<SandboxRunEventEnvelope[]> {
-  return environments.sub<SandboxRunEventEnvelope>(runId, "events").listAll();
+  return listApiItems("/environments/{environment_id}/events", { path: { environment_id: runId } });
 }
 
 export async function fetchSandboxRunInstructions(
   runId: string,
 ): Promise<SandboxRunInstructionEnvelope[]> {
-  return environments.sub<SandboxRunInstructionEnvelope>(runId, "instructions").listAll();
+  return listApiItems("/environments/{environment_id}/instructions", {
+    path: { environment_id: runId },
+  });
 }
 
 export async function fetchSandboxRunControl(runId: string): Promise<SandboxRunControl> {
-  return environments.singleton<SandboxRunControl>(runId, "control").get();
+  return requestApi("get", "/environments/{environment_id}/control", {
+    path: { environment_id: runId },
+  });
 }
 
 export async function updateSandboxRunControl(
@@ -184,12 +121,14 @@ export async function updateSandboxRunControl(
 ): Promise<SandboxRunControl> {
   const { action, reason, extensionSeconds, expectedUpdatedAt } = input;
 
-  return actOnEnvironment<SandboxRunControl>(
-    runId,
-    action === "extend_inspection"
-      ? { action, extension_seconds: extensionSeconds, expected_updated_at: expectedUpdatedAt }
-      : { action, reason, expected_updated_at: expectedUpdatedAt },
-    "sandbox",
+  return sandboxRunControlSchema.parse(
+    await actOnEnvironment(
+      runId,
+      action === "extend_inspection"
+        ? { action, extension_seconds: extensionSeconds, expected_updated_at: expectedUpdatedAt }
+        : { action, reason, expected_updated_at: expectedUpdatedAt },
+      "sandbox",
+    ),
   );
 }
 
@@ -197,22 +136,23 @@ export async function createSandboxPreview(
   runId: string,
   input: CreateSandboxPreviewRequest,
 ): Promise<SandboxPreviewAccess> {
-  return requestJson<SandboxPreviewAccess>(environmentPath(runId, "/previews"), "POST", input);
+  return requestApi("post", "/environments/{environment_id}/previews", {
+    path: { environment_id: runId },
+    body: input,
+  });
 }
 
 export async function fetchSandboxPreview(
   runId: string,
   previewId: string,
 ): Promise<SandboxPreviewAccess> {
-  return requestJson<SandboxPreviewAccess>(
-    environmentPath(runId, `/previews/${encodeURIComponent(previewId)}`),
-    "GET",
-  );
+  return requestApi("get", "/environments/{environment_id}/previews/{preview_id}", {
+    path: { environment_id: runId, preview_id: previewId },
+  });
 }
 
 export async function revokeSandboxPreview(runId: string, previewId: string): Promise<void> {
-  await requestJson<unknown>(
-    environmentPath(runId, `/previews/${encodeURIComponent(previewId)}`),
-    "DELETE",
-  );
+  await requestApi("delete", "/environments/{environment_id}/previews/{preview_id}", {
+    path: { environment_id: runId, preview_id: previewId },
+  });
 }

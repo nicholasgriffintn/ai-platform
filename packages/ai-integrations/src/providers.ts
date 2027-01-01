@@ -1,6 +1,7 @@
 import { configuredComposioToolkits } from "@ngriffin_uk/polychat-library-composio";
 import type { DeviceCredentialScope, RecipeConnectorProvider } from "@ngriffin_uk/polychat-schemas";
 
+import { getCachedOperationsSync } from "./composio/operations-loader.js";
 import { knowledgeBaseConnectorProviders } from "./knowledge-providers.js";
 import { personalMediaConnectorProviders } from "./personal-media-providers.js";
 
@@ -407,8 +408,12 @@ export function connectorOperationsForAccess(
   access: ConnectorOperationAccess,
 ): string[] {
   const agentIdentity = isAgentIdentityProvider(provider);
+  const operations =
+    provider.auth.authType === "composio"
+      ? (getCachedOperationsSync(provider.id) ?? provider.operations)
+      : provider.operations;
 
-  return provider.operations
+  return operations
     .filter(
       (operation) =>
         (agentIdentity || !operation.destructive) &&
@@ -421,5 +426,21 @@ export function connectorOperationsForAccess(
 export function getConnectorProviderConfig(
   providerId: string,
 ): ConnectorProviderConfig | undefined {
-  return connectorProviders.find((provider) => provider.id === providerId);
+  const provider = connectorProviders.find((candidate) => candidate.id === providerId);
+
+  if (!provider) {
+    return undefined;
+  }
+
+  if (provider.auth.authType !== "composio") {
+    return provider;
+  }
+
+  const cachedOperations = getCachedOperationsSync(providerId);
+
+  if (!cachedOperations) {
+    return provider;
+  }
+
+  return { ...provider, operations: cachedOperations };
 }

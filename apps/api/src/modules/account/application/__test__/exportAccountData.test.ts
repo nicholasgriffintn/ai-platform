@@ -69,7 +69,7 @@ async function readArchive(response: Response) {
 
   return {
     entries,
-    read: (path: string) => JSON.parse(strFromU8(entries[path])),
+    read: (path: string) => JSON.parse(strFromU8(entries[path] ?? new Uint8Array())),
   };
 }
 
@@ -95,7 +95,7 @@ describe("exportAccountData", () => {
 
     const { entries, read } = await readArchive(await exportAccountData(context, user));
 
-    expect(strFromU8(entries["files/sources/s1/secret.txt"])).toBe("bytes");
+    expect(strFromU8(entries["files/sources/s1/secret.txt"] ?? new Uint8Array())).toBe("bytes");
     expect(JSON.stringify(read("data/sources.json"))).not.toContain("abc123");
     expect(JSON.stringify(read("manifest.json"))).not.toContain("private/");
     expect(read("manifest.json").files).toEqual({

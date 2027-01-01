@@ -1,14 +1,11 @@
 import type { AgeGateResponse } from "@ngriffin_uk/polychat-schemas";
 
-import { fetchApiData } from "./fetch-wrapper.js";
+import { requestApi } from "./openapi-client.js";
 
 export function getAgeGate(): Promise<AgeGateResponse> {
-  return fetchApiData<AgeGateResponse>("/auth/age", { method: "GET" });
+  return requestApi("get", "/auth/age");
 }
 
 export function confirmAge(birthDate: string): Promise<AgeGateResponse> {
-  return fetchApiData<AgeGateResponse>("/auth/age", {
-    method: "POST",
-    body: { birth_date: birthDate },
-  });
+  return requestApi("post", "/auth/age", { body: { birth_date: birthDate } });
 }

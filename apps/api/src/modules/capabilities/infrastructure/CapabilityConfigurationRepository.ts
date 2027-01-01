@@ -2,19 +2,30 @@ import type { AssistantCapabilityKind, ProjectCapabilityKind } from "@ngriffin_u
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
+import { and, eq, sql, asc } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { scopedConfiguration } from "~/infrastructure/database/schema";
+import { excluded, requiredColumn, typedColumn } from "~/infrastructure/database/sql";
 
-const CAPABILITY_CONFIGURATION_COLUMNS = [
-  "COALESCE(configuration_id, id) AS id",
-  "scope_type",
-  "scope_id",
-  "target_kind AS capability_kind",
-  "target_id AS capability_id",
-  "payload AS configuration",
-  "COALESCE(configuration_created_at, created_at) AS created_at",
-  "updated_at",
-];
+const capabilityConfigurationColumns = {
+  id: sql<
+    CapabilityConfigurationRow["id"]
+  >`COALESCE(${scopedConfiguration.configuration_id}, ${scopedConfiguration.id})`,
+  scope_type: typedColumn<CapabilityConfigurationRow["scope_type"]>(scopedConfiguration.scope_type),
+  scope_id: requiredColumn(scopedConfiguration.scope_id),
+  capability_kind: typedColumn<CapabilityConfigurationRow["capability_kind"]>(
+    scopedConfiguration.target_kind,
+  ),
+  capability_id: requiredColumn(scopedConfiguration.target_id),
+  configuration: typedColumn<CapabilityConfigurationRow["configuration"]>(
+    scopedConfiguration.payload,
+  ),
+  created_at: sql<
+    CapabilityConfigurationRow["created_at"]
+  >`COALESCE(${scopedConfiguration.configuration_created_at}, ${scopedConfiguration.created_at})`,
+  updated_at: scopedConfiguration.updated_at,
+};
 
 export type CapabilityConfigurationScope =
   | { type: "user"; id: number }
@@ -60,7 +71,7 @@ export interface CapabilityConfigurationInsertValues {
   project_id: string | null;
   target_kind: CapabilityConfigurationKind;
   target_id: string;
-  payload: string;
+  payload: Record<string, unknown>;
 }
 
 export function buildCapabilityConfigurationValues(
@@ -72,35 +83,7 @@ export function buildCapabilityConfigurationValues(
     project_id: params.scope.type === "project" ? params.scope.id : null,
     target_kind: params.capabilityKind,
     target_id: params.capabilityId,
-    payload: JSON.stringify(params.configuration),
-  };
-}
-
-export function buildCapabilityConfigurationUpsert(params: SaveCapabilityConfigurationParams): {
-  query: string;
-  values: unknown[];
-} {
-  const insert = buildCapabilityConfigurationValues(params);
-  const values: unknown[] = [
-    insert.id,
-    insert.user_id,
-    insert.project_id,
-    insert.target_kind,
-    insert.target_id,
-    insert.payload,
-    insert.id,
-  ];
-
-  return {
-    query: `INSERT INTO scoped_configuration
-      (kind, id, user_id, project_id, target_kind, target_id, payload, configuration_id)
-      VALUES ('capability', ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(scope_type, scope_id, target_kind, target_id) WHERE kind = 'capability' DO UPDATE SET
-        payload = excluded.payload,
-        configuration_id = COALESCE(scoped_configuration.configuration_id, excluded.configuration_id),
-        updated_at = CURRENT_TIMESTAMP
-      RETURNING ${CAPABILITY_CONFIGURATION_COLUMNS.join(", ")}`,
-    values,
+    payload: params.configuration,
   };
 }
 
@@ -142,12 +125,22 @@ export class CapabilityConfigurationRepository extends BaseRepository {
     revision: number;
     updatedAt: string | null;
   } | null> {
-    const row = await this.runQuery<CapabilityConfigurationRow>(
-      `SELECT ${CAPABILITY_CONFIGURATION_COLUMNS.join(", ")}, configuration_revision FROM scoped_configuration
-       WHERE kind = 'capability' AND scope_type = ? AND scope_id = ? AND target_kind = ? AND target_id = ?`,
-      [params.scope.type, String(params.scope.id), params.capabilityKind, params.capabilityId],
-      true,
-    );
+    const row = await this.database
+      .select({
+        ...capabilityConfigurationColumns,
+        configuration_revision: scopedConfiguration.configuration_revision,
+      })
+      .from(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.scope_type, params.scope.type),
+          eq(scopedConfiguration.scope_id, String(params.scope.id)),
+          eq(scopedConfiguration.target_kind, params.capabilityKind),
+          eq(scopedConfiguration.target_id, params.capabilityId),
+        ),
+      )
+      .get();
 
     if (!row) {
       return null;
@@ -172,40 +165,55 @@ export class CapabilityConfigurationRepository extends BaseRepository {
     const insert = buildCapabilityConfigurationValues(params);
     const row =
       params.expectedRevision === 0
-        ? await this.runQuery<{ id: string }>(
-            `INSERT INTO scoped_configuration
-           (kind, id, user_id, project_id, target_kind, target_id, payload, configuration_revision, updated_at)
-           VALUES ('capability', ?, ?, ?, ?, ?, ?, 1, ?)
-           ON CONFLICT(scope_type, scope_id, target_kind, target_id) WHERE kind = 'capability'
-           DO UPDATE SET payload = excluded.payload, configuration_revision = 1, updated_at = excluded.updated_at
-           WHERE scoped_configuration.configuration_revision = 0 RETURNING id`,
-            [
-              insert.id,
-              insert.user_id,
-              insert.project_id,
-              insert.target_kind,
-              insert.target_id,
-              insert.payload,
-              new Date().toISOString(),
-            ],
-            true,
-          )
-        : await this.runQuery<{ id: string }>(
-            `UPDATE scoped_configuration SET payload = ?, configuration_revision = ? + 1, updated_at = ?
-           WHERE kind = 'capability' AND scope_type = ? AND scope_id = ? AND target_kind = ? AND target_id = ?
-           AND configuration_revision = ? RETURNING id`,
-            [
-              insert.payload,
-              params.expectedRevision,
-              new Date().toISOString(),
-              params.scope.type,
-              String(params.scope.id),
-              params.capabilityKind,
-              params.capabilityId,
-              params.expectedRevision,
-            ],
-            true,
-          );
+        ? await this.database
+            .insert(scopedConfiguration)
+            .values({
+              kind: "capability",
+              id: insert.id,
+              user_id: insert.user_id,
+              project_id: insert.project_id,
+              target_kind: insert.target_kind,
+              target_id: insert.target_id,
+              payload: insert.payload,
+              configuration_revision: 1,
+              updated_at: new Date().toISOString(),
+            })
+            .onConflictDoUpdate({
+              target: [
+                scopedConfiguration.scope_type,
+                scopedConfiguration.scope_id,
+                scopedConfiguration.target_kind,
+                scopedConfiguration.target_id,
+              ],
+              targetWhere: sql`kind = 'capability'`,
+              set: {
+                payload: excluded(scopedConfiguration.payload),
+                configuration_revision: 1,
+                updated_at: excluded(scopedConfiguration.updated_at),
+              },
+              setWhere: eq(scopedConfiguration.configuration_revision, 0),
+            })
+            .returning({ id: scopedConfiguration.id })
+            .get()
+        : await this.database
+            .update(scopedConfiguration)
+            .set({
+              payload: insert.payload,
+              configuration_revision: sql`${params.expectedRevision} + 1`,
+              updated_at: new Date().toISOString(),
+            })
+            .where(
+              and(
+                eq(scopedConfiguration.kind, "capability"),
+                eq(scopedConfiguration.scope_type, params.scope.type),
+                eq(scopedConfiguration.scope_id, String(params.scope.id)),
+                eq(scopedConfiguration.target_kind, params.capabilityKind),
+                eq(scopedConfiguration.target_id, params.capabilityId),
+                eq(scopedConfiguration.configuration_revision, params.expectedRevision),
+              ),
+            )
+            .returning({ id: scopedConfiguration.id })
+            .get();
 
     return Boolean(row);
   }
@@ -214,23 +222,42 @@ export class CapabilityConfigurationRepository extends BaseRepository {
     scope: CapabilityConfigurationScope,
     capabilityKind?: CapabilityConfigurationKind,
   ): Promise<CapabilityConfigurationRecord[]> {
-    const rows = await this.runQuery<CapabilityConfigurationRow>(
-      `SELECT ${CAPABILITY_CONFIGURATION_COLUMNS.join(", ")} FROM scoped_configuration
-       WHERE kind = 'capability' AND scope_type = ? AND scope_id = ?${capabilityKind ? " AND target_kind = ?" : ""}
-       ORDER BY created_at ASC`,
-      [scope.type, String(scope.id), ...(capabilityKind ? [capabilityKind] : [])],
-    );
+    const rows = await this.database
+      .select(capabilityConfigurationColumns)
+      .from(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.scope_type, scope.type),
+          eq(scopedConfiguration.scope_id, String(scope.id)),
+          capabilityKind ? eq(scopedConfiguration.target_kind, capabilityKind) : undefined,
+        ),
+      )
+      .orderBy(asc(capabilityConfigurationColumns.created_at));
 
     return rows.map(formatConfiguration);
   }
 
   async save(params: SaveCapabilityConfigurationParams): Promise<CapabilityConfigurationRecord> {
-    const statement = buildCapabilityConfigurationUpsert(params);
-    const row = await this.runQuery<CapabilityConfigurationRow>(
-      statement.query,
-      statement.values,
-      true,
-    );
+    const insert = buildCapabilityConfigurationValues(params);
+    const row = await this.database
+      .insert(scopedConfiguration)
+      .values({ kind: "capability", ...insert, configuration_id: insert.id })
+      .onConflictDoUpdate({
+        target: [
+          scopedConfiguration.scope_type,
+          scopedConfiguration.scope_id,
+          scopedConfiguration.target_kind,
+          scopedConfiguration.target_id,
+        ],
+        targetWhere: sql`kind = 'capability'`,
+        set: {
+          payload: excluded(scopedConfiguration.payload),
+          configuration_id: sql`COALESCE(${scopedConfiguration.configuration_id}, ${excluded(scopedConfiguration.configuration_id)})`,
+        },
+      })
+      .returning(capabilityConfigurationColumns)
+      .get();
 
     if (!row) {
       throw new AssistantError(

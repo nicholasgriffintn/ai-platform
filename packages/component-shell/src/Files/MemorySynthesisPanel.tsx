@@ -9,10 +9,11 @@ export function MemorySynthesisPanel() {
   const generateSynthesis = async () => {
     try {
       await triggerSynthesisAsync({});
-      toast.success("Memory synthesis queued");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not queue memory synthesis");
+    } catch {
+      return;
     }
+
+    toast.success("Memory synthesis queued");
   };
 
   return (

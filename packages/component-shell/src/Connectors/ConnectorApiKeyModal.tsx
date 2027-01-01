@@ -1,5 +1,8 @@
 import { ConnectorApiKeyModal as ControlledConnectorApiKeyModal } from "@ngriffin_uk/polychat-component-account";
-import { useStoreRecipeConnectorApiKey } from "@ngriffin_uk/polychat-library-react";
+import {
+  useMutationAction,
+  useStoreRecipeConnectorApiKey,
+} from "@ngriffin_uk/polychat-library-react";
 import type {
   RecipeConnectorManifest,
   RecipeConnectorProvider,
@@ -28,6 +31,7 @@ export function ConnectorApiKeyModal({
   onStored,
 }: ConnectorApiKeyModalProps) {
   const storeApiKey = useStoreRecipeConnectorApiKey();
+  const { attempt } = useMutationAction();
 
   return (
     <ControlledConnectorApiKeyModal
@@ -43,15 +47,19 @@ export function ConnectorApiKeyModal({
           return;
         }
 
-        try {
-          await storeApiKey.mutateAsync({ provider: providerId, credentials });
-          await onStored();
-          toast.success(`${providerName} connected.`);
-          onOpenChange(false);
-        } catch (error) {
-          console.error(error);
-          toast.error(`Could not connect ${providerName}.`);
-        }
+        await attempt(
+          (error) => {
+            console.error(error);
+
+            return { message: `Could not connect ${providerName}.` };
+          },
+          async () => {
+            await storeApiKey.mutateAsync({ provider: providerId, credentials });
+            await onStored();
+            toast.success(`${providerName} connected.`);
+            onOpenChange(false);
+          },
+        );
       }}
     />
   );

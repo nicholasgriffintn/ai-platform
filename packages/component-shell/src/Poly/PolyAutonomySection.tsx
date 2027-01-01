@@ -5,8 +5,6 @@ import {
   useSetPolyAutonomy,
 } from "@ngriffin_uk/polychat-library-react";
 import { TEAMMATE_AUTONOMY_LEVELS, type PolyAgenda } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
-import { toast } from "sonner";
 
 const AUTONOMY_OPTIONS = TEAMMATE_AUTONOMY_LEVELS.map((level) => ({
   value: level,
@@ -26,12 +24,7 @@ export function PolyAutonomySection({ agenda }: { agenda: PolyAgenda }) {
         value={agenda.autonomy_level}
         options={AUTONOMY_OPTIONS}
         disabled={setAutonomy.isPending}
-        onValueChange={(level) =>
-          setAutonomy.mutate(level, {
-            onError: (error) =>
-              toast.error(getErrorMessage(error, "Poly could not change how much it does alone")),
-          })
-        }
+        onValueChange={(level) => setAutonomy.mutate(level)}
       />
       {agenda.standing_approvals.length > 0 ? (
         <ul className="space-y-1">

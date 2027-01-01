@@ -33,9 +33,9 @@ export interface ErrorContext {
 
 export class AssistantError extends Error {
   type: ErrorType;
-  statusCode?: number;
-  context?: ErrorContext;
-  timestamp?: number;
+  statusCode: number;
+  context: ErrorContext;
+  timestamp: number;
 
   constructor(
     message: string,

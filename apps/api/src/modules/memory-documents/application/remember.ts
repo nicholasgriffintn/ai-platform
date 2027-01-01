@@ -171,7 +171,7 @@ async function appendIntoDocument(
       document.content,
     ),
     changeNote:
-      notes.length === 1
+      notes.length === 1 && notes[0]
         ? `Noted: ${notes[0].text.trim().slice(0, 120)}`
         : `Noted ${notes.length} things`,
     createdByUserId: userId,
@@ -341,6 +341,10 @@ export async function rememberInScope(
   note: MemoryNote,
 ): Promise<MemoryDocumentRow> {
   const [written] = await rememberNotesInScope(context, scope, userId, [note], note.operationId);
+
+  if (!written) {
+    throw new AssistantError("The memory was not saved", ErrorType.DATABASE_ERROR);
+  }
 
   return written;
 }

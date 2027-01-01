@@ -1,11 +1,13 @@
 import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../../../gateway.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { cohereAdapter } from "../adapters/cohere.js";
 import { BaseProvider } from "./base.js";
 
 export class CohereProvider extends BaseProvider {
   name = "cohere";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = cohereAdapter;
 
   protected supportsStreamUsageOption = false;
 

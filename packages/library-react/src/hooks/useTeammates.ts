@@ -6,7 +6,7 @@ import type {
   UpdateTeammateInput,
 } from "@ngriffin_uk/polychat-schemas";
 import type { TeammateFormData } from "@ngriffin_uk/polychat-utility-react";
-import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { useCanAccessProFeatures } from "./useCanAccessProFeatures.js";
@@ -17,54 +17,52 @@ export const TEAMMATES_QUERY_KEYS = {
   detail: (teammateId: string) => ["teammates", teammateId],
 } as const;
 
-function invalidateTeammates(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: TEAMMATES_QUERY_KEYS.all });
-  void queryClient.invalidateQueries({ queryKey: CAPABILITY_CATALOG_QUERY_KEY });
-}
+const TEAMMATE_CHANGE_KEYS = [TEAMMATES_QUERY_KEYS.all, CAPABILITY_CATALOG_QUERY_KEY];
+
+export const teammateQueryOptions = (teammateId?: string) =>
+  queryOptions<TeammateResponse>({
+    queryKey: TEAMMATES_QUERY_KEYS.detail(teammateId ?? ""),
+    queryFn: () => apiService.getTeammate(teammateId ?? ""),
+    staleTime: 1000 * 60,
+  });
 
 export function useTeammate(teammateId?: string) {
   const canAccessProFeatures = useCanAccessProFeatures();
 
-  return useQuery<TeammateResponse>({
-    queryKey: TEAMMATES_QUERY_KEYS.detail(teammateId ?? ""),
-    queryFn: () => apiService.getTeammate(teammateId ?? ""),
+  return useQuery({
+    ...teammateQueryOptions(teammateId),
     enabled: canAccessProFeatures && Boolean(teammateId),
-    staleTime: 1000 * 60,
   });
 }
 
 export function useRecordTeammateFeedback() {
-  const queryClient = useQueryClient();
-
   return useMutation<void, Error, { teammateId: string; input: RecordTeammateFeedbackInput }>({
     mutationFn: ({ teammateId, input }) => apiService.recordTeammateFeedback(teammateId, input),
-    onSuccess: () => {
-      invalidateTeammates(queryClient);
-    },
+    meta: { invalidates: TEAMMATE_CHANGE_KEYS },
   });
 }
 
 export function usePublishTeammateToWorkspace() {
-  const queryClient = useQueryClient();
-
   return useMutation<TeammateResponse, Error, { teammateId: string; workspaceId: string }>({
     mutationFn: ({ teammateId, workspaceId }) =>
       apiService.publishTeammateToWorkspace(teammateId, workspaceId),
-    onSuccess: () => {
-      invalidateTeammates(queryClient);
-    },
+    meta: { invalidates: TEAMMATE_CHANGE_KEYS },
   });
 }
 
-export function useTeammates({ enabled = true }: { enabled?: boolean } = {}) {
-  const queryClient = useQueryClient();
-  const canAccessProFeatures = useCanAccessProFeatures();
-
-  const teammatesQuery = useQuery<TeammateResponse[]>({
+export const teammatesQueryOptions = () =>
+  queryOptions<TeammateResponse[]>({
     queryKey: TEAMMATES_QUERY_KEYS.all,
     queryFn: () => apiService.listTeammates(),
-    enabled: canAccessProFeatures && enabled,
     staleTime: 1000 * 60,
+  });
+
+export function useTeammates({ enabled = true }: { enabled?: boolean } = {}) {
+  const canAccessProFeatures = useCanAccessProFeatures();
+
+  const teammatesQuery = useQuery({
+    ...teammatesQueryOptions(),
+    enabled: canAccessProFeatures && enabled,
   });
   const teammates = useMemo(
     () => (canAccessProFeatures && enabled ? (teammatesQuery.data ?? []) : []),
@@ -73,15 +71,14 @@ export function useTeammates({ enabled = true }: { enabled?: boolean } = {}) {
 
   const createMutation = useMutation<TeammateResponse, Error, TeammateFormData>({
     mutationFn: (data) => apiService.createTeammate(data),
-    onSuccess: () => {
-      invalidateTeammates(queryClient);
-    },
+    meta: { invalidates: TEAMMATE_CHANGE_KEYS },
   });
 
   const hireMutation = useMutation<TeammateResponse, Error, HireTeammateInput>({
     mutationFn: (data) => apiService.hireTeammate(data),
-    onSuccess: () => {
-      invalidateTeammates(queryClient);
+    meta: {
+      invalidates: [...TEAMMATE_CHANGE_KEYS, CAPABILITY_CATALOG_QUERY_KEY],
+      awaitInvalidation: true,
     },
   });
 
@@ -91,15 +88,14 @@ export function useTeammates({ enabled = true }: { enabled?: boolean } = {}) {
     { id: string; data: UpdateTeammateInput }
   >({
     mutationFn: ({ id, data }) => apiService.updateTeammate(id, data),
-    onSuccess: () => {
-      invalidateTeammates(queryClient);
-    },
+    meta: { invalidates: TEAMMATE_CHANGE_KEYS },
   });
 
   const deleteMutation = useMutation<void, Error, string>({
     mutationFn: (teammateId) => apiService.deleteTeammate(teammateId),
-    onSuccess: () => {
-      invalidateTeammates(queryClient);
+    meta: {
+      invalidates: [...TEAMMATE_CHANGE_KEYS, CAPABILITY_CATALOG_QUERY_KEY],
+      awaitInvalidation: true,
     },
   });
 

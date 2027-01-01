@@ -81,7 +81,7 @@ addRoute(app, "delete", "/passkeys/:id", {
         throw new AssistantError("Authentication required", ErrorType.AUTHENTICATION_ERROR);
       }
 
-      const passkeyId = Number.parseInt(c.req.param("id"), 10);
+      const passkeyId = Number.parseInt(c.req.param("id") ?? "", 10);
 
       if (Number.isNaN(passkeyId)) {
         throw new AssistantError("Invalid passkey ID", ErrorType.AUTHENTICATION_ERROR);

@@ -1,10 +1,10 @@
-import { configuredComposioToolkits } from "@ngriffin_uk/polychat-ai-integrations";
+import { requireConfiguredComposioToolkit } from "@ngriffin_uk/polychat-ai-integrations";
 
-import type { CatalogRecipe } from "./shared";
 import { RECIPE_CONNECTOR_TOOL, preferredConnectorsField, reviewInstructionsField } from "./shared";
+import type { CatalogRecipe } from "./shared";
 
-function allToolkitOperations(provider: keyof typeof configuredComposioToolkits): string[] {
-  return configuredComposioToolkits[provider].operations.map((operation) => operation.id);
+function allToolkitOperations(provider: string): string[] {
+  return requireConfiguredComposioToolkit(provider).operations.map((operation) => operation.id);
 }
 
 export const workspaceRecipes: CatalogRecipe[] = [

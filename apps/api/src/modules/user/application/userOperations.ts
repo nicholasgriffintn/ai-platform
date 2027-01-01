@@ -1,4 +1,5 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
+import type { ProviderSetting } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { KVCache } from "~/infrastructure/cache";
@@ -105,7 +106,7 @@ export async function deleteProviderApiKey(
 export async function getUserProviderSettings(
   context: ServiceContext,
   userId?: number,
-): Promise<any[]> {
+): Promise<ProviderSetting[]> {
   const repo = ensureRepo(context);
   const id = userId ?? context.requireUser().id;
 
@@ -113,9 +114,9 @@ export async function getUserProviderSettings(
   const configurableProviderIds = new Set(listConfigurableUserProviderIds());
 
   return settings
-    .filter((setting) => configurableProviderIds.has(setting.provider_id as string))
+    .filter((setting) => configurableProviderIds.has(setting.provider_id))
     .map((setting) => {
-      const metadata = getUserConfigurableProviderMetadata(setting.provider_id as string);
+      const metadata = getUserConfigurableProviderMetadata(setting.provider_id);
 
       return {
         ...setting,

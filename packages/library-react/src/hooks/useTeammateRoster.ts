@@ -1,5 +1,5 @@
 import { apiService, useChatStore } from "@ngriffin_uk/polychat-library-client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import {
@@ -11,15 +11,17 @@ import { useConversationOrganisation } from "./useConversationOrganisation.js";
 import { usePolyAgenda } from "./usePolyAgenda.js";
 import { useTeammates } from "./useTeammates.js";
 
+export const rosterEntriesQueryOptions = () =>
+  queryOptions({
+    queryKey: TEAMMATE_ROSTER_QUERY_KEY,
+    queryFn: () => apiService.listTeammateRoster(),
+    staleTime: 30_000,
+  });
+
 function useRosterEntries() {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
 
-  return useQuery({
-    queryKey: TEAMMATE_ROSTER_QUERY_KEY,
-    queryFn: () => apiService.listTeammateRoster(),
-    enabled: isAuthenticated,
-    staleTime: 30_000,
-  });
+  return useQuery({ ...rosterEntriesQueryOptions(), enabled: isAuthenticated });
 }
 
 export function useTeammateRoster(): RosterRow[] {

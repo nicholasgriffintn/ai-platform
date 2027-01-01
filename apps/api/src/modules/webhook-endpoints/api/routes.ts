@@ -1,4 +1,5 @@
 import {
+  deletedResponseSchema,
   createWebhookEndpointSchema,
   listQuerySchema,
   updateWebhookEndpointSchema,
@@ -67,6 +68,7 @@ defineResource(app, { idParam: "webhook_endpoint_id", tags: ["webhooks"] }, (end
       auth: true,
       summary: "Delete a webhook endpoint",
       paramSchema: webhookEndpointParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ serviceContext, params }) => {
         await deleteWebhookEndpoint(serviceContext, params.webhook_endpoint_id);
 

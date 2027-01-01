@@ -3,7 +3,7 @@ import {
   getTaskNotificationSettings,
   useChatStore,
 } from "@ngriffin_uk/polychat-library-client";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { registerWebPushSubscription } from "../lib/notifications/web-push-registration.js";
@@ -11,13 +11,12 @@ import { notificationPermission } from "../lib/notifications/web-push.js";
 
 export const NOTIFICATION_SETTINGS_QUERY_KEY = ["notification-settings"] as const;
 
+export const notificationSettingsQueryOptions = () =>
+  queryOptions({ queryKey: NOTIFICATION_SETTINGS_QUERY_KEY, queryFn: getTaskNotificationSettings });
+
 export function useNotificationSettings() {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
-  const query = useQuery({
-    queryKey: NOTIFICATION_SETTINGS_QUERY_KEY,
-    queryFn: getTaskNotificationSettings,
-    enabled: isAuthenticated,
-  });
+  const query = useQuery({ ...notificationSettingsQueryOptions(), enabled: isAuthenticated });
 
   return { settings: query.data, isLoading: query.isLoading, refetch: query.refetch };
 }

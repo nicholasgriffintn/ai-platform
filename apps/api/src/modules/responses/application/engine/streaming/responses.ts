@@ -4,6 +4,7 @@ import {
   formatMessages,
   mergeParametersWithDefaults,
   shouldEnableStreaming,
+  type ProviderResponse,
 } from "@ngriffin_uk/polychat-ai-providers";
 import {
   extractUsagePayload,
@@ -29,7 +30,7 @@ export interface AuthorisedModelTarget {
   credentialAuthority: CredentialAuthority;
 }
 
-export async function getAIResponse(request: ChatCompletionParameters) {
+export async function getAIResponse(request: ChatCompletionParameters): Promise<ProviderResponse> {
   const requestedModel = request.model || request.models?.[0];
 
   if (!requestedModel) {
@@ -50,7 +51,7 @@ export async function getAIResponse(request: ChatCompletionParameters) {
 export async function getAIResponseForTarget(
   request: ChatCompletionParameters,
   { config: modelConfig, credentialAuthority }: AuthorisedModelTarget,
-) {
+): Promise<ProviderResponse> {
   const {
     app_url,
     system_prompt,
@@ -132,10 +133,9 @@ export async function getAIResponseForTarget(
 
   try {
     formattedMessages = formatMessages(
-      provider.name,
-      resolvedAssetParams.messages,
+      provider,
+      resolvedAssetParams.messages ?? filteredMessages,
       system_prompt,
-      resolvedModel,
     );
   } catch (error: any) {
     logger.error("Failed to format messages", { error });

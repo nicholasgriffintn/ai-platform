@@ -13,7 +13,6 @@ import type {
   ProjectKnowledgeSearchQuery,
   ProjectKnowledgeSearchResponse,
   KnowledgeSync,
-  ListPage,
   CreateKnowledgeSync,
   UpdateKnowledgeSync,
   KnowledgeDescriptorSummary,
@@ -30,9 +29,8 @@ import type {
   UpdateSourceCollectionInput,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { fetchApiData as request } from "./fetch-wrapper.js";
 import { apiMediaUrl } from "./media-url.js";
-import { withQuery } from "./resource.js";
+import { requestApi } from "./openapi-client.js";
 
 export interface SourceListFilters {
   projectId?: string;
@@ -53,35 +51,31 @@ export function getSourceCoverUrl(sourceId: string): string {
 }
 
 export async function listSources(filters: SourceListFilters = {}): Promise<SourceSummary[]> {
-  const query = new URLSearchParams();
+  const page = await requestApi("get", "/sources", {
+    query: {
+      project_id: filters.projectId,
+      kind: filters.kind,
+      generation: filters.generation,
+    },
+  });
 
-  if (filters.projectId) {
-    query.set("project_id", filters.projectId);
-  }
-
-  if (filters.kind) {
-    query.set("kind", filters.kind);
-  }
-
-  if (filters.generation) {
-    query.set("generation", filters.generation);
-  }
-
-  const suffix = query.size ? `?${query.toString()}` : "";
-
-  return (await request<ListPage<SourceSummary>>(`/sources${suffix}`)).data;
+  return page.data;
 }
 
 export async function getSource(sourceId: string): Promise<Source> {
-  return request(sourcePath(sourceId));
+  return requestApi("get", "/sources/{source_id}", { path: { source_id: sourceId } });
 }
 
 export async function transcribeSource(sourceId: string): Promise<Source> {
-  return request(sourcePath(sourceId, "/transcribe"), { method: "POST", body: {} });
+  return requestApi("post", "/sources/{source_id}/transcribe", {
+    path: { source_id: sourceId },
+  });
 }
 
 export async function listenToSource(sourceId: string): Promise<Source> {
-  return request(sourcePath(sourceId, "/listen"), { method: "POST", body: {} });
+  return requestApi("post", "/sources/{source_id}/listen", {
+    path: { source_id: sourceId },
+  });
 }
 
 export function getSourceListenPassageUrl(sourceId: string, passage: number): string {
@@ -92,134 +86,122 @@ export async function writeSourceNotes(
   sourceId: string,
   speakers?: Record<string, string>,
 ): Promise<Source> {
-  return request(sourcePath(sourceId, "/notes"), {
-    method: "POST",
+  return requestApi("post", "/sources/{source_id}/notes", {
+    path: { source_id: sourceId },
     body: speakers ? { speakers } : {},
     timeoutMs: null,
   });
 }
 
 export async function createSourceCover(sourceId: string, prompt?: string): Promise<Source> {
-  return request(sourcePath(sourceId, "/cover"), {
-    method: "POST",
+  return requestApi("post", "/sources/{source_id}/cover", {
+    path: { source_id: sourceId },
     body: prompt ? { prompt } : {},
     timeoutMs: null,
   });
 }
 
 export async function generatePodcast(input: GeneratePodcastRequest): Promise<Source> {
-  return request("/sources/podcasts", { method: "POST", body: input });
+  return requestApi("post", "/sources/podcasts", { body: input });
 }
 
 export async function enablePodcastFeed(collectionId: string): Promise<{ url: string }> {
-  return request(`/sources/collections/${encodeURIComponent(collectionId)}/feed`, {
-    method: "POST",
-    body: {},
+  return requestApi("post", "/sources/collections/{collection_id}/feed", {
+    path: { collection_id: collectionId },
   });
 }
 
 export async function disablePodcastFeed(collectionId: string): Promise<void> {
-  await request(`/sources/collections/${encodeURIComponent(collectionId)}/feed`, {
-    method: "DELETE",
+  await requestApi("delete", "/sources/collections/{collection_id}/feed", {
+    path: { collection_id: collectionId },
   });
 }
 
 export async function listKnowledgeSyncs(
   target: { projectId: string } | { notebookId: string } | { library: true },
 ): Promise<KnowledgeSync[]> {
-  const query =
-    "projectId" in target
-      ? `?project_id=${encodeURIComponent(target.projectId)}`
-      : "notebookId" in target
-        ? `?notebook_id=${encodeURIComponent(target.notebookId)}`
-        : "";
+  const page = await requestApi("get", "/sources/knowledge_syncs", {
+    query: {
+      project_id: "projectId" in target ? target.projectId : undefined,
+      notebook_id: "notebookId" in target ? target.notebookId : undefined,
+    },
+  });
 
-  return (await request<ListPage<KnowledgeSync>>(`/sources/knowledge_syncs${query}`)).data;
+  return page.data;
 }
 
 export async function createKnowledgeSync(input: CreateKnowledgeSync): Promise<KnowledgeSync> {
-  return request("/sources/knowledge_syncs", { method: "POST", body: input });
+  return requestApi("post", "/sources/knowledge_syncs", { body: input });
 }
 
 export async function controlKnowledgeSync(
   id: string,
   input: UpdateKnowledgeSync,
 ): Promise<KnowledgeSync> {
-  return request(`/sources/knowledge_syncs/${encodeURIComponent(id)}`, {
-    method: "PATCH",
+  return requestApi("patch", "/sources/knowledge_syncs/{sync_id}", {
+    path: { sync_id: id },
     body: input,
   });
 }
 
 export async function deleteKnowledgeSync(id: string): Promise<void> {
-  await request(`/sources/knowledge_syncs/${encodeURIComponent(id)}`, { method: "DELETE" });
+  await requestApi("delete", "/sources/knowledge_syncs/{sync_id}", { path: { sync_id: id } });
 }
 
-export async function searchProjectKnowledge(
-  input: ProjectKnowledgeSearchQuery,
+export function searchProjectKnowledge(
+  input: Omit<ProjectKnowledgeSearchQuery, "resourceTypes"> & {
+    resourceTypes?: Array<"source" | "output">;
+  },
 ): Promise<ProjectKnowledgeSearchResponse> {
-  const query = new URLSearchParams({ query: input.query });
-
-  if (input.projectId) {
-    query.set("project_id", input.projectId);
-  }
-
-  if (input.top_k) {
-    query.set("top_k", String(input.top_k));
-  }
-
-  for (const [key, values] of [
-    ["kinds", input.kinds],
-    ["resource_types", input.resourceTypes],
-    ["origins", input.origins],
-    ["providers", input.providers],
-    ["collection_ids", input.collectionIds],
-    ["sync_ids", input.syncIds],
-  ] as const) {
-    if (values?.length) {
-      query.set(key, values.join(","));
-    }
-  }
-
-  for (const [key, value] of [
-    ["since", input.since],
-    ["until", input.until],
-  ] as const) {
-    if (value) {
-      query.set(key, value);
-    }
-  }
-
-  if (input.includeExternal) {
-    query.set("include_external", "true");
-  }
-
-  return request(`/sources/search?${query.toString()}`);
+  return requestApi("get", "/sources/search", {
+    query: {
+      project_id: input.projectId,
+      query: input.query,
+      top_k: input.top_k,
+      kinds: input.kinds,
+      resource_types: input.resourceTypes,
+      origins: input.origins,
+      providers: input.providers,
+      collection_ids: input.collectionIds,
+      sync_ids: input.syncIds,
+      since: input.since,
+      until: input.until,
+      include_external: input.includeExternal ? "true" : undefined,
+    },
+  });
 }
 
 export async function createSource(input: CreateSourceInput): Promise<Source> {
-  return request("/sources", { method: "POST", body: input });
+  return requestApi("post", "/sources", { body: input });
 }
 
 export async function updateSource(sourceId: string, input: UpdateSourceInput): Promise<Source> {
-  return request(sourcePath(sourceId), { method: "PATCH", body: input });
+  return requestApi("patch", "/sources/{source_id}", {
+    path: { source_id: sourceId },
+    body: input,
+  });
 }
 
 export async function listSourceRevisions(sourceId: string): Promise<SourceRevision[]> {
-  return (await request<ListPage<SourceRevision>>(sourcePath(sourceId, "/revisions"))).data;
+  return (
+    await requestApi("get", "/sources/{source_id}/revisions", { path: { source_id: sourceId } })
+  ).data;
 }
 
 export async function restoreSourceRevision(
   sourceId: string,
   input: RestoreSourceRevisionInput,
 ): Promise<Source> {
-  return request(sourcePath(sourceId, "/restore"), { method: "POST", body: input });
+  return requestApi("post", "/sources/{source_id}/restore", {
+    path: { source_id: sourceId },
+    body: input,
+  });
 }
 
 export async function formatSourceText(sourceId: string, prompt?: string): Promise<string> {
   return (
-    await request<{ content: string }>(sourcePath(sourceId, "/format"), {
-      method: "POST",
+    await requestApi("post", "/sources/{source_id}/format", {
+      path: { source_id: sourceId },
       body: prompt ? { prompt } : {},
       timeoutMs: null,
     })
@@ -229,45 +211,47 @@ export async function formatSourceText(sourceId: string, prompt?: string): Promi
 export async function draftNotesFromMedia(
   input: GenerateNotesFromMediaInput,
 ): Promise<{ content: string }> {
-  return request("/sources/media_notes", { method: "POST", body: input, timeoutMs: null });
+  return requestApi("post", "/sources/media_notes", { body: input, timeoutMs: null });
 }
 
 export async function enrichSource(sourceId: string, input: EnrichSourceInput): Promise<Source> {
-  return request(sourcePath(sourceId, "/knowledge/enrich"), {
-    method: "POST",
+  return requestApi("post", "/sources/{source_id}/knowledge/enrich", {
+    path: { source_id: sourceId },
     body: input,
     timeoutMs: null,
   });
 }
 
 export async function deleteSource(sourceId: string): Promise<void> {
-  await request(`/sources/${encodeURIComponent(sourceId)}`, { method: "DELETE" });
+  await requestApi("delete", "/sources/{source_id}", { path: { source_id: sourceId } });
 }
 
 export async function listSourceCollections(
   projectId?: string,
   kinds?: readonly SourceCollectionKind[],
 ): Promise<SourceCollection[]> {
-  const path = withQuery("/sources/collections", {
-    project_id: projectId,
-    kinds: kinds?.join(","),
-  });
-
-  return (await request<ListPage<SourceCollection>>(path)).data;
+  return (
+    await requestApi("get", "/sources/collections", {
+      query: {
+        project_id: projectId,
+        kinds: kinds && [...kinds],
+      },
+    })
+  ).data;
 }
 
 export async function createSourceCollection(
   input: CreateSourceCollectionInput,
 ): Promise<SourceCollection> {
-  return request("/sources/collections", { method: "POST", body: input });
+  return requestApi("post", "/sources/collections", { body: input });
 }
 
 export async function updateSourceCollection(
   collectionId: string,
   input: UpdateSourceCollectionInput,
 ): Promise<SourceCollection> {
-  return request(`/sources/collections/${encodeURIComponent(collectionId)}`, {
-    method: "PATCH",
+  return requestApi("patch", "/sources/collections/{collection_id}", {
+    path: { collection_id: collectionId },
     body: input,
   });
 }
@@ -276,21 +260,23 @@ export async function startFolderStudio(
   collectionId: string,
   input: FolderStudioRequest,
 ): Promise<NotebookStudioResponse> {
-  return request(`/sources/collections/${encodeURIComponent(collectionId)}/studio`, {
-    method: "POST",
+  return requestApi("post", "/sources/collections/{collection_id}/studio", {
+    path: { collection_id: collectionId },
     body: input,
   });
 }
 
 export async function deleteSourceCollection(collectionId: string): Promise<void> {
-  await request(`/sources/collections/${encodeURIComponent(collectionId)}`, { method: "DELETE" });
+  await requestApi("delete", "/sources/collections/{collection_id}", {
+    path: { collection_id: collectionId },
+  });
 }
 
 export async function listCollectionSources(collectionId: string): Promise<SourceSummary[]> {
   return (
-    await request<ListPage<SourceSummary>>(
-      `/sources/collections/${encodeURIComponent(collectionId)}/sources`,
-    )
+    await requestApi("get", "/sources/collections/{collection_id}/sources", {
+      path: { collection_id: collectionId },
+    })
   ).data;
 }
 
@@ -298,17 +284,17 @@ export async function addCollectionSources(
   collectionId: string,
   sourceIds: string[],
 ): Promise<void> {
-  await request(`/sources/collections/${encodeURIComponent(collectionId)}/sources`, {
-    method: "POST",
+  await requestApi("post", "/sources/collections/{collection_id}/sources", {
+    path: { collection_id: collectionId },
     body: { sourceIds },
   });
 }
 
 export async function listCollectionOutputs(collectionId: string): Promise<OutputSummary[]> {
   return (
-    await request<ListPage<OutputSummary>>(
-      `/sources/collections/${encodeURIComponent(collectionId)}/outputs`,
-    )
+    await requestApi("get", "/sources/collections/{collection_id}/outputs", {
+      path: { collection_id: collectionId },
+    })
   ).data;
 }
 
@@ -316,26 +302,22 @@ export async function addCollectionOutputs(
   collectionId: string,
   outputIds: string[],
 ): Promise<void> {
-  await request(`/sources/collections/${encodeURIComponent(collectionId)}/outputs`, {
-    method: "POST",
+  await requestApi("post", "/sources/collections/{collection_id}/outputs", {
+    path: { collection_id: collectionId },
     body: { outputIds },
   });
 }
 
 export async function listProjectContextSources(projectId: string): Promise<SourceSummary[]> {
   return (
-    await request<ListPage<SourceSummary>>(
-      `/sources?project_id=${encodeURIComponent(projectId)}&scope=context`,
-    )
+    await requestApi("get", "/sources", { query: { project_id: projectId, scope: "context" } })
   ).data;
 }
 
 export async function listProjectConversationSources(projectId: string): Promise<Source[]> {
   return (
-    await request<ListPage<Source>>(
-      `/sources?project_id=${encodeURIComponent(projectId)}&scope=conversation`,
-    )
-  ).data;
+    await requestApi("get", "/sources", { query: { project_id: projectId, scope: "conversation" } })
+  ).data.filter((source) => "content" in source);
 }
 
 export async function setProjectContextSources(
@@ -343,48 +325,46 @@ export async function setProjectContextSources(
   sourceIds: string[],
 ): Promise<SourceSummary[]> {
   return (
-    await request<ListPage<SourceSummary>>("/sources/project_context", {
-      method: "PATCH",
+    await requestApi("patch", "/sources/project_context", {
       body: { project_id: projectId, sourceIds },
     })
   ).data;
 }
 
 export async function getKnowledgeDocumentState(sourceId: string): Promise<KnowledgeDocumentState> {
-  return request(sourcePath(sourceId, "/knowledge"));
+  return requestApi("get", "/sources/{source_id}/knowledge", { path: { source_id: sourceId } });
 }
 
 export async function setKnowledgeDocumentControls(
   sourceId: string,
   controls: KnowledgeDocumentControls,
 ): Promise<KnowledgeDocumentState> {
-  return request(sourcePath(sourceId, "/knowledge"), { method: "PATCH", body: controls });
+  return requestApi("patch", "/sources/{source_id}/knowledge", {
+    path: { source_id: sourceId },
+    body: controls,
+  });
 }
 
 export async function reprocessKnowledgeDocument(
   sourceId: string,
 ): Promise<KnowledgeDocumentState> {
-  return request(sourcePath(sourceId, "/knowledge/reprocess"), { method: "POST", body: {} });
+  return requestApi("post", "/sources/{source_id}/knowledge/reprocess", {
+    path: { source_id: sourceId },
+  });
 }
 
 export async function listKnowledgeDescriptors(
   provider?: string,
 ): Promise<KnowledgeDescriptorSummary[]> {
-  const query = provider ? `?provider=${encodeURIComponent(provider)}` : "";
-
-  return (
-    await request<ListPage<KnowledgeDescriptorSummary>>(`/sources/knowledge_descriptors${query}`)
-  ).data;
+  return (await requestApi("get", "/sources/knowledge_descriptors", { query: { provider } })).data;
 }
 
-export async function getKnowledgeSettings(projectId?: string): Promise<KnowledgeSettings> {
-  const query = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
-
-  return request(`/sources/knowledge_settings${query}`);
+export function getKnowledgeSettings(projectId?: string): Promise<KnowledgeSettings> {
+  return requestApi("get", "/sources/knowledge_settings", { query: { project_id: projectId } });
 }
 
 export async function updateKnowledgeSettings(
   input: UpdateKnowledgeSettings,
 ): Promise<KnowledgeSettings> {
-  return request("/sources/knowledge_settings", { method: "PATCH", body: input });
+  return requestApi("patch", "/sources/knowledge_settings", { body: input });
 }

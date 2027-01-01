@@ -3,38 +3,42 @@ import {
   speechVoicesService,
   useChatStore,
 } from "@ngriffin_uk/polychat-library-client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
 import { AUTH_QUERY_KEYS } from "./useAuth.js";
 
 const SPEECH_MODELS_QUERY_KEY = ["speech-models"];
 
-export function useSpeechModels(enabled: boolean) {
-  return useQuery({
+export const speechModelsQueryOptions = () =>
+  queryOptions({
     queryKey: SPEECH_MODELS_QUERY_KEY,
     queryFn: speechVoicesService.listModels,
-    enabled,
     staleTime: 1000 * 60 * 5,
   });
+
+export function useSpeechModels(enabled: boolean) {
+  return useQuery({ ...speechModelsQueryOptions(), enabled });
 }
 
 export function useSpeechVoiceLibrary() {
-  const queryClient = useQueryClient();
   const setUserSettings = useChatStore((state) => state.setUserSettings);
 
   const refreshSettings = async () => {
     await authService.checkAuthStatus();
     setUserSettings(authService.getUserSettings());
-    await queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEYS.authStatus });
   };
+
+  const meta = { invalidates: [AUTH_QUERY_KEYS.authStatus], awaitInvalidation: true };
 
   const createMutation = useMutation({
     mutationFn: speechVoicesService.create,
     onSuccess: refreshSettings,
+    meta,
   });
   const deleteMutation = useMutation({
     mutationFn: speechVoicesService.delete,
     onSuccess: refreshSettings,
+    meta,
   });
 
   return {

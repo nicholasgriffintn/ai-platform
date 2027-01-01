@@ -4,14 +4,19 @@ const GITHUB_PULL_REQUEST_URL =
 export function parseGitHubPullRequestUrl(
   url: string,
 ): { repository: string; number: number; url: string } | null {
-  const match = GITHUB_PULL_REQUEST_URL.exec(url.trim());
-  const number = match ? Number.parseInt(match[2], 10) : Number.NaN;
+  const [, repository, digits] = GITHUB_PULL_REQUEST_URL.exec(url.trim()) ?? [];
 
-  return match && Number.isSafeInteger(number) && number > 0
+  if (!repository || !digits) {
+    return null;
+  }
+
+  const number = Number.parseInt(digits, 10);
+
+  return Number.isSafeInteger(number) && number > 0
     ? {
-        repository: match[1].toLowerCase(),
+        repository: repository.toLowerCase(),
         number,
-        url: `https://github.com/${match[1]}/pull/${number}`,
+        url: `https://github.com/${repository}/pull/${number}`,
       }
     : null;
 }

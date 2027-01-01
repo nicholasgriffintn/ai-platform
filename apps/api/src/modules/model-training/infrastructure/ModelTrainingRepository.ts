@@ -150,7 +150,7 @@ export class ModelTrainingRepository extends BaseRepository<Pick<IEnv, "DB">> {
 
     await publishModelPlatformChanged(this.env, record?.workspace_id);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async get(workspaceId: string, id: string): Promise<ModelTrainingRunRecord | null> {
@@ -278,7 +278,7 @@ export class ModelTrainingRepository extends BaseRepository<Pick<IEnv, "DB">> {
 
     await publishModelPlatformChanged(this.env, run?.workspace_id);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async setCheckpointVersion(id: string, versionId: string): Promise<void> {

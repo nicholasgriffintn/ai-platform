@@ -9,7 +9,7 @@ import { parseEvalCaseLines } from "@ngriffin_uk/polychat-library-model-registry
 import { useGraders, useModelPlatformMutations } from "@ngriffin_uk/polychat-library-react";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 
 export function CreateSuiteDialog({
@@ -29,7 +29,8 @@ export function CreateSuiteDialog({
   const parsed = parseEvalCaseLines(casesText);
 
   const submit = async () => {
-    const suite = await runWithToast("Suite saved", () =>
+    const suite = await toastOnSuccess(
+      "Suite saved",
       mutations.createSuite.mutateAsync({
         projectId: projectId ?? null,
         name,

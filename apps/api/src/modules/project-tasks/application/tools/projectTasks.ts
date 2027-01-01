@@ -189,8 +189,11 @@ export const create_task: ApiToolDefinition = {
         objective: readTrimmedString(args.objective),
         acceptanceCriteria: Array.isArray(args.acceptanceCriteria)
           ? args.acceptanceCriteria
-              .filter((entry): entry is string => typeof entry === "string" && entry.trim() !== "")
-              .map((text) => ({ text: text.trim() }))
+              .filter(
+                (entry: unknown): entry is string =>
+                  typeof entry === "string" && entry.trim() !== "",
+              )
+              .map((text: string) => ({ text: text.trim() }))
           : undefined,
         assumptions: readTrimmedStringArray(args.assumptions).map((statement) => ({ statement })),
         killConditions: readTrimmedStringArray(args.killConditions).map((condition) => ({
@@ -313,9 +316,10 @@ export const update_task: ApiToolDefinition = {
           ? {
               acceptanceCriteria: args.acceptanceCriteria
                 .filter(
-                  (entry): entry is string => typeof entry === "string" && entry.trim() !== "",
+                  (entry: unknown): entry is string =>
+                    typeof entry === "string" && entry.trim() !== "",
                 )
-                .map((text) => ({ text: text.trim() })),
+                .map((text: string) => ({ text: text.trim() })),
             }
           : {}),
         ...(Array.isArray(args.assumptions)

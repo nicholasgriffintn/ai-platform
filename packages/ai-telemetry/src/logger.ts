@@ -279,13 +279,11 @@ function resolveLogLevelFromEnv(): LogLevel {
         ? process.env.LOG_LEVEL
         : undefined) ?? "";
 
-  if (!value) {
-    return LogLevel.ERROR;
-  }
+  return parseLogLevel(value) ?? LogLevel.ERROR;
+}
 
-  const normalized = value.toUpperCase();
-
-  switch (normalized) {
+export function parseLogLevel(value: string | undefined): LogLevel | undefined {
+  switch (value?.toUpperCase()) {
     case "TRACE":
       return LogLevel.TRACE;
     case "DEBUG":
@@ -295,8 +293,9 @@ function resolveLogLevelFromEnv(): LogLevel {
     case "WARN":
       return LogLevel.WARN;
     case "ERROR":
-    default:
       return LogLevel.ERROR;
+    default:
+      return undefined;
   }
 }
 

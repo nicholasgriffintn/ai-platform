@@ -1,8 +1,8 @@
 import type { ModelConfigItem } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { createFimParameters, isFimCompletionRequest } from "../../../parameters.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { mistralAdapter } from "../adapters/mistral.js";
 import { BaseProvider } from "./base.js";
 
 type MistralApiOperation = "embeddings" | "codestralEmbeddings" | "moderations";
@@ -34,6 +34,7 @@ export class MistralProvider extends BaseProvider {
   name = "mistral";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = mistralAdapter;
 
   protected supportsStreamUsageOption = false;
 
@@ -64,20 +65,12 @@ export class MistralProvider extends BaseProvider {
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
-    if (isFimCompletionRequest(params)) {
-      return "v1/fim/completions";
-    }
-
     const operation = getMistralApiOperation(await this.getModelConfig(params));
 
     return operation ? MISTRAL_OPERATION_ENDPOINTS[operation] : "v1/chat/completions";
   }
 
   async mapParameters(params: ChatCompletionParameters) {
-    if (isFimCompletionRequest(params)) {
-      return createFimParameters(params);
-    }
-
     const modelConfig = await this.getModelConfig(params);
 
     const operation = getMistralApiOperation(modelConfig);

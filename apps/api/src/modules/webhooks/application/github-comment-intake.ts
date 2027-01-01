@@ -105,7 +105,9 @@ async function startCommentReview(
       .listPolicies("github", String(data.installation.id), data.repository.full_name.toLowerCase())
   ).filter((policy) => policy.ownerUserId === userId);
 
-  if (policies.length !== 1) {
+  const [policy, ...otherPolicies] = policies;
+
+  if (!policy || otherPolicies.length > 0) {
     return {
       success: false,
       error:
@@ -114,7 +116,7 @@ async function startCommentReview(
   }
 
   try {
-    const { review } = await startPullRequestReview(context, policies[0].projectId, {
+    const { review } = await startPullRequestReview(context, policy.projectId, {
       provider: "github",
       accountId: String(data.installation.id),
       repository: data.repository.full_name.toLowerCase(),

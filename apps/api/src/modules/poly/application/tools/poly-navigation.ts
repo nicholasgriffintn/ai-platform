@@ -229,6 +229,14 @@ async function resolveNavigationTarget(
   return { target, label: target.place };
 }
 
+function requireSnoozeTime(until: string | undefined): string {
+  if (!until) {
+    throw new AssistantError("snooze_until needs a time", ErrorType.PARAMS_ERROR, 400);
+  }
+
+  return until;
+}
+
 export const find_places: ApiToolDefinition = {
   ...findPlacesDescriptor,
   execute: async (args: z.infer<typeof findPlacesInputSchema>, toolContext) => {
@@ -345,7 +353,7 @@ export const organise_conversation: ApiToolDefinition = {
             : args.action === "mark_read" || args.action === "mark_unread"
               ? { isUnread: args.action === "mark_unread" }
               : args.action === "snooze_until"
-                ? { snooze: { kind: "until" as const, until: args.until } }
+                ? { snooze: { kind: "until" as const, until: requireSnoozeTime(args.until) } }
                 : args.action === "snooze_next_response"
                   ? { snooze: { kind: "next_response" as const } }
                   : { snooze: null };

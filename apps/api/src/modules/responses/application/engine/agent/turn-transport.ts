@@ -74,6 +74,7 @@ function formatBufferedTurn(providerResponse: unknown): TurnOutput {
   return {
     content: modelResponse.response ?? "",
     thinking: modelResponse.thinking,
+    signature: modelResponse.signature,
     parts: modelResponse.parts,
     toolCalls: (modelResponse.tool_calls ?? []) as ToolCall[],
     citations: modelResponse.citations ?? [],

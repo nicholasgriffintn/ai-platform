@@ -2,18 +2,16 @@ import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { isPashiQrPngUrl } from "@ngriffin_uk/polychat-utility-server/qr";
 
-import { MessageFormatter } from "./formatter/index.js";
+import { MessageFormatter, type ChatAdapterOwner } from "./formatter/index.js";
 import type { CreateChatCompletionsResponse, Message, MessageContent } from "./types/index.js";
 
 export function formatMessages(
-  provider: string,
+  provider: ChatAdapterOwner,
   messageHistory: Message[],
   system_prompt?: string,
-  model?: string,
 ): Message[] {
   return MessageFormatter.formatMessages(messageHistory, {
-    provider,
-    model,
+    adapter: provider.adapter,
     system_prompt,
     maxTokens: 0,
     truncationStrategy: "tail",
@@ -21,14 +19,12 @@ export function formatMessages(
 }
 
 export function formatTextGenerationPrompt(
-  provider: string,
+  provider: ChatAdapterOwner,
   messageHistory: Message[],
   system_prompt?: string,
-  model?: string,
 ): string {
   return MessageFormatter.formatTextGenerationPrompt(messageHistory, {
-    provider,
-    model,
+    adapter: provider.adapter,
     system_prompt,
     maxTokens: 0,
     truncationStrategy: "tail",

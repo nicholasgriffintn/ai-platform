@@ -30,8 +30,9 @@ export function approvalToolCallId(reference: HarnessApprovalReference): string 
 
 export function parseApprovalToolCallId(value: unknown): HarnessApprovalReference | null {
   const match = typeof value === "string" ? APPROVAL_TOOL_CALL_PATTERN.exec(value) : null;
+  const [, seq, approvalId] = match ?? [];
 
-  return match ? { seq: Number.parseInt(match[1], 10), approvalId: match[2] } : null;
+  return seq && approvalId ? { seq: Number.parseInt(seq, 10), approvalId } : null;
 }
 
 export function readHarnessApprovalResolution(

@@ -1,90 +1,17 @@
 import Foundation
+import PolychatAPI
 
-struct TeammateSummary: Decodable, Identifiable, Equatable {
-    let id: String
-    let name: String
-    let description: String
-    let avatarUrl: String?
+typealias TeammateSummary = Components.Schemas.TeammateResponse
+typealias TeammateRosterEntry = Components.Schemas.TeammateRosterEntry
 
-    enum CodingKeys: String, CodingKey {
-        case id
-        case name
-        case description
-        case avatarUrl = "avatar_url"
-    }
-}
+extension TeammateSummary: @retroactive Identifiable {}
 
-struct TeammateListResponse: Decodable {
-    let data: [TeammateSummary]
-}
+extension TeammateRosterEntry: @retroactive Identifiable {
+    public var id: String { conversationId }
 
-enum TeammateRosterEntry: Decodable, Equatable, Identifiable {
-    case teammate(teammateId: String, conversationId: String, lastActivityAt: String, unread: Bool)
-    case group(name: String, teammateIds: [String], conversationId: String, lastActivityAt: String, unread: Bool)
+    var isGroup: Bool { kind == "group" }
 
-    var id: String { conversationId }
-
-    var conversationId: String {
-        switch self {
-        case let .teammate(_, conversationId, _, _), let .group(_, _, conversationId, _, _):
-            return conversationId
-        }
-    }
-
-    var unread: Bool {
-        switch self {
-        case let .teammate(_, _, _, unread), let .group(_, _, _, _, unread):
-            return unread
-        }
-    }
-
-    var leadTeammateId: String? {
-        switch self {
-        case let .teammate(teammateId, _, _, _):
-            return teammateId
-        case let .group(_, teammateIds, _, _, _):
-            return teammateIds.first
-        }
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case kind
-        case teammateId
-        case conversationId
-        case lastActivityAt
-        case unread
-        case name
-        case teammateIds
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let conversationId = try container.decode(String.self, forKey: .conversationId)
-        let lastActivityAt = try container.decode(String.self, forKey: .lastActivityAt)
-        let unread = try container.decode(Bool.self, forKey: .unread)
-
-        switch try container.decode(String.self, forKey: .kind) {
-        case "group":
-            self = .group(
-                name: try container.decode(String.self, forKey: .name),
-                teammateIds: try container.decode([String].self, forKey: .teammateIds),
-                conversationId: conversationId,
-                lastActivityAt: lastActivityAt,
-                unread: unread
-            )
-        default:
-            self = .teammate(
-                teammateId: try container.decode(String.self, forKey: .teammateId),
-                conversationId: conversationId,
-                lastActivityAt: lastActivityAt,
-                unread: unread
-            )
-        }
-    }
-}
-
-struct TeammateRosterResponse: Decodable {
-    let data: [TeammateRosterEntry]
+    var leadTeammateId: String? { isGroup ? teammateIds?.first : teammateId }
 }
 
 struct TeammateRosterRow: Identifiable, Equatable {
@@ -100,21 +27,20 @@ enum TeammateRoster {
         let names = Dictionary(teammates.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
 
         return entries.map { entry in
-            switch entry {
-            case let .teammate(teammateId, _, _, _):
-                let teammate = teammates.first { $0.id == teammateId }
+            if entry.isGroup {
                 return TeammateRosterRow(
                     entry: entry,
-                    title: teammate?.name ?? "Teammate",
-                    subtitle: teammate?.description ?? ""
-                )
-            case let .group(name, teammateIds, _, _, _):
-                return TeammateRosterRow(
-                    entry: entry,
-                    title: name,
-                    subtitle: teammateIds.compactMap { names[$0] }.joined(separator: ", ")
+                    title: entry.name ?? "Group",
+                    subtitle: (entry.teammateIds ?? []).compactMap { names[$0] }.joined(separator: ", ")
                 )
             }
+
+            let teammate = teammates.first { $0.id == entry.teammateId }
+            return TeammateRosterRow(
+                entry: entry,
+                title: teammate?.name ?? "Teammate",
+                subtitle: teammate?.description ?? ""
+            )
         }
     }
 
@@ -129,10 +55,7 @@ enum TeammateRoster {
         entries: [TeammateRosterEntry],
         teammates: [TeammateSummary]
     ) -> [TeammateSummary] {
-        let talking = Set(entries.compactMap { entry -> String? in
-            if case let .teammate(teammateId, _, _, _) = entry { return teammateId }
-            return nil
-        })
+        let talking = Set(entries.compactMap { $0.isGroup ? nil : $0.teammateId })
 
         return teammates.filter { !talking.contains($0.id) }
     }

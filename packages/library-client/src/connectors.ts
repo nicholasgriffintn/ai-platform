@@ -11,24 +11,18 @@ import {
   type RecipeConnectorStartResponse,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, resource, withQuery } from "./resource.js";
-
-function connectorPath(provider: RecipeConnectorProvider, suffix = ""): string {
-  return `/connectors/${encodeURIComponent(provider)}${suffix}`;
-}
-
-const connectors = resource<RecipeConnectorManifest>("/connectors");
+import { listApiItems, requestApi } from "./openapi-client.js";
 
 export async function listRecipeConnectors(
   query: RecipeConnectorListQuery = {},
 ): Promise<RecipeConnectorsResponse> {
-  return { connectors: await connectors.listAll(query) };
+  return { connectors: await listApiItems("/connectors", { query }) };
 }
 
 export function getRecipeConnector(
   provider: RecipeConnectorProvider,
 ): Promise<RecipeConnectorManifest> {
-  return connectors.get(provider);
+  return requestApi("get", "/connectors/{connector_id}", { path: { connector_id: provider } });
 }
 
 export function startRecipeConnector(
@@ -36,9 +30,12 @@ export function startRecipeConnector(
   returnTo?: string,
   authConfigId?: string,
 ): Promise<RecipeConnectorStartResponse> {
-  return requestJson<RecipeConnectorStartResponse>(connectorPath(provider, "/connect"), "POST", {
-    returnTo,
-    authConfigId,
+  return requestApi("post", "/connectors/{connector_id}/connect", {
+    path: { connector_id: provider },
+    body: {
+      returnTo,
+      authConfigId,
+    },
   });
 }
 
@@ -46,22 +43,25 @@ export function storeRecipeConnectorApiKey(
   provider: RecipeConnectorProvider,
   request: RecipeConnectorApiKeyRequest,
 ): Promise<{ success: boolean }> {
-  return requestJson<{ success: boolean }>(connectorPath(provider, "/api_key"), "POST", request);
+  return requestApi("post", "/connectors/{connector_id}/api_key", {
+    path: { connector_id: provider },
+    body: request,
+  });
 }
 
 export function disconnectRecipeConnector(
   provider: RecipeConnectorProvider,
 ): Promise<{ success: boolean }> {
-  return requestJson<{ success: boolean }>(connectorPath(provider), "DELETE");
+  return requestApi("delete", "/connectors/{connector_id}", { path: { connector_id: provider } });
 }
 
 export async function listRecipeConnectorAccounts(
   provider: RecipeConnectorProvider,
 ): Promise<{ accounts: RecipeConnectorAccount[] }> {
   return {
-    accounts: await resource<RecipeConnectorAccount>(
-      connectorPath(provider, "/accounts"),
-    ).listAll(),
+    accounts: await listApiItems("/connectors/{connector_id}/accounts", {
+      path: { connector_id: provider },
+    }),
   };
 }
 
@@ -71,11 +71,10 @@ export function updateRecipeConnectorAccount(
 ): Promise<RecipeConnectorAccount> {
   const { accountId, ...update } = request;
 
-  return requestJson<RecipeConnectorAccount>(
-    connectorPath(provider, `/accounts/${encodeURIComponent(accountId)}`),
-    "PATCH",
-    update,
-  );
+  return requestApi("patch", "/connectors/{connector_id}/accounts/{account_id}", {
+    path: { connector_id: provider, account_id: accountId },
+    body: update,
+  });
 }
 
 export async function resolveConnectorOperationApproval(
@@ -83,8 +82,11 @@ export async function resolveConnectorOperationApproval(
   resolution: "approved" | "rejected",
 ): Promise<{ approval: { id: string; state: "approved" | "rejected" } }> {
   const approval = approvalSchema.parse(
-    await requestJson<unknown>(`/approvals/${encodeURIComponent(approvalId)}`, "PATCH", {
-      state: resolution,
+    await requestApi("patch", "/approvals/{approval_id}", {
+      path: { approval_id: approvalId },
+      body: {
+        state: resolution,
+      },
     }),
   );
 
@@ -95,5 +97,8 @@ export function searchConnectorPlaces(
   provider: RecipeConnectorProvider,
   query: string,
 ): Promise<{ places: Place[] }> {
-  return requestJson(withQuery(connectorPath(provider, "/places"), { query }), "GET");
+  return requestApi("get", "/connectors/{connector_id}/places", {
+    path: { connector_id: provider },
+    query: { query },
+  });
 }

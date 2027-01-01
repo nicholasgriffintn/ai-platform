@@ -6,36 +6,37 @@ import {
   updateRecipeWebhookTriggerStatus,
 } from "@ngriffin_uk/polychat-library-client";
 import type { RecipeWebhookTriggerCreateRequest } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
 export const recipeWebhookTriggersQueryKey = (installationId: string) =>
   ["recipe-webhook-triggers", installationId] as const;
 
-export function useRecipeWebhookTriggers(installationId: string) {
-  const queryClient = useQueryClient();
-  const triggers = useQuery({
+const recipeWebhookTriggersQueryOptions = (installationId: string) =>
+  queryOptions({
     queryKey: recipeWebhookTriggersQueryKey(installationId),
     queryFn: () => listRecipeWebhookTriggers(installationId),
   });
-  const refreshTriggers = () =>
-    queryClient.invalidateQueries({ queryKey: recipeWebhookTriggersQueryKey(installationId) });
+
+export function useRecipeWebhookTriggers(installationId: string) {
+  const triggers = useQuery(recipeWebhookTriggersQueryOptions(installationId));
+  const refreshTriggersKeys = [recipeWebhookTriggersQueryKey(installationId)];
   const createTrigger = useMutation({
     mutationFn: (input: RecipeWebhookTriggerCreateRequest) =>
       createRecipeWebhookTrigger(installationId, input),
-    onSuccess: refreshTriggers,
+    meta: { invalidates: refreshTriggersKeys, awaitInvalidation: true },
   });
   const updateTrigger = useMutation({
     mutationFn: ({ triggerId, status }: { triggerId: string; status: "active" | "paused" }) =>
       updateRecipeWebhookTriggerStatus(installationId, triggerId, status),
-    onSuccess: refreshTriggers,
+    meta: { invalidates: refreshTriggersKeys, awaitInvalidation: true },
   });
   const rotateTrigger = useMutation({
     mutationFn: (triggerId: string) => rotateRecipeWebhookTrigger(installationId, triggerId),
-    onSuccess: refreshTriggers,
+    meta: { invalidates: refreshTriggersKeys, awaitInvalidation: true },
   });
   const deleteTrigger = useMutation({
     mutationFn: (triggerId: string) => deleteInstallationTrigger(installationId, triggerId),
-    onSuccess: refreshTriggers,
+    meta: { invalidates: refreshTriggersKeys, awaitInvalidation: true },
   });
 
   return { triggers, createTrigger, updateTrigger, rotateTrigger, deleteTrigger };

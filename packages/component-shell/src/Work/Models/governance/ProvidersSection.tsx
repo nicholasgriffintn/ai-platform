@@ -20,7 +20,7 @@ import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { ModelsSection } from "../ModelsSection.js";
 
@@ -192,7 +192,8 @@ function ConnectProviderDialog({
   };
 
   const submit = async () => {
-    const saved = await runWithToast(`${manifest.name} connected`, () =>
+    const saved = await toastOnSuccess(
+      `${manifest.name} connected`,
       mutations.saveProvider.mutateAsync({
         provider: manifest.id,
         input: connectionRequest(fields, values),
@@ -280,7 +281,8 @@ export function ProvidersSection() {
           canManage={can("manage_connections")}
           onConnect={setEditing}
           onDisconnect={(entry) =>
-            void runWithToast(`${entry.manifest.name} disconnected`, () =>
+            void toastOnSuccess(
+              `${entry.manifest.name} disconnected`,
               mutations.deleteProvider.mutateAsync(entry.manifest.id),
             )
           }

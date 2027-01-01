@@ -134,6 +134,202 @@
       "when": 1792361759809,
       "tag": "0018_spend_caps",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1792361760809,
+      "tag": "0019_source_podcast_feeds",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1792361761809,
+      "tag": "0020_age_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1792361762809,
+      "tag": "0021_conversation_subject",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1792361763809,
+      "tag": "0022_notebooks",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1792361764809,
+      "tag": "0023_speech_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1792361765809,
+      "tag": "0024_notebook_knowledge_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1792361766809,
+      "tag": "0025_credential_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1792361767809,
+      "tag": "0026_folder_outputs",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1792361768809,
+      "tag": "0027_knowledge_sync_feeds",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1792361769809,
+      "tag": "0028_knowledge_layer",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1792361770809,
+      "tag": "0029_memory_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1792361771809,
+      "tag": "0030_apps_into_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1792361772809,
+      "tag": "0031_work_runs_on_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1792361773809,
+      "tag": "0032_lead_routines",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1792361774809,
+      "tag": "0033_work_teammate_autonomy",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1792361775809,
+      "tag": "0034_budget_alert_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1792361776809,
+      "tag": "0035_project_task_pull_request",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1792361777809,
+      "tag": "0036_model_choices",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1792361778809,
+      "tag": "0037_memory_evidence",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1792361779809,
+      "tag": "0038_task_workflows",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1792361780809,
+      "tag": "0039_task_workflow_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1792361781809,
+      "tag": "0041_capability_configuration_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1792361782809,
+      "tag": "0042_run_cost_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1792361783809,
+      "tag": "0043_routine_outcome",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1792361784809,
+      "tag": "0044_story_graph",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1792361785809,
+      "tag": "0045_story_quotes_entities_edges",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1792361786809,
+      "tag": "0046_story_coverage_marts",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1792361787809,
+      "tag": "0047_drop_coding_prompt_strategy",
+      "breakpoints": true
     }
   ]
 }

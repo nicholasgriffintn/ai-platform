@@ -1,8 +1,12 @@
 import type { D1Database, ExecutionContext } from "@cloudflare/workers-types";
 import type { UsageEmissionDelivery } from "@ngriffin_uk/polychat-ai-billing";
+import {
+  configuredComposioToolkits,
+  warmOperationsCache,
+} from "@ngriffin_uk/polychat-ai-integrations";
 import type { OutboundGatewayFactory } from "@ngriffin_uk/polychat-ai-sandbox";
-import type { LoggerOptions } from "@ngriffin_uk/polychat-ai-telemetry";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
+import type { LoggerOptions } from "@ngriffin_uk/polychat-ai-telemetry";
 import {
   DEVICE_SYNC_DEVICE_ID_HEADER,
   deviceSyncDeviceIdSchema,
@@ -32,13 +36,18 @@ export interface ServiceContextOptions {
   executionCtx?: ExecutionContext;
 }
 
+export interface RequestLocation {
+  latitude?: number;
+  longitude?: number;
+}
+
 export interface ServiceContext {
   env: IEnv;
   waitUntil: (work: Promise<unknown>) => void;
   outboundGateway?: OutboundGatewayFactory;
   executionCtx?: ExecutionContext;
   experimentAssignments: Record<string, string>;
-  user?: IUser | null;
+  user?: IUser;
   anonymousUser?: AnonymousUser | null;
   requestId?: string;
   connectorRunId: string;
@@ -86,6 +95,27 @@ export function withExecutionRunContext(
   });
 }
 
+export function withRequestLocation(
+  context: ServiceContext,
+  location: RequestLocation | undefined,
+): ServiceContext {
+  if (!context.user || location?.latitude === undefined || location.longitude === undefined) {
+    return context;
+  }
+
+  const user: IUser = {
+    ...context.user,
+    latitude: location.latitude,
+    longitude: location.longitude,
+  };
+
+  return new Proxy(context, {
+    get(target, property, receiver) {
+      return property === "user" ? user : Reflect.get(target, property, receiver);
+    },
+  });
+}
+
 export function withExecutionActivityContext(
   context: ServiceContext,
   activityId: string,
@@ -101,9 +131,11 @@ export function withExecutionActivityContext(
   });
 }
 
+let operationsCacheWarmed = false;
+
 export const createServiceContext = ({
   env,
-  user = null,
+  user,
   anonymousUser = null,
   requestId,
   connectorRunId = `connector_run_${generateId()}`,
@@ -113,6 +145,17 @@ export const createServiceContext = ({
   executionCtx,
 }: ServiceContextOptions): ServiceContext => {
   const requestCache = createRequestCache();
+
+  if (!operationsCacheWarmed && env.CACHE) {
+    operationsCacheWarmed = true;
+    const work = warmOperationsCache(env, Object.keys(configuredComposioToolkits));
+
+    if (waitUntil) {
+      waitUntil(work);
+    } else {
+      void work.catch(() => undefined);
+    }
+  }
 
   const ensureDatabase = (): D1Database => {
     if (!env.DB) {
@@ -139,7 +182,7 @@ export const createServiceContext = ({
 
   return {
     env,
-    user,
+    user: user ?? undefined,
     anonymousUser,
     requestId,
     connectorRunId,
@@ -170,7 +213,7 @@ export interface ResolveServiceContextOptions {
 export const resolveServiceContext = ({
   context,
   env,
-  user = null,
+  user,
   anonymousUser = null,
   requestId,
   waitUntil,
@@ -223,7 +266,7 @@ export const serviceContextMiddleware: MiddlewareHandler = async (c, next) => {
     const requestId = c.get("requestId") as string | undefined;
     const context = createServiceContext({
       env: c.env as IEnv,
-      user: user ?? null,
+      user,
       anonymousUser: anonymousUser ?? null,
       requestId,
       originDeviceId: readOriginDeviceId(c),
@@ -250,7 +293,7 @@ export const getServiceContext = (c: Context): ServiceContext => {
   const requestId = c.get("requestId") as string | undefined;
   const context = createServiceContext({
     env: c.env as IEnv,
-    user: user ?? null,
+    user,
     anonymousUser: anonymousUser ?? null,
     requestId,
     originDeviceId: readOriginDeviceId(c),

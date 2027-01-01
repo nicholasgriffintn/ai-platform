@@ -115,14 +115,16 @@ export interface ItemMessageLike {
   content?: unknown;
   parts?: unknown;
   status?: string | null;
-  name?: string;
-  tool_call_id?: string;
+  name?: string | null;
+  tool_call_id?: string | null;
   tool_call_arguments?: unknown;
   data?: unknown;
 }
 
 export interface StoredItemMessage extends ItemMessageLike {
   role: MessageRole;
+  name?: string;
+  tool_call_id?: string;
   content?: string | ContentPart[];
   parts?: MessagePart[];
   [field: string]: unknown;
@@ -207,8 +209,8 @@ export function messageToItem(message: ItemMessageLike): StoredItem {
       {
         type: "tool_output" as const,
         ...base,
-        ...(toolCallId !== undefined ? { call_id: toolCallId } : {}),
-        ...(name !== undefined ? { name } : {}),
+        ...(toolCallId ? { call_id: toolCallId } : {}),
+        ...(name ? { name } : {}),
         ...(toolCallArguments !== undefined ? { arguments: toolCallArguments } : {}),
         content: contentToParts(content),
         ...(structuredParts ? { parts: structuredParts } : {}),

@@ -9,7 +9,7 @@ export interface ToolCallFunction {
 
 export interface ToolCall {
   id: string;
-  type: ToolCallType;
+  type: `${ToolCallType}`;
   function: ToolCallFunction;
   index?: number;
 }

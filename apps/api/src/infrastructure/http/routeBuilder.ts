@@ -18,6 +18,7 @@ import {
   requireAuthenticatedUserOrAnonymous,
 } from "~/infrastructure/http/auth";
 import { ResponseFactory } from "~/infrastructure/http/ResponseFactory";
+import { openApiSchemaOptions } from "~/openapi/components";
 import type { AnonymousUser, IUser } from "~/types";
 
 export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
@@ -27,6 +28,12 @@ export const INTERNAL_ROUTE_TAG = "internal";
 interface RouteResponseSpec {
   description: string;
   schema?: ZodType;
+  mediaTypes?: readonly string[];
+}
+
+interface RouteRequestBodySpec {
+  mediaType: string;
+  schema: ZodType;
 }
 
 export interface HandlerContext<TBody = unknown, TParams = unknown, TQuery = unknown> {
@@ -62,6 +69,7 @@ export interface BaseRouteConfig<TBody, TParams, TQuery> {
   middleware?: MiddlewareHandler[];
   bodySchema?: ZodType<TBody>;
   formSchema?: ZodType;
+  requestBody?: RouteRequestBodySpec;
   paramSchema?: ZodType<TParams>;
   querySchema?: ZodType<TQuery>;
   responses?: Record<number, RouteResponseSpec>;
@@ -100,6 +108,50 @@ export interface HonoLike {
   delete(path: string, ...handlers: MiddlewareHandler[]): unknown;
 }
 
+type ValidatedContext<TBody, TParams, TQuery> = Context<
+  { Variables: { user?: IUser; anonymousUser?: AnonymousUser } },
+  string,
+  { out: { json: TBody; param: TParams; query: TQuery } }
+>;
+
+const binaryContent = { schema: { type: "string", format: "binary" } } as const;
+
+function describeResponseContent({ schema, mediaTypes }: RouteResponseSpec) {
+  if (!schema && !mediaTypes) {
+    return {};
+  }
+
+  return {
+    content: {
+      ...(schema && {
+        "application/json": { schema: resolver(schema, openApiSchemaOptions) },
+      }),
+      ...Object.fromEntries((mediaTypes ?? []).map((mediaType) => [mediaType, binaryContent])),
+    },
+  };
+}
+
+function describeRequestBody(
+  spec: RouteRequestBodySpec | undefined,
+): Pick<DescribeRouteOptions, "requestBody"> {
+  if (!spec) {
+    return {};
+  }
+
+  return {
+    requestBody: {
+      required: !spec.schema.safeParse(undefined).success,
+      content: {
+        [spec.mediaType]: {
+          schema: resolver(spec.schema, {
+            options: { ...openApiSchemaOptions.options, io: "input" },
+          }),
+        },
+      },
+    },
+  };
+}
+
 export function addRoute<TBody = unknown, TParams = unknown, TQuery = unknown>(
   app: HonoLike,
   method: HttpMethod,
@@ -113,16 +165,7 @@ export function addRoute<TBody = unknown, TParams = unknown, TQuery = unknown>(
 
   if (config.responses) {
     for (const [code, spec] of Object.entries(config.responses)) {
-      responses[code] = spec.schema
-        ? {
-            description: spec.description,
-            content: {
-              "application/json": {
-                schema: resolver(spec.schema),
-              },
-            },
-          }
-        : { description: spec.description };
+      responses[code] = { description: spec.description, ...describeResponseContent(spec) };
     }
   }
 
@@ -131,43 +174,48 @@ export function addRoute<TBody = unknown, TParams = unknown, TQuery = unknown>(
       tags: config.tags,
       summary: config.summary,
       description: config.description,
+      ...describeRequestBody(config.requestBody),
       responses,
       hide: config.tags.includes(INTERNAL_ROUTE_TAG),
     }),
   );
 
   if (config.paramSchema) {
-    middlewares.push(zValidator("param", config.paramSchema));
+    middlewares.push(zValidator("param", config.paramSchema, undefined, openApiSchemaOptions));
   }
 
   if (config.querySchema) {
-    middlewares.push(zValidator("query", config.querySchema));
+    middlewares.push(zValidator("query", config.querySchema, undefined, openApiSchemaOptions));
   }
 
   if (config.bodySchema) {
-    middlewares.push(zValidator("json", config.bodySchema));
+    middlewares.push(zValidator("json", config.bodySchema, undefined, openApiSchemaOptions));
   }
 
   if (config.formSchema) {
-    middlewares.push(zValidator("form", config.formSchema));
+    middlewares.push(zValidator("form", config.formSchema, undefined, openApiSchemaOptions));
   }
 
   if (config.middleware) {
     middlewares.push(...config.middleware);
   }
 
-  const handler: MiddlewareHandler = async (c: Context) => {
+  const handler = async (c: ValidatedContext<TBody, TParams, TQuery>) => {
     const serviceContext = getServiceContext(c);
     const baseHandlerCtx = {
       serviceContext,
       raw: c,
-      body: config.bodySchema ? (c.req.valid("json" as never) as TBody) : undefined,
-      params: config.paramSchema ? (c.req.valid("param" as never) as TParams) : undefined,
-      query: config.querySchema ? (c.req.valid("query" as never) as TQuery) : undefined,
+      body: c.req.valid("json"),
+      params: c.req.valid("param"),
+      query: c.req.valid("query"),
     };
     const respond = (result: unknown): Response | Promise<Response> => {
       if (result instanceof Response) {
         return result;
+      }
+
+      if (result === undefined) {
+        return ResponseFactory.noContent(c);
       }
 
       if (method === "get" && config.cache) {
@@ -183,7 +231,7 @@ export function addRoute<TBody = unknown, TParams = unknown, TQuery = unknown>(
       const result = await config.handler({
         ...baseHandlerCtx,
         user: requireAuthenticatedUser(c),
-        anonymousUser: c.get("anonymousUser") as AnonymousUser | undefined,
+        anonymousUser: c.get("anonymousUser"),
       });
 
       return respond(result);
@@ -200,8 +248,8 @@ export function addRoute<TBody = unknown, TParams = unknown, TQuery = unknown>(
       return respond(result);
     }
 
-    let user = c.get("user") as IUser | undefined;
-    let anonymousUser = c.get("anonymousUser") as AnonymousUser | undefined;
+    let user = c.get("user");
+    let anonymousUser = c.get("anonymousUser");
 
     if (config.auth === "user-or-anonymous") {
       const authContext = requireAuthenticatedUserOrAnonymous(c);

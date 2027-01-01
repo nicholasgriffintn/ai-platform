@@ -30,7 +30,7 @@ export class WebhookEndpointRepository extends BaseRepository {
       })
       .returning();
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async get(userId: number, id: string): Promise<WebhookEndpointRecord | null> {

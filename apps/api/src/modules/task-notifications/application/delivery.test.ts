@@ -140,7 +140,7 @@ describe("task notification delivery", () => {
       }),
       executionContext,
     );
-    const request = fetchMock.mock.calls[0][1];
+    const request = fetchMock.mock.calls[0]?.[1];
     const body = JSON.parse(String(request?.body));
 
     expect(result.status).toBe("success");

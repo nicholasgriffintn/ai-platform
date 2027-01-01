@@ -1,5 +1,6 @@
 import { ApiError } from "@ngriffin_uk/polychat-library-client";
 import type { MemoryDocument } from "@ngriffin_uk/polychat-schemas";
+import { useStableCallback } from "@ngriffin_uk/polychat-utility-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type MemoryDocumentEditorSnapshot = Pick<MemoryDocument, "content" | "revision">;
@@ -56,8 +57,8 @@ export function useMemoryDocumentEditor({
   const documentIdRef = useRef(document?.id);
   const requestGenerationRef = useRef(0);
   const inFlightRef = useRef(false);
-  const saveDocumentRef = useRef(saveDocument);
-  const loadDocumentRef = useRef(loadDocument);
+  const saveLatestDocument = useStableCallback(saveDocument);
+  const loadLatestDocument = useStableCallback(loadDocument);
 
   const updateState = useCallback(
     (update: (current: MemoryDocumentEditorState) => MemoryDocumentEditorState) => {
@@ -71,11 +72,6 @@ export function useMemoryDocumentEditor({
     },
     [],
   );
-
-  useEffect(() => {
-    saveDocumentRef.current = saveDocument;
-    loadDocumentRef.current = loadDocument;
-  }, [loadDocument, saveDocument]);
 
   useEffect(() => {
     if (documentIdRef.current !== document?.id) {
@@ -203,7 +199,7 @@ export function useMemoryDocumentEditor({
     }));
 
     try {
-      const saved = await saveDocumentRef.current({
+      const saved = await saveLatestDocument({
         content: submitted.content,
         expectedRevision: submitted.revision,
       });
@@ -243,7 +239,7 @@ export function useMemoryDocumentEditor({
 
       if (saveError instanceof ApiError && saveError.status === 409) {
         try {
-          const currentDocument = await loadDocumentRef.current();
+          const currentDocument = await loadLatestDocument();
 
           if (
             generation !== requestGenerationRef.current ||
@@ -296,7 +292,7 @@ export function useMemoryDocumentEditor({
         inFlightRef.current = false;
       }
     }
-  }, [updateState]);
+  }, [loadLatestDocument, saveLatestDocument, updateState]);
 
   return {
     ...state,

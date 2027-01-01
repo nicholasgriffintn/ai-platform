@@ -22,8 +22,9 @@ import type {
   StudyProgress,
   UpdateNotebookInput,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { hasPendingNotebookWork } from "../lib/notebooks.js";
 
 export const NOTEBOOKS_QUERY_KEY = "notebooks";
@@ -37,18 +38,25 @@ export const notebookQueryKeys = {
     [NOTEBOOKS_QUERY_KEY, "progress", notebookId, outputId] as const,
 };
 
-export function useNotebooks(projectId?: string, enabled = true) {
-  return useQuery({
+export const notebooksQueryOptions = (projectId?: string) =>
+  queryOptions({
     queryKey: notebookQueryKeys.list(projectId),
     queryFn: () => listNotebooks(projectId),
-    enabled,
   });
+
+export function useNotebooks(projectId?: string, enabled = true) {
+  return useQuery({ ...notebooksQueryOptions(projectId), enabled });
 }
+
+export const notebookQueryOptions = (notebookId: string) =>
+  queryOptions({
+    queryKey: notebookQueryKeys.detail(notebookId),
+    queryFn: () => getNotebook(notebookId),
+  });
 
 export function useNotebook(notebookId: string) {
   return useQuery({
-    queryKey: notebookQueryKeys.detail(notebookId),
-    queryFn: () => getNotebook(notebookId),
+    ...notebookQueryOptions(notebookId),
     enabled: Boolean(notebookId),
     refetchInterval: (query) =>
       query.state.data && hasPendingNotebookWork(query.state.data) ? PENDING_POLL_INTERVAL : false,
@@ -59,11 +67,15 @@ export function useNotebookActions(notebookId: string) {
   const queryClient = useQueryClient();
   const detailKey = notebookQueryKeys.detail(notebookId);
   const store = (detail: NotebookDetail) => queryClient.setQueryData(detailKey, detail);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [NOTEBOOKS_QUERY_KEY] });
+  const refreshKeys = [[NOTEBOOKS_QUERY_KEY]];
 
   const update = useMutation({
     mutationFn: (input: UpdateNotebookInput) => updateNotebook(notebookId, input),
-    onSuccess: refresh,
+    meta: {
+      errorToast: "Those settings did not save",
+      invalidates: refreshKeys,
+      awaitInvalidation: true,
+    },
   });
   const addSources = useMutation({
     mutationFn: (input: LinkNotebookSourcesInput) => addNotebookSources(notebookId, input),
@@ -72,53 +84,75 @@ export function useNotebookActions(notebookId: string) {
   const removeSource = useMutation({
     mutationFn: (sourceId: string) => removeNotebookSource(notebookId, sourceId),
     onSuccess: store,
+    meta: { errorToast: "That source could not be removed" },
   });
   const addNote = useMutation({
     mutationFn: (input: CreateNotebookNoteInput) => createNotebookNote(notebookId, input),
-    onSuccess: refresh,
+    meta: { invalidates: refreshKeys, awaitInvalidation: true },
   });
   const promoteNote = useMutation({
     mutationFn: (noteId: string) => promoteNotebookNote(notebookId, noteId),
     onSuccess: store,
+    meta: { errorToast: "That note could not become a source" },
   });
-  const research = useMutation({
-    mutationFn: (input: NotebookResearchInput) => researchForNotebook(notebookId, input),
-    onSuccess: (response) => (response.depth === "deep" ? refresh() : undefined),
-  });
+  const research = useMutation(
+    typedMutationOptions({
+      mutationFn: (input: NotebookResearchInput) => researchForNotebook(notebookId, input),
+      meta: {
+        errorToast: "The search did not come back",
+        invalidates: (_input, response) => (response.depth === "deep" ? refreshKeys : []),
+        awaitInvalidation: true,
+      },
+    }),
+  );
   const studio = useMutation({
     mutationFn: (input: NotebookStudioRequestInput) => startNotebookStudio(notebookId, input),
-    onSuccess: refresh,
+    meta: {
+      errorToast: "That could not be started",
+      invalidates: refreshKeys,
+      awaitInvalidation: true,
+    },
   });
 
   return { update, addSources, removeSource, addNote, promoteNote, research, studio };
 }
 
+export const studyProgressQueryOptions = (notebookId: string, outputId: string) =>
+  queryOptions({
+    queryKey: notebookQueryKeys.progress(notebookId, outputId),
+    queryFn: () => getStudyProgress(notebookId, outputId),
+  });
+
 export function useStudyProgress(notebookId: string, outputId: string) {
   const queryClient = useQueryClient();
-  const queryKey = notebookQueryKeys.progress(notebookId, outputId);
+  const progressQuery = studyProgressQueryOptions(notebookId, outputId);
   const query = useQuery({
-    queryKey,
-    queryFn: () => getStudyProgress(notebookId, outputId),
+    ...progressQuery,
     enabled: Boolean(notebookId && outputId),
   });
   const save = useMutation({
     mutationFn: (progress: StudyProgress) => saveStudyProgress(notebookId, outputId, progress),
-    onMutate: (progress) => queryClient.setQueryData(queryKey, progress),
+    onMutate: (progress) => queryClient.setQueryData(progressQuery.queryKey, progress),
   });
 
   return { query, save };
 }
 
-export function useVideoOverviewMedia(params: {
+interface VideoOverviewMediaParams {
   notebookId: string;
   outputId: string;
   sceneHasImage: readonly boolean[];
   hasNarration: boolean;
-}) {
-  const { notebookId, outputId, sceneHasImage, hasNarration } = params;
-  const query = useQuery({
+}
+
+export const videoOverviewMediaQueryOptions = ({
+  notebookId,
+  outputId,
+  sceneHasImage,
+  hasNarration,
+}: VideoOverviewMediaParams) =>
+  queryOptions({
     queryKey: [NOTEBOOKS_QUERY_KEY, "video-media", outputId, sceneHasImage.join(","), hasNarration],
-    enabled: Boolean(notebookId && outputId),
     staleTime: Number.POSITIVE_INFINITY,
     queryFn: async () => {
       const [narration, sceneImages] = await Promise.all([
@@ -136,6 +170,12 @@ export function useVideoOverviewMedia(params: {
 
       return { narration, sceneImages };
     },
+  });
+
+export function useVideoOverviewMedia(params: VideoOverviewMediaParams) {
+  const query = useQuery({
+    ...videoOverviewMediaQueryOptions(params),
+    enabled: Boolean(params.notebookId && params.outputId),
   });
 
   return {

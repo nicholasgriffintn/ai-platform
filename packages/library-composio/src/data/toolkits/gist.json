@@ -19,7 +19,7 @@
 		}
 	],
 	"toolkitSlug": "gist",
-	"toolkitVersion": "20260615_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 20,
 	"readToolCount": 11,
 	"writeToolCount": 9,
@@ -57,7 +57,7 @@
 		"destructive": [
 			"GIST_DELETE_GIST",
 			"GIST_DELETE_GIST_COMMENT",
-			"GIST_UNSTAR_GIST"
+			"GIST_UPDATE_GIST"
 		],
 		"idempotent": [
 			"GIST_CHECK_GIST_STAR",

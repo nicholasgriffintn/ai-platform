@@ -4,7 +4,7 @@ import type { ProviderStorage } from "../../host.js";
 export interface ImageGenerationRequest {
   prompt: string;
   env: ProviderEnv;
-  user: ProviderUser;
+  user?: ProviderUser;
   completion_id?: string;
   app_url?: string;
   slug?: string;

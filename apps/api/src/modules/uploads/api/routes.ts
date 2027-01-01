@@ -1,4 +1,8 @@
-import { errorResponseSchema, uploadResponseSchema } from "@ngriffin_uk/polychat-schemas";
+import {
+  errorResponseSchema,
+  uploadFormSchema,
+  uploadResponseSchema,
+} from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { Hono } from "hono";
 
@@ -20,6 +24,7 @@ addRoute(app, "post", "/", {
   summary: "Upload file",
   description: "Upload an image, audio, code, or document to the server",
   auth: true,
+  requestBody: { mediaType: "multipart/form-data", schema: uploadFormSchema },
   responses: {
     200: {
       description: "File upload successful, returns the URL",

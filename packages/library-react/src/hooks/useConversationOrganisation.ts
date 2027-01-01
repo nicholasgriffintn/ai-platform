@@ -11,7 +11,7 @@ import type {
   ConversationGroupScope,
   UpdateConversationOrganisation,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { TEAMMATE_ROSTER_QUERY_KEY } from "../lib/teammates/roster.js";
 import { NOTEBOOKS_QUERY_KEY } from "./useNotebooks.js";
@@ -22,25 +22,27 @@ const organisationQueryKey = (conversationId: string) => [
   conversationId,
 ];
 
-export function useConversationOrganisation(conversationId: string | null, projectId?: string) {
-  const queryClient = useQueryClient();
-  const queryOptions = {
+export const conversationOrganisationQueryOptions = (conversationId: string | null) =>
+  queryOptions({
     queryKey: organisationQueryKey(conversationId ?? ""),
     queryFn: () => getConversationOrganisation(conversationId ?? ""),
-  };
-  const query = useQuery({ ...queryOptions, enabled: Boolean(conversationId) });
+  });
 
-  const invalidateLists = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: [CHATS_QUERY_KEY] }),
-      queryClient.invalidateQueries({ queryKey: ["global-search"] }),
-      queryClient.invalidateQueries({ queryKey: ["work-attention"] }),
-      queryClient.invalidateQueries({ queryKey: TEAMMATE_ROSTER_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: [NOTEBOOKS_QUERY_KEY] }),
-      ...(projectId
-        ? [queryClient.invalidateQueries({ queryKey: projectQueryKey(projectId) })]
-        : []),
-    ]);
+export function useConversationOrganisation(conversationId: string | null, projectId?: string) {
+  const queryClient = useQueryClient();
+  const organisationQuery = conversationOrganisationQueryOptions(conversationId);
+  const query = useQuery({ ...organisationQuery, enabled: Boolean(conversationId) });
+
+  const meta = {
+    invalidates: [
+      [CHATS_QUERY_KEY],
+      ["global-search"],
+      ["work-attention"],
+      TEAMMATE_ROSTER_QUERY_KEY,
+      [NOTEBOOKS_QUERY_KEY],
+      ...(projectId ? [projectQueryKey(projectId)] : []),
+    ],
+    awaitInvalidation: true,
   };
 
   const update = useMutation({
@@ -49,17 +51,17 @@ export function useConversationOrganisation(conversationId: string | null, proje
         throw new Error("Conversation organisation is unavailable");
       }
 
-      const current = await queryClient.ensureQueryData(queryOptions);
+      const current = await queryClient.ensureQueryData(organisationQuery);
 
       return updateConversationOrganisation(conversationId, {
         ...change,
         expectedRevision: current.revision,
       });
     },
-    onSuccess: async (organisation) => {
+    onSuccess: (organisation) => {
       queryClient.setQueryData(organisationQueryKey(organisation.conversationId), organisation);
-      await invalidateLists();
     },
+    meta,
   });
 
   const move = useMutation({
@@ -70,10 +72,10 @@ export function useConversationOrganisation(conversationId: string | null, proje
 
       return moveConversationToGroup(conversationId, groupId);
     },
-    onSuccess: async (organisation) => {
+    onSuccess: (organisation) => {
       queryClient.setQueryData(organisationQueryKey(organisation.conversationId), organisation);
-      await invalidateLists();
     },
+    meta,
   });
 
   const createGroup = useMutation({
@@ -81,16 +83,16 @@ export function useConversationOrganisation(conversationId: string | null, proje
       createNotebook({ name, scope }),
     onSuccess: async () => {
       await query.refetch();
-      await invalidateLists();
     },
+    meta,
   });
 
   const deleteGroup = useMutation({
     mutationFn: (group: ConversationGroup) => deleteNotebook(group.id),
     onSuccess: async () => {
       await query.refetch();
-      await invalidateLists();
     },
+    meta,
   });
 
   return {

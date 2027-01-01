@@ -14,6 +14,7 @@ import {
   withEmbeddingScopeMetadata,
 } from "~/infrastructure/providers/capabilities/embedding/utils/scope";
 import type {
+  EmbeddingQueryVectorResult,
   EmbeddingMutationResult,
   EmbeddingProvider,
   EmbeddingQueryOptions,
@@ -143,7 +144,7 @@ export class VectorizeEmbeddingProvider implements EmbeddingProvider {
     }
   }
 
-  async getQuery(query: string): Promise<{ data: any; status: { success: boolean } }> {
+  async getQuery(query: string): Promise<EmbeddingQueryVectorResult> {
     logger.debug("Generating query embedding with Vectorize");
     const response = await this.ai.run(
       WORKERS_EMBEDDING_MODEL,

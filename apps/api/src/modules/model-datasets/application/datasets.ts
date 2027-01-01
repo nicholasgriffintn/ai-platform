@@ -754,6 +754,11 @@ export async function previewUploadColumns(
   }
 
   const [file] = upload.files;
+
+  if (!file) {
+    throw notFound("Uploaded dataset file");
+  }
+
   const format = formatFromPath(file.path);
   const sample: Array<Record<string, unknown>> = [];
   const store = new ArtefactStore(context.env);

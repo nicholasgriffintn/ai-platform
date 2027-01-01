@@ -123,7 +123,7 @@ export class HindsightMemoryProvider extends BaseMemoryProvider {
     );
 
     return (recalled.results ?? [])
-      .filter((result) => typeof result.text === "string" && result.text.trim())
+      .flatMap((result) => (result.text?.trim() ? [{ ...result, text: result.text }] : []))
       .slice(0, topK)
       .map((result) => ({
         id: result.id,

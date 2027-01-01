@@ -186,7 +186,11 @@ export function AdminTaskDetail({ taskId }: { taskId: string }) {
             ))}
           </ol>
         ) : (
-          <p className="text-sm text-muted-foreground">No steps have run yet.</p>
+          <p className="text-sm text-muted-foreground">
+            {workflow?.status === "unavailable"
+              ? "The step history for this run is no longer kept."
+              : "No steps have run yet."}
+          </p>
         )}
       </section>
 

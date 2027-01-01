@@ -12,6 +12,8 @@ import {
   speechExpressivenessSchema,
   systemModelChoicesSchema,
   transcriptionVocabularyTermSchema,
+  type ProviderQuotaState,
+  type ProviderSetting,
   type SavedSpeechVoice,
   type SystemModelChoices,
 } from "@ngriffin_uk/polychat-schemas";
@@ -21,30 +23,35 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import {
   parseJsonArrayColumn,
   parseJsonColumn,
-  parseJsonRecord,
   safeParseJson,
+  parseJsonRecord,
 } from "@ngriffin_uk/polychat-utility-server/json";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { decodeBase64 } from "hono/utils/encode";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { scopedConfiguration } from "~/infrastructure/database/schema";
+import { requiredColumn } from "~/infrastructure/database/sql";
 import {
-  buildUserSettingsPatch,
+  prepareUserSettingsUpdates,
   type StoredUserSettings,
   USER_SETTINGS_DEFAULTS,
-  userSettingsColumns,
+  selectUserSettings,
 } from "~/infrastructure/database/user-settings";
 import {
   createMessagingCredentialEnvelope,
-  getMessagingCredentialConfigurationValues,
   parseMessagingCredentialEnvelope,
+  getMessagingCredentialConfigurationValues,
 } from "~/infrastructure/providers/capabilities/messaging/credentials";
 import { isMessagingProviderId } from "~/infrastructure/providers/capabilities/messaging/metadata";
 import { publishUserEvent } from "~/modules/sync/application/conversation-events";
-import {
-  parseProviderQuotaState,
-  type ProviderQuotaState,
-} from "~/modules/user/domain/provider-quota";
+import { parseProviderQuotaState } from "~/modules/user/domain/provider-quota";
 import type { IUserSettings } from "~/types";
+
+type StoredProviderSetting = Omit<
+  ProviderSetting,
+  "type" | "name" | "description" | "configurationFields"
+>;
 
 export class UserSettingsRepository extends BaseRepository {
   private static readonly CREDENTIALS_DELIMITER = "::@@::";
@@ -199,16 +206,17 @@ export class UserSettingsRepository extends BaseRepository {
 
   public async createUserSettings(userId: number): Promise<void> {
     try {
-      const { query, values } = this.buildSelectQuery(
-        "scoped_configuration",
-        { kind: "preferences", user_id: userId },
-        { columns: ["id", "public_key", "encrypted_value"] },
-      );
-      const existing = await this.runQuery<{
-        id: string;
-        public_key: string | null;
-        encrypted_value: string | null;
-      }>(query, values, true);
+      const existing = await this.database
+        .select({
+          id: scopedConfiguration.id,
+          public_key: scopedConfiguration.public_key,
+          encrypted_value: scopedConfiguration.encrypted_value,
+        })
+        .from(scopedConfiguration)
+        .where(
+          and(eq(scopedConfiguration.kind, "preferences"), eq(scopedConfiguration.user_id, userId)),
+        )
+        .get();
 
       if (existing?.public_key && existing.encrypted_value) {
         return;
@@ -242,16 +250,22 @@ export class UserSettingsRepository extends BaseRepository {
         guardrails_provider: DEFAULT_GUARDRAILS_PROVIDER,
       });
 
-      await this.executeBatch([
-        this.env.DB.prepare(
-          `INSERT INTO scoped_configuration (kind, id, user_id, payload, public_key, encrypted_value)
-           SELECT 'preferences', ?, ?, ?, ?, ?
-           WHERE NOT EXISTS (SELECT 1 FROM scoped_configuration WHERE kind = 'preferences' AND user_id = ?)`,
-        ).bind(generateId(), userId, payload, publicKeyString, encryptedPrivateKeyString, userId),
-        this.env.DB.prepare(
-          `UPDATE scoped_configuration SET public_key = ?, encrypted_value = ?, updated_at = CURRENT_TIMESTAMP
-           WHERE kind = 'preferences' AND user_id = ? AND public_key IS NULL AND encrypted_value IS NULL`,
-        ).bind(publicKeyString, encryptedPrivateKeyString, userId),
+      await this.database.batch([
+        this.database
+          .run(sql`INSERT INTO scoped_configuration (kind, id, user_id, payload, public_key, encrypted_value)
+           SELECT 'preferences', ${generateId()}, ${userId}, ${payload}, ${publicKeyString}, ${encryptedPrivateKeyString}
+           WHERE NOT EXISTS (SELECT 1 FROM scoped_configuration WHERE kind = 'preferences' AND user_id = ${userId})`),
+        this.database
+          .update(scopedConfiguration)
+          .set({ public_key: publicKeyString, encrypted_value: encryptedPrivateKeyString })
+          .where(
+            and(
+              eq(scopedConfiguration.kind, "preferences"),
+              eq(scopedConfiguration.user_id, userId),
+              isNull(scopedConfiguration.public_key),
+              isNull(scopedConfiguration.encrypted_value),
+            ),
+          ),
       ]);
     } catch {
       throw new AssistantError("Failed to create user settings", ErrorType.UNKNOWN_ERROR);
@@ -262,30 +276,32 @@ export class UserSettingsRepository extends BaseRepository {
     userId: number,
     settings: Record<string, unknown>,
   ): Promise<void> {
-    const patch = buildUserSettingsPatch(settings);
+    const updates = prepareUserSettingsUpdates(settings);
 
-    if (!patch) {
-      return;
+    if (Object.keys(updates).length > 0) {
+      await this.patchPreferences(userId, updates);
     }
-
-    await this.patchPreferences(userId, patch);
   }
 
   public async replaceSpeechVoices(userId: number, voices: SavedSpeechVoice[]): Promise<void> {
-    await this.patchPreferences(userId, {
-      expression: "json_set(payload, ?, json(?))",
-      values: ["$.speech_voices", JSON.stringify(voices)],
-    });
+    await this.patchPreferences(userId, { speech_voices: voices });
   }
 
   public async getSystemModelChoices(
     userId: number,
   ): Promise<{ choices: SystemModelChoices; updatedAt: string | null }> {
-    const result = await this.runQuery<{ system_models: string | null; updated_at: string | null }>(
-      `SELECT json_extract(payload, '$.system_models') AS system_models, updated_at FROM scoped_configuration WHERE kind = 'preferences' AND user_id = ?`,
-      [userId],
-      true,
-    );
+    const result = await this.database
+      .select({
+        system_models: sql<
+          string | null
+        >`json_extract(${scopedConfiguration.payload}, '$.system_models')`,
+        updated_at: scopedConfiguration.updated_at,
+      })
+      .from(scopedConfiguration)
+      .where(
+        and(eq(scopedConfiguration.kind, "preferences"), eq(scopedConfiguration.user_id, userId)),
+      )
+      .get();
     const parsed = systemModelChoicesSchema.safeParse(
       result?.system_models ? safeParseJson(result.system_models) : {},
     );
@@ -297,35 +313,33 @@ export class UserSettingsRepository extends BaseRepository {
     userId: number,
     choices: SystemModelChoices,
   ): Promise<void> {
-    await this.patchPreferences(userId, {
-      expression: "json_set(payload, ?, json(?))",
-      values: ["$.system_models", JSON.stringify(choices)],
-    });
+    await this.patchPreferences(userId, { system_models: choices });
     publishUserEvent({ env: this.env }, userId, "attention.changed", { action: "models" });
   }
 
-  private async patchPreferences(
-    userId: number,
-    patch: { expression: string; values: string[] },
-  ): Promise<void> {
-    await this.executeBatch([
-      this.env.DB.prepare(
-        `INSERT INTO scoped_configuration (kind, id, user_id, payload)
-         SELECT 'preferences', ?, ?, ?
-         WHERE NOT EXISTS (SELECT 1 FROM scoped_configuration WHERE kind = 'preferences' AND user_id = ?)`,
-      ).bind(generateId(), userId, JSON.stringify(USER_SETTINGS_DEFAULTS), userId),
-      this.env.DB.prepare(
-        `UPDATE scoped_configuration SET payload = ${patch.expression}, updated_at = CURRENT_TIMESTAMP
-         WHERE kind = 'preferences' AND user_id = ?`,
-      ).bind(...patch.values, userId),
+  private async patchPreferences(userId: number, values: Record<string, unknown>): Promise<void> {
+    const assignments = Object.entries(values).map(
+      ([key, value]) => sql`${`$.${key}`}, json(${JSON.stringify(value)})`,
+    );
+
+    await this.database.batch([
+      this.database.run(sql`INSERT INTO scoped_configuration (kind, id, user_id, payload)
+         SELECT 'preferences', ${generateId()}, ${userId}, ${JSON.stringify(USER_SETTINGS_DEFAULTS)}
+         WHERE NOT EXISTS (SELECT 1 FROM scoped_configuration WHERE kind = 'preferences' AND user_id = ${userId})`),
+      this.database
+        .update(scopedConfiguration)
+        .set({
+          payload: sql`json_set(${scopedConfiguration.payload}, ${sql.join(assignments, sql`, `)})`,
+        })
+        .where(
+          and(eq(scopedConfiguration.kind, "preferences"), eq(scopedConfiguration.user_id, userId)),
+        ),
     ]);
   }
 
   public async getUserSettings(userId: number): Promise<IUserSettings | null> {
-    const result = await this.runQuery<StoredUserSettings>(
-      `SELECT ${userSettingsColumns().join(", ")} FROM scoped_configuration WHERE kind = 'preferences' AND user_id = ?`,
-      [userId],
-      true,
+    const result = await this.database.get<StoredUserSettings | undefined>(
+      selectUserSettings(userId),
     );
 
     if (!result) {
@@ -392,32 +406,29 @@ export class UserSettingsRepository extends BaseRepository {
     }
 
     try {
-      const { query: providerQuery, values: providerValues } = this.buildSelectQuery(
-        "scoped_configuration",
-        { kind: "provider", user_id: userId, target_id: providerId },
-        { columns: ["id", "encrypted_value AS api_key"] },
-      );
-
-      const existingProviderSettings = await this.runQuery<{ id: string; api_key: string | null }>(
-        providerQuery,
-        providerValues,
-        true,
-      );
+      const existingProviderSettings = await this.database
+        .select({ id: scopedConfiguration.id, api_key: scopedConfiguration.encrypted_value })
+        .from(scopedConfiguration)
+        .where(
+          and(
+            eq(scopedConfiguration.kind, "provider"),
+            eq(scopedConfiguration.user_id, userId),
+            eq(scopedConfiguration.target_id, providerId),
+          ),
+        )
+        .get();
 
       if (!existingProviderSettings) {
         throw new AssistantError("Provider settings not found", ErrorType.PARAMS_ERROR);
       }
 
-      const { query: publicKeyQuery, values: publicKeyValues } = this.buildSelectQuery(
-        "scoped_configuration",
-        { kind: "preferences", user_id: userId },
-        { columns: ["public_key"] },
-      );
-      const result = await this.runQuery<{ public_key: string }>(
-        publicKeyQuery,
-        publicKeyValues,
-        true,
-      );
+      const result = await this.database
+        .select({ public_key: requiredColumn(scopedConfiguration.public_key) })
+        .from(scopedConfiguration)
+        .where(
+          and(eq(scopedConfiguration.kind, "preferences"), eq(scopedConfiguration.user_id, userId)),
+        )
+        .get();
 
       if (!result?.public_key) {
         throw new AssistantError("User settings not found", ErrorType.NOT_FOUND);
@@ -469,27 +480,16 @@ export class UserSettingsRepository extends BaseRepository {
 
       const encryptedApiKey = await this.encryptProviderApiKey(keyToEncrypt, publicKey);
 
-      const update = this.buildUpdateQuery(
-        "scoped_configuration",
-        {
-          encrypted_value: encryptedApiKey,
-          enabled: 1,
-        },
-        ["encrypted_value", "enabled"],
-        "kind = 'provider' AND user_id = ? AND id = ?",
-        [userId, existingProviderSettings.id],
-      );
-
-      if (!update) {
-        return;
-      }
-
-      const queryWithTimestamp = update.query.replace(
-        "updated_at = datetime('now')",
-        "updated_at = CURRENT_TIMESTAMP",
-      );
-
-      await this.executeRun(queryWithTimestamp, update.values);
+      await this.database
+        .update(scopedConfiguration)
+        .set({ encrypted_value: encryptedApiKey, enabled: true })
+        .where(
+          and(
+            eq(scopedConfiguration.kind, "provider"),
+            eq(scopedConfiguration.user_id, userId),
+            eq(scopedConfiguration.id, existingProviderSettings.id),
+          ),
+        );
     } catch (error) {
       if (error instanceof AssistantError) {
         throw error;
@@ -508,16 +508,13 @@ export class UserSettingsRepository extends BaseRepository {
       throw new AssistantError("Missing required parameters", ErrorType.PARAMS_ERROR);
     }
 
-    const { query: settingsQuery, values: settingsValues } = this.buildSelectQuery(
-      "scoped_configuration",
-      { kind: "preferences", user_id: userId },
-      { columns: ["encrypted_value AS private_key"] },
-    );
-    const userSettings = await this.runQuery<{ private_key: string }>(
-      settingsQuery,
-      settingsValues,
-      true,
-    );
+    const userSettings = await this.database
+      .select({ private_key: requiredColumn(scopedConfiguration.encrypted_value) })
+      .from(scopedConfiguration)
+      .where(
+        and(eq(scopedConfiguration.kind, "preferences"), eq(scopedConfiguration.user_id, userId)),
+      )
+      .get();
 
     if (!userSettings?.private_key) {
       throw new AssistantError("User settings not found", ErrorType.NOT_FOUND);
@@ -544,16 +541,22 @@ export class UserSettingsRepository extends BaseRepository {
 
   private async decryptStoredProviderApiKey(
     userId: number,
-    where: Record<string, unknown>,
+    provider: { id?: string; target_id: string },
   ): Promise<string | null> {
     const privateKey = await this.getProviderDecryptionKey(userId);
 
-    const { query: providerQuery, values: providerValues } = this.buildSelectQuery(
-      "scoped_configuration",
-      { kind: "provider", user_id: userId, ...where },
-      { columns: ["encrypted_value AS api_key"] },
-    );
-    const result = await this.runQuery<{ api_key: string }>(providerQuery, providerValues, true);
+    const result = await this.database
+      .select({ api_key: scopedConfiguration.encrypted_value })
+      .from(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "provider"),
+          eq(scopedConfiguration.user_id, userId),
+          eq(scopedConfiguration.target_id, provider.target_id),
+          provider.id ? eq(scopedConfiguration.id, provider.id) : undefined,
+        ),
+      )
+      .get();
 
     if (!result?.api_key) {
       return null;
@@ -618,27 +621,16 @@ export class UserSettingsRepository extends BaseRepository {
       throw new AssistantError("Missing required parameters", ErrorType.PARAMS_ERROR);
     }
 
-    const update = this.buildUpdateQuery(
-      "scoped_configuration",
-      {
-        encrypted_value: null,
-        enabled: 0,
-      },
-      ["encrypted_value", "enabled"],
-      "kind = 'provider' AND user_id = ? AND target_id = ?",
-      [userId, providerId],
-    );
-
-    if (!update) {
-      return;
-    }
-
-    const queryWithTimestamp = update.query.replace(
-      "updated_at = datetime('now')",
-      "updated_at = CURRENT_TIMESTAMP",
-    );
-
-    await this.executeRun(queryWithTimestamp, update.values);
+    await this.database
+      .update(scopedConfiguration)
+      .set({ encrypted_value: null, enabled: false })
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "provider"),
+          eq(scopedConfiguration.user_id, userId),
+          eq(scopedConfiguration.target_id, providerId),
+        ),
+      );
   }
 
   public async createUserProviderSettings(
@@ -647,15 +639,12 @@ export class UserSettingsRepository extends BaseRepository {
   ): Promise<void> {
     const providers = configurableProviderIds;
 
-    const existingQuery = this.buildSelectQuery(
-      "scoped_configuration",
-      { kind: "provider", user_id: userId },
-      { columns: ["target_id AS provider_id"] },
-    );
-    const existingRows = await this.runQuery<{ provider_id: string }>(
-      existingQuery.query,
-      existingQuery.values,
-    );
+    const existingRows = await this.database
+      .select({ provider_id: requiredColumn(scopedConfiguration.target_id) })
+      .from(scopedConfiguration)
+      .where(
+        and(eq(scopedConfiguration.kind, "provider"), eq(scopedConfiguration.user_id, userId)),
+      );
     const existingProviders = new Set(
       (Array.isArray(existingRows) ? existingRows : []).map((row) => row.provider_id),
     );
@@ -663,56 +652,34 @@ export class UserSettingsRepository extends BaseRepository {
     const inserts = providers
       .filter((provider) => !existingProviders.has(provider))
       .map((provider) =>
-        this.buildInsertQuery("scoped_configuration", {
+        this.database.insert(scopedConfiguration).values({
           kind: "provider",
           id: generateId(),
           user_id: userId,
           target_id: provider,
-          enabled: isProviderPlatformEnabled(provider, this.env) ? 1 : 0,
+          enabled: isProviderPlatformEnabled(provider, this.env),
         }),
-      )
-      .filter((insert): insert is { query: string; values: unknown[] } => Boolean(insert));
+      );
 
-    if (inserts.length === 0) {
-      return;
-    }
-
-    const database = this.env.DB;
-
-    if (!database) {
-      throw new AssistantError("Database not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    await database.batch(
-      inserts.map((insert) => database.prepare(insert.query).bind(...insert.values)),
-    );
+    await this.executeStatements(inserts);
   }
 
-  public async getUserProviderSettings(userId: number): Promise<Record<string, unknown>[]> {
-    const { query, values } = this.buildSelectQuery(
-      "scoped_configuration",
-      { kind: "provider", user_id: userId },
-      {
-        columns: [
-          "id",
-          "target_id AS provider_id",
-          "enabled",
-          "encrypted_value AS api_key",
-          "payload",
-        ],
-      },
-    );
-
-    const result = await this.runQuery<{
-      id: string;
-      provider_id: string;
-      enabled: number;
-      api_key: string | null;
-      payload: string | null;
-    }>(query, values);
+  public async getUserProviderSettings(userId: number): Promise<StoredProviderSetting[]> {
+    const providers = await this.database
+      .select({
+        id: scopedConfiguration.id,
+        provider_id: requiredColumn(scopedConfiguration.target_id),
+        enabled: scopedConfiguration.enabled,
+        api_key: scopedConfiguration.encrypted_value,
+        payload: scopedConfiguration.payload,
+      })
+      .from(scopedConfiguration)
+      .where(
+        and(eq(scopedConfiguration.kind, "provider"), eq(scopedConfiguration.user_id, userId)),
+      );
 
     return Promise.all(
-      result.map(async (provider) => {
+      providers.map(async (provider) => {
         let configurationValues: Record<string, string> | undefined;
 
         if (provider.api_key && isMessagingProviderId(provider.provider_id)) {
@@ -741,7 +708,7 @@ export class UserSettingsRepository extends BaseRepository {
                   provider.provider_id
                 }/${provider.id}`
               : undefined,
-          enabled: provider.enabled === 1,
+          enabled: provider.enabled === true,
           hasApiKey: Boolean(provider.api_key),
           quota: parseProviderQuotaState(parseJsonRecord(provider.payload).quota),
         };
@@ -756,12 +723,12 @@ export class UserSettingsRepository extends BaseRepository {
     required: boolean;
     missingProviderIds: string[];
   }> {
-    const { query, values } = this.buildSelectQuery(
-      "scoped_configuration",
-      { kind: "provider", user_id: userId },
-      { columns: ["target_id AS provider_id"] },
-    );
-    const storedProviders = await this.runQuery<{ provider_id: string }>(query, values);
+    const storedProviders = await this.database
+      .select({ provider_id: scopedConfiguration.target_id })
+      .from(scopedConfiguration)
+      .where(
+        and(eq(scopedConfiguration.kind, "provider"), eq(scopedConfiguration.user_id, userId)),
+      );
     const storedProviderIds = new Set(storedProviders.map(({ provider_id }) => provider_id));
     const missingProviderIds = configurableProviderIds.filter(
       (providerId) => !storedProviderIds.has(providerId),
@@ -776,19 +743,25 @@ export class UserSettingsRepository extends BaseRepository {
   public async getProviderSettingsById(params: {
     providerSettingsId: string;
     providerId: string;
-  }): Promise<{ id: string; user_id: number; provider_id: string; enabled: number } | null> {
-    const { query, values } = this.buildSelectQuery(
-      "scoped_configuration",
-      { kind: "provider", id: params.providerSettingsId, target_id: params.providerId },
-      { columns: ["id", "user_id", "target_id AS provider_id", "enabled"] },
-    );
+  }): Promise<{ id: string; user_id: number; provider_id: string; enabled: boolean } | null> {
+    const row = await this.database
+      .select({
+        id: scopedConfiguration.id,
+        user_id: requiredColumn(scopedConfiguration.user_id),
+        provider_id: requiredColumn(scopedConfiguration.target_id),
+        enabled: requiredColumn(scopedConfiguration.enabled),
+      })
+      .from(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "provider"),
+          eq(scopedConfiguration.id, params.providerSettingsId),
+          eq(scopedConfiguration.target_id, params.providerId),
+        ),
+      )
+      .get();
 
-    return this.runQuery<{
-      id: string;
-      user_id: number;
-      provider_id: string;
-      enabled: number;
-    }>(query, values, true);
+    return row ?? null;
   }
 
   public async setProviderQuota(
@@ -796,43 +769,46 @@ export class UserSettingsRepository extends BaseRepository {
     providerId: string,
     quota: ProviderQuotaState | null,
   ): Promise<void> {
-    const update = quota
-      ? {
-          expression: "json_set(payload, '$.quota', json(?))",
-          values: [JSON.stringify(quota)],
-        }
-      : { expression: "json_remove(payload, '$.quota')", values: [] };
+    const payload = quota
+      ? sql`json_set(${scopedConfiguration.payload}, '$.quota', json(${JSON.stringify(quota)}))`
+      : sql`json_remove(${scopedConfiguration.payload}, '$.quota')`;
 
-    await this.executeBatch([
-      this.env.DB.prepare(
-        `INSERT INTO scoped_configuration (kind, id, user_id, target_id, enabled)
-         SELECT 'provider', ?, ?, ?, ?
+    await this.database.batch([
+      this.database.run(sql`INSERT INTO scoped_configuration (kind, id, user_id, target_id, enabled)
+         SELECT 'provider', ${generateId()}, ${userId}, ${providerId}, ${isProviderPlatformEnabled(providerId, this.env) ? 1 : 0}
          WHERE NOT EXISTS (
-           SELECT 1 FROM scoped_configuration WHERE kind = 'provider' AND user_id = ? AND target_id = ?
-         )`,
-      ).bind(
-        generateId(),
-        userId,
-        providerId,
-        isProviderPlatformEnabled(providerId, this.env) ? 1 : 0,
-        userId,
-        providerId,
-      ),
-      this.env.DB.prepare(
-        `UPDATE scoped_configuration SET payload = ${update.expression}, updated_at = CURRENT_TIMESTAMP
-         WHERE kind = 'provider' AND user_id = ? AND target_id = ?`,
-      ).bind(...update.values, userId, providerId),
+           SELECT 1 FROM scoped_configuration WHERE kind = 'provider' AND user_id = ${userId} AND target_id = ${providerId}
+         )`),
+      this.database
+        .update(scopedConfiguration)
+        .set({ payload })
+        .where(
+          and(
+            eq(scopedConfiguration.kind, "provider"),
+            eq(scopedConfiguration.user_id, userId),
+            eq(scopedConfiguration.target_id, providerId),
+          ),
+        ),
     ]);
   }
 
   public async listProviderQuotas(): Promise<
     { userId: number; providerId: string; quota: ProviderQuotaState }[]
   > {
-    const rows = await this.runQuery<{ user_id: number; provider_id: string; quota: string }>(
-      `SELECT user_id, target_id AS provider_id, json_extract(payload, '$.quota') AS quota
-       FROM scoped_configuration
-       WHERE kind = 'provider' AND user_id IS NOT NULL AND json_extract(payload, '$.quota') IS NOT NULL`,
-    );
+    const rows = await this.database
+      .select({
+        user_id: requiredColumn(scopedConfiguration.user_id),
+        provider_id: requiredColumn(scopedConfiguration.target_id),
+        quota: sql<string>`json_extract(${scopedConfiguration.payload}, '$.quota')`,
+      })
+      .from(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "provider"),
+          isNotNull(scopedConfiguration.user_id),
+          sql`json_extract(${scopedConfiguration.payload}, '$.quota') IS NOT NULL`,
+        ),
+      );
 
     return rows.flatMap((row) => {
       const quota = parseProviderQuotaState(parseJsonColumn<unknown>(row.quota, null));
@@ -846,13 +822,17 @@ export class UserSettingsRepository extends BaseRepository {
       return false;
     }
 
-    const { query, values } = this.buildSelectQuery(
-      "scoped_configuration",
-      { kind: "provider", user_id: userId, target_id: providerId },
-      { columns: ["encrypted_value AS api_key"] },
-    );
-
-    const result = await this.runQuery<{ api_key: string | null }>(query, values, true);
+    const result = await this.database
+      .select({ api_key: scopedConfiguration.encrypted_value })
+      .from(scopedConfiguration)
+      .where(
+        and(
+          eq(scopedConfiguration.kind, "provider"),
+          eq(scopedConfiguration.user_id, userId),
+          eq(scopedConfiguration.target_id, providerId),
+        ),
+      )
+      .get();
 
     return Boolean(result?.api_key);
   }

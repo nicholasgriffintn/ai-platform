@@ -2,13 +2,13 @@ import {
   environmentSchema,
   type Environment,
   type EnvironmentAction,
+  type EnvironmentActionResult,
+  type EnvironmentRemoval,
   type EnvironmentKind,
   type EnvironmentOf,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, resource, withQuery } from "./resource.js";
-
-export const environments = resource<Environment>("/environments");
+import { requestApi } from "./openapi-client.js";
 
 function isEnvironmentOf<TKind extends EnvironmentKind>(
   kind: TKind,
@@ -17,16 +17,15 @@ function isEnvironmentOf<TKind extends EnvironmentKind>(
   return environment.kind === kind;
 }
 
-export function environmentPath(environmentId: string, suffix = ""): string {
-  return `/environments/${encodeURIComponent(environmentId)}${suffix}`;
-}
-
 export async function readEnvironmentOfKind<TKind extends EnvironmentKind>(
   kind: TKind,
   environmentId: string,
 ): Promise<EnvironmentOf<TKind>> {
   const environment = environmentSchema.parse(
-    await requestJson<unknown>(withQuery(environmentPath(environmentId), { kind }), "GET"),
+    await requestApi("get", "/environments/{environment_id}", {
+      path: { environment_id: environmentId },
+      query: { kind },
+    }),
   );
 
   if (!isEnvironmentOf(kind, environment)) {
@@ -36,21 +35,24 @@ export async function readEnvironmentOfKind<TKind extends EnvironmentKind>(
   return environment;
 }
 
-export function actOnEnvironment<TResult>(
+export function actOnEnvironment(
   environmentId: string,
   action: EnvironmentAction,
   kind?: EnvironmentKind,
-): Promise<TResult> {
-  return requestJson<TResult>(
-    withQuery(environmentPath(environmentId, "/actions"), { kind }),
-    "POST",
-    action,
-  );
+): Promise<EnvironmentActionResult> {
+  return requestApi("post", "/environments/{environment_id}/actions", {
+    path: { environment_id: environmentId },
+    query: { kind },
+    body: action,
+  });
 }
 
-export function removeEnvironment<TResult>(
+export function removeEnvironment(
   environmentId: string,
   kind?: EnvironmentKind,
-): Promise<TResult> {
-  return requestJson<TResult>(withQuery(environmentPath(environmentId), { kind }), "DELETE");
+): Promise<EnvironmentRemoval> {
+  return requestApi("delete", "/environments/{environment_id}", {
+    path: { environment_id: environmentId },
+    query: { kind },
+  });
 }

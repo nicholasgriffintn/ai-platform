@@ -460,8 +460,7 @@ export async function openRealtimeProxySockets({
     };
   }
 
-  const pair = new WebSocketPair();
-  const [clientSocket, serverSocket] = Object.values(pair);
+  const { 0: clientSocket, 1: serverSocket } = new WebSocketPair();
 
   serverSocket.binaryType = "arraybuffer";
   serverSocket.accept();

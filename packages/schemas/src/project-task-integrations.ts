@@ -9,7 +9,7 @@ const externalUrl = z.url().refine(isHttpUrl, "Use an HTTP or HTTPS URL");
 export const gitCommitShaSchema = z
   .string()
   .regex(/^[a-fA-F0-9]{40}$/)
-  .transform((value) => value.toLowerCase());
+  .toLowerCase();
 
 export const taskIntegrationProviderSchema = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
 export const issueLocatorSchema = z

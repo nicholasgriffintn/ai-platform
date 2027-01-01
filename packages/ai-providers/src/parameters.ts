@@ -12,24 +12,24 @@ import { clampNumber } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { omitNullishValues } from "@ngriffin_uk/polychat-utility-server/objects";
 
+import { COMPATIBLE_CHAT_PROVIDERS } from "./capabilities/chat/compatible-providers.js";
 import { estimateMessagesTokens, estimateTextTokens } from "./message-tokens.js";
 import { formatToolCalls } from "./tool-definitions.js";
 import type { ChatCompletionParameters } from "./types/index.js";
 
 const FLAT_REASONING_EFFORT_PROVIDERS = new Set([
   "azure-openai",
-  "cortecs",
-  "deepinfra",
   "github-copilot",
   "github-models",
-  "groq",
   "mistral",
-  "opencode",
-  "opencode-go",
-  "openrouter",
-  "requesty",
-  "vercel",
 ]);
+
+function sendsFlatReasoningEffort(providerName: string): boolean {
+  return (
+    FLAT_REASONING_EFFORT_PROVIDERS.has(providerName) ||
+    COMPATIBLE_CHAT_PROVIDERS[providerName]?.sendsReasoningEffort === true
+  );
+}
 
 const DEFAULT_OUTPUT_RESERVE_RATIO = 0.15;
 
@@ -332,7 +332,7 @@ export function createCommonParameters(
   const samplingCapabilities = getModelSamplingCapabilities(modelConfig);
 
   if (
-    FLAT_REASONING_EFFORT_PROVIDERS.has(providerName) &&
+    sendsFlatReasoningEffort(providerName) &&
     shouldSendProviderReasoningEffort(modelConfig, params.reasoning_effort)
   ) {
     commonParams.reasoning_effort = params.reasoning_effort;

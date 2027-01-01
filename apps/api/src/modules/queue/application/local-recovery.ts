@@ -2,6 +2,7 @@ import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { sleep } from "@ngriffin_uk/polychat-utility-core";
 
 import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
+import { readTaskWorkflowSteps } from "~/modules/queue/infrastructure/workflow-history";
 import { restartTaskWorkflow } from "~/modules/queue/infrastructure/workflow-instances";
 import type { IEnv } from "~/types";
 
@@ -16,8 +17,7 @@ async function restartInterruptedRuns(env: IEnv, startedAt: Date): Promise<void>
     return;
   }
 
-  const repository = new TaskRepository(env);
-  const tasks = await repository.listOpenWorkflowTasksUpdatedBefore(startedAt);
+  const tasks = await new TaskRepository(env).listOpenWorkflowTasksUpdatedBefore(startedAt);
   let restarted = 0;
 
   for (const task of tasks) {
@@ -25,14 +25,10 @@ async function restartInterruptedRuns(env: IEnv, startedAt: Date): Promise<void>
       continue;
     }
 
-    const step = await repository.findRunningExecutionStep(task.id);
+    const steps = await readTaskWorkflowSteps(binding, task.workflow_instance_id);
+    const interrupted = steps.find((step) => step.status === "running")?.step ?? null;
 
-    await repository.failRunningTaskExecutions(
-      task.id,
-      "Stopped when the local dev server reloaded.",
-    );
-
-    if (await restartTaskWorkflow(binding, task.workflow_instance_id, step)) {
+    if (await restartTaskWorkflow(binding, task.workflow_instance_id, interrupted)) {
       restarted += 1;
     }
   }

@@ -1,6 +1,6 @@
 import type { AudioResponseFormat } from "@ngriffin_uk/polychat-ai-providers";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import type { SpeechProvider } from "@ngriffin_uk/polychat-schemas";
+import type { GeneratedSpeech, SpeechProvider } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { base64ToBuffer, bufferToBase64 } from "@ngriffin_uk/polychat-utility-server/base64";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
@@ -14,7 +14,7 @@ import { getAudioProvider } from "~/infrastructure/providers/capabilities/audio"
 import { StorageService } from "~/infrastructure/storage";
 import { splitForSpeech, splitSentences } from "~/modules/audio/domain/speech-text";
 import { UserSettingsRepository } from "~/modules/user/infrastructure/UserSettingsRepository";
-import type { IEnv, IFunctionResponse, IUser } from "~/types";
+import type { IEnv, IUser } from "~/types";
 
 import { prepareSpeechInput } from "./input";
 import { resolveSpeechVoice, type SpeechVoiceSelection } from "./speech-voice";
@@ -123,9 +123,7 @@ async function markInlineSpeech(
   );
 }
 
-export const handleTextToSpeech = async (
-  req: TextToSpeechRequest,
-): Promise<IFunctionResponse | IFunctionResponse[]> => {
+export const handleTextToSpeech = async (req: TextToSpeechRequest): Promise<GeneratedSpeech> => {
   const { input: rawInput, env, user, lang = "en", store = true } = req;
 
   const input = sanitiseInput(rawInput);

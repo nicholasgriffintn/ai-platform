@@ -104,6 +104,16 @@ function context() {
   } as never;
 }
 
+function gmailProvider() {
+  const provider = getConnectorProviderConfig("gmail");
+
+  if (!provider) {
+    throw new Error("Gmail is not configured");
+  }
+
+  return provider;
+}
+
 describe("Composio connector run lifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -131,7 +141,7 @@ describe("Composio connector run lifecycle", () => {
 
   it("records failures without storing arguments and ignores telemetry persistence failure", async () => {
     const runContext = context();
-    const provider = getConnectorProviderConfig("gmail");
+    const provider = gmailProvider();
 
     mocks.executeComposioSessionTool.mockRejectedValueOnce(new Error("provider failed"));
     mocks.createActivity.mockRejectedValueOnce(new Error("analytics unavailable"));
@@ -160,7 +170,7 @@ describe("Composio connector run lifecycle", () => {
 
   it("does not substitute another account for an unattended installation", async () => {
     const runContext = context();
-    const provider = getConnectorProviderConfig("gmail");
+    const provider = gmailProvider();
 
     mocks.getSelectedRecipeConnectorAccountId.mockResolvedValueOnce("ca_disconnected");
 

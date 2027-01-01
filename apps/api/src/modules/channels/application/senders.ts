@@ -44,13 +44,13 @@ export async function consumeChannelPairingCommand(
     return null;
   }
 
-  const match = /^\/polychat-link ([a-f0-9]{64})$/.exec(body);
+  const [, token] = /^\/polychat-link ([a-f0-9]{64})$/.exec(body) ?? [];
 
-  if (!match) {
+  if (!token) {
     return false;
   }
 
-  const tokenHash = await sha256Hex(match[1]);
+  const tokenHash = await sha256Hex(token);
 
   if (!incoming.context.isDirect) {
     await context.repositories.get(ChannelSenderRepository).discardChallenge(tokenHash);

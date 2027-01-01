@@ -1,6 +1,5 @@
-import { useSourceMutations } from "@ngriffin_uk/polychat-library-react";
+import { useMutationAction, useSourceMutations } from "@ngriffin_uk/polychat-library-react";
 import { getUploadFileType } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -25,6 +24,7 @@ export function useFileCreation({
   const [dialog, setDialog] = useState<CreateDialog | null>(null);
   const [uploadingCount, setUploadingCount] = useState(0);
   const mutations = useSourceMutations();
+  const { attempt } = useMutationAction();
 
   const uploadFiles = async (files: Iterable<File>) => {
     const queue = Array.from(files);
@@ -32,7 +32,7 @@ export function useFileCreation({
     setUploadingCount((current) => current + queue.length);
 
     for (const file of queue) {
-      try {
+      await attempt(`${file.name} could not be added`, async () => {
         const uploaded = await mutations.uploadFile.mutateAsync({
           file,
           fileType: getUploadFileType(file.type),
@@ -49,16 +49,13 @@ export function useFileCreation({
         await onUploaded?.(uploaded.sourceId);
 
         toast.success(`${file.name} added`);
-      } catch (error) {
-        toast.error(getErrorMessage(error, `${file.name} could not be added`));
-      } finally {
-        setUploadingCount((current) => current - 1);
-      }
+      });
+      setUploadingCount((current) => current - 1);
     }
   };
 
-  const createNote = async () => {
-    try {
+  const createNote = () =>
+    attempt("Couldn't start a note", async () => {
       const note = await mutations.createSource.mutateAsync({
         projectId,
         kind: "text",
@@ -73,10 +70,7 @@ export function useFileCreation({
       }
 
       onNoteCreated?.(note.id);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Couldn't start a note"));
-    }
-  };
+    });
 
   return {
     createNote,

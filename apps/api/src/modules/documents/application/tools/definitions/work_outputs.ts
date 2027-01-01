@@ -39,6 +39,9 @@ export const write_sheet: FunctionToolDescriptor = {
   intentEvidence: (input) => ({
     ...intentEvidence(input, "sheet"),
     tables: input.tables.length,
-    rows: input.tables.reduce((total, table) => total + table.rows.length, 0),
+    rows: input.tables.reduce(
+      (total: number, table: { rows: unknown[] }) => total + table.rows.length,
+      0,
+    ),
   }),
 };

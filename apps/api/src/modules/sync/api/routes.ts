@@ -45,40 +45,40 @@ addRoute(app, "post", "/grant", {
   },
 });
 
-app.get("/ws", async (context) => {
-  if (context.req.raw.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-    throw new AssistantError("Expected a websocket upgrade", ErrorType.PARAMS_ERROR, 400);
-  }
+addRoute(app, "get", "/ws", {
+  tags: ["sync"],
+  summary: "Open the device sync socket",
+  description: "Upgrades to a websocket. Authenticate with a grant from POST /sync/grant.",
+  querySchema: deviceSyncSocketQuerySchema,
+  responses: {
+    101: { description: "Switched to a websocket" },
+    400: { description: "Not a websocket upgrade", schema: errorResponseSchema },
+  },
+  handler: async ({ query, raw, serviceContext: { env } }) => {
+    if (raw.req.header("Upgrade")?.toLowerCase() !== "websocket") {
+      throw new AssistantError("Expected a websocket upgrade", ErrorType.PARAMS_ERROR, 400);
+    }
 
-  const query = deviceSyncSocketQuerySchema.safeParse({
-    grant: context.req.query("grant"),
-    device_id: context.req.query("device_id"),
-  });
+    const { userId } = await resolveDeviceSyncGrant({
+      env,
+      grant: query.grant,
+      deviceId: query.device_id,
+    });
+    const stub = getDurableObjectStub(env.USER_SYNC_COORDINATOR, String(userId));
 
-  if (!query.success) {
-    throw new AssistantError("Invalid device sync request", ErrorType.PARAMS_ERROR, 400);
-  }
+    if (!stub) {
+      throw new AssistantError("Device sync is not configured", ErrorType.CONFIGURATION_ERROR);
+    }
 
-  const env = context.env;
-  const { userId } = await resolveDeviceSyncGrant({
-    env,
-    grant: query.data.grant,
-    deviceId: query.data.device_id,
-  });
-  const stub = getDurableObjectStub(env.USER_SYNC_COORDINATOR, String(userId));
+    addInfraUsage("do_requests", 1);
 
-  if (!stub) {
-    throw new AssistantError("Device sync is not configured", ErrorType.CONFIGURATION_ERROR);
-  }
+    const url = new URL(`${COORDINATOR_ORIGIN}/connect`);
 
-  addInfraUsage("do_requests", 1);
+    url.searchParams.set("deviceId", query.device_id);
+    url.searchParams.set("userId", String(userId));
 
-  const url = new URL(`${COORDINATOR_ORIGIN}/connect`);
-
-  url.searchParams.set("deviceId", query.data.device_id);
-  url.searchParams.set("userId", String(userId));
-
-  return stub.fetch(url.toString(), { headers: { Upgrade: "websocket" } });
+    return stub.fetch(url.toString(), { headers: { Upgrade: "websocket" } });
+  },
 });
 
 export default app;

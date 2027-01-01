@@ -1,4 +1,4 @@
-import type { EmbeddingProvider } from "~/types";
+import type { EmbeddingProvider, KnowledgeBaseProvider } from "~/types";
 
 import {
   DynamoDbVectorsEmbeddingProvider,
@@ -31,21 +31,6 @@ const embeddingProviders: ProviderRegistration<EmbeddingProvider>[] = [
         ensureUser(context),
       ),
     metadata: { vendor: "AWS DynamoDB", categories: ["embedding"] },
-  },
-  {
-    name: "bedrock",
-    lifecycle: "transient",
-    create: (context) => {
-      const env = ensureEnv(context);
-      const user = ensureUser(context, { optional: true });
-      const config = ensureConfig<BedrockEmbeddingProviderConfig>(
-        context,
-        "Bedrock embedding provider requires a knowledge base config",
-      );
-
-      return new BedrockEmbeddingProvider(config, env, user);
-    },
-    metadata: { vendor: "AWS", categories: ["embedding"] },
   },
   {
     name: "vectorize",
@@ -107,8 +92,30 @@ const embeddingProviders: ProviderRegistration<EmbeddingProvider>[] = [
   },
 ];
 
+const knowledgeBaseProviders: ProviderRegistration<KnowledgeBaseProvider>[] = [
+  {
+    name: "bedrock",
+    lifecycle: "transient",
+    create: (context) => {
+      const env = ensureEnv(context);
+      const user = ensureUser(context, { optional: true });
+      const config = ensureConfig<BedrockEmbeddingProviderConfig>(
+        context,
+        "Bedrock embedding provider requires a knowledge base config",
+      );
+
+      return new BedrockEmbeddingProvider(config, env, user);
+    },
+    metadata: { vendor: "AWS", categories: ["knowledge_base"] },
+  },
+];
+
 export function registerEmbeddingProviders(registry: ProviderRegistry): void {
   for (const registration of embeddingProviders) {
     registry.register("embedding", registration);
+  }
+
+  for (const registration of knowledgeBaseProviders) {
+    registry.register("knowledge_base", registration);
   }
 }

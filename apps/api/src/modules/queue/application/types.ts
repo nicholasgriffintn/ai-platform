@@ -27,7 +27,7 @@ export interface TaskStep {
   do(
     name: string,
     options: { retries: number },
-    run: (attempt: number) => Promise<TaskStepOutcome>,
+    run: () => Promise<TaskStepOutcome>,
   ): Promise<TaskStepOutcome>;
   text(name: string, options: { retries: number }, run: () => Promise<string>): Promise<string>;
   sleep(name: string, seconds: number): Promise<void>;

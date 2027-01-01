@@ -23,7 +23,7 @@
 		}
 	],
 	"toolkitSlug": "kibana",
-	"toolkitVersion": "20260615_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 47,
 	"readToolCount": 34,
 	"writeToolCount": 13,

@@ -1,7 +1,9 @@
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { TeammateFeedbackRow } from "~/infrastructure/database/schema";
+import { type TeammateFeedbackRow, userResourceState } from "~/infrastructure/database/schema";
+import { excluded, keepValue, requiredColumn } from "~/infrastructure/database/sql";
 
 export interface TeammateScorecard {
   teammateId: string;
@@ -17,20 +19,30 @@ export class TeammateFeedbackRepository extends BaseRepository {
     verdict: "good" | "bad";
     note?: string | null;
   }): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO user_resource_state (resource_type, id, teammate_id, user_id, feedback_conversation_id, verdict, note)
-       VALUES ('teammate_feedback', ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (user_id, teammate_id, feedback_conversation_id) WHERE resource_type = 'teammate_feedback'
-       DO UPDATE SET verdict = excluded.verdict, note = excluded.note`,
-      [
-        generateId(),
-        input.teammateId,
-        input.userId,
-        input.conversationId,
-        input.verdict,
-        input.note ?? null,
-      ],
-    );
+    await this.database
+      .insert(userResourceState)
+      .values({
+        resource_type: "teammate_feedback",
+        id: generateId(),
+        teammate_id: input.teammateId,
+        user_id: input.userId,
+        feedback_conversation_id: input.conversationId,
+        verdict: input.verdict,
+        note: input.note ?? null,
+      })
+      .onConflictDoUpdate({
+        target: [
+          userResourceState.user_id,
+          userResourceState.teammate_id,
+          userResourceState.feedback_conversation_id,
+        ],
+        targetWhere: sql`resource_type = 'teammate_feedback'`,
+        set: {
+          verdict: excluded(userResourceState.verdict),
+          note: excluded(userResourceState.note),
+          updated_at: keepValue(userResourceState.updated_at),
+        },
+      });
   }
 
   public async scorecardsFor(teammateIds: string[]): Promise<Map<string, TeammateScorecard>> {
@@ -40,13 +52,20 @@ export class TeammateFeedbackRepository extends BaseRepository {
       return new Map();
     }
 
-    const rows = await this.runQuery<{ teammate_id: string; verdict: string; total: number }>(
-      `SELECT teammate_id, verdict, COUNT(*) AS total
-       FROM user_resource_state
-       WHERE resource_type = 'teammate_feedback' AND teammate_id IN (${unique.map(() => "?").join(", ")})
-       GROUP BY teammate_id, verdict`,
-      unique,
-    );
+    const rows = await this.database
+      .select({
+        teammate_id: requiredColumn(userResourceState.teammate_id),
+        verdict: userResourceState.verdict,
+        total: count(),
+      })
+      .from(userResourceState)
+      .where(
+        and(
+          eq(userResourceState.resource_type, "teammate_feedback"),
+          inArray(userResourceState.teammate_id, unique),
+        ),
+      )
+      .groupBy(userResourceState.teammate_id, userResourceState.verdict);
     const scorecards = new Map<string, TeammateScorecard>();
 
     for (const row of rows) {
@@ -69,9 +88,24 @@ export class TeammateFeedbackRepository extends BaseRepository {
   }
 
   public async listForTeammate(teammateId: string): Promise<TeammateFeedbackRow[]> {
-    return this.runQuery<TeammateFeedbackRow>(
-      "SELECT id, teammate_id, user_id, feedback_conversation_id AS conversation_id, verdict, note, created_at FROM user_resource_state WHERE resource_type = 'teammate_feedback' AND teammate_id = ? ORDER BY created_at DESC LIMIT 50",
-      [teammateId],
-    );
+    return this.database
+      .select({
+        id: userResourceState.id,
+        teammate_id: requiredColumn(userResourceState.teammate_id),
+        user_id: userResourceState.user_id,
+        conversation_id: userResourceState.feedback_conversation_id,
+        verdict: requiredColumn(userResourceState.verdict),
+        note: userResourceState.note,
+        created_at: requiredColumn(userResourceState.created_at),
+      })
+      .from(userResourceState)
+      .where(
+        and(
+          eq(userResourceState.resource_type, "teammate_feedback"),
+          eq(userResourceState.teammate_id, teammateId),
+        ),
+      )
+      .orderBy(desc(userResourceState.created_at))
+      .limit(50);
   }
 }

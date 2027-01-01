@@ -154,7 +154,7 @@ export async function getModelConfig(
     return staticConfig;
   }
 
-  return findSourcedModel(model, { env, userId, provider });
+  return (await findSourcedModel(model, { env, userId, provider })) ?? undefined;
 }
 
 async function findStaticModelConfig(
@@ -286,9 +286,7 @@ export async function filterModelsForUserAccess(
 
   const freeModels: Record<string, ModelConfigItem> = {};
 
-  for (const modelId in allFreeModels) {
-    const model = allFreeModels[modelId];
-
+  for (const [modelId, model] of Object.entries(allFreeModels)) {
     if (isProviderPlatformEnabled(model.provider, env)) {
       freeModels[modelId] = model;
     }
@@ -299,13 +297,10 @@ export async function filterModelsForUserAccess(
   const filteredModels: Record<string, ModelConfigItem> = {};
 
   if (!userId) {
-    for (const modelId in allModels) {
-      if (
-        freeModelIds.has(modelId) ||
-        isProviderPlatformEnabled(allModels[modelId].provider, env)
-      ) {
+    for (const [modelId, model] of Object.entries(allModels)) {
+      if (freeModelIds.has(modelId) || isProviderPlatformEnabled(model.provider, env)) {
         filteredModels[modelId] = {
-          ...allModels[modelId],
+          ...model,
           isPlatformEnabled: true,
         };
       }
@@ -331,9 +326,7 @@ export async function filterModelsForUserAccess(
         .map((p) => p.provider_id),
     );
 
-    for (const modelId in allModels) {
-      const model = allModels[modelId];
-
+    for (const [modelId, model] of Object.entries(allModels)) {
       if (outOfCreditProviders.has(model.provider)) {
         continue;
       }

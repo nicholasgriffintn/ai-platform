@@ -8,7 +8,9 @@ import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { paginate } from "@ngriffin_uk/polychat-utility-server/arrays";
 import { parseEmbeddingVectors } from "@ngriffin_uk/polychat-utility-server/embeddings";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { toStringValue } from "@ngriffin_uk/polychat-utility-server/strings";
 import { AwsClient } from "aws4fetch";
+import { z } from "zod/v4";
 
 import { WORKERS_EMBEDDING_MODEL } from "~/config/storage";
 import {
@@ -19,6 +21,7 @@ import {
 } from "~/infrastructure/providers/capabilities/embedding/utils/scope";
 import { UserSettingsRepository } from "~/modules/user/infrastructure/UserSettingsRepository";
 import type {
+  EmbeddingQueryVectorResult,
   EmbeddingMutationResult,
   EmbeddingProvider,
   EmbeddingQueryOptions,
@@ -32,6 +35,18 @@ import type {
 
 const logger = getLogger({ prefix: "lib/embedding/s3vectors" });
 const MAX_S3_VECTOR_DELETE_KEYS = 500;
+
+const s3QueryVectorsResponseSchema = z.object({
+  vectors: z
+    .array(
+      z.object({
+        key: z.string(),
+        distance: z.number().optional(),
+        metadata: z.record(z.string(), z.unknown()).optional(),
+      }),
+    )
+    .optional(),
+});
 
 export interface S3VectorsEmbeddingProviderConfig {
   bucketName: string;
@@ -272,7 +287,7 @@ export class S3VectorsEmbeddingProvider implements EmbeddingProvider {
     }
   }
 
-  async getQuery(query: string): Promise<{ data: any; status: { success: boolean } }> {
+  async getQuery(query: string): Promise<EmbeddingQueryVectorResult> {
     if (!query?.trim()) {
       throw new AssistantError(
         "Empty query provided for embeddings search",
@@ -317,7 +332,7 @@ export class S3VectorsEmbeddingProvider implements EmbeddingProvider {
       throw new AssistantError("Invalid query vector", ErrorType.PARAMS_ERROR, 400);
     }
 
-    const request: Record<string, any> = {
+    const request: Record<string, unknown> = {
       vectorBucketName: this.bucketName,
       topK: options.topK ?? 15,
       returnDistance: true,
@@ -356,20 +371,19 @@ export class S3VectorsEmbeddingProvider implements EmbeddingProvider {
       );
     }
 
-    const data = (await response.json()) as any;
+    const { vectors = [] } = s3QueryVectorsResponseSchema.parse(await response.json());
 
-    logger.debug("S3 Vectors query completed", { count: data.vectors?.length || 0 });
+    logger.debug("S3 Vectors query completed", { count: vectors.length });
 
     return {
-      matches:
-        data.vectors?.map((vector: any) => ({
-          id: vector.key,
-          score: 1 - (vector.distance || 0),
-          title: vector.metadata?.title || "",
-          content: vector.metadata?.content || "",
-          metadata: vector.metadata || {},
-        })) || [],
-      count: data.vectors?.length || 0,
+      matches: vectors.map(({ key, distance, metadata = {} }) => ({
+        id: key,
+        score: 1 - (distance ?? 0),
+        title: toStringValue(metadata.title, ""),
+        content: toStringValue(metadata.content, ""),
+        metadata,
+      })),
+      count: vectors.length,
     };
   }
 }

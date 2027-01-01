@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://www.scaleway.com/en/docs/generative-apis/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://www.scaleway.com/en/docs/generative-apis/"
+    }
+  }
+}

@@ -3,10 +3,10 @@ import type { ChatRequestOptions } from "@ngriffin_uk/polychat-library-chat/conv
 import {
   useConversationRetention,
   useConversationStorage,
+  useMutationAction,
 } from "@ngriffin_uk/polychat-library-react";
 import { CloudUpload, Ghost } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 interface ConversationRetentionControlProps {
   conversationId?: string;
@@ -24,6 +24,7 @@ export function ConversationRetentionControl({
 }: ConversationRetentionControlProps) {
   const { keepConversation } = useConversationStorage(requestOptions);
   const { mode, isLocked, toggle } = useConversationRetention(requestOptions);
+  const { attempt } = useMutationAction();
   const [isKeeping, setIsKeeping] = useState(false);
 
   if (isLocked) {
@@ -35,15 +36,15 @@ export function ConversationRetentionControl({
 
     const handleKeep = async () => {
       setIsKeeping(true);
+      await attempt(
+        (error) => {
+          console.error("Failed to keep conversation:", error);
 
-      try {
-        await keepConversation(conversationId);
-      } catch (error) {
-        console.error("Failed to keep conversation:", error);
-        toast.error("Unable to keep this chat");
-      } finally {
-        setIsKeeping(false);
-      }
+          return { message: "Unable to keep this chat" };
+        },
+        () => keepConversation(conversationId),
+      );
+      setIsKeeping(false);
     };
 
     return (

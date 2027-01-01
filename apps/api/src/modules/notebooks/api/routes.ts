@@ -1,4 +1,5 @@
 import {
+  deletedResponseSchema,
   createNotebookNoteSchema,
   createNotebookSchema,
   linkNotebookSourcesSchema,
@@ -105,6 +106,7 @@ defineResource(app, { idParam: "notebook_id", tags: ["notebooks"] }, (notebooks)
       description:
         "Removes the notebook. Its conversations, sources and outputs stay where they are.",
       paramSchema: notebookParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext }) => {
         await deleteNotebook(serviceContext, params.notebook_id);
 
@@ -185,7 +187,7 @@ defineResource(app, { idParam: "notebook_id", tags: ["notebooks"] }, (notebooks)
       auth: true,
       summary: "Download a video overview scene's illustration",
       paramSchema: sceneParamsSchema,
-      responses: { 200: { description: "Scene image" } },
+      responses: { 200: { description: "Scene image", mediaTypes: ["image/*"] } },
       handler: ({ params, raw, serviceContext }) =>
         readVideoSceneImage(
           serviceContext,

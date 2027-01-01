@@ -24,7 +24,6 @@ import { useLoadMoreOnIntersect } from "@ngriffin_uk/polychat-utility-react";
 import { Loader2 } from "lucide-react";
 import { lazy, memo, Suspense, useCallback, useState } from "react";
 import { useNavigate } from "react-router";
-import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
 
 import { ConversationItemActions } from "../Conversations/ConversationItemActions.js";
@@ -145,7 +144,6 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
       setConversationToRename(null);
     } catch (error) {
       console.error("Failed to update title:", error);
-      toast.error("Couldn't rename the conversation. Please try again.");
       throw error;
     }
   };

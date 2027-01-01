@@ -1,4 +1,6 @@
 import {
+  mobilePushDeviceSchema,
+  deletedResponseSchema,
   mobilePushDeviceParamsSchema,
   registerMobilePushDeviceSchema,
 } from "@ngriffin_uk/polychat-schemas";
@@ -18,6 +20,7 @@ defineResource(app, { idParam: "device_id", tags: ["devices"] }, (devices) => {
       description:
         "Registering the same token again refreshes it. `deliverable` says whether this server can reach iPhones at all.",
       bodySchema: registerMobilePushDeviceSchema,
+      responses: { 200: { description: "The registered device", schema: mobilePushDeviceSchema } },
       handler: async ({ body, serviceContext, user }) => {
         await serviceContext.repositories.get(MobilePushRepository).register(user.id, body);
 
@@ -35,6 +38,7 @@ defineResource(app, { idParam: "device_id", tags: ["devices"] }, (devices) => {
       summary: "Unregister an iOS push device",
       description: "The device id is the push token it registered with.",
       paramSchema: mobilePushDeviceParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext, user }) => {
         await serviceContext.repositories
           .get(MobilePushRepository)

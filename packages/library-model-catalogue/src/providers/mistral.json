@@ -1,5 +1,5 @@
 {
-  "exclude": ["mistral-nemo"],
+  "exclude": ["mistral-nemo", "codestral", "magistral", "pixtral"],
   "defaults": {
     "dataRetention": {
       "maxDays": "unknown",
@@ -10,15 +10,82 @@
       "kind": "regions",
       "regions": ["eu"],
       "source": "https://help.mistral.ai/en/articles/347629-where-do-you-store-my-data-and-the-data-of-my-end-users"
-    }
+    },
+    "supportsPromptCaching": true
   },
+  "rules": [
+    {
+      "match": "^mistral-(large|small|medium)",
+      "values": {
+        "supportsToolCalls": true,
+        "supportsDocuments": true,
+        "supportsPromptCaching": true,
+        "costPer1kCachedInputTokens": 0.00007
+      }
+    },
+    {
+      "match": "^mistral-large-4",
+      "values": {
+        "supportsCodeExecution": true,
+        "supportsSearchGrounding": true,
+        "supportsWebFetch": true,
+        "supportsMcp": true,
+        "supportsComputerUse": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": ["low", "medium", "high"],
+          "defaultEffort": "medium"
+        },
+        "hostedToolCosts": {
+          "web_search": 0.01,
+          "code_interpreter": 0.03
+        }
+      }
+    },
+    {
+      "match": "^mistral-small-4|^mistral-small-2603",
+      "values": {
+        "supportsCodeExecution": true,
+        "supportsSearchGrounding": true,
+        "supportsWebFetch": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": ["none", "low", "medium", "high"],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    {
+      "match": "^mistral-5-(nano|flash)",
+      "values": {
+        "openWeights": true,
+        "supportsToolCalls": true,
+        "supportsPromptCaching": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": ["none", "low", "medium", "high"],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    {
+      "match": "^voxtral",
+      "values": {
+        "supportsAudio": true
+      }
+    }
+  ],
   "overrides": {
     "mistral-large": {
-      "matchingModel": "mistral-large-latest",
-      "supportsFim": true
+      "matchingModel": "mistral-large-latest"
+    },
+    "mistral-large-4": {
+      "matchingModel": "mistral-large-4",
+      "isFeatured": true
     },
     "mistral-small": {
       "matchingModel": "mistral-small-latest"
+    },
+    "mistral-small-4": {
+      "matchingModel": "mistral-small-2603",
+      "isFeatured": true
     },
     "ministral-14b": {
       "matchingModel": "ministral-14b-latest"
@@ -33,11 +100,131 @@
     "mistral-embed": {
       "apiOperation": "embeddings"
     },
+    "mistral-moderation-latest": {
+      "matchingModel": "mistral-moderation-2603"
+    },
     "zai-glm-5-3": {
       "isFeatured": true
     }
   },
   "models": {
+    "mistral-large-4": {
+      "name": "Mistral Large 4",
+      "description": "Mistral's most capable model for agentic coding and cybersecurity. 1.05T MoE with 1M context, native multimodal and reasoning.",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "supportsDocuments": true,
+      "supportsCodeExecution": true,
+      "supportsSearchGrounding": true,
+      "supportsWebFetch": true,
+      "supportsMcp": true,
+      "supportsComputerUse": true,
+      "supportsPromptCaching": true,
+      "modalities": {
+        "input": ["text", "image", "document"],
+        "output": ["text"]
+      },
+      "strengths": ["coding", "reasoning", "vision", "document", "tool_use", "search"],
+      "releaseDate": "October 6, 2026",
+      "lastUpdated": "October 29, 2026",
+      "costPer1kInputTokens": 0.0007,
+      "costPer1kOutputTokens": 0.0021,
+      "costPer1kCachedInputTokens": 0.00007,
+      "openWeights": true,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["low", "medium", "high"],
+        "defaultEffort": "medium"
+      },
+      "hostedToolCosts": {
+        "web_search": 0.01,
+        "code_interpreter": 0.03
+      },
+      "matchingModel": "mistral-large-4",
+      "family": "mistral"
+    },
+    "mistral-small-4": {
+      "name": "Mistral Small 4",
+      "description": "Unified model combining instruct, reasoning, coding and vision capabilities. Apache 2.0 open weights.",
+      "contextWindow": 256000,
+      "maxTokens": 128000,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": true,
+      "supportsDocuments": true,
+      "supportsCodeExecution": true,
+      "supportsSearchGrounding": true,
+      "supportsPromptCaching": true,
+      "modalities": {
+        "input": ["text", "image", "document"],
+        "output": ["text"]
+      },
+      "strengths": ["coding", "reasoning", "vision", "document", "tool_use"],
+      "releaseDate": "March 16, 2026",
+      "lastUpdated": "March 16, 2026",
+      "openWeights": true,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "low", "medium", "high"],
+        "defaultEffort": "none"
+      },
+      "matchingModel": "mistral-small-2603",
+      "family": "mistral"
+    },
+    "mistral-5-nano": {
+      "name": "Mistral 5 Nano",
+      "description": "Efficient open-weight MoE model (95.2B total / ~7B active) for single-GPU deployment. 1M context.",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "supportsToolCalls": true,
+      "supportsTemperature": true,
+      "supportsPromptCaching": true,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["chat", "coding", "reasoning"],
+      "releaseDate": "December 17, 2026",
+      "lastUpdated": "December 17, 2026",
+      "costPer1kInputTokens": 0.000105,
+      "costPer1kOutputTokens": 0.0003,
+      "openWeights": true,
+      "isBeta": true,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "low", "medium", "high"],
+        "defaultEffort": "none"
+      },
+      "matchingModel": "mistral-5-nano",
+      "family": "mistral"
+    },
+    "mistral-5-flash": {
+      "name": "Mistral 5 Flash",
+      "description": "High-throughput open-weight MoE model (422.1B total / ~24B active) built with NVIDIA. 1M context.",
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "supportsToolCalls": true,
+      "supportsTemperature": true,
+      "supportsPromptCaching": true,
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "strengths": ["chat", "coding", "reasoning", "tool_use"],
+      "releaseDate": "December 17, 2026",
+      "lastUpdated": "December 17, 2026",
+      "costPer1kInputTokens": 0.00021,
+      "costPer1kOutputTokens": 0.0006,
+      "costPer1kCachedInputTokens": 0.000025,
+      "openWeights": true,
+      "isBeta": true,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["none", "low", "medium", "high"],
+        "defaultEffort": "none"
+      },
+      "matchingModel": "mistral-5-flash",
+      "family": "mistral"
+    },
     "mistral-ocr-latest": {
       "name": "Mistral OCR 4.1 (Latest)",
       "description": "Mistral's current OCR 4.1 document processor for structured extraction from PDFs and images.",
@@ -118,14 +305,14 @@
       "family": "mistral/codestral-embed"
     },
     "mistral-moderation-latest": {
-      "name": "Mistral Moderation",
+      "name": "Mistral Moderation 2",
       "description": "A moderation model for content filtering",
       "modalities": {
         "input": ["moderation"],
         "output": ["moderation"]
       },
       "apiOperation": "moderations",
-      "matchingModel": "mistral-moderation-latest",
+      "matchingModel": "mistral-moderation-2603",
       "family": "mistral"
     },
     "voxtral-mini-tts-3": {
@@ -144,6 +331,21 @@
       "hiddenFromDefaultList": true,
       "matchingModel": "voxtral-mini-tts-3",
       "family": "voxtral"
+    },
+    "mistral-multimodal-embed": {
+      "name": "Mistral Multimodal Embed (Clipstral)",
+      "description": "Multimodal embedding model for text, image and audio content in a unified vector space.",
+      "modalities": {
+        "input": ["text", "image", "audio"],
+        "output": ["embedding"]
+      },
+      "strengths": ["vision", "audio"],
+      "apiOperation": "embeddings",
+      "releaseDate": "November 30, 2026",
+      "lastUpdated": "November 30, 2026",
+      "hiddenFromDefaultList": true,
+      "matchingModel": "mistral-multimodal-embed",
+      "family": "mistral"
     }
   }
 }

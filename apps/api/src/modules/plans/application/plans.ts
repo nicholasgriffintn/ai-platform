@@ -15,9 +15,9 @@ function toPublicPlan(plan: PlanRecord) {
 
   return {
     id: plan.id,
-    name: plan.name,
+    name: plan.name ?? plan.id,
     description: plan.description ?? null,
-    price: plan.price,
+    price: plan.price ?? 0,
     stripe_price_id: plan.stripe_price_id,
     included_credits: allowance?.includedCredits ?? null,
     grace_credits: allowance?.graceCredits ?? null,
@@ -54,5 +54,5 @@ export async function updatePlanCredits(env: IEnv, planId: string, update: PlanC
 
   await planRepository.updatePlanCredits(planId, update);
 
-  return await planRepository.getPlanById(planId);
+  return { ...plan, ...(await planRepository.getPlanById(planId)) };
 }

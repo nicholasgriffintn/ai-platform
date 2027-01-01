@@ -33,13 +33,13 @@ export function weightsLocation(
   if (location) {
     const hub = HUB_LOCATION.exec(location);
 
-    if (hub) {
+    if (hub?.[1] && hub[2]) {
       return { kind: "hub", repo: hub[1], revision: hub[2] };
     }
 
     const provider = PROVIDER_LOCATION.exec(location);
 
-    if (provider && isProviderId(provider[1])) {
+    if (provider?.[1] && provider[2] && isProviderId(provider[1])) {
       return { kind: "provider", provider: provider[1], ref: provider[2] };
     }
 

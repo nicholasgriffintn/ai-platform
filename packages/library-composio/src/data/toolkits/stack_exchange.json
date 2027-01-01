@@ -19,10 +19,10 @@
 		}
 	],
 	"toolkitSlug": "stack_exchange",
-	"toolkitVersion": "20260903_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 121,
-	"readToolCount": 120,
-	"writeToolCount": 1,
+	"readToolCount": 119,
+	"writeToolCount": 2,
 	"scopes": [
 		"private_info",
 		"read_inbox",
@@ -147,12 +147,12 @@
 			"STACK_EXCHANGE_LIST_UNANSWERED_QUESTIONS",
 			"STACK_EXCHANGE_LIST_UNANSWERED_QUESTIONS_MY_TAGS",
 			"STACK_EXCHANGE_LIST_USERS",
-			"STACK_EXCHANGE_RENDER_ANSWER",
 			"STACK_EXCHANGE_SEARCH_ADVANCED",
 			"STACK_EXCHANGE_SEARCH_EXCERPTS"
 		],
 		"write": [
-			"STACK_EXCHANGE_CREATE_FILTER"
+			"STACK_EXCHANGE_CREATE_FILTER",
+			"STACK_EXCHANGE_RENDER_ANSWER"
 		],
 		"important": [
 			"STACK_EXCHANGE_CREATE_FILTER",

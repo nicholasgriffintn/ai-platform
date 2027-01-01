@@ -21,7 +21,7 @@ import {
 } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { ModelsSection } from "../ModelsSection.js";
 import { ModelObjectPage } from "./ModelObjectPage.js";
@@ -33,7 +33,8 @@ function Playground({ deploymentId }: { deploymentId: string }) {
   const [reply, setReply] = useState<PlaygroundResponse | null>(null);
 
   const send = async () => {
-    const result = await runWithToast("Answered", () =>
+    const result = await toastOnSuccess(
+      "Answered",
       mutations.playground.mutateAsync({
         deploymentId,
         input: { messages: [{ role: "user", content: prompt }] },
@@ -106,13 +107,13 @@ function ScaleControls({ detail }: { detail: DeploymentDetail }) {
           variant="secondary"
           disabled={min > max || mutations.scaleDeployment.isPending}
           onClick={() =>
-            void runWithToast(
+            void toastOnSuccess(
               (result) => (result.spendRequestId ? "Spend approval requested" : "Scaling updated"),
-              () =>
-                mutations.scaleDeployment.mutateAsync({
-                  deploymentId: detail.deployment.id,
-                  input: { minReplicas: min, maxReplicas: max },
-                }),
+
+              mutations.scaleDeployment.mutateAsync({
+                deploymentId: detail.deployment.id,
+                input: { minReplicas: min, maxReplicas: max },
+              }),
             )
           }
         >
@@ -129,12 +130,12 @@ function DeploymentBody({ detail }: { detail: DeploymentDetail }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { deployment } = detail;
   const change = (action: "pause" | "resume" | "delete") =>
-    runWithToast(
+    toastOnSuccess(
       (result) =>
         result.spendRequestId
           ? "Spend approval requested"
           : `Deployment ${action === "delete" ? "deleting" : action === "pause" ? "paused" : "resuming"}`,
-      () => mutations.changeDeployment.mutateAsync({ deploymentId: deployment.id, action }),
+      mutations.changeDeployment.mutateAsync({ deploymentId: deployment.id, action }),
     );
   const serving = deployment.status === "running" || deployment.status === "scaled_to_zero";
 

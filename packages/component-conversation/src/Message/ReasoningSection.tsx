@@ -1,6 +1,6 @@
 import { MemoizedMarkdown } from "@ngriffin_uk/polychat-component-content";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 interface ReasoningSectionProps {
   reasoning: {
@@ -11,16 +11,14 @@ interface ReasoningSectionProps {
 
 export const ReasoningSection = ({ reasoning }: ReasoningSectionProps) => {
   const [collapsed, setCollapsed] = useState(reasoning.collapsed);
-  const previousCollapsed = useRef(reasoning.collapsed);
+  const [previousCollapsed, setPreviousCollapsed] = useState(reasoning.collapsed);
 
   const content = reasoning.content;
 
-  useEffect(() => {
-    if (previousCollapsed.current !== reasoning.collapsed) {
-      previousCollapsed.current = reasoning.collapsed;
-      setCollapsed(reasoning.collapsed);
-    }
-  }, [reasoning.collapsed]);
+  if (previousCollapsed !== reasoning.collapsed) {
+    setPreviousCollapsed(reasoning.collapsed);
+    setCollapsed(reasoning.collapsed);
+  }
 
   if (!content || content.trim() === "") {
     return null;

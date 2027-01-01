@@ -11,9 +11,7 @@ import type {
   NotebookDetail,
   NotebookResponseLength,
 } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
-import { toast } from "sonner";
 
 const STYLE_OPTIONS = [
   {
@@ -60,10 +58,11 @@ export function NotebookSettingsDialog({
         instructions,
         settings: { style, persona, responseLength, sourcesOnly },
       });
-      onOpenChange(false);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Those settings did not save"));
+    } catch {
+      return;
     }
+
+    onOpenChange(false);
   };
 
   return (

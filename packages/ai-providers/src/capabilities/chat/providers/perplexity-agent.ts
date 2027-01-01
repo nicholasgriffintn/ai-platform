@@ -5,6 +5,7 @@ import { createStreamingParameters, getToolsForProvider } from "../../../paramet
 import type { ChatCompletionParameters } from "../../../types/index.js";
 import { buildPerplexityAgentBody } from "../../../utils/perplexityAgent.js";
 import { resolvePrivateAssetUrls } from "../../../utils/privateAssets.js";
+import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
 const AGENT_ENDPOINT = "https://api.perplexity.ai/v1/agent";
@@ -13,6 +14,7 @@ export class PerplexityAgentProvider extends BaseProvider {
   name = "perplexity-agent";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = compatibleAdapter;
 
   protected getProviderKeyName(): string {
     return "PERPLEXITY_API_KEY";

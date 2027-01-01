@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://creator.poe.com/docs/external-applications/openai-compatible-api"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://creator.poe.com/docs/external-applications/openai-compatible-api"
+    }
+  }
+}

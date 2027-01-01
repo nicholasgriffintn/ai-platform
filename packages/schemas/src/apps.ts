@@ -1108,6 +1108,11 @@ export const assistantRecipesResponseSchema = z.object({
   filters: z.array(recipeKindSchema),
 });
 
+export const assistantRecipeListSchema = listSchema(assistantRecipeSchema).extend({
+  categories: z.array(recipeCategorySchema),
+  filters: z.array(recipeKindSchema),
+});
+
 export const assistantRecipeInstallRequestSchema = z.object({
   channel: z.enum(["web", "ios", "sms", "slack", "telegram", "email"]).default("web"),
   projectId: z.string().min(1).optional(),
@@ -1338,6 +1343,8 @@ export const composioTriggerTypesResponseSchema = z.object({
   triggerTypes: z.array(composioTriggerTypeSchema),
 });
 
+export const composioTriggerTypeListSchema = listSchema(composioTriggerTypeSchema);
+
 export const recipeComposioTriggerSchema = z.object({
   id: z.string(),
   installationId: z.string(),
@@ -1384,6 +1391,15 @@ export const installationTriggerSchema = z.discriminatedUnion("broker", [
   recipeComposioTriggerSchema.extend({ broker: z.literal("composio") }),
   recipeWebhookTriggerSchema.extend({ broker: z.literal("webhook") }),
 ]);
+
+export const installationTriggerCreatedSchema = z.discriminatedUnion("broker", [
+  recipeComposioTriggerSchema.extend({ broker: z.literal("composio") }),
+  recipeWebhookTriggerSecretSchema.extend({ broker: z.literal("webhook") }),
+]);
+
+export const rotatedRecipeWebhookTriggerSchema = recipeWebhookTriggerSecretSchema.extend({
+  broker: z.literal("webhook"),
+});
 
 export const installationTriggerListSchema = listSchema(installationTriggerSchema);
 

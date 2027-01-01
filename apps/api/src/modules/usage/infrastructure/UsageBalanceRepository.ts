@@ -1,6 +1,15 @@
+import { hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { and, eq, getTableColumns, gt, isNotNull, sql, type SQL } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { plans, usageBalance, user } from "~/infrastructure/database/schema";
+import { requiredColumn, typedColumn } from "~/infrastructure/database/sql";
+
+const usageBalanceColumns = {
+  ...getTableColumns(usageBalance),
+  overage_enabled: typedColumn<UsageBalanceRow["overage_enabled"]>(usageBalance.overage_enabled),
+};
 
 export const ADDITIVE_BALANCE_COLUMNS = [
   "included_credit_micros",
@@ -69,28 +78,24 @@ export function usageBalanceId(userId: number, period: string): string {
 
 export class UsageBalanceRepository extends BaseRepository {
   async ensureBalance(params: EnsureBalanceParams): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO usage_balance (
-				id, user_id, period, plan_id, included_credit_micros, grace_credit_micros
-			 ) VALUES (?, ?, ?, ?, ?, ?)
-			 ON CONFLICT (user_id, period) DO NOTHING`,
-      [
-        usageBalanceId(params.userId, params.period),
-        params.userId,
-        params.period,
-        params.planId ?? null,
-        params.includedCreditMicros ?? 0,
-        params.graceCreditMicros ?? 0,
-      ],
-    );
+    await this.database
+      .insert(usageBalance)
+      .values({
+        id: usageBalanceId(params.userId, params.period),
+        user_id: params.userId,
+        period: params.period,
+        plan_id: params.planId ?? null,
+        included_credit_micros: params.includedCreditMicros ?? 0,
+        grace_credit_micros: params.graceCreditMicros ?? 0,
+      })
+      .onConflictDoNothing({ target: [usageBalance.user_id, usageBalance.period] });
   }
 
   async applyDeltas(params: ApplyBalanceDeltasParams): Promise<void> {
-    const assignments: string[] = [];
-    const values: unknown[] = [];
+    const changes: Partial<Record<AdditiveBalanceColumn | "last_event_at", SQL>> = {};
 
-    for (const column of ADDITIVE_BALANCE_COLUMNS) {
-      const delta = params.deltas[column];
+    for (const name of ADDITIVE_BALANCE_COLUMNS) {
+      const delta = params.deltas[name];
 
       if (delta === undefined || delta === 0) {
         continue;
@@ -98,70 +103,70 @@ export class UsageBalanceRepository extends BaseRepository {
 
       if (!Number.isFinite(delta)) {
         throw new AssistantError(
-          `Non-finite usage balance delta for ${column}`,
+          `Non-finite usage balance delta for ${name}`,
           ErrorType.PARAMS_ERROR,
         );
       }
 
-      assignments.push(
-        delta < 0 ? `${column} = MAX(0, ${column} + ?)` : `${column} = ${column} + ?`,
-      );
-      values.push(Math.round(delta));
+      const total = sql`${usageBalance[name]} + ${Math.round(delta)}`;
+
+      changes[name] = delta < 0 ? sql`MAX(0, ${total})` : total;
     }
 
     if (params.lastEventAt) {
-      assignments.push("last_event_at = MAX(COALESCE(last_event_at, ''), ?)");
-      values.push(params.lastEventAt);
+      changes.last_event_at = sql`MAX(COALESCE(${usageBalance.last_event_at}, ''), ${params.lastEventAt})`;
     }
 
-    if (assignments.length === 0) {
+    if (!hasDefinedValue(changes)) {
       return;
     }
 
     await this.ensureBalance(params);
 
-    values.push(params.userId, params.period);
-
-    await this.executeRun(
-      `UPDATE usage_balance
-			 SET ${assignments.join(", ")}, updated_at = CURRENT_TIMESTAMP
-			 WHERE user_id = ? AND period = ?`,
-      values,
-    );
+    await this.database
+      .update(usageBalance)
+      .set(changes)
+      .where(and(eq(usageBalance.user_id, params.userId), eq(usageBalance.period, params.period)));
   }
 
   async getBalance(userId: number, period: string): Promise<UsageBalanceRow | null> {
-    return this.runQuery<UsageBalanceRow>(
-      "SELECT * FROM usage_balance WHERE user_id = ? AND period = ?",
-      [userId, period],
-      true,
+    return (
+      (await this.database
+        .select(usageBalanceColumns)
+        .from(usageBalance)
+        .where(and(eq(usageBalance.user_id, userId), eq(usageBalance.period, period)))
+        .get()) ?? null
     );
   }
 
   async setOverageEnabled(userId: number, period: string, enabled: boolean): Promise<void> {
-    await this.executeRun(
-      `UPDATE usage_balance
-			 SET overage_enabled = ?, updated_at = CURRENT_TIMESTAMP
-			 WHERE user_id = ? AND period = ?`,
-      [enabled ? 1 : 0, userId, period],
-    );
+    await this.database
+      .update(usageBalance)
+      .set({ overage_enabled: enabled })
+      .where(and(eq(usageBalance.user_id, userId), eq(usageBalance.period, period)));
   }
 
   async listOverageSyncCandidates(period: string): Promise<OverageSyncCandidateRow[]> {
-    return this.runQuery<OverageSyncCandidateRow>(
-      `SELECT ub.user_id, ub.period, ub.overage_credit_micros,
-              ub.stripe_synced_overage_credit_micros,
-              u.stripe_customer_id,
-              p.stripe_meter_id
-       FROM usage_balance ub
-       INNER JOIN user u ON u.id = ub.user_id
-       LEFT JOIN plans p ON p.id = COALESCE(ub.plan_id, u.plan_id)
-       WHERE ub.period = ?
-         AND ub.overage_enabled = 1
-         AND ub.overage_credit_micros > ub.stripe_synced_overage_credit_micros
-         AND u.stripe_customer_id IS NOT NULL`,
-      [period],
-    );
+    return this.database
+      .select({
+        user_id: usageBalance.user_id,
+        period: usageBalance.period,
+        overage_credit_micros: usageBalance.overage_credit_micros,
+        stripe_synced_overage_credit_micros: usageBalance.stripe_synced_overage_credit_micros,
+        stripe_customer_id: requiredColumn(user.stripe_customer_id),
+        stripe_meter_id: plans.stripe_meter_id,
+      })
+      .from(usageBalance)
+      .innerJoin(user, eq(user.id, usageBalance.user_id))
+      .leftJoin(plans, eq(plans.id, sql`COALESCE(${usageBalance.plan_id}, ${user.plan_id})`))
+      .where(
+        and(
+          eq(usageBalance.period, period),
+          eq(usageBalance.overage_enabled, true),
+          gt(usageBalance.overage_credit_micros, usageBalance.stripe_synced_overage_credit_micros),
+          isNotNull(user.stripe_customer_id),
+        ),
+      );
   }
 
   async recordStripeSyncedOverage(
@@ -173,13 +178,12 @@ export class UsageBalanceRepository extends BaseRepository {
       return;
     }
 
-    await this.executeRun(
-      `UPDATE usage_balance
-       SET stripe_synced_overage_credit_micros = stripe_synced_overage_credit_micros + ?,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = ? AND period = ?`,
-      [Math.round(deltaMicros), userId, period],
-    );
+    await this.database
+      .update(usageBalance)
+      .set({
+        stripe_synced_overage_credit_micros: sql`${usageBalance.stripe_synced_overage_credit_micros} + ${Math.round(deltaMicros)}`,
+      })
+      .where(and(eq(usageBalance.user_id, userId), eq(usageBalance.period, period)));
   }
 
   async setPlanEntitlement(params: PlanEntitlementParams): Promise<void> {
@@ -196,18 +200,13 @@ export class UsageBalanceRepository extends BaseRepository {
       planId: params.planId,
     });
 
-    await this.executeRun(
-      `UPDATE usage_balance
-       SET plan_id = ?, included_credit_micros = ?, grace_credit_micros = ?,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = ? AND period = ?`,
-      [
-        params.planId,
-        Math.round(params.includedCreditMicros),
-        Math.round(params.graceCreditMicros),
-        params.userId,
-        params.period,
-      ],
-    );
+    await this.database
+      .update(usageBalance)
+      .set({
+        plan_id: params.planId,
+        included_credit_micros: Math.round(params.includedCreditMicros),
+        grace_credit_micros: Math.round(params.graceCreditMicros),
+      })
+      .where(and(eq(usageBalance.user_id, params.userId), eq(usageBalance.period, params.period)));
   }
 }

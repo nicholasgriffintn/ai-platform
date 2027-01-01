@@ -11,14 +11,20 @@ import { resolveAiGatewayId, getAiGatewayMetadataHeaders } from "../../../gatewa
 import type { ProviderStorage } from "../../../host.js";
 import { buildInputSchemaInput } from "../../../input-schema.js";
 import { trackProviderMetrics } from "../../../metrics.js";
-import type { ChatCompletionParameters } from "../../../types/index.js";
+import type {
+  ProviderResponse,
+  ProviderAsyncInvocationResult,
+  ChatCompletionParameters,
+} from "../../../types/index.js";
 import { formatProviderError } from "../../../utils/errors.js";
+import { predictionAdapter } from "../adapters/prediction.js";
 import { BaseProvider } from "./base.js";
 
 export class ReplicateProvider extends BaseProvider {
   name = "replicate";
   supportsStreaming = false;
   isOpenAiCompatible = false;
+  adapter = predictionAdapter;
 
   protected getProviderKeyName(): string {
     return "REPLICATE_API_TOKEN";
@@ -96,7 +102,7 @@ export class ReplicateProvider extends BaseProvider {
     return payload;
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     this.validateParams(params);
 
     const endpoint = await this.getEndpoint();
@@ -184,11 +190,7 @@ export class ReplicateProvider extends BaseProvider {
     metadata: AsyncInvocationMetadata,
     params: ChatCompletionParameters,
     userId?: number,
-  ): Promise<{
-    status: "in_progress" | "completed" | "failed";
-    result?: any;
-    raw: Record<string, any>;
-  }> {
+  ): Promise<ProviderAsyncInvocationResult> {
     const apiKey = await this.getApiKey(params, userId);
     const pollHeaders: Record<string, string> = {
       "cf-aig-authorization": params.env.AI_GATEWAY_TOKEN || "",
@@ -222,7 +224,12 @@ export class ReplicateProvider extends BaseProvider {
       };
     }
 
-    if (status === "failed" || status === "canceled" || status === "cancelled") {
+    if (
+      status === "failed" ||
+      status === "canceled" ||
+      status === "cancelled" ||
+      status === "aborted"
+    ) {
       return {
         status: "failed",
         raw: data,

@@ -5,6 +5,7 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 
 import type { ProviderEnv, ProviderUser } from "../../../env.js";
 import type { ProviderRuntime } from "../../../runtime.js";
+import { requireProviderPayload } from "../../../types/index.js";
 import type {
   GuardrailInput,
   GuardrailResult,
@@ -98,17 +99,23 @@ Provide your safety assessment for ONLY THE LAST ${role} in the above conversati
         this.config.user?.id,
       );
 
-      const responseText = response.response.toLowerCase().trim();
+      const verdictText = requireProviderPayload(response, "Llama Guard").response;
+
+      if (typeof verdictText !== "string") {
+        throw new AssistantError("Llama Guard returned no verdict", ErrorType.PROVIDER_ERROR);
+      }
+
+      const responseText = verdictText.toLowerCase().trim();
       const [verdict] = responseText.split(/\s|\n/, 1);
       const isValid = verdict === "safe";
-      const codes = isValid ? [] : readViolatedCodes(response.response);
+      const codes = isValid ? [] : readViolatedCodes(verdictText);
       const categoryNames = readCategoryNames(unsafeCategories);
-      const violations = isValid ? [] : codes.length > 0 ? codes : [response.response];
+      const violations = isValid ? [] : codes.length > 0 ? codes : [verdictText];
       const reasons = codes.flatMap((code) => categoryNames.get(code) ?? []);
 
       logger.debug("Llama Guard validation result", {
         violations,
-        data: response.response,
+        data: verdictText,
       });
 
       return {
@@ -116,7 +123,7 @@ Provide your safety assessment for ONLY THE LAST ${role} in the above conversati
         isValid,
         violations,
         reasons,
-        rawResponse: response.response,
+        rawResponse: verdictText,
       };
     } catch (error) {
       if (error instanceof AssistantError) {

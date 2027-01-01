@@ -1,6 +1,5 @@
 import { useTemplateMutations } from "@ngriffin_uk/polychat-library-react";
 import type { ProjectDetail } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { toast } from "sonner";
 
 export function useProjectTemplateSave(workspaceId: string, project: ProjectDetail | null) {
@@ -36,10 +35,11 @@ export function useProjectTemplateSave(workspaceId: string, project: ProjectDeta
           },
           status: "active",
         });
-        toast.success("Project template saved");
-      } catch (error) {
-        toast.error(getErrorMessage(error, "Unable to save project template"));
+      } catch {
+        return;
       }
+
+      toast.success("Project template saved");
     },
   };
 }

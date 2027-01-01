@@ -1,10 +1,10 @@
 import {
   useAddOutputToCollection,
   useMemoryDocuments,
+  useMutationAction,
   useOutputMutations,
   useSourceMutations,
 } from "@ngriffin_uk/polychat-library-react";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -28,17 +28,14 @@ export function useFileActions({
   const addOutputToCollection = useAddOutputToCollection();
   const memory = useMemoryDocuments(projectId);
   const sharing = useOutputSharing();
+  const action = useMutationAction();
 
-  const run = async (work: () => Promise<unknown>, success: string, failure: string) => {
-    try {
+  const run = (work: () => Promise<unknown>, success: string, failure: string) =>
+    action.run(failure, async () => {
       await work();
       toast.success(success);
       setPending(null);
-    } catch (error) {
-      toast.error(getErrorMessage(error, failure));
-      throw error;
-    }
-  };
+    });
 
   const remove = (item: FileItem) =>
     run(
@@ -110,7 +107,7 @@ export function useFileActions({
 
   return {
     pending,
-    request: (action: FileAction, item: FileItem) => setPending({ action, item }),
+    request: (requested: FileAction, item: FileItem) => setPending({ action: requested, item }),
     dismiss: () => setPending(null),
     remove,
     rename,

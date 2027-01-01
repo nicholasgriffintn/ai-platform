@@ -138,7 +138,7 @@ export async function hydrateDelegatedUsage(
   const childUsageByDelegation = new Map<string, ChatRunUsage[]>();
 
   for (const [index, delegation] of delegations.entries()) {
-    const usages = receiptsByDelegation[index].flatMap((receipt) => {
+    const usages = (receiptsByDelegation[index] ?? []).flatMap((receipt) => {
       const childUsage = receipt ? childUsageByRunId.get(receipt.run.id) : undefined;
 
       return childUsage ? [childUsage] : [];

@@ -1,7 +1,7 @@
 import { Button, Input } from "@ngriffin_uk/polychat-component-ui";
 import type { SpendLedger } from "@ngriffin_uk/polychat-schemas";
 import { formatCredits } from "@ngriffin_uk/polychat-utility-core";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 
 const MICROS_PER_CREDIT = 1_000_000;
 
@@ -50,10 +50,12 @@ export function SpendCapControl({
   const inputId = useId();
   const currentCap = ledger?.capCreditMicros ? creditsFromMicros(ledger.capCreditMicros) : null;
   const [value, setValue] = useState(currentCap === null ? "" : String(currentCap));
+  const [previousCap, setPreviousCap] = useState(currentCap);
 
-  useEffect(() => {
+  if (previousCap !== currentCap) {
+    setPreviousCap(currentCap);
     setValue(currentCap === null ? "" : String(currentCap));
-  }, [currentCap]);
+  }
 
   const parsed = value.trim() === "" ? null : Number(value);
   const valid = parsed === null || (Number.isFinite(parsed) && parsed > 0);

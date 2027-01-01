@@ -1,9 +1,14 @@
 import Foundation
+import OpenAPIRuntime
+import OpenAPIURLSession
+import PolychatAPI
 
 private let missingChatMessagesErrorMessage = "Missing required parameter: messages"
 
 final class APIClient: ObservableObject {
     static let shared = APIClient()
+
+    private static let maximumMediaBytes = 256 * 1024 * 1024
 
     private let baseURL: URL
     private let session: URLSession
@@ -113,144 +118,139 @@ final class APIClient: ObservableObject {
     }
 
     func fetchTaskInbox() async throws -> TaskInboxResponse {
-        try await send(path: "/notifications", method: "GET")
+        try await generated { try await $0.getNotifications().ok.body.json }
     }
 
     func fetchPolyAgenda() async throws -> PolyAgenda {
-        try await send(path: "/poly/agenda", method: "GET")
+        try await generated { try await $0.getPolyAgenda().ok.body.json }
     }
 
     func fetchUserPets() async throws -> [UserPet] {
-        let page: UserPetsPage = try await send(
-            path: "/pets",
-            method: "GET",
-            queryItems: [URLQueryItem(name: "limit", value: "50")]
-        )
-        return page.data
+        try await generated { try await $0.getPets(query: .init(limit: 50)).ok.body.json.data }
     }
 
     func fetchUserPet(id: String) async throws -> UserPet {
-        try await send(path: "/pets/\(id)", method: "GET")
+        try await generated { try await $0.getPetsByPetId(path: .init(petId: id)).ok.body.json }
     }
 
     func fetchUserPetSheet(id: String) async throws -> Data {
-        try await fetchData(path: "/pets/\(id)/sheet")
+        try await media { client in
+            switch try await client.getPetsByPetIdSheet(path: .init(petId: id)).ok.body {
+            case .png(let sheet), .imageWebp(let sheet):
+                return sheet
+            }
+        }
     }
 
     func updatePetAnimation(enabled: Bool) async throws {
-        let _: SuccessResponse = try await send(
-            path: "/account",
-            method: "PATCH",
-            body: PetAnimationUpdate(enabled: enabled)
-        )
+        _ = try await generated { try await $0.patchAccount(body: .json(.init(petAnimationEnabled: enabled))).ok }
     }
 
     func updatePetSelection(_ selection: PetSelection) async throws {
-        let _: SuccessResponse = try await send(
-            path: "/account",
-            method: "PATCH",
-            body: PetSelectionUpdate(selection: selection)
-        )
+        _ = try await generated {
+            try await $0.patchAccount(
+                body: .json(.init(petSource: .init(rawValue: selection.source.rawValue), petId: selection.id))
+            ).ok
+        }
     }
 
     func fetchDiscover() async throws -> DiscoverResponse {
-        try await send(path: "/discover", method: "GET")
+        try await generated { try await $0.getDiscover().ok.body.json }
     }
 
     func fetchDiscoverFeed(before: String) async throws -> DiscoverFeedPage {
-        try await send(path: "/discover/feed", method: "GET", queryItems: [URLQueryItem(name: "after", value: before)])
+        try await generated { try await $0.getDiscoverFeed(query: .init(after: before)).ok.body.json }
     }
 
     func refreshDiscoverCurrent() async throws -> DiscoverRefreshResponse {
-        try await send(path: "/discover/current/refresh", method: "POST", emptyBody: true)
+        try await generated { try await $0.postDiscoverCurrentRefresh().ok.body.json }
     }
 
     func markDiscoverSeen(_ request: DiscoverSeenRequest) async throws -> DiscoverMutationResponse {
-        try await send(path: "/discover/feed/seen", method: "POST", body: request)
+        try await generated { try await $0.postDiscoverFeedSeen(body: .json(request)).ok.body.json }
     }
 
     func dismissDiscoverItem(_ id: String) async throws -> DiscoverMutationResponse {
-        try await send(path: "/discover/feed/\(id)/dismiss", method: "POST", emptyBody: true)
+        try await generated { try await $0.postDiscoverFeedByItemIdDismiss(path: .init(itemId: id)).ok.body.json }
     }
 
     func updateDiscoverDay(_ request: DiscoverDayRequest) async throws -> DiscoverDayProfile {
-        try await send(path: "/discover/day-profile", method: "PATCH", body: request)
+        try await generated { try await $0.patchDiscoverDayProfile(body: .json(request)).ok.body.json }
     }
 
     func fetchDiscoverEdition(date: String, edition: String) async throws -> DiscoverEdition {
-        try await send(
-            path: "/discover/editions/\(date)",
-            method: "GET",
-            queryItems: [URLQueryItem(name: "edition", value: edition)]
-        )
+        try await generated {
+            try await $0.getDiscoverEditionsByDate(path: .init(date: date), query: .init(edition: edition)).ok.body.json
+        }
     }
 
     func followDiscoverTopic(_ topic: String) async throws -> DiscoverFollow {
-        try await send(path: "/discover/follows", method: "POST", body: DiscoverFollowRequest(topic: topic))
+        try await generated { try await $0.postDiscoverFollows(body: .json(.init(topic: topic))).ok.body.json }
     }
 
     func unfollowDiscoverTopic(notebookId: String) async throws {
-        let _: DiscoverUnfollowResponse = try await send(path: "/discover/follows/\(notebookId)", method: "DELETE")
+        _ = try await generated { try await $0.deleteDiscoverFollowsByNotebookId(path: .init(notebookId: notebookId)).ok }
     }
 
     func refreshDiscover() async throws -> DiscoverRefreshResponse {
-        try await send(path: "/discover/refresh", method: "POST", emptyBody: true)
+        try await generated { try await $0.postDiscoverRefresh().ok.body.json }
     }
 
-    func updateDiscoverSettings(enabled: Bool) async throws -> DiscoverSettings {
-        try await send(
-            path: "/discover/settings",
-            method: "PATCH",
-            body: DiscoverSettingsRequest(enabled: enabled, timezone: TimeZone.current.identifier)
-        )
-    }
-
-    func updateDiscoverPreferences(_ request: DiscoverSettingsRequest) async throws -> DiscoverSettings {
-        try await send(path: "/discover/settings", method: "PATCH", body: request)
+    func updateDiscoverSettings(enabled: Bool, evening: Bool? = nil) async throws -> DiscoverSettings {
+        try await generated {
+            try await $0.patchDiscoverSettings(
+                body: .json(.init(enabled: enabled, timezone: TimeZone.current.identifier, evening: evening))
+            ).ok.body.json
+        }
     }
 
     func fetchSourceCover(id: String) async throws -> Data {
-        try await fetchData(path: "/sources/\(id)/cover")
+        try await media { try await $0.getSourcesBySourceIdCover(path: .init(sourceId: id)).ok.body.image_Ast_ }
     }
 
     func fetchDiscoverWindDownBed(_ bed: String) async throws -> Data {
-        try await fetchData(path: "/discover/wind-down/beds/\(bed)")
+        try await media { try await $0.getDiscoverWindDownBedsByBed(path: .init(bed: bed)).ok.body.audioMpeg }
     }
 
     func fetchDiscoverWindDownTonight() async throws -> DiscoverWindDownTonight {
-        try await send(path: "/discover/wind-down/tonight", method: "GET")
+        try await generated { try await $0.getDiscoverWindDownTonight().ok.body.json }
     }
 
     func shareDiscoverHealth(_ summary: DiscoverHealthSummary) async throws {
-        let _: DiscoverHealthSummary = try await send(path: "/discover/health", method: "PUT", body: summary)
+        _ = try await generated { try await $0.putDiscoverHealth(body: .json(summary)).ok }
     }
 
     func stopSharingDiscoverHealth() async throws {
-        let _: EmptyResponse = try await send(path: "/discover/health", method: "DELETE")
+        _ = try await generated { try await $0.deleteDiscoverHealth().noContent }
     }
 
     func shareDiscoverLocation(_ location: DiscoverDeviceLocation) async throws {
-        let _: DiscoverRefreshResponse = try await send(path: "/discover/current/location", method: "PUT", body: location)
+        _ = try await generated { try await $0.putDiscoverCurrentLocation(body: .json(location)).ok }
     }
 
     func stopSharingDiscoverLocation() async throws {
-        let _: EmptyResponse = try await send(path: "/discover/current/location", method: "DELETE")
+        _ = try await generated { try await $0.deleteDiscoverCurrentLocation().noContent }
     }
 
     func shareDeviceActivity(machineId: String, _ activity: DeviceActivity) async throws -> DeviceActivityResponse {
-        try await send(path: "/machines/\(machineId)/activity", method: "PUT", body: activity)
+        try await generated {
+            try await $0.patchMachinesByMachineIdActivity(
+                path: .init(machineId: machineId),
+                body: .json(activity)
+            ).ok.body.json
+        }
     }
 
     func sendRipple(_ batch: ClientAnalyticsBatch) async throws -> ClientAnalyticsBatchResponse {
-        try await send(path: "/ripple", method: "POST", body: batch)
+        try await generated { try await $0.postRipple(body: .json(batch)).ok.body.json }
     }
 
     func sendDiscoverFeedback(_ request: DiscoverFeedbackRequest) async throws -> DiscoverFeedbackResponse {
-        try await send(path: "/discover/feedback", method: "POST", body: request)
+        try await generated { try await $0.postDiscoverFeedback(body: .json(request)).ok.body.json }
     }
 
     func fetchDiscoverCover(coverId: String) async throws -> Data {
-        try await fetchData(path: "/discover/covers/\(coverId)")
+        try await media { try await $0.getDiscoverCoversByCoverId(path: .init(coverId: coverId)).ok.body.png }
     }
 
     func authorisedRequest(path: String) -> URLRequest {
@@ -259,117 +259,139 @@ final class APIClient: ObservableObject {
 
     func fetchDiscoverItemImage(id: String) async throws -> Data? {
         do {
-            return try await fetchData(path: "/discover/feed/\(id)/image")
+            return try await media { try await $0.getDiscoverFeedByItemIdImage(path: .init(itemId: id)).ok.body.image_Ast_ }
         } catch APIClientError.httpStatus(404, _) {
             return nil
         }
     }
 
     func fetchDiscoverEpisode(id: String) async throws -> DiscoverEpisode {
-        try await send(path: "/discover/episodes/\(id)", method: "GET")
+        try await generated { try await $0.getDiscoverEpisodesByEpisodeId(path: .init(episodeId: id)).ok.body.json }
     }
 
     func recordDiscoverEpisodeProgress(id: String, _ request: DiscoverEpisodeProgressRequest) async throws {
-        let _: EmptyResponse = try await send(path: "/discover/episodes/\(id)/progress", method: "POST", body: request)
+        _ = try await generated {
+            try await $0.postDiscoverEpisodesByEpisodeIdProgress(path: .init(episodeId: id), body: .json(request)).ok
+        }
     }
 
     func requestDiscoverEpisode(editionId: String) async throws {
-        let _: EmptyResponse = try await send(path: "/discover/editions/\(editionId)/episode", method: "POST", emptyBody: true)
+        _ = try await generated { try await $0.postDiscoverEditionsByEditionIdEpisode(path: .init(editionId: editionId)).ok }
     }
 
     func fetchDiscoverEpisodeAudio(id: String, chapter: Int) async throws -> Data {
-        try await fetchData(path: "/discover/episodes/\(id)/chapters/\(chapter)/audio")
+        try await media {
+            try await $0.getDiscoverEpisodesByEpisodeIdChaptersByChapterAudio(
+                path: .init(episodeId: id, chapter: chapter)
+            ).ok.body.audioMpeg
+        }
     }
 
     func fetchDiscoverEpisodeShot(id: String, chapter: Int, scene: Int, shot: Int) async throws -> Data {
-        try await fetchData(path: "/discover/episodes/\(id)/chapters/\(chapter)/scenes/\(scene)/shots/\(shot)")
+        try await media {
+            try await $0.getDiscoverEpisodesByEpisodeIdChaptersByChapterScenesBySceneShotsByShot(
+                path: .init(episodeId: id, chapter: chapter, scene: scene, shot: shot)
+            ).ok.body.image_Ast_
+        }
     }
 
     func requestDiscoverListen(editionId: String) async throws -> DiscoverListenResponse {
-        try await send(path: "/discover/editions/\(editionId)/listen", method: "POST", emptyBody: true)
+        try await generated { try await $0.postDiscoverEditionsByEditionIdListen(path: .init(editionId: editionId)).ok.body.json }
     }
 
     func requestDiscoverWeek(editionId: String) async throws {
-        let _: EmptyResponse = try await send(path: "/discover/editions/\(editionId)/week", method: "POST", emptyBody: true)
+        _ = try await generated { try await $0.postDiscoverEditionsByEditionIdWeek(path: .init(editionId: editionId)).ok }
     }
 
     func fetchDiscoverRecording(editionId: String, recording: DiscoverRecording) async throws -> MediaSource {
-        try await send(path: "/discover/editions/\(editionId)/recordings/\(recording.rawValue)", method: "GET")
+        try await generated {
+            try await $0.getDiscoverEditionsByEditionIdRecordingsByRecording(
+                path: .init(editionId: editionId, recording: recording)
+            ).ok.body.json
+        }
     }
 
     func fetchDiscoverRecordingAudio(editionId: String, recording: DiscoverRecording) async throws -> Data {
-        try await fetchData(path: "/discover/editions/\(editionId)/recordings/\(recording.rawValue)/audio")
+        try await media {
+            try await $0.getDiscoverEditionsByEditionIdRecordingsByRecordingAudio(
+                path: .init(editionId: editionId, recording: recording)
+            ).ok.body.audio_Ast_
+        }
     }
 
     func fetchSource(id: String) async throws -> MediaSource {
-        try await send(path: "/sources/\(id)", method: "GET")
+        try await generated { try await $0.getSourcesBySourceId(path: .init(sourceId: id)).ok.body.json }
     }
 
     func startSourceListen(id: String) async throws -> MediaSource {
-        try await send(path: "/sources/\(id)/listen", method: "POST", emptyBody: true)
+        try await generated { try await $0.postSourcesBySourceIdListen(path: .init(sourceId: id)).ok.body.json }
     }
 
     func fetchSourceListenPassage(id: String, passage: Int) async throws -> Data {
-        try await fetchData(path: "/sources/\(id)/listen/\(passage)")
+        try await media {
+            try await $0.getSourcesBySourceIdListenByPassage(path: .init(sourceId: id, passage: passage)).ok.body.audio_Ast_
+        }
     }
 
     func fetchSourceContent(id: String) async throws -> Data {
-        try await fetchData(path: "/sources/\(id)/content")
+        try await media { try await $0.getSourcesBySourceIdContent(path: .init(sourceId: id)).ok.body.any }
     }
 
     func startDiscoverWindDown(_ request: DiscoverWindDownRequest) async throws -> DiscoverWindDown {
-        try await send(path: "/discover/wind-down", method: "POST", body: request)
+        try await generated { try await $0.postDiscoverWindDown(body: .json(request)).ok.body.json }
     }
 
     func startDiscoverStory(editionId: String, cardId: String) async throws -> DiscoverWindDown {
-        try await send(path: "/discover/editions/\(editionId)/cards/\(cardId)/story", method: "POST", emptyBody: true)
+        try await generated {
+            try await $0.postDiscoverEditionsByEditionIdCardsByCardIdStory(
+                path: .init(editionId: editionId, cardId: cardId)
+            ).ok.body.json
+        }
     }
 
     func fetchDiscoverWindDown(id: String) async throws -> DiscoverWindDown {
-        try await send(path: "/discover/wind-down/\(id)", method: "GET")
+        try await generated { try await $0.getDiscoverWindDownByWindDownId(path: .init(windDownId: id)).ok.body.json }
     }
 
     func fetchDiscoverWindDownStepAudio(id: String, step: Int) async throws -> Data {
-        try await fetchData(path: "/discover/wind-down/\(id)/steps/\(step)/audio")
-    }
-
-    private func fetchData(path: String) async throws -> Data {
-        let request = makeRequest(path: path, method: "GET", bodyData: nil, contentType: nil)
-        let (data, response) = try await session.data(for: request)
-        try validate(response: response, data: data)
-        return data
+        try await media {
+            try await $0.getDiscoverWindDownByWindDownIdStepsByStepAudio(
+                path: .init(windDownId: id, step: step)
+            ).ok.body.audioMpeg
+        }
     }
 
     func fetchTeammates() async throws -> [TeammateSummary] {
-        let response: TeammateListResponse = try await send(path: "/teammates", method: "GET")
-        return response.data
+        try await generated { try await $0.getTeammates().ok.body.json.data }
     }
 
     func fetchTeammateRoster() async throws -> [TeammateRosterEntry] {
-        let response: TeammateRosterResponse = try await send(path: "/teammates/roster", method: "GET")
-        return response.data
+        try await generated { try await $0.getTeammatesRoster().ok.body.json.data }
     }
 
     func fetchTaskNotificationSettings() async throws -> TaskNotificationSettings {
-        try await send(path: "/notifications/settings", method: "GET")
+        try await generated { try await $0.getNotificationsSettings().ok.body.json }
     }
 
     func updateTaskNotificationPreferences(
         _ request: UpdateTaskNotificationPreferencesRequest
     ) async throws -> TaskNotificationSettings {
-        try await send(path: "/notifications/settings", method: "PATCH", body: request)
+        try await generated { try await $0.patchNotificationsSettings(body: .json(request)).ok.body.json }
     }
 
-    func updateTaskInbox(itemIds: [String], action: String) async throws -> TaskInboxMutationResponse {
-        try await send(
-            path: "/notifications/\(action)",
-            method: "POST",
-            body: TaskInboxReceiptRequest(itemIds: itemIds)
-        )
+    func updateTaskInbox(itemIds: [String], action: TaskInboxAction) async throws -> TaskInboxMutationResponse {
+        try await generated { client in
+            switch action {
+            case .read:
+                try await client.postNotificationsRead(body: .json(.init(itemIds: itemIds))).ok.body.json
+            case .dismiss:
+                try await client.postNotificationsDismiss(body: .json(.init(itemIds: itemIds))).ok.body.json
+            }
+        }
     }
 
     func fetchOutputHistory(id: String) async throws -> OutputHistoryResponse {
-        try await send(path: "/outputs/\(id)/revisions", method: "GET")
+        try await generated { try await $0.getOutputsByOutputIdRevisions(path: .init(outputId: id)).ok.body.json }
     }
 
     func restoreOutputRevision(
@@ -377,11 +399,12 @@ final class APIClient: ObservableObject {
         revision: Int,
         expectedRevision: Int
     ) async throws -> RestoredOutputResponse {
-        try await send(
-            path: "/outputs/\(outputId)/revisions/\(revision)/restore",
-            method: "POST",
-            body: RestoreOutputRevisionRequest(expectedRevision: expectedRevision)
-        )
+        try await generated {
+            try await $0.postOutputsByOutputIdRevisionsByRevisionIdRestore(
+                path: .init(outputId: outputId, revisionId: revision),
+                body: .json(.init(expectedRevision: expectedRevision))
+            ).ok.body.json
+        }
     }
 
     func createResponse(
@@ -528,67 +551,71 @@ final class APIClient: ObservableObject {
     }
 
     func fetchWorkspaces() async throws -> [WorkspaceSummary] {
-        let response: WorkspaceListResponse = try await send(path: "/workspaces", method: "GET")
-        return response.data
+        try await generated { try await $0.getWorkspaces().ok.body.json.data }
     }
 
     func requestSyncGrant(deviceId: String) async throws -> DeviceSyncGrant {
-        try await send(path: "/sync/grant", method: "POST", body: DeviceSyncGrantRequest(deviceId: deviceId))
+        try await generated { try await $0.postSyncGrant(body: .json(.init(deviceId: deviceId))).ok.body.json }
     }
 
     func fetchWorkspace(id: String) async throws -> WorkspaceDetail {
-        try await send(path: "/workspaces/\(id)", method: "GET")
+        try await generated { try await $0.getWorkspacesByWorkspaceId(path: .init(workspaceId: id)).ok.body.json }
     }
 
     func fetchProject(id: String) async throws -> ProjectDetail {
-        try await send(path: "/projects/\(id)", method: "GET")
+        try await generated { try await $0.getProjectsByProjectId(path: .init(projectId: id)).ok.body.json }
     }
 
     func fetchWorkAttention(limit: Int = 25) async throws -> WorkAttentionResponse {
-        try await send(
-            path: "/attention",
-            method: "GET",
-            queryItems: [URLQueryItem(name: "limit", value: String(limit))]
-        )
+        try await generated { try await $0.getAttention(query: .init(limit: limit)).ok.body.json }
     }
 
     func fetchWorkInbox() async throws -> WorkInboxResponse {
-        try await send(path: "/attention/inbox", method: "GET")
+        try await generated { try await $0.getAttentionInbox().ok.body.json }
     }
 
     func decideHire(workspaceId: String, teammateId: String, approve: Bool) async throws {
-        let _: WorkAcknowledgement = try await send(
-            path: "/workspaces/\(workspaceId)/team/\(teammateId)/decision",
-            method: "POST",
-            body: HireDecisionRequest(decision: approve ? "approve" : "reject")
-        )
+        _ = try await generated {
+            try await $0.postWorkspacesByWorkspaceIdTeamByTeammateIdDecision(
+                path: .init(workspaceId: workspaceId, teammateId: teammateId),
+                body: .json(.init(decision: approve ? .approve : .reject))
+            ).ok
+        }
     }
 
     func approveCurrentSetupPlan(workspaceId: String) async throws {
-        let state: WorkSetupState = try await send(path: "/workspaces/\(workspaceId)/setup", method: "GET")
+        let state = try await generated {
+            try await $0.getWorkspacesByWorkspaceIdSetup(path: .init(workspaceId: workspaceId)).ok.body.json
+        }
         guard let setup = state.setup, setup.appliedAt == nil else { return }
-        let _: WorkAcknowledgement = try await send(
-            path: "/workspaces/\(workspaceId)/setup/approve",
-            method: "POST",
-            body: SetupApprovalRequest(revision: setup.revision)
-        )
+
+        _ = try await generated {
+            try await $0.postWorkspacesByWorkspaceIdSetupApprove(
+                path: .init(workspaceId: workspaceId),
+                body: .json(.init(revision: setup.revision))
+            ).ok
+        }
     }
 
     func fetchStandupDraft(projectId: String, taskId: String) async throws -> StandupAnswers {
-        try await send(path: "/projects/\(projectId)/tasks/\(taskId)/standup_draft", method: "GET")
+        try await generated {
+            try await $0.getProjectsByProjectIdTasksByTaskIdStandupDraft(
+                path: .init(projectId: projectId, taskId: taskId)
+            ).ok.body.json
+        }
     }
 
     func answerStandup(projectId: String, taskId: String, answers: StandupAnswers) async throws {
-        let _: WorkAcknowledgement = try await send(
-            path: "/projects/\(projectId)/tasks/\(taskId)/answer_standup",
-            method: "POST",
-            body: answers
-        )
+        _ = try await generated {
+            try await $0.postProjectsByProjectIdTasksByTaskIdAnswerStandup(
+                path: .init(projectId: projectId, taskId: taskId),
+                body: .json(answers)
+            ).ok
+        }
     }
 
     func fetchBackgroundTasks() async throws -> [BackgroundTask] {
-        let response: BackgroundTaskListResponse = try await send(path: "/tasks", method: "GET")
-        return response.tasks
+        try await generated { try await $0.getTasks().ok.body.json.data }
     }
 
     func fetchSandboxRun(id: String) async throws -> SandboxRunDetail {
@@ -602,41 +629,41 @@ final class APIClient: ObservableObject {
     }
 
     func acceptProjectTask(projectId: String, taskId: String) async throws -> ProjectTaskResponse {
-        try await send(
-            path: "/projects/\(projectId)/tasks/\(taskId)/accept",
-            method: "POST",
-            emptyBody: true
-        )
+        try await generated {
+            try await $0.postProjectsByProjectIdTasksByTaskIdAccept(
+                path: .init(projectId: projectId, taskId: taskId)
+            ).ok.body.json
+        }
     }
 
     func fetchProjectTasks(projectId: String, includeDone: Bool) async throws -> [ProjectTask] {
-        let response: ProjectTaskListResponse = try await send(
-            path: "/projects/\(projectId)/tasks",
-            method: "GET",
-            queryItems: includeDone ? [URLQueryItem(name: "include_done", value: "true")] : []
-        )
-        return response.tasks
+        try await generated {
+            try await $0.getProjectsByProjectIdTasks(
+                path: .init(projectId: projectId),
+                query: .init(includeDone: includeDone ? true : nil)
+            ).ok.body.json.data
+        }
     }
 
     func fetchMyWorkTasks() async throws -> [ProjectTask] {
-        let response: WorkTaskListResponse = try await send(path: "/attention/tasks", method: "GET")
-        return response.tasks
+        try await generated { try await $0.getAttentionTasks().ok.body.json.tasks }
     }
 
     func createProjectTask(projectId: String, objective: String) async throws -> ProjectTaskResponse {
-        try await send(
-            path: "/projects/\(projectId)/tasks",
-            method: "POST",
-            body: CreateProjectTaskRequest(objective: objective)
-        )
+        try await generated {
+            try await $0.postProjectsByProjectIdTasks(
+                path: .init(projectId: projectId),
+                body: .json(.init(objective: objective))
+            ).ok.body.json
+        }
     }
 
     func startProjectTask(projectId: String, taskId: String) async throws -> ProjectTaskResponse {
-        try await send(
-            path: "/projects/\(projectId)/tasks/\(taskId)/start",
-            method: "POST",
-            emptyBody: true
-        )
+        try await generated {
+            try await $0.postProjectsByProjectIdTasksByTaskIdStart(
+                path: .init(projectId: projectId, taskId: taskId)
+            ).ok.body.json
+        }
     }
 
     func fetchSandboxRunEvents(id: String) async throws -> SandboxRunEventsResponse {
@@ -687,20 +714,22 @@ final class APIClient: ObservableObject {
         )
     }
 
-    func registerMobilePushDevice(token: String, environment: String) async throws -> MobilePushRegistration {
-        try await send(
-            path: "/devices",
-            method: "POST",
-            body: RegisterMobilePushDeviceRequest(
-                token: token,
-                environment: environment,
-                appBundleId: Bundle.main.bundleIdentifier ?? "app.polychat"
-            )
-        )
+    func registerMobilePushDevice(token: String, environment: MobilePushEnvironment) async throws -> MobilePushRegistration {
+        try await generated {
+            try await $0.postDevices(
+                body: .json(
+                    .init(
+                        token: token,
+                        environment: environment,
+                        appBundleId: Bundle.main.bundleIdentifier ?? "app.polychat"
+                    )
+                )
+            ).ok.body.json
+        }
     }
 
     func unregisterMobilePushDevice(token: String) async throws {
-        let _: EmptyResponse = try await send(path: "/devices/\(token)", method: "DELETE")
+        _ = try await generated { try await $0.deleteDevicesByDeviceId(path: .init(deviceId: token)).ok }
     }
 
     func generateTitle(conversationId: String, messages: [ChatMessage]) async throws -> TitleGenerationResponse {
@@ -822,7 +851,11 @@ final class APIClient: ObservableObject {
     }
 
     func fetchProjectTask(projectId: String, taskId: String) async throws -> ProjectTaskDetailResponse {
-        try await send(path: "/projects/\(projectId)/tasks/\(taskId)", method: "GET")
+        try await generated {
+            try await $0.getProjectsByProjectIdTasksByTaskId(
+                path: .init(projectId: projectId, taskId: taskId)
+            ).ok.body.json
+        }
     }
 
     func answerProjectTaskQuestions(
@@ -967,6 +1000,42 @@ final class APIClient: ObservableObject {
         }
     }
 
+    private func generated<Value>(_ operation: (Client) async throws -> Value) async throws -> Value {
+        let client = Client(
+            serverURL: baseURL,
+            transport: URLSessionTransport(configuration: .init(session: session)),
+            middlewares: [
+                APIRequestMiddleware(headers: requestHeaders(), errorMessage: Self.decodeErrorMessage)
+            ]
+        )
+
+        do {
+            return try await operation(client)
+        } catch let error as ClientError {
+            throw error.underlyingError
+        }
+    }
+
+    private func media(_ operation: (Client) async throws -> HTTPBody) async throws -> Data {
+        try await generated { client in
+            try await Data(collecting: try await operation(client), upTo: Self.maximumMediaBytes)
+        }
+    }
+
+    private func requestHeaders() -> [String: String] {
+        var headers = [
+            "X-Platform": "mobile",
+            "User-Agent": userAgent,
+            "X-Device-Id": DeviceIdentity.id
+        ]
+
+        if let authToken {
+            headers["Authorization"] = "Bearer \(authToken)"
+        }
+
+        return headers
+    }
+
     private func send<T: Decodable, Body: Encodable>(
         path: String,
         method: String,
@@ -1106,16 +1175,13 @@ final class APIClient: ObservableObject {
     ) -> URLRequest {
         var request = URLRequest(url: buildURL(path: path, queryItems: queryItems))
         request.httpMethod = method
-        request.setValue("mobile", forHTTPHeaderField: "X-Platform")
-        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        request.setValue(DeviceIdentity.id, forHTTPHeaderField: "X-Device-Id")
+
+        for (field, value) in requestHeaders() {
+            request.setValue(value, forHTTPHeaderField: field)
+        }
 
         if let contentType {
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")
-        }
-
-        if let authToken {
-            request.setValue("Bearer \(authToken)", forHTTPHeaderField: "Authorization")
         }
 
         for (field, value) in additionalHeaders {
@@ -1132,12 +1198,12 @@ final class APIClient: ObservableObject {
         }
 
         guard (200...299).contains(httpResponse.statusCode) else {
-            let message = decodeErrorMessage(from: data) ?? HTTPURLResponse.localizedString(forStatusCode: httpResponse.statusCode)
+            let message = Self.decodeErrorMessage(from: data) ?? HTTPURLResponse.localizedString(forStatusCode: httpResponse.statusCode)
             throw APIClientError.httpStatus(httpResponse.statusCode, message)
         }
     }
 
-    private func decodeErrorMessage(from data: Data) -> String? {
+    private static func decodeErrorMessage(from data: Data) -> String? {
         guard !data.isEmpty else {
             return nil
         }

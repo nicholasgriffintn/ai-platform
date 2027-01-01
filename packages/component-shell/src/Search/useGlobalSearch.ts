@@ -7,10 +7,24 @@ import {
   useProjectCapabilityCatalog,
 } from "@ngriffin_uk/polychat-library-react";
 import { useDebouncedValue } from "@ngriffin_uk/polychat-utility-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 const GLOBAL_SEARCH_LIMIT = 8;
+
+const remoteSearchQueryOptions = (query: string) =>
+  queryOptions({
+    queryKey: ["global-search", query],
+    queryFn: () => searchPolychat(query, GLOBAL_SEARCH_LIMIT),
+    staleTime: 30 * 1000,
+  });
+
+const localSearchQueryOptions = (localScope: string) =>
+  queryOptions({
+    queryKey: ["global-search", "local", localScope],
+    queryFn: () => localChatService.listLocalChats(),
+    staleTime: 30 * 1000,
+  });
 
 export function useGlobalSearch(query: string) {
   const debouncedQuery = useDebouncedValue(query, 180).trim();
@@ -19,17 +33,11 @@ export function useGlobalSearch(query: string) {
   const localScope = getLocalChatScope(userId);
   const catalog = useProjectCapabilityCatalog();
   const remoteQuery = useQuery({
-    queryKey: ["global-search", debouncedQuery],
-    queryFn: () => searchPolychat(debouncedQuery, GLOBAL_SEARCH_LIMIT),
+    ...remoteSearchQueryOptions(debouncedQuery),
     enabled: isAuthenticated,
     placeholderData: (previous) => previous,
-    staleTime: 30 * 1000,
   });
-  const localQuery = useQuery({
-    queryKey: ["global-search", "local", localScope],
-    queryFn: () => localChatService.listLocalChats(),
-    staleTime: 30 * 1000,
-  });
+  const localQuery = useQuery(localSearchQueryOptions(localScope));
 
   const items = useMemo(
     () =>

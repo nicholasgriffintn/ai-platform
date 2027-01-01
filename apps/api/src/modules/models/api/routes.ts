@@ -1,5 +1,8 @@
 import { availableModalities, getAvailableStrengths } from "@ngriffin_uk/polychat-ai-models";
 import {
+  modelListSchema,
+  modelCatalogueSchema,
+  listedModelSchema,
   artificialAnalysisModelsResponseSchema,
   errorResponseSchema,
   listPageOf,
@@ -99,7 +102,10 @@ defineResource(app, { idParam: "model_id", tags: ["models"] }, (models) => {
         "Models the caller can use, with capabilities and pricing. Filter by capability, input modality or output modality. The page also lists every capability and modality you can filter by.",
       cache: "no-store",
       querySchema: listModelsQuerySchema,
-      responses: { 400: { description: "Unknown capability", schema: errorResponseSchema } },
+      responses: {
+        200: { description: "Models", schema: modelListSchema },
+        400: { description: "Unknown capability", schema: errorResponseSchema },
+      },
       handler: async ({ query, serviceContext, user }) => {
         const capabilities = await getAvailableStrengths();
 
@@ -128,6 +134,7 @@ defineResource(app, { idParam: "model_id", tags: ["models"] }, (models) => {
       description:
         "Every model the platform knows about, without filtering by the caller's access. Intended for public catalogue surfaces.",
       cache: { maxAge: 1800, staleWhileRevalidate: 3600 },
+      responses: { 200: { description: "Every model", schema: modelCatalogueSchema } },
       handler: async () => modelPage(await listModelCatalogue()),
     })
     .view("artificial_analysis", {
@@ -164,7 +171,10 @@ defineResource(app, { idParam: "model_id", tags: ["models"] }, (models) => {
       auth: false,
       summary: "Get a model",
       paramSchema: modelParamsSchema,
-      responses: { 404: { description: "Model not found", schema: errorResponseSchema } },
+      responses: {
+        200: { description: "The model", schema: listedModelSchema },
+        404: { description: "Model not found", schema: errorResponseSchema },
+      },
       handler: async ({ params, serviceContext, user }) => {
         try {
           return await getModelDetails(serviceContext.env, params.model_id, user?.id);

@@ -5,6 +5,7 @@ import { bedrockManagedAgentTargetSchema } from "../bedrock-managed-agents.js";
 import { computeSiteSchema } from "../compute-sites.js";
 import { modelTierSchema } from "../model-lineup.js";
 import { petModelOverridesSchema } from "../pets.js";
+import { listSchema } from "../platform/list.js";
 import { responseStyleSchema } from "../response-style.js";
 import { searchProviderSchema } from "../search.js";
 import { toolRulesSchema } from "../tool-rules.js";
@@ -173,36 +174,46 @@ export const updateUserSettingsSchema = z
     }
   });
 
-export const providersResponseSchema = z.array(
-  z.object({
-    id: z.string(),
-    provider_id: z.string(),
-    enabled: z.boolean(),
-    hasApiKey: z.boolean().optional(),
-    name: z.string().optional(),
-    description: z.string().optional(),
-    configurationFields: z
-      .array(
-        z.object({
-          key: z.string(),
-          label: z.string(),
-          type: z.enum(["text", "password"]),
-          required: z.boolean().optional(),
-          placeholder: z.string().optional(),
-          description: z.string().optional(),
-        }),
-      )
-      .optional(),
-    configurationValues: z.record(z.string(), z.string()).optional(),
-    webhookUrl: z.string().optional(),
-  }),
-);
+export const providerConfigurationFieldSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  type: z.enum(["text", "password"]),
+  required: z.boolean().optional(),
+  placeholder: z.string().optional(),
+  description: z.string().optional(),
+});
+
+export const providerQuotaStateSchema = z.object({
+  exhaustedAt: z.string(),
+  remaining: z.number().nullable(),
+  retryAt: z.string().nullable(),
+});
+
+export const providerSettingSchema = z.object({
+  id: z.string(),
+  provider_id: z.string(),
+  type: z.enum(["chat", "messaging", "decision", "embedding"]),
+  name: z.string(),
+  description: z.string().optional(),
+  enabled: z.boolean(),
+  hasApiKey: z.boolean(),
+  quota: providerQuotaStateSchema.nullable(),
+  configurationFields: z.array(providerConfigurationFieldSchema).optional(),
+  configurationValues: z.record(z.string(), z.string()).optional(),
+  webhookUrl: z.string().optional(),
+});
 
 export const providerSyncStatusSchema = z.object({
   required: z.boolean(),
   missingProviderIds: z.array(z.string()),
 });
 
+export const providerSettingListSchema = listSchema(providerSettingSchema).extend({
+  sync_status: providerSyncStatusSchema,
+});
+
+export type ProviderQuotaState = z.infer<typeof providerQuotaStateSchema>;
+export type ProviderSetting = z.infer<typeof providerSettingSchema>;
 export type ProviderSyncStatus = z.infer<typeof providerSyncStatusSchema>;
 
 export const providerSettingsSchema = z.object({

@@ -40,7 +40,7 @@ describe("browser sign-in validation", () => {
   it.each([
     { ...response, fields: [{ field_id: "email", value: "tester@example.test" }] },
     { ...response, fields: [...response.fields, { field_id: "code", value: "123456" }] },
-    { ...response, fields: [...response.fields, response.fields[0]] },
+    { ...response, fields: [...response.fields, ...response.fields.slice(0, 1)] },
     { ...response, selected_option: "missing" },
   ])("rejects incomplete, unrelated, duplicated, or unknown input", (invalid) => {
     expect(() => validateBrowserApprovalResponse(browserTestApproval, invalid)).toThrow(

@@ -7,10 +7,19 @@ import {
   type GoalSource,
   type GoalStatus,
 } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { generateId, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import { eq, getTableColumns, and, desc, inArray } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { goal } from "~/infrastructure/database/schema";
+import { typedColumn } from "~/infrastructure/database/sql";
+
+const goalColumns = {
+  ...getTableColumns(goal),
+  progress: typedColumn<GoalRow["progress"]>(goal.progress),
+  evidence: typedColumn<GoalRow["evidence"]>(goal.evidence),
+};
 
 interface GoalRow {
   id: string;
@@ -80,40 +89,38 @@ function formatGoal(row: GoalRow): Goal {
   };
 }
 
-function ownerColumn(owner: GoalOwner): "conversation_id" | "sandbox_run_id" {
-  return isConversationOwner(owner) ? "conversation_id" : "sandbox_run_id";
-}
-
-function ownerValue(owner: GoalOwner): string {
-  return isConversationOwner(owner) ? owner.conversationId : owner.sandboxRunId;
+function isOwnedBy(owner: GoalOwner) {
+  return isConversationOwner(owner)
+    ? eq(goal.conversation_id, owner.conversationId)
+    : eq(goal.sandbox_run_id, owner.sandboxRunId);
 }
 
 export class GoalRepository extends BaseRepository {
   async getActiveGoal(owner: GoalOwner): Promise<Goal | null> {
-    const row = await this.runQuery<GoalRow>(
-      `SELECT * FROM goal
-       WHERE ${ownerColumn(owner)} = ?
-         AND status IN ('active', 'paused')
-       ORDER BY created_at DESC
-       LIMIT 1`,
-      [ownerValue(owner)],
-      true,
-    );
+    const row = await this.database
+      .select(goalColumns)
+      .from(goal)
+      .where(and(isOwnedBy(owner), inArray(goal.status, ["active", "paused"])))
+      .orderBy(desc(goal.created_at))
+      .limit(1)
+      .get();
 
     return row ? formatGoal(row) : null;
   }
 
   async getGoalById(id: string): Promise<Goal | null> {
-    const row = await this.runQuery<GoalRow>("SELECT * FROM goal WHERE id = ?", [id], true);
+    const row = await this.database.select(goalColumns).from(goal).where(eq(goal.id, id)).get();
 
     return row ? formatGoal(row) : null;
   }
 
   async listGoals(owner: GoalOwner, limit = 20): Promise<Goal[]> {
-    const rows = await this.runQuery<GoalRow>(
-      `SELECT * FROM goal WHERE ${ownerColumn(owner)} = ? ORDER BY created_at DESC LIMIT ?`,
-      [ownerValue(owner), limit],
-    );
+    const rows = await this.database
+      .select(goalColumns)
+      .from(goal)
+      .where(isOwnedBy(owner))
+      .orderBy(desc(goal.created_at))
+      .limit(limit);
 
     return rows.map(formatGoal);
   }
@@ -123,24 +130,23 @@ export class GoalRepository extends BaseRepository {
     const conversationId = isConversationOwner(params.owner) ? params.owner.conversationId : null;
     const sandboxRunId = isConversationOwner(params.owner) ? null : params.owner.sandboxRunId;
 
-    const row = await this.runQuery<GoalRow>(
-      `INSERT INTO goal
-        (id, conversation_id, sandbox_run_id, user_id, objective, status, source, progress, created_from_message_id)
-       VALUES (?, ?, ?, ?, ?, 'active', ?, '[]', ?)
-       RETURNING *`,
-      [
+    const row = await this.database
+      .insert(goal)
+      .values({
         id,
-        conversationId,
-        sandboxRunId,
-        params.userId,
-        params.objective,
-        params.source,
-        params.createdFromMessageId ?? null,
-      ],
-      true,
-    );
+        conversation_id: conversationId,
+        sandbox_run_id: sandboxRunId,
+        user_id: params.userId,
+        objective: params.objective,
+        status: "active",
+        source: params.source,
+        progress: [],
+        created_from_message_id: params.createdFromMessageId ?? null,
+      })
+      .returning(goalColumns)
+      .get();
 
-    return formatGoal(row);
+    return formatGoal(this.requireWrittenRow(row));
   }
 
   async updateGoal(
@@ -148,72 +154,36 @@ export class GoalRepository extends BaseRepository {
     updates: UpdateGoalParams,
     options: UpdateGoalOptions = {},
   ): Promise<Goal | null> {
-    const columns: string[] = [];
-    const values: unknown[] = [];
-
-    const set = (column: string, value: unknown) => {
-      columns.push(`${column} = ?`);
-      values.push(value);
+    const changes = {
+      status: updates.status,
+      objective: updates.objective,
+      iteration_count: updates.iterationCount,
+      stall_streak: updates.stallStreak,
+      tokens_spent: updates.tokensSpent,
+      progress: updates.progress,
+      evidence: updates.evidence,
+      stopped_reason: updates.stoppedReason,
+      completed_at: updates.completedAt,
+      last_continued_at: updates.lastContinuedAt,
     };
 
-    if (updates.status !== undefined) {
-      set("status", updates.status);
-    }
-
-    if (updates.objective !== undefined) {
-      set("objective", updates.objective);
-    }
-
-    if (updates.iterationCount !== undefined) {
-      set("iteration_count", updates.iterationCount);
-    }
-
-    if (updates.stallStreak !== undefined) {
-      set("stall_streak", updates.stallStreak);
-    }
-
-    if (updates.tokensSpent !== undefined) {
-      set("tokens_spent", updates.tokensSpent);
-    }
-
-    if (updates.progress !== undefined) {
-      set("progress", JSON.stringify(updates.progress));
-    }
-
-    if (updates.evidence !== undefined) {
-      set("evidence", JSON.stringify(updates.evidence));
-    }
-
-    if (updates.stoppedReason !== undefined) {
-      set("stopped_reason", updates.stoppedReason);
-    }
-
-    if (updates.completedAt !== undefined) {
-      set("completed_at", updates.completedAt);
-    }
-
-    if (updates.lastContinuedAt !== undefined) {
-      set("last_continued_at", updates.lastContinuedAt);
-    }
-
-    if (columns.length === 0) {
+    if (!hasDefinedValue(changes)) {
       return this.getGoalById(id);
     }
 
-    columns.push("updated_at = CURRENT_TIMESTAMP");
-    values.push(id);
-
-    if (options.expectedStatus !== undefined) {
-      values.push(options.expectedStatus);
-    }
-
-    const row = await this.runQuery<GoalRow>(
-      `UPDATE goal SET ${columns.join(", ")} WHERE id = ?${
-        options.expectedStatus === undefined ? "" : " AND status = ?"
-      } RETURNING *`,
-      values,
-      true,
-    );
+    const row = await this.database
+      .update(goal)
+      .set(changes)
+      .where(
+        and(
+          eq(goal.id, id),
+          options.expectedStatus === undefined
+            ? undefined
+            : eq(goal.status, options.expectedStatus),
+        ),
+      )
+      .returning(goalColumns)
+      .get();
 
     return row ? formatGoal(row) : null;
   }

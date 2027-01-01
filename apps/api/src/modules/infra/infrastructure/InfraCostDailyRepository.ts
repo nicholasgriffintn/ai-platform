@@ -1,4 +1,8 @@
+import { eq } from "drizzle-orm";
+
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { infraCostDaily } from "~/infrastructure/database/schema";
+import { excluded } from "~/infrastructure/database/sql";
 
 export interface InfraCostDailyUpsert {
   day: string;
@@ -27,33 +31,34 @@ export function infraCostDailyId(day: string, resource: string, unit: string): s
 
 export class InfraCostDailyRepository extends BaseRepository {
   async upsertDay(entry: InfraCostDailyUpsert): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO infra_cost_daily (
-				id, day, resource, unit, quantity, cost_micros, attributed_cost_micros, source
-			 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-			 ON CONFLICT (id) DO UPDATE SET
-				quantity = excluded.quantity,
-				cost_micros = excluded.cost_micros,
-				attributed_cost_micros = excluded.attributed_cost_micros,
-				source = excluded.source,
-				updated_at = CURRENT_TIMESTAMP`,
-      [
-        infraCostDailyId(entry.day, entry.resource, entry.unit),
-        entry.day,
-        entry.resource,
-        entry.unit,
-        entry.quantity,
-        Math.round(entry.costMicros),
-        Math.round(entry.attributedCostMicros),
-        entry.source ?? "graphql",
-      ],
-    );
+    await this.database
+      .insert(infraCostDaily)
+      .values({
+        id: infraCostDailyId(entry.day, entry.resource, entry.unit),
+        day: entry.day,
+        resource: entry.resource,
+        unit: entry.unit,
+        quantity: entry.quantity,
+        cost_micros: Math.round(entry.costMicros),
+        attributed_cost_micros: Math.round(entry.attributedCostMicros),
+        source: entry.source ?? "graphql",
+      })
+      .onConflictDoUpdate({
+        target: infraCostDaily.id,
+        set: {
+          quantity: excluded(infraCostDaily.quantity),
+          cost_micros: excluded(infraCostDaily.cost_micros),
+          attributed_cost_micros: excluded(infraCostDaily.attributed_cost_micros),
+          source: excluded(infraCostDaily.source),
+        },
+      });
   }
 
   async listDay(day: string): Promise<InfraCostDailyRecord[]> {
-    return this.runQuery<InfraCostDailyRecord>(
-      "SELECT * FROM infra_cost_daily WHERE day = ? ORDER BY resource, unit",
-      [day],
-    );
+    return this.database
+      .select()
+      .from(infraCostDaily)
+      .where(eq(infraCostDaily.day, day))
+      .orderBy(infraCostDaily.resource, infraCostDaily.unit);
   }
 }

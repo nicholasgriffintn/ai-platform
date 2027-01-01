@@ -19,7 +19,7 @@
 		}
 	],
 	"toolkitSlug": "googledocs",
-	"toolkitVersion": "20261008_00",
+	"toolkitVersion": "20261214_00",
 	"toolCount": 46,
 	"readToolCount": 9,
 	"writeToolCount": 37,
@@ -126,13 +126,10 @@
 			"GOOGLEDOCS_UPLOAD_DRIVE_FILE"
 		],
 		"destructive": [
-			"GOOGLEDOCS_DELETE_CONTENT_RANGE",
 			"GOOGLEDOCS_DELETE_FOOTER",
 			"GOOGLEDOCS_DELETE_HEADER",
 			"GOOGLEDOCS_DELETE_NAMED_RANGE",
 			"GOOGLEDOCS_DELETE_TAB",
-			"GOOGLEDOCS_DELETE_TABLE_COLUMN",
-			"GOOGLEDOCS_DELETE_TABLE_ROW",
 			"GOOGLEDOCS_UPDATE_EXISTING_DOCUMENT"
 		],
 		"idempotent": [

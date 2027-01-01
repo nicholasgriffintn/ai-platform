@@ -38,7 +38,7 @@ export class ModelUploadRepository extends BaseRepository<Pick<IEnv, "DB">> {
       )
       .returning(modelUpload);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async get(workspaceId: string, id: string): Promise<ModelUploadRecord | null> {

@@ -2,6 +2,7 @@ import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import {
   type MarkdownConversionOptions,
   markdownConversionOptionsSchema,
+  type UploadResponse,
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import {
@@ -143,14 +144,7 @@ export async function handleFileUpload(
   context: ServiceContext,
   userId: number,
   formData: FormData,
-): Promise<{
-  sourceId: string;
-  url: string;
-  key: string;
-  type: string;
-  name: string;
-  markdown?: string;
-}> {
+): Promise<UploadResponse> {
   const file = formData.get("file") as File | null;
   const fileTypeValue = formData.get("file_type");
   const fileType = UPLOAD_FILE_TYPES.find((type) => type === fileTypeValue);
@@ -175,9 +169,9 @@ export async function handleFileUpload(
   }
 
   const nameParts = file.name.split(".");
-  const inferredExtension = nameParts.length > 1 ? nameParts.pop().toLowerCase() : "";
+  const inferredExtension = nameParts.length > 1 ? (nameParts.pop()?.toLowerCase() ?? "") : "";
 
-  const allowedMimeTypes: Record<string, string[]> = {
+  const allowedMimeTypes: Record<UploadFileType, string[]> = {
     image: ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml", "image/bmp"],
     document: [
       "text/markdown",
@@ -353,14 +347,7 @@ export async function handleFileUpload(
     metadata: { uploadType: fileType, convertedToMarkdown: Boolean(markdownContent) },
   });
 
-  const response: {
-    sourceId: string;
-    url: string;
-    key: string;
-    type: string;
-    name: string;
-    markdown?: string;
-  } = {
+  const response: UploadResponse = {
     sourceId,
     url: fileUrl,
     key,

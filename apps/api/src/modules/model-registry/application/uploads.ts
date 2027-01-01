@@ -259,10 +259,16 @@ export async function completeUpload(
 
   for (const file of upload.files) {
     await store.resumeMultipartUpload(file.key, file.multipartId).complete(
-      Array.from({ length: file.partCount }, (_, index) => ({
-        partNumber: index + 1,
-        etag: file.etags[String(index + 1)],
-      })),
+      Array.from({ length: file.partCount }, (_, index) => {
+        const partNumber = index + 1;
+        const etag = file.etags[String(partNumber)];
+
+        if (!etag) {
+          throw conflict(`Still waiting for parts of ${file.path}`);
+        }
+
+        return { partNumber, etag };
+      }),
     );
   }
 

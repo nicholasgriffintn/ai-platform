@@ -12,6 +12,16 @@ export function getConfiguredComposioToolkit(
   return configuredComposioToolkits[providerId];
 }
 
+export function requireConfiguredComposioToolkit(providerId: string): ConfiguredComposioToolkit {
+  const toolkit = getConfiguredComposioToolkit(providerId);
+
+  if (!toolkit) {
+    throw new Error(`Composio toolkit ${providerId} is not configured`);
+  }
+
+  return toolkit;
+}
+
 export function listConfiguredComposioToolkits(): ConfiguredComposioToolkit[] {
   return Object.values(configuredComposioToolkits);
 }

@@ -3,8 +3,12 @@ import z from "zod/v4";
 import { browserApprovalResponseSchema, browserSessionSchema } from "./browser-sessions.js";
 import { machineRecordSchema } from "./machines.js";
 import { listQuerySchema, listSchema } from "./platform/list.js";
-import { sandboxRunDetailSchema } from "./sandbox.js";
-import { teammateComputerSchema } from "./teammate-computers.js";
+import { sandboxRunControlSchema, sandboxRunDetailSchema } from "./sandbox.js";
+import {
+  teammateComputerActionResponseSchema,
+  teammateComputerSchema,
+  teammateComputerTakeoverResponseSchema,
+} from "./teammate-computers.js";
 
 export const ENVIRONMENT_KINDS = ["sandbox", "browser", "teammate_computer", "machine"] as const;
 
@@ -89,3 +93,23 @@ export type Environment = z.infer<typeof environmentSchema>;
 export type EnvironmentOf<TKind extends EnvironmentKind> = Extract<Environment, { kind: TKind }>;
 export type EnvironmentAction = z.infer<typeof environmentActionSchema>;
 export type EnvironmentActionName = EnvironmentAction["action"];
+
+export const environmentRemovalSchema = z.union([
+  z.object({ forgotten: z.boolean() }),
+  z.object({ destroyed: z.boolean() }),
+]);
+
+export const environmentActionResultSchema = z
+  .union([
+    sandboxRunControlSchema,
+    teammateComputerTakeoverResponseSchema,
+    teammateComputerActionResponseSchema,
+    teammateComputerSchema,
+    z.object({ accepted: z.boolean() }),
+  ])
+  .nullable();
+
+export const settledResponseSchema = z.object({ settled: z.boolean() });
+
+export type EnvironmentRemoval = z.infer<typeof environmentRemovalSchema>;
+export type EnvironmentActionResult = z.infer<typeof environmentActionResultSchema>;

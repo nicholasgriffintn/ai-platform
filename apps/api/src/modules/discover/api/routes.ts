@@ -224,7 +224,7 @@ addRoute(app, "get", "/covers/:cover_id", {
   summary: "Download a topic cover",
   auth: true,
   paramSchema: discoverCoverParamsSchema,
-  responses: { 200: { description: "Cover image" } },
+  responses: { 200: { description: "Cover image", mediaTypes: ["image/png"] } },
   handler: async ({ serviceContext, params, raw }) =>
     readDiscoverCover(serviceContext, params.cover_id, raw.req.header("range")),
 });
@@ -234,7 +234,7 @@ addRoute(app, "get", "/feed/:item_id/image", {
   summary: "Download a story's image",
   auth: true,
   paramSchema: discoverFeedItemParamsSchema,
-  responses: { 200: { description: "Story image" } },
+  responses: { 200: { description: "Story image", mediaTypes: ["image/*"] } },
   handler: async ({ serviceContext, params }) =>
     readDiscoverItemImage(serviceContext, params.item_id),
 });
@@ -388,7 +388,7 @@ addRoute(app, "get", "/editions/:edition_id/recordings/:recording/audio", {
   summary: "Stream the edition's Perch or week recording",
   auth: true,
   paramSchema: discoverEditionRecordingParamsSchema,
-  responses: { 200: { description: "Recording audio" } },
+  responses: { 200: { description: "Recording audio", mediaTypes: ["audio/*"] } },
   handler: async ({ serviceContext, params, raw }) =>
     readEditionRecordingAudio(
       serviceContext,
@@ -447,7 +447,7 @@ addRoute(app, "get", "/episodes/:episode_id/chapters/:chapter/audio", {
   summary: "Stream a chapter's narration",
   auth: true,
   paramSchema: discoverEpisodeChapterParamsSchema,
-  responses: { 200: { description: "Narration audio" } },
+  responses: { 200: { description: "Narration audio", mediaTypes: ["audio/mpeg"] } },
   handler: async ({ serviceContext, params, raw }) =>
     readEpisodeChapterAudio(
       serviceContext,
@@ -475,7 +475,7 @@ addRoute(app, "get", "/episodes/:episode_id/chapters/:chapter/scenes/:scene/shot
   summary: "Download a shot's illustration",
   auth: true,
   paramSchema: discoverEpisodeShotParamsSchema,
-  responses: { 200: { description: "Shot image" } },
+  responses: { 200: { description: "Shot image", mediaTypes: ["image/*"] } },
   handler: async ({ serviceContext, params }) =>
     readEpisodeShot(serviceContext, params.episode_id, {
       chapter: params.chapter,
@@ -532,7 +532,7 @@ addRoute(app, "get", "/wind-down/beds/:bed", {
   auth: true,
   paramSchema: discoverWindDownBedParamsSchema,
   responses: {
-    200: { description: "The sound bed" },
+    200: { description: "The sound bed", mediaTypes: ["audio/mpeg"] },
     404: { description: "Not made yet", schema: errorResponseSchema },
   },
   handler: async ({ serviceContext, params, raw }) =>
@@ -557,7 +557,7 @@ addRoute(app, "get", "/wind-down/:wind_down_id/steps/:step/audio", {
   summary: "Stream one step of a wind-down session",
   auth: true,
   paramSchema: discoverWindDownStepParamsSchema,
-  responses: { 200: { description: "Step audio" } },
+  responses: { 200: { description: "Step audio", mediaTypes: ["audio/mpeg"] } },
   handler: async ({ serviceContext, params, raw }) =>
     readWindDownStepAudio(
       serviceContext,

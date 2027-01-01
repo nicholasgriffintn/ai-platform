@@ -262,9 +262,7 @@ export async function exchangeNativeAuthCode({
     );
   }
 
-  const user = (await serviceContext.repositories
-    .get(UserRepository)
-    .getUserById(userId)) as IUser | null;
+  const user = await serviceContext.repositories.get(UserRepository).getUserById(userId);
 
   if (!user) {
     logger.warn("native sign-in code rejected", { reason: "user-missing" });
@@ -291,7 +289,7 @@ export async function exchangeNativeAuthCode({
 export function extractSessionIdFromCookies(cookies: string): string | null {
   const sessionMatch = cookies.match(/session=([^;]+)/);
 
-  return sessionMatch ? sessionMatch[1] : null;
+  return sessionMatch?.[1] ?? null;
 }
 
 export function createLogoutCookie(): string {

@@ -1,9 +1,35 @@
 import { generatePrefixedId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  getTableColumns,
+  gt,
+  inArray,
+  isNotNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { ComposioConnectorSession } from "~/infrastructure/database/schema";
+import { type ComposioConnectorSession, providerSession } from "~/infrastructure/database/schema";
+import { isSame, requiredColumn } from "~/infrastructure/database/sql";
+
+const composioConnectorSessionColumns = {
+  ...getTableColumns(providerSession),
+  remote_session_id: requiredColumn(providerSession.remote_session_id),
+  kind: requiredColumn(providerSession.kind),
+  toolkit_slug: requiredColumn(providerSession.toolkit_slug),
+  allowed_operation_ids: requiredColumn(providerSession.allowed_operation_ids),
+  run_id: requiredColumn(providerSession.run_id),
+  state: requiredColumn(providerSession.state),
+  expires_at: requiredColumn(providerSession.expires_at),
+  cleanup_attempts: requiredColumn(providerSession.cleanup_attempts),
+};
 
 export interface ComposioConnectorSessionRecord {
   id: string;
@@ -84,9 +110,9 @@ export class ComposioConnectorSessionRepository extends BaseRepository {
     createdAt?: string;
     expiresAt: string;
   }): Promise<ComposioConnectorSessionRecord> {
-    const insert = this.buildInsertQuery(
-      "provider_session",
-      {
+    const result = await this.database
+      .insert(providerSession)
+      .values({
         session_type: "connector",
         id: generatePrefixedId("ccs_"),
         remote_session_id: input.remoteSessionId,
@@ -107,15 +133,9 @@ export class ComposioConnectorSessionRepository extends BaseRepository {
         created_at: input.createdAt ?? new Date().toISOString(),
         expires_at: input.expiresAt,
         cleanup_attempts: 0,
-      },
-      { jsonFields: ["allowed_operation_ids"], returning: "*" },
-    );
-
-    if (!insert) {
-      throw new AssistantError("Failed to build Composio session", ErrorType.INTERNAL_ERROR);
-    }
-
-    const result = await this.runQuery<ComposioConnectorSession>(insert.query, insert.values, true);
+      })
+      .returning(composioConnectorSessionColumns)
+      .get();
 
     if (!result) {
       throw new AssistantError("Failed to create Composio session", ErrorType.DATABASE_ERROR);
@@ -137,57 +157,64 @@ export class ComposioConnectorSessionRepository extends BaseRepository {
     teammateContextId?: string | null;
     claimedAt: string;
   }): Promise<ComposioConnectorSessionRecord | null> {
-    const result = await this.runQuery<ComposioConnectorSession>(
-      `UPDATE provider_session
-			 SET state = 'claimed', claimed_at = COALESCE(claimed_at, ?)
-			 WHERE session_type = 'connector' AND id = ? AND user_id = ? AND provider = ? AND kind = 'tool'
-			   AND state IN ('active', 'claimed') AND expires_at > ?
-			   AND run_id = ? AND completion_id = ?
-			   AND recipe_id IS ? AND installation_id IS ?
-			   AND project_id IS ?
-			   AND teammate_context_id IS ?
-			   AND EXISTS (
-				 SELECT 1 FROM json_each(allowed_operation_ids) WHERE value = ?
-			   )
-			 RETURNING *`,
-      [
-        input.claimedAt,
-        input.id,
-        input.userId,
-        input.provider,
-        input.claimedAt,
-        input.runId,
-        input.completionId,
-        input.recipeId ?? null,
-        input.installationId ?? null,
-        input.projectId ?? null,
-        input.teammateContextId ?? null,
-        input.operationId,
-      ],
-      true,
-    );
+    const result = await this.database
+      .update(providerSession)
+      .set({
+        state: "claimed",
+        claimed_at: sql`COALESCE(${providerSession.claimed_at}, ${input.claimedAt})`,
+      })
+      .where(
+        and(
+          eq(providerSession.session_type, "connector"),
+          eq(providerSession.id, input.id),
+          eq(providerSession.user_id, input.userId),
+          eq(providerSession.provider, input.provider),
+          eq(providerSession.kind, "tool"),
+          inArray(providerSession.state, ["active", "claimed"]),
+          gt(providerSession.expires_at, input.claimedAt),
+          eq(providerSession.run_id, input.runId),
+          eq(providerSession.completion_id, input.completionId),
+          isSame(providerSession.recipe_id, input.recipeId ?? null),
+          isSame(providerSession.installation_id, input.installationId ?? null),
+          isSame(providerSession.project_id, input.projectId ?? null),
+          isSame(providerSession.teammate_context_id, input.teammateContextId ?? null),
+          exists(
+            sql`(SELECT 1 FROM json_each(${providerSession.allowed_operation_ids}) WHERE value = ${input.operationId})`,
+          ),
+        ),
+      )
+      .returning(composioConnectorSessionColumns)
+      .get();
 
     return result ? parseSession(result) : null;
   }
 
   async markCleanupPending(input: { id: string; cleanupAfter: string }): Promise<void> {
-    await this.executeRun(
-      `UPDATE provider_session
-			 SET state = 'cleanup_pending', cleanup_attempts = cleanup_attempts + 1,
-			     cleanup_after = ?
-			 WHERE session_type = 'connector' AND id = ?`,
-      [input.cleanupAfter, input.id],
-    );
+    await this.database
+      .update(providerSession)
+      .set({
+        state: "cleanup_pending",
+        cleanup_attempts: sql`${providerSession.cleanup_attempts} + 1`,
+        cleanup_after: input.cleanupAfter,
+      })
+      .where(and(eq(providerSession.session_type, "connector"), eq(providerSession.id, input.id)));
   }
 
   async markRunCleanupPending(input: { runId: string; cleanupAfter: string }): Promise<void> {
-    await this.executeRun(
-      `UPDATE provider_session
-       SET state = 'cleanup_pending', cleanup_attempts = cleanup_attempts + 1,
-           cleanup_after = ?
-       WHERE session_type = 'connector' AND run_id = ? AND state IN ('active', 'claimed')`,
-      [input.cleanupAfter, input.runId],
-    );
+    await this.database
+      .update(providerSession)
+      .set({
+        state: "cleanup_pending",
+        cleanup_attempts: sql`${providerSession.cleanup_attempts} + 1`,
+        cleanup_after: input.cleanupAfter,
+      })
+      .where(
+        and(
+          eq(providerSession.session_type, "connector"),
+          eq(providerSession.run_id, input.runId),
+          inArray(providerSession.state, ["active", "claimed"]),
+        ),
+      );
   }
 
   async markContextsCleanupPending(contextIds: string[], cleanupAfter: string): Promise<void> {
@@ -197,14 +224,20 @@ export class ComposioConnectorSessionRepository extends BaseRepository {
       return;
     }
 
-    await this.executeRun(
-      `UPDATE provider_session
-       SET state = 'cleanup_pending', cleanup_attempts = cleanup_attempts + 1,
-           cleanup_after = ?
-       WHERE session_type = 'connector' AND teammate_context_id IN (${ids.map(() => "?").join(", ")})
-         AND state IN ('active', 'claimed')`,
-      [cleanupAfter, ...ids],
-    );
+    await this.database
+      .update(providerSession)
+      .set({
+        state: "cleanup_pending",
+        cleanup_attempts: sql`${providerSession.cleanup_attempts} + 1`,
+        cleanup_after: cleanupAfter,
+      })
+      .where(
+        and(
+          eq(providerSession.session_type, "connector"),
+          inArray(providerSession.teammate_context_id, ids),
+          inArray(providerSession.state, ["active", "claimed"]),
+        ),
+      );
   }
 
   async claimCleanup(input: {
@@ -212,32 +245,40 @@ export class ComposioConnectorSessionRepository extends BaseRepository {
     now: string;
     leaseUntil: string;
   }): Promise<ComposioConnectorSessionRecord | null> {
-    const result = await this.runQuery<ComposioConnectorSession>(
-      `UPDATE provider_session
-			 SET state = 'cleanup_pending', cleanup_after = ?
-			 WHERE session_type = 'connector' AND id = ?
-			   AND (expires_at <= ? OR (state = 'cleanup_pending' AND cleanup_after <= ?))
-			 RETURNING *`,
-      [input.leaseUntil, input.id, input.now, input.now],
-      true,
-    );
+    const result = await this.database
+      .update(providerSession)
+      .set({ state: "cleanup_pending", cleanup_after: input.leaseUntil })
+      .where(
+        and(
+          eq(providerSession.session_type, "connector"),
+          eq(providerSession.id, input.id),
+          or(
+            lte(providerSession.expires_at, input.now),
+            and(
+              eq(providerSession.state, "cleanup_pending"),
+              lte(providerSession.cleanup_after, input.now),
+            ),
+          ),
+        ),
+      )
+      .returning(composioConnectorSessionColumns)
+      .get();
 
     return result ? parseSession(result) : null;
   }
 
   async delete(id: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM provider_session WHERE session_type = 'connector' AND id = ?",
-      [id],
-    );
+    await this.database
+      .delete(providerSession)
+      .where(and(eq(providerSession.session_type, "connector"), eq(providerSession.id, id)));
   }
 
   async getById(id: string): Promise<ComposioConnectorSessionRecord | null> {
-    const result = await this.runQuery<ComposioConnectorSession>(
-      "SELECT * FROM provider_session WHERE session_type = 'connector' AND id = ?",
-      [id],
-      true,
-    );
+    const result = await this.database
+      .select(composioConnectorSessionColumns)
+      .from(providerSession)
+      .where(and(eq(providerSession.session_type, "connector"), eq(providerSession.id, id)))
+      .get();
 
     return result ? parseSession(result) : null;
   }
@@ -247,17 +288,28 @@ export class ComposioConnectorSessionRepository extends BaseRepository {
     limit: number;
   }): Promise<ComposioConnectorSessionRecord[]> {
     const limit = Math.max(1, Math.min(100, Math.floor(input.limit)));
-    const results = await this.runQuery<ComposioConnectorSession>(
-      `SELECT * FROM provider_session
-			 WHERE session_type = 'connector' AND (expires_at <= ?
-			    OR (state = 'cleanup_pending' AND cleanup_after IS NOT NULL AND cleanup_after <= ?))
-			 ORDER BY CASE
-			   WHEN state = 'cleanup_pending' THEN COALESCE(cleanup_after, expires_at)
-			   ELSE expires_at
-			 END ASC
-			 LIMIT ?`,
-      [input.now, input.now, limit],
-    );
+    const results = await this.database
+      .select(composioConnectorSessionColumns)
+      .from(providerSession)
+      .where(
+        and(
+          eq(providerSession.session_type, "connector"),
+          or(
+            lte(providerSession.expires_at, input.now),
+            and(
+              eq(providerSession.state, "cleanup_pending"),
+              isNotNull(providerSession.cleanup_after),
+              lte(providerSession.cleanup_after, input.now),
+            ),
+          ),
+        ),
+      )
+      .orderBy(
+        asc(
+          sql`CASE WHEN ${providerSession.state} = 'cleanup_pending' THEN COALESCE(${providerSession.cleanup_after}, ${providerSession.expires_at}) ELSE ${providerSession.expires_at} END`,
+        ),
+      )
+      .limit(limit);
 
     return results.map(parseSession);
   }

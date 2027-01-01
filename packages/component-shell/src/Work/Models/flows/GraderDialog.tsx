@@ -8,7 +8,7 @@ import { useModelPlatformMutations } from "@ngriffin_uk/polychat-library-react";
 import { GRADER_KINDS, type GraderConfig, type GraderKind } from "@ngriffin_uk/polychat-schemas";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 
 const KIND_LABELS: Record<GraderKind, string> = {
@@ -76,7 +76,8 @@ export function GraderDialog({
   const needsDetail = DETAIL_LABELS[kind] !== undefined;
 
   const submit = async () => {
-    const grader = await runWithToast("Grader saved", () =>
+    const grader = await toastOnSuccess(
+      "Grader saved",
       mutations.createGrader.mutateAsync({
         projectId: projectId ?? null,
         name,

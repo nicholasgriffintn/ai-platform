@@ -1,6 +1,5 @@
 import { STRIPE_USAGE_SYNC_TASK_TYPE } from "@ngriffin_uk/polychat-schemas";
 
-import { SCHEDULES } from "~/config/schedules";
 import { defineSchedule, type AppWorkflows } from "~/modules/queue/application/workflows";
 
 import { scheduleStripeUsageSync } from "./schedule";
@@ -10,7 +9,7 @@ export function registerSubscriptionQueue(workflows: AppWorkflows): void {
   workflows.register(STRIPE_USAGE_SYNC_TASK_TYPE, new StripeUsageSyncHandler());
 
   workflows.every(
-    SCHEDULES.RECIPE_EXECUTION,
+    "*/15 * * * *",
     defineSchedule({
       name: "stripe-usage-sync",
       run: async ({ env, invokedAt }) => {

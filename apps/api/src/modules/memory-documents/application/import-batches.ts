@@ -94,9 +94,11 @@ export function packMemoryImport(batches: readonly MemoryImportBatchMessage[][])
 } {
   const parts = batches.map((batch) => JSON.stringify(batch));
   const offsets = [0];
+  let offset = 0;
 
   for (const part of parts) {
-    offsets.push(offsets[offsets.length - 1] + getUtf8ByteLength(part));
+    offset += getUtf8ByteLength(part);
+    offsets.push(offset);
   }
 
   return { body: parts.join(""), offsets };

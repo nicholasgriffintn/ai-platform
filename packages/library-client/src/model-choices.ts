@@ -5,20 +5,20 @@ import type {
   UpdateSystemModelChoicesInput,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, withQuery } from "./resource.js";
+import { requestApi } from "./openapi-client.js";
 
 export function getModelChoices(workspaceId?: string): Promise<SystemModelChoicesResponse> {
-  return requestJson(withQuery("/models/choices", { workspace_id: workspaceId }), "GET");
+  return requestApi("get", "/models/choices", { query: { workspace_id: workspaceId } });
 }
 
 export function updateModelChoices(
   input: UpdateSystemModelChoicesInput,
 ): Promise<SystemModelChoicesResponse> {
-  return requestJson("/models/choices", "PATCH", input);
+  return requestApi("patch", "/models/choices", { body: input });
 }
 
 export function suggestModelChoices(
   input: SuggestSystemModelChoicesInput,
 ): Promise<SystemModelSuggestionsResponse> {
-  return requestJson("/models/choices/suggestions", "POST", input);
+  return requestApi("post", "/models/choices/suggestions", { body: input });
 }

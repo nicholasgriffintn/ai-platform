@@ -13,6 +13,7 @@ import {
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import {
   usagePeriodFromDate,
+  type SubscriptionStatus,
   type SubscriptionUpdateResponse,
   type UpdateSubscription,
 } from "@ngriffin_uk/polychat-schemas";
@@ -30,7 +31,7 @@ import {
 } from "~/modules/notifications/application";
 import { PlanRepository } from "~/modules/plans/infrastructure/PlanRepository";
 import { UsageBalanceRepository } from "~/modules/usage/infrastructure/UsageBalanceRepository";
-import { UserRepository } from "~/modules/user/infrastructure/UserRepository";
+import { type UserChanges, UserRepository } from "~/modules/user/infrastructure/UserRepository";
 import type { IEnv, IUser } from "~/types";
 
 const logger = getLogger({ prefix: "services/subscription" });
@@ -105,7 +106,7 @@ function inactiveSubscriptionStatus() {
 function subscriptionStatus(subscription: Stripe.Subscription) {
   return {
     status: subscription.status,
-    days_until_due: subscription.days_until_due,
+    days_until_due: subscription.days_until_due ?? undefined,
     cancel_at_period_end: subscription.cancel_at_period_end,
     cancel_at: subscription.cancel_at,
     trial_end: subscription.trial_end,
@@ -172,18 +173,7 @@ export async function createCheckoutSession(
   return { session_id: session.id, url: session.url ?? "" };
 }
 
-export async function getSubscriptionStatus(
-  env: IEnv,
-  user: IUser,
-): Promise<
-  | {
-      status: string;
-      current_period_end: number | null;
-      cancel_at_period_end: boolean;
-      trial_end: number | null;
-    }
-  | Record<string, any>
-> {
+export async function getSubscriptionStatus(env: IEnv, user: IUser): Promise<SubscriptionStatus> {
   const subscriptionId = user.stripe_subscription_id;
   const customerId = user.stripe_customer_id;
 
@@ -196,7 +186,7 @@ export async function getSubscriptionStatus(
   try {
     if (!subscriptionId) {
       const subscriptions = await stripe.subscriptions.list({
-        customer: customerId,
+        customer: customerId ?? undefined,
         limit: 10,
         status: "all",
       });
@@ -278,7 +268,7 @@ export async function cancelSubscription(
       return {
         status: subscription.status,
         cancel_at_period_end: true,
-        days_until_due: subscription.days_until_due,
+        days_until_due: subscription.days_until_due ?? undefined,
       };
     }
 
@@ -297,7 +287,7 @@ export async function cancelSubscription(
     return {
       status: updated.status,
       cancel_at_period_end: updated.cancel_at_period_end,
-      days_until_due: updated.days_until_due,
+      days_until_due: updated.days_until_due ?? undefined,
     };
   } catch (error: any) {
     if (error.code === "resource_missing") {
@@ -477,7 +467,7 @@ async function applySubscriptionState(
   user: IUser,
   change: SubscriptionStateChange,
 ): Promise<{ planChanged: boolean }> {
-  const updates: Record<string, unknown> = {};
+  const updates: UserChanges = {};
 
   if (
     change.subscriptionId !== undefined &&
@@ -542,7 +532,7 @@ async function reflectPlanChangeIntoBalance(
 
 export async function handleStripeWebhook(
   env: IEnv,
-  signature: string,
+  signature: string | undefined,
   payload: string,
 ): Promise<{ received: true }> {
   const sig = signature;

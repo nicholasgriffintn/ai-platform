@@ -4,9 +4,22 @@ import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { bufferToBase64 } from "@ngriffin_uk/polychat-utility-server/base64";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import { and, desc, eq, getTableColumns, ne } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import {
+  scopedConfiguration,
+  user as userTable,
+  userCredential,
+} from "~/infrastructure/database/schema";
+import { requiredColumn } from "~/infrastructure/database/sql";
 import type { User } from "~/types";
+
+const usercredential_scopeDeviceCredentialScopenullColumns = {
+  ...getTableColumns(userTable),
+  updated_at: requiredColumn(userTable.updated_at),
+  message_count: requiredColumn(userTable.message_count),
+};
 
 const logger = getLogger({ prefix: "repositories/ApiKeyRepository" });
 
@@ -23,12 +36,13 @@ export interface ApiKeyPrincipal {
 
 export class ApiKeyRepository extends BaseRepository {
   private async getUserPublicKey(userId: number): Promise<CryptoKey> {
-    const { query, values } = this.buildSelectQuery(
-      "scoped_configuration",
-      { kind: "preferences", user_id: userId },
-      { columns: ["public_key"] },
-    );
-    const result = await this.runQuery<{ public_key: string }>(query, values, true);
+    const result = await this.database
+      .select({ public_key: requiredColumn(scopedConfiguration.public_key) })
+      .from(scopedConfiguration)
+      .where(
+        and(eq(scopedConfiguration.kind, "preferences"), eq(scopedConfiguration.user_id, userId)),
+      )
+      .get();
 
     if (!result?.public_key) {
       throw new AssistantError("User settings not found", ErrorType.NOT_FOUND);
@@ -99,7 +113,7 @@ export class ApiKeyRepository extends BaseRepository {
 
   public async createApiKey(
     userId: number,
-    name: string,
+    name?: string,
     scope: DeviceCredentialScope = "full",
   ): Promise<{ plaintextKey: string; metadata: ApiKeyMetadata }> {
     if (!userId) {
@@ -115,9 +129,9 @@ export class ApiKeyRepository extends BaseRepository {
     const keyName = name || `API Key ${new Date().toISOString()}`;
 
     try {
-      const insert = this.buildInsertQuery(
-        "user_credential",
-        {
+      const metadataRow = await this.database
+        .insert(userCredential)
+        .values({
           kind: "api_key",
           public_id: apiKeyId,
           user_id: userId,
@@ -125,15 +139,13 @@ export class ApiKeyRepository extends BaseRepository {
           encrypted_value: encryptedKey,
           token_hash: hashedKey,
           scope,
-        },
-        { returning: "public_id AS id, name, created_at" },
-      );
-
-      if (!insert) {
-        throw new AssistantError("Failed to build API key insert query", ErrorType.INTERNAL_ERROR);
-      }
-
-      const metadataRow = await this.runQuery<ApiKeyMetadata>(insert.query, insert.values, true);
+        })
+        .returning({
+          id: requiredColumn(userCredential.public_id),
+          name: requiredColumn(userCredential.name),
+          created_at: userCredential.created_at,
+        })
+        .get();
 
       if (!metadataRow) {
         throw new AssistantError("Failed to create API key in database", ErrorType.INTERNAL_ERROR);
@@ -166,20 +178,15 @@ export class ApiKeyRepository extends BaseRepository {
     }
 
     try {
-      const { query, values } = this.buildSelectQuery(
-        "user_credential",
-        { kind: "api_key", user_id: userId },
-        {
-          columns: ["public_id AS id", "name", "created_at"],
-          orderBy: "created_at DESC",
-        },
-      );
-
-      const results = await this.runQuery<{
-        id: string;
-        name: string;
-        created_at: string;
-      }>(query, values);
+      const results = await this.database
+        .select({
+          id: requiredColumn(userCredential.public_id),
+          name: requiredColumn(userCredential.name),
+          created_at: userCredential.created_at,
+        })
+        .from(userCredential)
+        .where(and(eq(userCredential.kind, "api_key"), eq(userCredential.user_id, userId)))
+        .orderBy(desc(userCredential.created_at));
 
       return results;
     } catch (error) {
@@ -194,13 +201,15 @@ export class ApiKeyRepository extends BaseRepository {
     }
 
     try {
-      const { query, values } = this.buildDeleteQuery("user_credential", {
-        kind: "api_key",
-        public_id: apiKeyId,
-        user_id: userId,
-      });
-
-      const result = await this.executeRun(query, values);
+      const result = await this.database
+        .delete(userCredential)
+        .where(
+          and(
+            eq(userCredential.kind, "api_key"),
+            eq(userCredential.public_id, apiKeyId),
+            eq(userCredential.user_id, userId),
+          ),
+        );
 
       if (!result) {
         throw new AssistantError("API key not found", ErrorType.NOT_FOUND);
@@ -212,10 +221,15 @@ export class ApiKeyRepository extends BaseRepository {
   }
 
   public async deleteApiKeysForScope(userId: number, scope: DeviceCredentialScope): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM user_credential WHERE kind = 'api_key' AND user_id = ? AND scope = ?",
-      [userId, scope],
-    );
+    await this.database
+      .delete(userCredential)
+      .where(
+        and(
+          eq(userCredential.kind, "api_key"),
+          eq(userCredential.user_id, userId),
+          eq(userCredential.scope, scope),
+        ),
+      );
   }
 
   public async deleteOtherApiKeysForScope(
@@ -223,10 +237,16 @@ export class ApiKeyRepository extends BaseRepository {
     scope: DeviceCredentialScope,
     keepApiKeyId: string,
   ): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM user_credential WHERE kind = 'api_key' AND user_id = ? AND scope = ? AND public_id != ?",
-      [userId, scope, keepApiKeyId],
-    );
+    await this.database
+      .delete(userCredential)
+      .where(
+        and(
+          eq(userCredential.kind, "api_key"),
+          eq(userCredential.user_id, userId),
+          eq(userCredential.scope, scope),
+          ne(userCredential.public_id, keepApiKeyId),
+        ),
+      );
   }
 
   public async findApiKeyPrincipal(apiKey: string): Promise<ApiKeyPrincipal | null> {
@@ -236,13 +256,15 @@ export class ApiKeyRepository extends BaseRepository {
 
     try {
       const hashedKey = await this.hashApiKey(apiKey);
-      const user = await this.runQuery<User & { credential_scope: DeviceCredentialScope | null }>(
-        `SELECT user.*, user_credential.scope AS credential_scope FROM user_credential
-         JOIN user ON user.id = user_credential.user_id
-         WHERE user_credential.kind = 'api_key' AND user_credential.token_hash = ?`,
-        [hashedKey],
-        true,
-      );
+      const user = await this.database
+        .select({
+          ...usercredential_scopeDeviceCredentialScopenullColumns,
+          credential_scope: userCredential.scope,
+        })
+        .from(userCredential)
+        .innerJoin(userTable, eq(userTable.id, userCredential.user_id))
+        .where(and(eq(userCredential.kind, "api_key"), eq(userCredential.token_hash, hashedKey)))
+        .get();
 
       if (!user) {
         return null;

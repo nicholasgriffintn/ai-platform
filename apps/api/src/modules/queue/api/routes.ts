@@ -1,4 +1,8 @@
-import { listTasksResponseSchema } from "@ngriffin_uk/polychat-schemas";
+import {
+  taskDetailSchema,
+  taskMessageSchema,
+  listTasksResponseSchema,
+} from "@ngriffin_uk/polychat-schemas";
 import { Hono } from "hono";
 import z from "zod/v4";
 
@@ -20,6 +24,7 @@ defineResource(app, { idParam: "task_id", tags: ["tasks"] }, (tasks) => {
       auth: true,
       summary: "Read a background task and its executions",
       paramSchema: taskParamsSchema,
+      responses: { 200: { description: "The task", schema: taskDetailSchema } },
       handler: ({ params, serviceContext, user }) =>
         getUserTask(serviceContext, user.id, params.task_id),
     })
@@ -27,6 +32,7 @@ defineResource(app, { idParam: "task_id", tags: ["tasks"] }, (tasks) => {
       auth: true,
       summary: "Cancel a background task",
       paramSchema: taskParamsSchema,
+      responses: { 200: { description: "The task is cancelled", schema: taskMessageSchema } },
       handler: ({ params, serviceContext, user }) =>
         cancelUserTask(serviceContext, user.id, params.task_id),
     });

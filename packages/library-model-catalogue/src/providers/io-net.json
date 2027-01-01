@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://io.net/docs/guides/intelligence/io-intelligence"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://io.net/docs/guides/intelligence/io-intelligence"
+    }
+  }
+}

@@ -58,7 +58,9 @@ export function SiteHistory({
   onClose,
 }: SiteHistoryProps) {
   const { data, isLoading } = useOutputHistory(siteId);
-  const restore = useRestoreOutputRevision();
+  const restore = useRestoreOutputRevision({
+    errorToast: "The revision could not be restored",
+  });
   const revisions = data ? [data.current, ...data.data] : [];
   const seen = new Set<number>();
   const ordered = revisions
@@ -76,12 +78,13 @@ export function SiteHistory({
   const handleRestore = async (revision: number) => {
     try {
       await restore.mutateAsync({ outputId: siteId, revision, expectedRevision: currentRevision });
-      toast.success(`Restored revision ${revision}`);
-      onPreview(null);
-      onRestored();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The revision could not be restored");
+    } catch {
+      return;
     }
+
+    toast.success(`Restored revision ${revision}`);
+    onPreview(null);
+    onRestored();
   };
 
   return (

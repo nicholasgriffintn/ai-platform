@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 export interface MediaTrack {
   attach: (element: HTMLMediaElement | null) => void;
@@ -28,11 +28,7 @@ export function useMediaTrack(onEnded?: () => void): MediaTrack {
   const [buffering, setBuffering] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const endedRef = useRef(onEnded);
-
-  useEffect(() => {
-    endedRef.current = onEnded;
-  });
+  const notifyEnded = useEffectEvent(() => onEnded?.());
 
   useEffect(() => {
     if (!element) {
@@ -49,7 +45,7 @@ export function useMediaTrack(onEnded?: () => void): MediaTrack {
     const flowing = () => setBuffering(false);
     const ended = () => {
       sync();
-      endedRef.current?.();
+      notifyEnded();
     };
 
     sync();

@@ -7,7 +7,6 @@ import {
   useWorkspace,
   useWorkspaceTemplates,
 } from "@ngriffin_uk/polychat-library-react";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -68,12 +67,10 @@ export function CreateProjectDialog({
           : undefined
       }
       onDeleteTemplate={(templateId) =>
-        void mutations.remove
-          .mutateAsync(templateId)
-          .then(() => toast.success("Template deleted"))
-          .catch((error: unknown) =>
-            toast.error(getErrorMessage(error, "The template could not be deleted")),
-          )
+        void mutations.remove.mutateAsync(templateId).then(
+          () => toast.success("Template deleted"),
+          () => undefined,
+        )
       }
     />
   );

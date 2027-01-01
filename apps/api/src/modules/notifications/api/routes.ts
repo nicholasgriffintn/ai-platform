@@ -1,4 +1,5 @@
 import {
+  deletedResponseSchema,
   projectTaskAttentionResponseSchema,
   registerTaskNotificationSchema,
   taskInboxMutationResponseSchema,
@@ -101,6 +102,7 @@ defineResource(app, { idParam: "notification_id", tags: ["notifications"] }, (no
       summary: "Remove a notification installation",
       description: "The registration id is the installation id it registered with.",
       paramSchema: registrationParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ serviceContext, params }) => {
         await removeTaskNotificationRegistration(serviceContext, params.registration_id);
 

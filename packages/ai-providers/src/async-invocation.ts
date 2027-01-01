@@ -47,6 +47,8 @@ export function mergeAsyncInvocationMetadata(
   });
 }
 
-export function isAsyncInvocationPending(metadata?: AsyncInvocationMetadata): boolean {
+export function isAsyncInvocationPending(
+  metadata?: AsyncInvocationMetadata,
+): metadata is AsyncInvocationMetadata & { status: "in_progress" } {
   return metadata?.status === "in_progress";
 }

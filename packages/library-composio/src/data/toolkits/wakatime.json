@@ -23,10 +23,10 @@
 		}
 	],
 	"toolkitSlug": "wakatime",
-	"toolkitVersion": "20261015_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 17,
-	"readToolCount": 17,
-	"writeToolCount": 0,
+	"readToolCount": 16,
+	"writeToolCount": 1,
 	"scopes": [
 		"email",
 		"read_goals",
@@ -64,7 +64,6 @@
 			"WAKATIME_GET_LEADERS",
 			"WAKATIME_GET_MACHINE_NAMES",
 			"WAKATIME_GET_META",
-			"WAKATIME_GET_OAUTH_AUTHORIZE",
 			"WAKATIME_GET_USER",
 			"WAKATIME_GET_USER_STATS",
 			"WAKATIME_GET_USER_STATS_BY_RANGE",
@@ -74,7 +73,9 @@
 			"WAKATIME_LIST_USER_PROJECTS",
 			"WAKATIME_LIST_USER_USER_AGENTS"
 		],
-		"write": [],
+		"write": [
+			"WAKATIME_GET_OAUTH_AUTHORIZE"
+		],
 		"important": [
 			"WAKATIME_GET_INSIGHTS",
 			"WAKATIME_GET_OAUTH_AUTHORIZE",

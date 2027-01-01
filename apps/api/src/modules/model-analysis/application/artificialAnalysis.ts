@@ -41,7 +41,7 @@ async function fetchArtificialAnalysisEndpointModels({
     models.push(...parseArtificialAnalysisModelsResponse(payload, ingestedAt, endpoint));
     const pagination = readRecordObjectField(payload, "pagination");
 
-    hasMore = endpoint.paginated && pagination.has_more === true;
+    hasMore = endpoint.paginated === true && pagination.has_more === true;
     page += 1;
   }
 

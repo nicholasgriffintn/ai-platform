@@ -49,7 +49,7 @@ addRoute(app, "get", "/downloads/:download_id", {
   summary: "Download a desktop bundle",
   paramSchema: downloadParamsSchema,
   responses: {
-    200: { description: "The bundle archive" },
+    200: { description: "The bundle archive", mediaTypes: ["application/octet-stream"] },
     404: { description: "Unknown bundle", schema: errorResponseSchema },
   },
   handler: async ({ params, serviceContext }) =>
@@ -61,7 +61,7 @@ addRoute(app, "get", "/updates/:bundle/:filename", {
   summary: "Download an update artefact",
   paramSchema: updaterArtifactParamsSchema,
   responses: {
-    200: { description: "The update artefact" },
+    200: { description: "The update artefact", mediaTypes: ["application/octet-stream"] },
     404: { description: "Unknown artefact", schema: errorResponseSchema },
   },
   handler: async ({ params, serviceContext }) =>

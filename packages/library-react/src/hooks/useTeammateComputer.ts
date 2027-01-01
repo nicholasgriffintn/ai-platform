@@ -1,17 +1,22 @@
 import { apiService } from "@ngriffin_uk/polychat-library-client";
 import type { TeammateComputer, TeammateComputerAction } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 export const teammateComputerQueryKey = (contextId: string) =>
   ["teammate-computer", contextId] as const;
+
+export const teammateComputerQueryOptions = (contextId: string | undefined) =>
+  queryOptions({
+    queryKey: teammateComputerQueryKey(contextId ?? ""),
+    queryFn: () => apiService.getTeammateComputer(contextId ?? ""),
+  });
 
 export function useTeammateComputer(contextId: string | undefined) {
   const queryClient = useQueryClient();
   const setComputer = (computer: TeammateComputer) =>
     queryClient.setQueryData(teammateComputerQueryKey(computer.contextId), computer);
   const query = useQuery({
-    queryKey: teammateComputerQueryKey(contextId ?? ""),
-    queryFn: () => apiService.getTeammateComputer(contextId ?? ""),
+    ...teammateComputerQueryOptions(contextId),
     enabled: Boolean(contextId),
   });
   const action = useMutation({

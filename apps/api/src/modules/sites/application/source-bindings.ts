@@ -78,8 +78,10 @@ export async function validateSiteSourceBindings(
 ) {
   const integrations = normaliseSiteIntegrations({ ...project }, project);
 
-  if (integrations.issues.length) {
-    throw new AssistantError(integrations.issues[0].message, ErrorType.PARAMS_ERROR, 400);
+  const [issue] = integrations.issues;
+
+  if (issue) {
+    throw new AssistantError(issue.message, ErrorType.PARAMS_ERROR, 400);
   }
 
   const ids = Object.values(project.dataBindings ?? {}).flatMap((binding) =>

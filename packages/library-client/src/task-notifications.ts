@@ -6,49 +6,41 @@ import type {
   UpdateTaskNotificationPreferences,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, singleton } from "./resource.js";
-
-const NOTIFICATIONS_PATH = "/notifications";
-const settings = singleton<TaskNotificationSettings, UpdateTaskNotificationPreferences>(
-  `${NOTIFICATIONS_PATH}/settings`,
-);
+import { requestApi } from "./openapi-client.js";
 
 export function listTaskInbox(): Promise<ProjectTaskAttentionResponse> {
-  return requestJson<ProjectTaskAttentionResponse>(NOTIFICATIONS_PATH, "GET");
+  return requestApi("get", "/notifications");
 }
 
 export function updateTaskInboxReceipts(
   itemIds: string[],
   action: "read" | "dismiss",
 ): Promise<{ updated: number }> {
-  return requestJson<{ updated: number }>(`${NOTIFICATIONS_PATH}/${action}`, "POST", { itemIds });
+  return requestApi("post", action === "read" ? "/notifications/read" : "/notifications/dismiss", {
+    body: { itemIds },
+  });
 }
 
 export function getTaskNotificationSettings(): Promise<TaskNotificationSettings> {
-  return settings.get();
+  return requestApi("get", "/notifications/settings");
 }
 
 export function updateTaskNotificationSettings(
   updates: UpdateTaskNotificationPreferences,
 ): Promise<TaskNotificationSettings> {
-  return settings.update(updates);
+  return requestApi("patch", "/notifications/settings", { body: updates });
 }
 
 export async function registerTaskNotifications(
   input: RegisterTaskNotification,
 ): Promise<TaskNotificationRegistration> {
-  const result = await requestJson<{ registration: TaskNotificationRegistration }>(
-    `${NOTIFICATIONS_PATH}/registrations`,
-    "POST",
-    input,
-  );
+  const result = await requestApi("post", "/notifications/registrations", { body: input });
 
   return result.registration;
 }
 
 export async function removeTaskNotificationRegistration(installationId: string): Promise<void> {
-  await requestJson<unknown>(
-    `${NOTIFICATIONS_PATH}/registrations/${encodeURIComponent(installationId)}`,
-    "DELETE",
-  );
+  await requestApi("delete", "/notifications/registrations/{registration_id}", {
+    path: { registration_id: installationId },
+  });
 }

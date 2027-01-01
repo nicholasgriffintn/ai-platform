@@ -12,6 +12,7 @@ import {
   getGoogleSafetySettings,
   resolveGoogleStudioSystemPrompt,
 } from "../../../utils/googleStudio.js";
+import { googleAdapter } from "../adapters/google.js";
 import { BaseProvider } from "./base.js";
 
 const VERTEX_EXPRESS_BASE_URL = "https://aiplatform.googleapis.com/v1";
@@ -20,6 +21,7 @@ export class GoogleVertexProvider extends BaseProvider {
   name = "google-vertex";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = googleAdapter;
 
   protected getProviderKeyName(): string {
     return "GOOGLE_VERTEX_API_KEY";

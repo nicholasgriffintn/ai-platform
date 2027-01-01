@@ -12,7 +12,7 @@ import type {
   KnowledgeDocumentControls,
   UpdateKnowledgeSettings,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 import { SOURCE_QUERY_KEYS } from "./useSources.js";
@@ -23,44 +23,50 @@ export const KNOWLEDGE_QUERY_KEYS = {
   descriptors: (provider?: string) => ["knowledge", "descriptors", provider ?? "all"] as const,
 };
 
+export const knowledgeDocumentQueryOptions = (sourceId: string | null) =>
+  queryOptions({
+    queryKey: KNOWLEDGE_QUERY_KEYS.document(sourceId ?? ""),
+    queryFn: () => getKnowledgeDocumentState(sourceId ?? ""),
+  });
+
 export function useKnowledgeDocument(sourceId: string | null) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: KNOWLEDGE_QUERY_KEYS.document(sourceId ?? ""),
-    queryFn: () => getKnowledgeDocumentState(sourceId ?? ""),
+    ...knowledgeDocumentQueryOptions(sourceId),
     enabled: Boolean(sourceId),
     refetchInterval: (query) => liveOrPoll(query, 30_000, "knowledge.changed"),
   });
 }
 
 export function useKnowledgeDocumentActions(sourceId: string) {
-  const client = useQueryClient();
-  const settle = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: KNOWLEDGE_QUERY_KEYS.document(sourceId) }),
-      client.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all }),
-    ]);
-  };
+  const settleKeys = [KNOWLEDGE_QUERY_KEYS.document(sourceId), SOURCE_QUERY_KEYS.all];
 
   return {
     controls: useMutation({
       mutationFn: (controls: KnowledgeDocumentControls) =>
         setKnowledgeDocumentControls(sourceId, controls),
-      onSuccess: settle,
+      meta: {
+        errorToast: "That change did not stick.",
+        invalidates: settleKeys,
+        awaitInvalidation: true,
+      },
     }),
     reprocess: useMutation({
       mutationFn: () => reprocessKnowledgeDocument(sourceId),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys, awaitInvalidation: true },
     }),
   };
 }
 
-export function useKnowledgeSettings(projectId?: string) {
-  return useQuery({
+export const knowledgeSettingsQueryOptions = (projectId?: string) =>
+  queryOptions({
     queryKey: KNOWLEDGE_QUERY_KEYS.settings(projectId),
     queryFn: () => getKnowledgeSettings(projectId),
   });
+
+export function useKnowledgeSettings(projectId?: string) {
+  return useQuery(knowledgeSettingsQueryOptions(projectId));
 }
 
 export function useKnowledgeSettingsUpdate(projectId?: string) {
@@ -72,26 +78,28 @@ export function useKnowledgeSettingsUpdate(projectId?: string) {
     onSuccess: (settings) => {
       client.setQueryData(KNOWLEDGE_QUERY_KEYS.settings(projectId), settings);
     },
+    meta: { errorToast: "That setting did not stick." },
   });
 }
 
-export function useKnowledgeDescriptors(provider?: string) {
-  return useQuery({
+export const knowledgeDescriptorsQueryOptions = (provider?: string) =>
+  queryOptions({
     queryKey: KNOWLEDGE_QUERY_KEYS.descriptors(provider),
     queryFn: () => listKnowledgeDescriptors(provider),
     staleTime: 10 * 60 * 1000,
   });
+
+export function useKnowledgeDescriptors(provider?: string) {
+  return useQuery(knowledgeDescriptorsQueryOptions(provider));
 }
 
 export function useKnowledgeServiceCreate() {
-  const client = useQueryClient();
-
   return useMutation({
     mutationFn: (input: CreateServiceKnowledgeSync) => createKnowledgeSync(input),
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: ["knowledge-syncs"] }),
-        client.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all }),
-      ]),
+    meta: {
+      errorToast: "That one would not perch. Check it and try again.",
+      invalidates: [["knowledge-syncs"], SOURCE_QUERY_KEYS.all],
+      awaitInvalidation: true,
+    },
   });
 }

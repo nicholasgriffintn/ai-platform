@@ -20,13 +20,39 @@ import type {
   ProjectTaskStatus,
   ToolPermission,
 } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { generateId, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { parseJsonColumn } from "@ngriffin_uk/polychat-utility-server/json";
 import { escapeSqlLikePattern } from "@ngriffin_uk/polychat-utility-server/sql";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  notInArray,
+  or,
+  sql,
+  isNotNull,
+  ne,
+} from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { ProjectTaskLinkRow, ProjectTaskRow } from "~/infrastructure/database/schema";
+import {
+  type ProjectTaskLinkRow,
+  type ProjectTaskRow,
+  project,
+  projectTask,
+  projectTaskLink,
+  resourceGrant,
+  tasks,
+  projectTaskIntegration,
+  scopedConfiguration,
+} from "~/infrastructure/database/schema";
+import { currentTimestamp, excluded, keepValue, isSame } from "~/infrastructure/database/sql";
 import { publishProjectEvent } from "~/modules/sync/application/conversation-events";
 
 export interface GlobalTaskSearchRow {
@@ -206,89 +232,84 @@ function formatProjectTask(row: ProjectTaskRow): ProjectTask {
   };
 }
 
-export class ProjectTaskRepository extends BaseRepository {
-  private buildTaskInsert(params: CreateProjectTaskParams) {
-    const insert = this.buildInsertQuery(
-      "project_task",
-      {
-        id: params.id ?? generateId(),
-        project_id: params.projectId,
-        workspace_id: params.workspaceId,
-        objective: params.objective,
-        execution_profile: params.executionProfile ?? null,
-        acceptance_criteria: params.acceptanceCriteria ?? [],
-        assumptions: params.assumptions ?? [],
-        kill_conditions: params.killConditions ?? [],
-        expected_output: params.expectedOutput ?? null,
-        context: params.context ?? null,
-        constraints: params.constraints ?? null,
-        depends_on_task_ids: params.dependsOnTaskIds ?? [],
-        require_approval_for: params.requireApprovalFor ?? [],
-        completions: [],
-        status: "backlog",
-        source: params.source,
-        created_by_user_id: params.createdByUserId,
-        assignee_user_id: params.assigneeUserId ?? null,
-        runner: params.runner ?? null,
-        stage_id: params.stageId ?? null,
-        flow_snapshot: params.flowSnapshot ?? null,
-        token_budget: params.tokenBudget ?? null,
-        origin_conversation_id: params.originConversationId ?? null,
-        position: params.position,
-        number: params.number ?? null,
-        key: params.key ?? null,
-        kind: params.kind ?? "task",
-        description: params.description ?? null,
-        priority: params.priority ?? "none",
-        parent_task_id: params.parentTaskId ?? null,
-        start_at: params.startAt ?? null,
-        due_at: params.dueAt ?? null,
-        reviewer: params.reviewer ?? null,
-        details: params.details ?? null,
-      },
-      {
-        jsonFields: [
-          "reviewer",
-          "details",
-          "acceptance_criteria",
-          "assumptions",
-          "kill_conditions",
-          "context",
-          "constraints",
-          "depends_on_task_ids",
-          "require_approval_for",
-          "completions",
-          "runner",
-          "flow_snapshot",
-        ],
-        returning: "*",
-      },
-    );
+function nextAttentionVersion(updates: UpdateProjectTaskParams) {
+  const tracked = [
+    { column: projectTask.status, value: updates.status },
+    { column: projectTask.blocked_reason, value: updates.blockedReason },
+    { column: projectTask.blocked_detail, value: updates.blockedDetail },
+    { column: projectTask.assignee_user_id, value: updates.assigneeUserId },
+    { column: projectTask.completed_at, value: updates.completedAt },
+  ].filter(({ value }) => value !== undefined);
 
-    if (!insert) {
-      throw new AssistantError("Failed to build the task insert", ErrorType.INTERNAL_ERROR);
-    }
-
-    return insert;
+  if (tracked.length === 0) {
+    return undefined;
   }
 
-  prepareTaskCreation(params: CreateProjectTaskParams): D1PreparedStatement {
-    const insert = this.buildTaskInsert(params);
+  const changed = or(...tracked.map(({ column, value }) => sql`${column} IS NOT ${value}`));
 
-    return this.env.DB.prepare(insert.query).bind(...insert.values);
+  return sql`${projectTask.attention_version} + CASE WHEN ${changed} THEN 1 ELSE 0 END`;
+}
+
+function matchesStatusGuard(updates: UpdateProjectTaskParams, guard: ProjectTaskUpdateGuard) {
+  if (guard.fromStatuses) {
+    return inArray(projectTask.status, [...guard.fromStatuses]);
+  }
+
+  return updates.status === undefined
+    ? undefined
+    : or(
+        notInArray(projectTask.status, ["done", "cancelled"]),
+        eq(projectTask.status, updates.status),
+      );
+}
+
+export class ProjectTaskRepository extends BaseRepository {
+  prepareTaskCreation(params: CreateProjectTaskParams) {
+    return this.database.insert(projectTask).values({
+      id: params.id ?? generateId(),
+      project_id: params.projectId,
+      workspace_id: params.workspaceId,
+      objective: params.objective,
+      execution_profile: params.executionProfile ?? null,
+      acceptance_criteria: params.acceptanceCriteria ?? [],
+      assumptions: params.assumptions ?? [],
+      kill_conditions: params.killConditions ?? [],
+      expected_output: params.expectedOutput ?? null,
+      context: params.context ?? null,
+      constraints: params.constraints ?? null,
+      depends_on_task_ids: params.dependsOnTaskIds ?? [],
+      require_approval_for: params.requireApprovalFor ?? [],
+      completions: [],
+      status: "backlog",
+      source: params.source,
+      created_by_user_id: params.createdByUserId,
+      assignee_user_id: params.assigneeUserId ?? null,
+      runner: params.runner ?? null,
+      stage_id: params.stageId ?? null,
+      flow_snapshot: params.flowSnapshot ?? null,
+      token_budget: params.tokenBudget ?? null,
+      origin_conversation_id: params.originConversationId ?? null,
+      position: params.position,
+      number: params.number ?? null,
+      key: params.key ?? null,
+      kind: params.kind ?? "task",
+      description: params.description ?? null,
+      priority: params.priority ?? "none",
+      parent_task_id: params.parentTaskId ?? null,
+      start_at: params.startAt ?? null,
+      due_at: params.dueAt ?? null,
+      reviewer: params.reviewer ?? null,
+      details: params.details ?? null,
+    });
   }
 
   async createTask(
     params: CreateProjectTaskParams,
   ): Promise<{ task: ProjectTask; created: boolean }> {
-    const insert = this.buildTaskInsert(params);
-    const row = await this.runQuery<ProjectTaskRow>(
-      params.id
-        ? insert.query.replace(" RETURNING ", " ON CONFLICT(id) DO NOTHING RETURNING ")
-        : insert.query,
-      insert.values,
-      true,
-    );
+    const insert = this.prepareTaskCreation(params);
+    const row = await (params.id ? insert.onConflictDoNothing({ target: projectTask.id }) : insert)
+      .returning()
+      .get();
 
     if (!row) {
       const existing = params.id ? await this.getTaskById(params.id) : null;
@@ -308,50 +329,60 @@ export class ProjectTaskRepository extends BaseRepository {
   }
 
   async getTaskById(taskId: string): Promise<ProjectTask | null> {
-    const row = await this.runQuery<ProjectTaskRow>(
-      "SELECT * FROM project_task WHERE id = ?",
-      [taskId],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(projectTask)
+      .where(eq(projectTask.id, taskId))
+      .get();
 
     return row ? formatProjectTask(row) : null;
   }
 
   async listOpenTasksForPullRequest(repository: string, number: number): Promise<ProjectTask[]> {
-    const rows = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task
-       WHERE json_extract(details, '$.pullRequest.repository') = ?
-         AND json_extract(details, '$.pullRequest.number') = ?
-         AND status NOT IN ('done', 'cancelled')
-       LIMIT 20`,
-      [repository.toLowerCase(), number],
-    );
+    const rows = await this.database
+      .select()
+      .from(projectTask)
+      .where(
+        and(
+          sql`json_extract(${projectTask.details}, '$.pullRequest.repository') = ${repository.toLowerCase()}`,
+          sql`json_extract(${projectTask.details}, '$.pullRequest.number') = ${number}`,
+          notInArray(projectTask.status, ["done", "cancelled"]),
+        ),
+      )
+      .limit(20);
 
     return rows.map(formatProjectTask);
   }
 
   async getTaskByReference(projectId: string, reference: string): Promise<ProjectTask | null> {
-    const row = await this.runQuery<ProjectTaskRow>(
-      "SELECT * FROM project_task WHERE project_id = ? AND (id = ? OR key = ?) LIMIT 1",
-      [projectId, reference, reference.toUpperCase()],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(projectTask)
+      .where(
+        and(
+          eq(projectTask.project_id, projectId),
+          or(eq(projectTask.id, reference), eq(projectTask.key, reference.toUpperCase())),
+        ),
+      )
+      .limit(1)
+      .get();
 
     return row ? formatProjectTask(row) : null;
   }
 
   async touchTask(taskId: string): Promise<void> {
-    await this.executeRun("UPDATE project_task SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", [
-      taskId,
-    ]);
+    await this.database
+      .update(projectTask)
+      .set({ updated_at: currentTimestamp })
+      .where(eq(projectTask.id, taskId));
   }
 
   async getTaskByConversation(conversationId: string): Promise<ProjectTask | null> {
-    const row = await this.runQuery<ProjectTaskRow>(
-      "SELECT * FROM project_task WHERE conversation_id = ?",
-      [conversationId],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(projectTask)
+      .where(eq(projectTask.conversation_id, conversationId))
+      .get();
 
     return row ? formatProjectTask(row) : null;
   }
@@ -360,44 +391,36 @@ export class ProjectTaskRepository extends BaseRepository {
     projectId: string,
     filters: ListProjectTaskFilters = {},
   ): Promise<ProjectTask[]> {
-    const conditions = ["project_id = ?"];
-    const values: unknown[] = [projectId];
-
-    if (filters.status) {
-      conditions.push("status = ?");
-      values.push(filters.status);
-    } else if (!filters.includeDone) {
-      conditions.push("status != 'cancelled'");
-    }
-
-    if (filters.assigneeUserId) {
-      conditions.push("assignee_user_id = ?");
-      values.push(filters.assigneeUserId);
-    }
-
-    if (filters.kind) {
-      conditions.push("kind = ?");
-      values.push(filters.kind);
-    }
-
-    const rows = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task
-       WHERE ${conditions.join(" AND ")}
-       ORDER BY position ASC, created_at ASC`,
-      values,
-    );
+    const excludesCancelled = !filters.status && !filters.includeDone;
+    const rows = await this.database
+      .select()
+      .from(projectTask)
+      .where(
+        and(
+          eq(projectTask.project_id, projectId),
+          filters.status ? eq(projectTask.status, filters.status) : undefined,
+          excludesCancelled ? ne(projectTask.status, "cancelled") : undefined,
+          filters.assigneeUserId
+            ? eq(projectTask.assignee_user_id, filters.assigneeUserId)
+            : undefined,
+          filters.kind ? eq(projectTask.kind, filters.kind) : undefined,
+        ),
+      )
+      .orderBy(asc(projectTask.position), asc(projectTask.created_at));
 
     return rows.map(formatProjectTask);
   }
 
   async allocateTaskNumber(projectId: string): Promise<{ number: number; key: string }> {
-    const row = await this.runQuery<{ task_sequence: number; task_prefix: string | null }>(
-      `UPDATE project SET task_sequence = task_sequence + 1
-       WHERE id = ?
-       RETURNING task_sequence, task_prefix`,
-      [projectId],
-      true,
-    );
+    const row = await this.database
+      .update(project)
+      .set({
+        task_sequence: sql`${project.task_sequence} + 1`,
+        updated_at: keepValue(project.updated_at),
+      })
+      .where(eq(project.id, projectId))
+      .returning({ task_sequence: project.task_sequence, task_prefix: project.task_prefix })
+      .get();
 
     if (!row) {
       throw new AssistantError("Project not found", ErrorType.NOT_FOUND, 404);
@@ -414,49 +437,39 @@ export class ProjectTaskRepository extends BaseRepository {
       return [];
     }
 
-    const conditions = [`workspace_id IN (${workspaceIds.map(() => "?").join(", ")})`];
-    const values: unknown[] = [...workspaceIds];
-    const ownership: string[] = [];
-
-    if (!filters.includeDone) {
-      conditions.push("status NOT IN ('done', 'cancelled')");
-    }
-
-    if (filters.kind) {
-      conditions.push("kind = ?");
-      values.push(filters.kind);
-    }
-
-    if (filters.ownerTeammateId) {
-      ownership.push("json_extract(runner, '$.teammateId') = ?");
-      values.push(filters.ownerTeammateId);
-    }
-
-    if (filters.reviewerTeammateId) {
-      ownership.push(
-        "(json_extract(reviewer, '$.type') = 'teammate' AND json_extract(reviewer, '$.id') = ? AND status = 'review')",
-      );
-      values.push(filters.reviewerTeammateId);
-    }
-
-    if (filters.ownerOrResponsibleUserId) {
-      ownership.push(
-        "(assignee_user_id = ? OR (runner_identity_user_id = ? AND json_extract(runner, '$.teammateId') IS NOT NULL))",
-      );
-      values.push(filters.ownerOrResponsibleUserId, filters.ownerOrResponsibleUserId);
-    }
-
-    if (ownership.length > 0) {
-      conditions.push(`(${ownership.join(" OR ")})`);
-    }
-
-    const rows = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task
-       WHERE ${conditions.join(" AND ")}
-       ORDER BY updated_at DESC, created_at DESC
-       LIMIT 500`,
-      values,
+    const runnerTeammateId = sql`json_extract(${projectTask.runner}, '$.teammateId')`;
+    const ownership = or(
+      filters.ownerTeammateId ? eq(runnerTeammateId, filters.ownerTeammateId) : undefined,
+      filters.reviewerTeammateId
+        ? and(
+            sql`json_extract(${projectTask.reviewer}, '$.type') = 'teammate'`,
+            sql`json_extract(${projectTask.reviewer}, '$.id') = ${filters.reviewerTeammateId}`,
+            eq(projectTask.status, "review"),
+          )
+        : undefined,
+      filters.ownerOrResponsibleUserId
+        ? or(
+            eq(projectTask.assignee_user_id, filters.ownerOrResponsibleUserId),
+            and(
+              eq(projectTask.runner_identity_user_id, filters.ownerOrResponsibleUserId),
+              isNotNull(runnerTeammateId),
+            ),
+          )
+        : undefined,
     );
+    const rows = await this.database
+      .select()
+      .from(projectTask)
+      .where(
+        and(
+          inArray(projectTask.workspace_id, [...workspaceIds]),
+          filters.includeDone ? undefined : notInArray(projectTask.status, ["done", "cancelled"]),
+          filters.kind ? eq(projectTask.kind, filters.kind) : undefined,
+          ownership,
+        ),
+      )
+      .orderBy(desc(projectTask.updated_at), desc(projectTask.created_at))
+      .limit(500);
 
     return rows.map(formatProjectTask);
   }
@@ -466,14 +479,20 @@ export class ProjectTaskRepository extends BaseRepository {
     ownerTeammateId: string | null,
     limit: number,
   ): Promise<string[]> {
-    const rows = await this.runQuery<{ project_id: string }>(
-      `SELECT DISTINCT project_id FROM project_task
-       WHERE workspace_id = ?
-         AND status NOT IN ('done', 'cancelled')
-         AND (? IS NULL OR json_extract(runner, '$.teammateId') = ?)
-       LIMIT ?`,
-      [workspaceId, ownerTeammateId, ownerTeammateId, limit],
-    );
+    const rows = await this.database
+      .selectDistinct({ project_id: projectTask.project_id })
+      .from(projectTask)
+      .where(
+        and(
+          eq(projectTask.workspace_id, workspaceId),
+          notInArray(projectTask.status, ["done", "cancelled"]),
+          or(
+            sql`${ownerTeammateId} IS NULL`,
+            sql`json_extract(${projectTask.runner}, '$.teammateId') = ${ownerTeammateId}`,
+          ),
+        ),
+      )
+      .limit(limit);
 
     return rows.map((row) => row.project_id);
   }
@@ -483,15 +502,18 @@ export class ProjectTaskRepository extends BaseRepository {
     teammateId: string,
     since: string,
   ): Promise<boolean> {
-    const row = await this.runQuery<{ found: number }>(
-      `SELECT 1 AS found FROM project_task
-       WHERE workspace_id = ?
-         AND json_extract(runner, '$.teammateId') = ?
-         AND datetime(updated_at) > datetime(?)
-       LIMIT 1`,
-      [workspaceId, teammateId, since],
-      true,
-    );
+    const row = await this.database
+      .select({ found: sql`1` })
+      .from(projectTask)
+      .where(
+        and(
+          eq(projectTask.workspace_id, workspaceId),
+          sql`json_extract(${projectTask.runner}, '$.teammateId') = ${teammateId}`,
+          sql`datetime(${projectTask.updated_at}) > datetime(${since})`,
+        ),
+      )
+      .limit(1)
+      .get();
 
     return Boolean(row);
   }
@@ -504,19 +526,41 @@ export class ProjectTaskRepository extends BaseRepository {
     const trimmedQuery = query.trim();
     const searchTerm = `%${escapeSqlLikePattern(trimmedQuery)}%`;
 
-    return this.runQuery<GlobalTaskSearchRow>(
-      `SELECT t.id, t.key, t.objective, t.status, t.project_id, p.name AS project_name,
-              t.workspace_id, t.updated_at
-       FROM project_task t
-       JOIN project p ON p.id = t.project_id AND p.archived_at IS NULL
-       JOIN resource_grant wm ON wm.kind = 'membership' AND wm.workspace_id = t.workspace_id AND wm.user_id = ?
-       WHERE ? <> ''
-         AND (t.key = upper(?) OR t.objective LIKE ? ESCAPE '\\')
-       ORDER BY CASE WHEN t.key = upper(?) THEN 0 ELSE 1 END,
-                COALESCE(t.updated_at, t.created_at) DESC
-       LIMIT ?`,
-      [userId, trimmedQuery, trimmedQuery, searchTerm, trimmedQuery, limit],
-    );
+    return this.database
+      .select({
+        id: projectTask.id,
+        key: projectTask.key,
+        objective: projectTask.objective,
+        status: projectTask.status,
+        project_id: projectTask.project_id,
+        project_name: project.name,
+        workspace_id: projectTask.workspace_id,
+        updated_at: projectTask.updated_at,
+      })
+      .from(projectTask)
+      .innerJoin(project, and(eq(project.id, projectTask.project_id), isNull(project.archived_at)))
+      .innerJoin(
+        resourceGrant,
+        and(
+          eq(resourceGrant.kind, "membership"),
+          eq(resourceGrant.workspace_id, projectTask.workspace_id),
+          eq(resourceGrant.user_id, userId),
+        ),
+      )
+      .where(
+        and(
+          sql`${trimmedQuery} <> ''`,
+          or(
+            eq(projectTask.key, sql`upper(${trimmedQuery})`),
+            sql`${projectTask.objective} LIKE ${searchTerm} ESCAPE '\\'`,
+          ),
+        ),
+      )
+      .orderBy(
+        sql`CASE WHEN ${projectTask.key} = upper(${trimmedQuery}) THEN 0 ELSE 1 END`,
+        desc(sql`COALESCE(${projectTask.updated_at}, ${projectTask.created_at})`),
+      )
+      .limit(limit);
   }
 
   async listOpenTasksForInbox(workspaceIds: readonly string[]): Promise<ProjectTask[]> {
@@ -524,22 +568,25 @@ export class ProjectTaskRepository extends BaseRepository {
       return [];
     }
 
-    const rows = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task
-       WHERE workspace_id IN (${workspaceIds.map(() => "?").join(", ")})
-         AND status NOT IN ('done', 'cancelled')
-         AND (
-           kind = 'standup'
-           OR json_extract(details, '$.escalation') IS NOT NULL
-           OR (
-             json_extract(details, '$.breakdown') IS NOT NULL
-             AND json_extract(details, '$.breakdown.acceptedAt') IS NULL
-           )
-         )
-       ORDER BY updated_at DESC
-       LIMIT 200`,
-      [...workspaceIds],
-    );
+    const rows = await this.database
+      .select()
+      .from(projectTask)
+      .where(
+        and(
+          inArray(projectTask.workspace_id, workspaceIds),
+          notInArray(projectTask.status, ["done", "cancelled"]),
+          or(
+            eq(projectTask.kind, "standup"),
+            sql`json_extract(${projectTask.details}, '$.escalation') IS NOT NULL`,
+            and(
+              sql`json_extract(${projectTask.details}, '$.breakdown') IS NOT NULL`,
+              sql`json_extract(${projectTask.details}, '$.breakdown.acceptedAt') IS NULL`,
+            ),
+          ),
+        ),
+      )
+      .orderBy(desc(projectTask.updated_at))
+      .limit(200);
 
     return rows.map(formatProjectTask);
   }
@@ -552,17 +599,20 @@ export class ProjectTaskRepository extends BaseRepository {
       return null;
     }
 
-    const row = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task
-       WHERE kind = 'case'
-         AND status NOT IN ('done', 'cancelled')
-         AND json_extract(details, '$.case.channel.bindingId') = ?
-         AND json_extract(details, '$.case.channel.threadId') = ?
-       ORDER BY created_at DESC
-       LIMIT 1`,
-      [bindingId, threadKey],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(projectTask)
+      .where(
+        and(
+          eq(projectTask.kind, "case"),
+          notInArray(projectTask.status, ["done", "cancelled"]),
+          sql`json_extract(${projectTask.details}, '$.case.channel.bindingId') = ${bindingId}`,
+          sql`json_extract(${projectTask.details}, '$.case.channel.threadId') = ${threadKey}`,
+        ),
+      )
+      .orderBy(desc(projectTask.created_at))
+      .limit(1)
+      .get();
 
     return row ? formatProjectTask(row) : null;
   }
@@ -571,13 +621,18 @@ export class ProjectTaskRepository extends BaseRepository {
     runnerIdentityUserId: number,
     reason: ProjectTaskBlockedReason,
   ): Promise<ProjectTask[]> {
-    const rows = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task
-       WHERE status = 'blocked' AND blocked_reason = ? AND runner_identity_user_id = ?
-       ORDER BY position ASC
-       LIMIT 50`,
-      [reason, runnerIdentityUserId],
-    );
+    const rows = await this.database
+      .select()
+      .from(projectTask)
+      .where(
+        and(
+          eq(projectTask.status, "blocked"),
+          eq(projectTask.blocked_reason, reason),
+          eq(projectTask.runner_identity_user_id, runnerIdentityUserId),
+        ),
+      )
+      .orderBy(asc(projectTask.position))
+      .limit(50);
 
     return rows.map(formatProjectTask);
   }
@@ -587,19 +642,20 @@ export class ProjectTaskRepository extends BaseRepository {
       return [];
     }
 
-    const rows = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task WHERE id IN (${taskIds.map(() => "?").join(", ")})`,
-      [...taskIds],
-    );
+    const rows = await this.database
+      .select()
+      .from(projectTask)
+      .where(inArray(projectTask.id, taskIds));
 
     return rows.map(formatProjectTask);
   }
 
   async listChildren(taskId: string): Promise<ProjectTask[]> {
-    const rows = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task WHERE parent_task_id = ? ORDER BY position ASC, created_at ASC`,
-      [taskId],
-    );
+    const rows = await this.database
+      .select()
+      .from(projectTask)
+      .where(eq(projectTask.parent_task_id, taskId))
+      .orderBy(asc(projectTask.position), asc(projectTask.created_at));
 
     return rows.map(formatProjectTask);
   }
@@ -610,14 +666,21 @@ export class ProjectTaskRepository extends BaseRepository {
     toTaskId: string;
     kind: ProjectTaskLinkKind;
   }): Promise<ProjectTaskLink> {
-    const row = await this.runQuery<ProjectTaskLinkRow>(
-      `INSERT INTO project_task_link (id, workspace_id, from_task_id, to_task_id, kind)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(from_task_id, to_task_id, kind) DO UPDATE SET kind = excluded.kind
-       RETURNING *`,
-      [generateId(), params.workspaceId, params.fromTaskId, params.toTaskId, params.kind],
-      true,
-    );
+    const row = await this.database
+      .insert(projectTaskLink)
+      .values({
+        id: generateId(),
+        workspace_id: params.workspaceId,
+        from_task_id: params.fromTaskId,
+        to_task_id: params.toTaskId,
+        kind: params.kind,
+      })
+      .onConflictDoUpdate({
+        target: [projectTaskLink.from_task_id, projectTaskLink.to_task_id, projectTaskLink.kind],
+        set: { kind: excluded(projectTaskLink.kind) },
+      })
+      .returning()
+      .get();
 
     if (!row) {
       throw new AssistantError("Could not link those tasks", ErrorType.DATABASE_ERROR);
@@ -627,20 +690,26 @@ export class ProjectTaskRepository extends BaseRepository {
   }
 
   async listLinks(taskId: string): Promise<ProjectTaskLink[]> {
-    const rows = await this.runQuery<ProjectTaskLinkRow>(
-      `SELECT * FROM project_task_link WHERE from_task_id = ? OR to_task_id = ? ORDER BY created_at ASC`,
-      [taskId, taskId],
-    );
+    const rows = await this.database
+      .select()
+      .from(projectTaskLink)
+      .where(or(eq(projectTaskLink.from_task_id, taskId), eq(projectTaskLink.to_task_id, taskId)))
+      .orderBy(asc(projectTaskLink.created_at));
 
     return rows.map(formatProjectTaskLink);
   }
 
   async deleteLink(linkId: string, taskId: string): Promise<boolean> {
-    const row = await this.runQuery<{ id: string }>(
-      `DELETE FROM project_task_link WHERE id = ? AND (from_task_id = ? OR to_task_id = ?) RETURNING id`,
-      [linkId, taskId, taskId],
-      true,
-    );
+    const row = await this.database
+      .delete(projectTaskLink)
+      .where(
+        and(
+          eq(projectTaskLink.id, linkId),
+          or(eq(projectTaskLink.from_task_id, taskId), eq(projectTaskLink.to_task_id, taskId)),
+        ),
+      )
+      .returning({ id: projectTaskLink.id })
+      .get();
 
     return Boolean(row);
   }
@@ -654,41 +723,101 @@ export class ProjectTaskRepository extends BaseRepository {
       return [];
     }
 
-    const placeholders = workspaceIds.map(() => "?").join(", ");
-    const rows = await this.runQuery<ProjectTaskRow>(
-      `SELECT * FROM project_task
-       WHERE workspace_id IN (${placeholders})
-         AND (
-           status IN ('blocked', 'review')
-           OR (status = 'backlog' AND assignee_user_id = ?)
-         )
-       ORDER BY updated_at DESC, created_at DESC
-       LIMIT ?`,
-      [...workspaceIds, userId, limit],
-    );
+    const rows = await this.database
+      .select()
+      .from(projectTask)
+      .where(
+        and(
+          inArray(projectTask.workspace_id, workspaceIds),
+          or(
+            inArray(projectTask.status, ["blocked", "review"]),
+            and(eq(projectTask.status, "backlog"), eq(projectTask.assignee_user_id, userId)),
+          ),
+        ),
+      )
+      .orderBy(desc(projectTask.updated_at), desc(projectTask.created_at))
+      .limit(limit);
 
     return rows.map(formatProjectTask);
   }
 
   async countActiveTasks(projectId: string): Promise<number> {
-    const row = await this.runQuery<{ total: number }>(
-      `SELECT COUNT(*) AS total FROM project_task
-       WHERE project_id = ? AND status IN ('queued', 'running')`,
-      [projectId],
-      true,
-    );
+    const row = await this.database
+      .select({ total: count() })
+      .from(projectTask)
+      .where(
+        and(
+          eq(projectTask.project_id, projectId),
+          inArray(projectTask.status, ["queued", "running"]),
+        ),
+      )
+      .get();
 
     return row?.total ?? 0;
   }
 
   async getMaxPosition(projectId: string): Promise<number> {
-    const row = await this.runQuery<{ max_position: number | null }>(
-      "SELECT MAX(position) AS max_position FROM project_task WHERE project_id = ?",
-      [projectId],
-      true,
-    );
+    const row = await this.database
+      .select({ max_position: sql<number | null>`MAX(${projectTask.position})` })
+      .from(projectTask)
+      .where(eq(projectTask.project_id, projectId))
+      .get();
 
     return row?.max_position ?? 0;
+  }
+
+  private isExecutionOwner(owner: NonNullable<ProjectTaskUpdateGuard["executionOwner"]>) {
+    return and(
+      eq(projectTask.dispatch_task_id, owner.dispatchTaskId),
+      exists(
+        this.database
+          .select({ found: sql`1` })
+          .from(tasks)
+          .where(
+            and(
+              eq(tasks.id, owner.dispatchTaskId),
+              eq(tasks.status, "running"),
+              eq(tasks.execution_owner_token, owner.ownerToken),
+            ),
+          ),
+      ),
+    );
+  }
+
+  private isCoveredByReviewPolicy(policyRevision: string, ownerUserId: number) {
+    const target = (path: string) =>
+      sql`json_extract(${projectTaskIntegration.target}, ${`$.${path}`})`;
+
+    return exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(scopedConfiguration)
+        .innerJoin(
+          projectTaskIntegration,
+          and(
+            eq(projectTaskIntegration.kind, "review"),
+            eq(projectTaskIntegration.policy_id, scopedConfiguration.id),
+            eq(projectTaskIntegration.project_id, scopedConfiguration.project_id),
+            eq(projectTaskIntegration.workspace_id, scopedConfiguration.workspace_id),
+          ),
+        )
+        .where(
+          and(
+            eq(scopedConfiguration.kind, "review_policy"),
+            eq(scopedConfiguration.enabled, true),
+            eq(scopedConfiguration.revision, policyRevision),
+            eq(scopedConfiguration.owner_user_id, ownerUserId),
+            eq(projectTaskIntegration.task_id, projectTask.id),
+            eq(projectTaskIntegration.policy_revision, scopedConfiguration.revision),
+            eq(projectTaskIntegration.owner_user_id, scopedConfiguration.owner_user_id),
+            eq(projectTaskIntegration.workspace_id, projectTask.workspace_id),
+            eq(scopedConfiguration.connection_id, target("connectionId")),
+            eq(scopedConfiguration.target_kind, target("provider")),
+            eq(scopedConfiguration.account_id, target("accountId")),
+            eq(scopedConfiguration.target_id, target("repository")),
+          ),
+        ),
+    );
   }
 
   async updateTask(
@@ -696,222 +825,59 @@ export class ProjectTaskRepository extends BaseRepository {
     updates: UpdateProjectTaskParams,
     guard: ProjectTaskUpdateGuard = {},
   ): Promise<ProjectTask | null> {
-    const columns: string[] = [];
-    const values: unknown[] = [];
-
-    const set = (column: string, value: unknown) => {
-      columns.push(`${column} = ?`);
-      values.push(value);
+    const changes = {
+      objective: updates.objective,
+      acceptance_criteria: updates.acceptanceCriteria,
+      assumptions: updates.assumptions,
+      kill_conditions: updates.killConditions,
+      retrospective: updates.retrospective,
+      expected_output: updates.expectedOutput,
+      context: updates.context,
+      constraints: updates.constraints,
+      depends_on_task_ids: updates.dependsOnTaskIds,
+      require_approval_for: updates.requireApprovalFor,
+      status: updates.status,
+      blocked_reason: updates.blockedReason,
+      blocked_detail: updates.blockedDetail,
+      stage_id: updates.stageId,
+      runner: updates.runner,
+      assignee_user_id: updates.assigneeUserId,
+      runner_identity_user_id: updates.runnerIdentityUserId,
+      conversation_id: updates.conversationId,
+      goal_id: updates.goalId,
+      dispatch_task_id: updates.dispatchTaskId,
+      run_id: updates.runId,
+      completions: updates.completions,
+      position: updates.position,
+      token_budget: updates.tokenBudget,
+      description: updates.description,
+      priority: updates.priority,
+      parent_task_id: updates.parentTaskId,
+      start_at: updates.startAt,
+      due_at: updates.dueAt,
+      reviewer: updates.reviewer,
+      details: updates.details,
+      tokens_spent: updates.tokensSpent,
+      started_at: updates.startedAt,
+      completed_at: updates.completedAt,
     };
 
-    if (updates.objective !== undefined) {
-      set("objective", updates.objective);
-    }
-
-    if (updates.acceptanceCriteria !== undefined) {
-      set("acceptance_criteria", JSON.stringify(updates.acceptanceCriteria));
-    }
-
-    if (updates.assumptions !== undefined) {
-      set("assumptions", JSON.stringify(updates.assumptions));
-    }
-
-    if (updates.killConditions !== undefined) {
-      set("kill_conditions", JSON.stringify(updates.killConditions));
-    }
-
-    if (updates.retrospective !== undefined) {
-      set("retrospective", updates.retrospective ? JSON.stringify(updates.retrospective) : null);
-    }
-
-    if (updates.expectedOutput !== undefined) {
-      set("expected_output", updates.expectedOutput);
-    }
-
-    if (updates.context !== undefined) {
-      set("context", updates.context ? JSON.stringify(updates.context) : null);
-    }
-
-    if (updates.constraints !== undefined) {
-      set("constraints", updates.constraints ? JSON.stringify(updates.constraints) : null);
-    }
-
-    if (updates.dependsOnTaskIds !== undefined) {
-      set("depends_on_task_ids", JSON.stringify(updates.dependsOnTaskIds));
-    }
-
-    if (updates.requireApprovalFor !== undefined) {
-      set("require_approval_for", JSON.stringify(updates.requireApprovalFor));
-    }
-
-    if (updates.status !== undefined) {
-      set("status", updates.status);
-    }
-
-    if (updates.blockedReason !== undefined) {
-      set("blocked_reason", updates.blockedReason);
-    }
-
-    if (updates.blockedDetail !== undefined) {
-      set("blocked_detail", updates.blockedDetail);
-    }
-
-    if (updates.stageId !== undefined) {
-      set("stage_id", updates.stageId);
-    }
-
-    if (updates.runner !== undefined) {
-      set("runner", updates.runner ? JSON.stringify(updates.runner) : null);
-    }
-
-    if (updates.assigneeUserId !== undefined) {
-      set("assignee_user_id", updates.assigneeUserId);
-    }
-
-    if (updates.runnerIdentityUserId !== undefined) {
-      set("runner_identity_user_id", updates.runnerIdentityUserId);
-    }
-
-    if (updates.conversationId !== undefined) {
-      set("conversation_id", updates.conversationId);
-    }
-
-    if (updates.goalId !== undefined) {
-      set("goal_id", updates.goalId);
-    }
-
-    if (updates.dispatchTaskId !== undefined) {
-      set("dispatch_task_id", updates.dispatchTaskId);
-    }
-
-    if (updates.runId !== undefined) {
-      set("run_id", updates.runId);
-    }
-
-    if (updates.completions !== undefined) {
-      set("completions", JSON.stringify(updates.completions));
-    }
-
-    if (updates.position !== undefined) {
-      set("position", updates.position);
-    }
-
-    if (updates.tokenBudget !== undefined) {
-      set("token_budget", updates.tokenBudget);
-    }
-
-    if (updates.description !== undefined) {
-      set("description", updates.description);
-    }
-
-    if (updates.priority !== undefined) {
-      set("priority", updates.priority);
-    }
-
-    if (updates.parentTaskId !== undefined) {
-      set("parent_task_id", updates.parentTaskId);
-    }
-
-    if (updates.startAt !== undefined) {
-      set("start_at", updates.startAt);
-    }
-
-    if (updates.dueAt !== undefined) {
-      set("due_at", updates.dueAt);
-    }
-
-    if (updates.reviewer !== undefined) {
-      set("reviewer", updates.reviewer ? JSON.stringify(updates.reviewer) : null);
-    }
-
-    if (updates.details !== undefined) {
-      set("details", updates.details ? JSON.stringify(updates.details) : null);
-    }
-
-    if (updates.tokensSpent !== undefined) {
-      set("tokens_spent", updates.tokensSpent);
-    }
-
-    if (updates.startedAt !== undefined) {
-      set("started_at", updates.startedAt);
-    }
-
-    if (updates.completedAt !== undefined) {
-      set("completed_at", updates.completedAt);
-    }
-
-    const attentionChanges: Array<[string, unknown]> = [];
-
-    if (updates.status !== undefined) {
-      attentionChanges.push(["status", updates.status]);
-    }
-
-    if (updates.blockedReason !== undefined) {
-      attentionChanges.push(["blocked_reason", updates.blockedReason]);
-    }
-
-    if (updates.blockedDetail !== undefined) {
-      attentionChanges.push(["blocked_detail", updates.blockedDetail]);
-    }
-
-    if (updates.assigneeUserId !== undefined) {
-      attentionChanges.push(["assignee_user_id", updates.assigneeUserId]);
-    }
-
-    if (updates.completedAt !== undefined) {
-      attentionChanges.push(["completed_at", updates.completedAt]);
-    }
-
-    if (attentionChanges.length > 0) {
-      columns.push(
-        `attention_version = attention_version + CASE WHEN ${attentionChanges
-          .map(([column]) => `${column} IS NOT ?`)
-          .join(" OR ")} THEN 1 ELSE 0 END`,
-      );
-      values.push(...attentionChanges.map(([, value]) => value));
-    }
-
-    if (columns.length === 0) {
+    if (!hasDefinedValue(changes)) {
       return this.getTaskById(taskId);
     }
 
-    columns.push("updated_at = CURRENT_TIMESTAMP");
-    values.push(taskId);
-
-    let statusClause = "";
-
-    if (guard.fromStatuses) {
-      statusClause = ` AND status IN (${guard.fromStatuses.map(() => "?").join(", ")})`;
-      values.push(...guard.fromStatuses);
-    } else if (updates.status !== undefined) {
-      statusClause = " AND (status NOT IN ('done', 'cancelled') OR status = ?)";
-      values.push(updates.status);
-    }
-
-    let ownershipClause = "";
-    const { executionOwner } = guard;
-
-    if (executionOwner) {
-      ownershipClause = `
-        AND dispatch_task_id = ?
-        AND EXISTS (
-          SELECT 1 FROM tasks
-          WHERE tasks.id = ?
-            AND tasks.status = 'running'
-            AND tasks.execution_owner_token = ?
-        )`;
-      values.push(
-        executionOwner.dispatchTaskId,
-        executionOwner.dispatchTaskId,
-        executionOwner.ownerToken,
-      );
-    }
-
-    const row = await this.runQuery<ProjectTaskRow>(
-      `UPDATE project_task SET ${columns.join(", ")} WHERE id = ?${statusClause}${ownershipClause} RETURNING *`,
-      values,
-      true,
-    );
+    const row = await this.database
+      .update(projectTask)
+      .set({ ...changes, attention_version: nextAttentionVersion(updates) })
+      .where(
+        and(
+          eq(projectTask.id, taskId),
+          matchesStatusGuard(updates, guard),
+          guard.executionOwner ? this.isExecutionOwner(guard.executionOwner) : undefined,
+        ),
+      )
+      .returning()
+      .get();
 
     if (!row) {
       return null;
@@ -939,52 +905,35 @@ export class ProjectTaskRepository extends BaseRepository {
     expectedDispatchTaskId: string | null;
     automaticReviewPolicyRevision?: string;
   }): Promise<ProjectTask | null> {
-    const row = await this.runQuery<ProjectTaskRow>(
-      `UPDATE project_task
-       SET status = 'queued',
-           runner_identity_user_id = ?,
-           dispatch_task_id = ?,
-           runner = ?,
-           token_budget = ?,
-           stage_id = COALESCE(?, stage_id),
-           goal_id = NULL,
-           blocked_reason = NULL,
-           blocked_detail = NULL,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?
-         AND project_id = ?
-         AND status = ?
-         AND dispatch_task_id IS ?
-         ${
-           params.automaticReviewPolicyRevision
-             ? `AND EXISTS (
-           SELECT 1 FROM scoped_configuration p JOIN project_task_integration r ON r.kind = 'review' AND r.policy_id = p.id AND r.project_id = p.project_id AND r.workspace_id = p.workspace_id
-           WHERE p.kind = 'review_policy' AND r.task_id = project_task.id AND p.enabled = 1 AND p.revision = ? AND r.policy_revision = p.revision
-             AND p.owner_user_id = ? AND r.owner_user_id = p.owner_user_id AND r.workspace_id = project_task.workspace_id
-             AND p.connection_id = json_extract(r.target, '$.connectionId')
-             AND p.target_kind = json_extract(r.target, '$.provider')
-             AND p.account_id = json_extract(r.target, '$.accountId')
-             AND p.target_id = json_extract(r.target, '$.repository')
-         )`
-             : ""
-         }
-       RETURNING *`,
-      [
-        params.runnerIdentityUserId,
-        params.dispatchTaskId,
-        JSON.stringify(params.runner),
-        params.tokenBudget,
-        params.stageId ?? null,
-        params.taskId,
-        params.projectId,
-        params.expectedStatus,
-        params.expectedDispatchTaskId,
-        ...(params.automaticReviewPolicyRevision
-          ? [params.automaticReviewPolicyRevision, params.runnerIdentityUserId]
-          : []),
-      ],
-      true,
-    );
+    const row = await this.database
+      .update(projectTask)
+      .set({
+        status: "queued",
+        runner_identity_user_id: params.runnerIdentityUserId,
+        dispatch_task_id: params.dispatchTaskId,
+        runner: params.runner,
+        token_budget: params.tokenBudget,
+        stage_id: params.stageId ?? undefined,
+        goal_id: null,
+        blocked_reason: null,
+        blocked_detail: null,
+      })
+      .where(
+        and(
+          eq(projectTask.id, params.taskId),
+          eq(projectTask.project_id, params.projectId),
+          eq(projectTask.status, params.expectedStatus),
+          isSame(projectTask.dispatch_task_id, params.expectedDispatchTaskId),
+          params.automaticReviewPolicyRevision
+            ? this.isCoveredByReviewPolicy(
+                params.automaticReviewPolicyRevision,
+                params.runnerIdentityUserId,
+              )
+            : undefined,
+        ),
+      )
+      .returning()
+      .get();
 
     return row ? formatProjectTask(row) : null;
   }
@@ -997,36 +946,40 @@ export class ProjectTaskRepository extends BaseRepository {
     executionOwnerToken: string;
     resumeInterrupted?: boolean;
   }): Promise<ProjectTask | null> {
-    const row = await this.runQuery<ProjectTaskRow>(
-      `UPDATE project_task
-       SET status = 'running',
-           blocked_reason = NULL,
-           blocked_detail = NULL,
-           started_at = COALESCE(started_at, CURRENT_TIMESTAMP),
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = ?
-         AND project_id = ?
-         AND runner_identity_user_id = ?
-         AND dispatch_task_id = ?
-         AND (status = 'queued' OR (? = 1 AND status = 'running'))
-         AND EXISTS (
-           SELECT 1 FROM tasks
-           WHERE tasks.id = ?
-             AND tasks.status = 'running'
-             AND tasks.execution_owner_token = ?
-         )
-       RETURNING *`,
-      [
-        params.taskId,
-        params.projectId,
-        params.runnerIdentityUserId,
-        params.dispatchTaskId,
-        params.resumeInterrupted ? 1 : 0,
-        params.dispatchTaskId,
-        params.executionOwnerToken,
-      ],
-      true,
-    );
+    const row = await this.database
+      .update(projectTask)
+      .set({
+        status: "running",
+        blocked_reason: null,
+        blocked_detail: null,
+        started_at: sql`COALESCE(${projectTask.started_at}, CURRENT_TIMESTAMP)`,
+      })
+      .where(
+        and(
+          eq(projectTask.id, params.taskId),
+          eq(projectTask.project_id, params.projectId),
+          eq(projectTask.runner_identity_user_id, params.runnerIdentityUserId),
+          eq(projectTask.dispatch_task_id, params.dispatchTaskId),
+          or(
+            eq(projectTask.status, "queued"),
+            and(sql`${params.resumeInterrupted ? 1 : 0} = 1`, eq(projectTask.status, "running")),
+          ),
+          exists(
+            this.database
+              .select({ found: sql`1` })
+              .from(tasks)
+              .where(
+                and(
+                  eq(tasks.id, params.dispatchTaskId),
+                  eq(tasks.status, "running"),
+                  eq(tasks.execution_owner_token, params.executionOwnerToken),
+                ),
+              ),
+          ),
+        ),
+      )
+      .returning()
+      .get();
 
     return row ? formatProjectTask(row) : null;
   }
@@ -1037,23 +990,28 @@ export class ProjectTaskRepository extends BaseRepository {
     dispatchTaskId: string;
     detail: string;
   }): Promise<ProjectTask | null> {
-    const row = await this.runQuery<ProjectTaskRow>(
-      `UPDATE project_task
-       SET status = 'blocked',
-           blocked_reason = 'dispatch_failed',
-           blocked_detail = ?,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND project_id = ? AND dispatch_task_id = ?
-         AND status IN ('queued', 'running')
-       RETURNING *`,
-      [params.detail.slice(0, 500), params.taskId, params.projectId, params.dispatchTaskId],
-      true,
-    );
+    const row = await this.database
+      .update(projectTask)
+      .set({
+        status: "blocked",
+        blocked_reason: "dispatch_failed",
+        blocked_detail: params.detail.slice(0, 500),
+      })
+      .where(
+        and(
+          eq(projectTask.id, params.taskId),
+          eq(projectTask.project_id, params.projectId),
+          eq(projectTask.dispatch_task_id, params.dispatchTaskId),
+          inArray(projectTask.status, ["queued", "running"]),
+        ),
+      )
+      .returning()
+      .get();
 
     return row ? formatProjectTask(row) : null;
   }
 
   async deleteTask(taskId: string): Promise<void> {
-    await this.executeRun("DELETE FROM project_task WHERE id = ?", [taskId]);
+    await this.database.delete(projectTask).where(eq(projectTask.id, taskId));
   }
 }

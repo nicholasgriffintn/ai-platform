@@ -67,7 +67,7 @@ describe("UserSettingsRepository", () => {
     } as IEnv);
 
     vi.spyOn(repo as any, "executeRun").mockImplementation(async (_query, values) => {
-      storedApiKey = values[0];
+      storedApiKey = Array.isArray(values) ? String(values[0]) : "";
 
       return { success: true } as any;
     });

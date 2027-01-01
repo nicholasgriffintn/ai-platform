@@ -57,7 +57,7 @@ export async function deliverDelegationMessage(
     );
   }
 
-  return withThreadLockIfFree(
+  const delivered = await withThreadLockIfFree(
     { env: context.env, conversationId: handle.conversationId, kind: "user_message" },
     async (lease) => {
       await lease.assertOwned();
@@ -82,6 +82,8 @@ export async function deliverDelegationMessage(
       return true;
     },
   );
+
+  return delivered ?? false;
 }
 
 export async function deliverDelegationResult(

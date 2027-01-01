@@ -23,7 +23,7 @@
 		}
 	],
 	"toolkitSlug": "calendly",
-	"toolkitVersion": "20261018_00",
+	"toolkitVersion": "20261211_00",
 	"toolCount": 53,
 	"readToolCount": 34,
 	"writeToolCount": 19,
@@ -44,7 +44,8 @@
 		"scheduled_events:write",
 		"scheduling_links:write",
 		"user",
-		"user:read"
+		"user:read",
+		"users:read"
 	],
 	"operations": {
 		"read": [
@@ -122,14 +123,9 @@
 			"CALENDLY_WHO_AM_I"
 		],
 		"destructive": [
-			"CALENDLY_CANCEL_SCHEDULED_EVENT",
 			"CALENDLY_DELETE_INVITEE_DATA",
-			"CALENDLY_DELETE_INVITEE_NO_SHOW",
-			"CALENDLY_DELETE_ORGANIZATION_MEMBERSHIP",
 			"CALENDLY_DELETE_SCHEDULED_EVENT_DATA",
-			"CALENDLY_DELETE_WEBHOOK_SUBSCRIPTION",
-			"CALENDLY_REMOVE_USER_FROM_ORGANIZATION",
-			"CALENDLY_REVOKE_USER_S_ORGANIZATION_INVITATION"
+			"CALENDLY_DELETE_WEBHOOK_SUBSCRIPTION"
 		],
 		"idempotent": [
 			"CALENDLY_CANCEL_SCHEDULED_EVENT",

@@ -1,5 +1,5 @@
-import type { AIProvider } from "@ngriffin_uk/polychat-ai-providers";
 import { formatMessages, stringifyMessageContent } from "@ngriffin_uk/polychat-ai-providers";
+import type { AIProvider, ProviderResponse } from "@ngriffin_uk/polychat-ai-providers";
 import {
   parsePlatformChatModelId,
   PLATFORM_DEPLOYMENT_CHAT_PROVIDER,
@@ -26,7 +26,7 @@ export class DeploymentChatProvider implements AIProvider {
   name = PLATFORM_DEPLOYMENT_CHAT_PROVIDER;
   supportsStreaming = false;
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     const parsed = params.model ? parsePlatformChatModelId(params.model) : null;
 
     if (!parsed || parsed.kind !== "deployment") {
@@ -61,15 +61,12 @@ export class DeploymentChatProvider implements AIProvider {
       },
       async () => {
         const result = await invokeDeployment(repositories, deployment, {
-          messages: formatMessages(
-            this.name,
-            params.messages ?? [],
-            params.system_prompt,
-            params.model,
-          ).map((message) => ({
-            role: toRole(message.role),
-            content: stringifyMessageContent(message.content),
-          })),
+          messages: formatMessages(this, params.messages ?? [], params.system_prompt).map(
+            (message) => ({
+              role: toRole(message.role),
+              content: stringifyMessageContent(message.content),
+            }),
+          ),
           maxTokens: typeof params.max_tokens === "number" ? params.max_tokens : DEFAULT_MAX_TOKENS,
           temperature: typeof params.temperature === "number" ? params.temperature : 0.7,
           ...(typeof params.top_p === "number" ? { topP: params.top_p } : {}),

@@ -339,11 +339,7 @@ export async function publishPullRequestReview(
     metadata: { reviewId, completionId: completion.id, headSha: review.target.headSha },
   });
 
-  return {
-    review: await context.repositories
-      .get(ProjectTaskIntegrationRepository)
-      .getReview(review.id, projectId),
-  };
+  return { review: (await requireProjectReview(context, projectId, reviewId)).review };
 }
 
 export async function reconcileReviewPublication(
@@ -367,9 +363,5 @@ export async function reconcileReviewPublication(
     }
   }
 
-  return {
-    review: await context.repositories
-      .get(ProjectTaskIntegrationRepository)
-      .getReview(review.id, projectId),
-  };
+  return { review: (await requireProjectReview(context, projectId, reviewId)).review };
 }

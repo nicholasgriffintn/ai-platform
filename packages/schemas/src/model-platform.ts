@@ -384,7 +384,8 @@ export const deploymentPlanRequestSchema = z.object({
   contextLength: z.number().int().positive().max(1_048_576).default(8192),
   concurrency: z.number().int().positive().max(4096).default(8),
 });
-export type DeploymentPlanRequest = z.input<typeof deploymentPlanRequestSchema>;
+export type DeploymentPlanRequest = z.infer<typeof deploymentPlanRequestSchema>;
+export type DeploymentPlanRequestInput = z.input<typeof deploymentPlanRequestSchema>;
 
 export const deploymentPlanSchema = z.object({
   sizing: sizingEstimateSchema.nullable(),

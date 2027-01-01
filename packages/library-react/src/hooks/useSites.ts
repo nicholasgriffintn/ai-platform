@@ -26,9 +26,11 @@ import type {
   SiteTraceEntry,
 } from "@ngriffin_uk/polychat-schemas";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useStableCallback } from "@ngriffin_uk/polychat-utility-react";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { runSiteImageGeneration } from "../lib/sites/site-image-generation.js";
 
 export const SITES_QUERY_KEYS = {
@@ -38,15 +40,17 @@ export const SITES_QUERY_KEYS = {
     [...SITES_QUERY_KEYS.root, projectId, "site", id] as const,
 };
 
-export const useSites = (projectId?: string, options?: { enabled?: boolean }) =>
-  useQuery<SiteSummary[]>({
+export const sitesQueryOptions = (projectId?: string) =>
+  queryOptions<SiteSummary[]>({
     queryKey: SITES_QUERY_KEYS.list(projectId),
     queryFn: () => sitesService.list(projectId),
-    enabled: options?.enabled ?? true,
   });
 
-export const useSite = (id?: string, projectId?: string) =>
-  useQuery<SiteRecord>({
+export const useSites = (projectId?: string, options?: { enabled?: boolean }) =>
+  useQuery({ ...sitesQueryOptions(projectId), enabled: options?.enabled ?? true });
+
+export const siteQueryOptions = (id?: string, projectId?: string) =>
+  queryOptions<SiteRecord>({
     queryKey: SITES_QUERY_KEYS.detail(projectId, id),
     queryFn: () => {
       if (!id) {
@@ -55,11 +59,13 @@ export const useSite = (id?: string, projectId?: string) =>
 
       return sitesService.get(id, projectId);
     },
-    enabled: Boolean(id),
   });
 
-export const useSiteData = (site: SiteRecord | null, enabled = true) =>
-  useQuery<SiteDataResponse>({
+export const useSite = (id?: string, projectId?: string) =>
+  useQuery({ ...siteQueryOptions(id, projectId), enabled: Boolean(id) });
+
+export const siteDataQueryOptions = (site: SiteRecord | null) =>
+  queryOptions<SiteDataResponse>({
     queryKey: [
       ...SITES_QUERY_KEYS.detail(site?.projectId ?? undefined, site?.id),
       "data",
@@ -75,63 +81,64 @@ export const useSiteData = (site: SiteRecord | null, enabled = true) =>
         expectedRevision: site.revision,
       });
     },
+  });
+
+export const useSiteData = (site: SiteRecord | null, enabled = true) =>
+  useQuery({
+    ...siteDataQueryOptions(site),
     enabled: enabled && Boolean(site && Object.keys(site.project.dataBindings ?? {}).length),
   });
 
-export const useVerifySite = (site: SiteRecord | null) => {
-  const client = useQueryClient();
+export const useVerifySite = (site: SiteRecord | null) =>
+  useMutation(
+    typedMutationOptions<
+      SiteBrowserEvidence,
+      Error,
+      { pageId?: string; repair?: boolean; signal?: AbortSignal }
+    >({
+      mutationFn: async (request) => {
+        if (!site) {
+          throw new Error("Save the site first");
+        }
 
-  return useMutation<
-    SiteBrowserEvidence,
-    Error,
-    { pageId?: string; repair?: boolean; signal?: AbortSignal }
-  >({
-    mutationFn: async (request) => {
-      if (!site) {
-        throw new Error("Save the site first");
-      }
-
-      const result = await sitesService.verify(
-        site.id,
-        {
-          projectId: site.projectId ?? undefined,
-          expectedRevision: site.revision,
-          pageId: request.pageId,
-          repair: request.repair ?? false,
-        },
-        request.signal,
-      );
-
-      if (result.repairedFromRevision !== undefined) {
-        await client.invalidateQueries({
-          queryKey: SITES_QUERY_KEYS.detail(site.projectId ?? undefined, site.id),
-        });
-      }
-
-      return result;
-    },
-  });
-};
+        return sitesService.verify(
+          site.id,
+          {
+            projectId: site.projectId ?? undefined,
+            expectedRevision: site.revision,
+            pageId: request.pageId,
+            repair: request.repair ?? false,
+          },
+          request.signal,
+        );
+      },
+      meta: {
+        invalidates: (_request, { repairedFromRevision }) =>
+          site && repairedFromRevision !== undefined
+            ? [SITES_QUERY_KEYS.detail(site.projectId ?? undefined, site.id)]
+            : [],
+        awaitInvalidation: true,
+      },
+    }),
+  );
 
 export const useDeleteSite = (projectId?: string) => {
-  const queryClient = useQueryClient();
-
   return useMutation<void, Error, string>({
     mutationFn: (id) => sitesService.delete(id, projectId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: SITES_QUERY_KEYS.list(projectId) });
-    },
+    meta: { invalidates: [SITES_QUERY_KEYS.list(projectId)] },
   });
 };
 
 export const useBuildSite = () =>
   useMutation<SiteBuildResponse, Error, { id: string; request: SiteBuildRequest }>({
     mutationFn: ({ id, request }) => sitesService.build(id, request),
+    meta: { errorToast: "The sandbox build could not start" },
   });
 
 export const useOpenSitePullRequest = () =>
   useMutation<SitePullRequestResponse, Error, { id: string; request: SitePullRequestRequest }>({
     mutationFn: ({ id, request }) => sitesService.pullRequest(id, request),
+    meta: { errorToast: "The pull request could not be opened" },
   });
 
 export type SiteGenerationStatus =
@@ -224,11 +231,7 @@ export function useSiteGeneration({
   const documentRef = useRef<Record<string, unknown>>({});
   const projectRef = useRef<SiteProject | null>(initialSite?.project ?? null);
   const siteRef = useRef<SiteRecord | null>(initialSite ?? null);
-  const stateRef = useRef(state);
-
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
+  const readSiteId = useStableCallback(() => state.site?.id);
   const abortRef = useRef<AbortController | null>(null);
   const frameRef = useRef<number | null>(null);
   const patchCountRef = useRef(0);
@@ -510,7 +513,7 @@ export function useSiteGeneration({
   const persistEdits = useCallback(async () => {
     persistTimerRef.current = null;
 
-    const siteId = stateRef.current.site?.id;
+    const siteId = readSiteId();
     const pending = pendingEditsRef.current;
 
     if (!siteId || pending.patches.length === 0) {
@@ -533,7 +536,7 @@ export function useSiteGeneration({
     } catch (error) {
       setState((previous) => ({ ...previous, error: getErrorMessage(error, "Edit not saved") }));
     }
-  }, [projectId, queryClient]);
+  }, [projectId, queryClient, readSiteId]);
 
   const edit = useCallback(
     (patches: SitePatch[], summary: string) => {

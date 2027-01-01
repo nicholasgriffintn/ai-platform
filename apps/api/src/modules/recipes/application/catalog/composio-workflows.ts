@@ -1,9 +1,9 @@
-import { configuredComposioToolkits } from "@ngriffin_uk/polychat-ai-integrations";
+import { requireConfiguredComposioToolkit } from "@ngriffin_uk/polychat-ai-integrations";
 
-import type { CatalogRecipe } from "./shared";
 import { RECIPE_CONNECTOR_TOOL, preferredConnectorsField, reviewInstructionsField } from "./shared";
+import type { CatalogRecipe } from "./shared";
 
-type ConfiguredComposioProvider = keyof typeof configuredComposioToolkits;
+type ConfiguredComposioProvider = string;
 
 interface WorkflowSpec {
   id: string;
@@ -17,7 +17,7 @@ interface WorkflowSpec {
 }
 
 function selectWorkflowOperations(provider: ConfiguredComposioProvider): string[] {
-  return configuredComposioToolkits[provider].operations.map((operation) => operation.id);
+  return requireConfiguredComposioToolkit(provider).operations.map((operation) => operation.id);
 }
 
 function createWorkflowRecipe(spec: WorkflowSpec): CatalogRecipe {
@@ -33,8 +33,8 @@ function createWorkflowRecipe(spec: WorkflowSpec): CatalogRecipe {
     integrations: spec.providers.map((provider) => ({
       id: provider,
       providerId: provider,
-      name: configuredComposioToolkits[provider].name,
-      description: configuredComposioToolkits[provider].description,
+      name: requireConfiguredComposioToolkit(provider).name,
+      description: requireConfiguredComposioToolkit(provider).description,
       requiresConnection: true,
       connectionGroup: "services",
       operationIds: selectWorkflowOperations(provider),

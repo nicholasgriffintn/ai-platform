@@ -4,6 +4,7 @@ import type {
 } from "@ngriffin_uk/polychat-component-account";
 import { useChatStore } from "@ngriffin_uk/polychat-library-client";
 import {
+  typedMutationOptions,
   useAddProjectCapability,
   useCapabilityCatalog,
   capabilityCatalogQueryKey,
@@ -25,7 +26,7 @@ import type {
 } from "@ngriffin_uk/polychat-schemas";
 import { EMPTY_MODEL_CONFIG } from "@ngriffin_uk/polychat-schemas";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -71,7 +72,6 @@ export function useTeammateEditorController({
 }: TeammateEditorControllerOptions): TeammateEditorController {
   const isCreate = teammateId === NEW_TEAMMATE_ID;
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const currentUserId = useChatStore((state) => state.user?.id);
   const teammateQuery = useTeammate(isCreate ? undefined : teammateId);
   const modelsQuery = useModels();
@@ -80,6 +80,26 @@ export function useTeammateEditorController({
   const workspacesQuery = useWorkspaces();
   const publishMutation = usePublishTeammateToWorkspace();
   const addProjectCapability = useAddProjectCapability();
+  const attachToProject = useMutation(
+    typedMutationOptions({
+      mutationFn: ({
+        targetProjectId,
+        capabilityId,
+      }: {
+        targetProjectId: string;
+        capabilityId: string;
+      }) =>
+        addProjectCapability.mutateAsync({
+          projectId: targetProjectId,
+          input: { kind: "teammate", capabilityId, configuration: {} },
+        }),
+      meta: {
+        errorToast: "Created the teammate but could not attach it to this project.",
+        invalidates: ({ targetProjectId }) => [capabilityCatalogQueryKey(targetProjectId)],
+        awaitInvalidation: true,
+      },
+    }),
+  );
   const {
     createTeammate,
     isCreatingTeammate,
@@ -112,17 +132,9 @@ export function useTeammateEditorController({
       );
 
       if (projectId) {
-        try {
-          await addProjectCapability.mutateAsync({
-            projectId,
-            input: { kind: "teammate", capabilityId: created.id, configuration: {} },
-          });
-          await queryClient.invalidateQueries({ queryKey: capabilityCatalogQueryKey(projectId) });
-        } catch (error) {
-          toast.error(
-            getErrorMessage(error, "Created the teammate but could not attach it to this project."),
-          );
-        }
+        await attachToProject
+          .mutateAsync({ targetProjectId: projectId, capabilityId: created.id })
+          .catch(() => undefined);
       }
 
       toast.success("Teammate created");

@@ -1,4 +1,5 @@
 import type {
+  ProjectTask,
   ProjectTaskSource,
   ProjectTaskStatus,
   ToolPermission,
@@ -58,6 +59,7 @@ const baseTask = {
   createdByUserId: 7,
   assigneeUserId: null,
   runnerIdentityUserId: null,
+  originConversationId: null,
   conversationId: null,
   goalId: null,
   dispatchTaskId: null,
@@ -74,7 +76,9 @@ const baseTask = {
 
 function createContext(
   overrides: {
-    task?: Partial<typeof baseTask>;
+    task?: Partial<Omit<typeof baseTask, "blockedReason">> & {
+      blockedReason?: ProjectTask["blockedReason"];
+    };
     flow?: string | null;
     role?: string;
     memberships?: Record<number, boolean>;

@@ -6,16 +6,14 @@ import type {
   UserPetsPage,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestBlob, requestJson, resource } from "./resource.js";
-
-const pets = resource<UserPet>("/pets");
+import { requestApi, requestApiBlob } from "./openapi-client.js";
 
 export function fetchUserPets(after?: string): Promise<UserPetsPage> {
-  return pets.list({ after });
+  return requestApi("get", "/pets", { query: { after } });
 }
 
 export function fetchUserPet(petId: string): Promise<UserPet> {
-  return pets.get(petId);
+  return requestApi("get", "/pets/{pet_id}", { path: { pet_id: petId } });
 }
 
 export interface CreateUserPetInput {
@@ -44,25 +42,25 @@ export function createUserPet(input: CreateUserPetInput): Promise<UserPet> {
     formData.append("prompt", input.prompt);
   }
 
-  return requestJson<UserPet>(pets.path, "POST", formData);
+  return requestApi("post", "/pets", { body: formData });
 }
 
 export function importUserPet(url: string): Promise<UserPet> {
-  return pets.collectionAction<UserPet>("import", { url });
+  return requestApi("post", "/pets/import", { body: { url } });
 }
 
 export function fetchUserPetSheet(petId: string): Promise<Blob> {
-  return requestBlob(`${pets.path}/${encodeURIComponent(petId)}/sheet`);
+  return requestApiBlob("/pets/{pet_id}/sheet", { path: { pet_id: petId } });
 }
 
-export function deleteUserPet(petId: string): Promise<void> {
-  return pets.delete(petId);
+export async function deleteUserPet(petId: string): Promise<void> {
+  await requestApi("delete", "/pets/{pet_id}", { path: { pet_id: petId } });
 }
 
 export function generatePetImage(prompt: string, name: string): Promise<GeneratedPetImage> {
-  return pets.collectionAction<GeneratedPetImage>("generate", { name, prompt });
+  return requestApi("post", "/pets/generate", { body: { name, prompt } });
 }
 
 export function generatePetPoses(prompt: string, seed: number): Promise<GeneratedPetPoses> {
-  return pets.collectionAction<GeneratedPetPoses>("poses", { prompt, seed });
+  return requestApi("post", "/pets/poses", { body: { prompt, seed } });
 }

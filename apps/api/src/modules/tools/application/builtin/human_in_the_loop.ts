@@ -166,7 +166,7 @@ export const ask_user: ApiToolDefinition = {
       name: "ask_user",
       status: "pending",
       content:
-        parsed.data.length === 1
+        parsed.data.length === 1 && parsed.data[0]
           ? parsed.data[0].prompt
           : `Waiting for answers to ${parsed.data.length} questions.`,
       data: {

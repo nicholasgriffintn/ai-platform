@@ -19,10 +19,6 @@ import { toTelegramReaction } from "./telegram-reactions";
 
 const TELEGRAM_SECRET_HEADER = "x-telegram-bot-api-secret-token";
 
-/**
- * Telegram does not sign requests. It echoes a secret token chosen when the webhook is
- * registered, so that token is the only thing proving the request came from Telegram.
- */
 export class TelegramChannelAdapter implements WebhookChannelAdapter {
   readonly id = "telegram" as const;
   readonly label = "Telegram";

@@ -1,5 +1,10 @@
-import { anonymousCreditActor, userCreditActor } from "@ngriffin_uk/polychat-ai-billing";
 import {
+  anonymousCreditActor,
+  userCreditActor,
+  type CreditActor,
+} from "@ngriffin_uk/polychat-ai-billing";
+import {
+  recordOffPlatformUsageResponseSchema,
   recordOffPlatformUsageRequestSchema,
   usageBalanceResponseSchema,
   usageEventsQuerySchema,
@@ -8,6 +13,7 @@ import {
   usageSummaryResponseSchema,
   workspaceUsageSummaryResponseSchema,
 } from "@ngriffin_uk/polychat-schemas";
+import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { Hono } from "hono";
 import z from "zod/v4";
 
@@ -19,6 +25,22 @@ import {
   recordOffPlatformUsage,
 } from "~/modules/usage/application/reports";
 import { getWorkspaceUsageSummary } from "~/modules/usage/application/workspace-reports";
+import type { AnonymousUser, IUser } from "~/types";
+
+function requestCreditActor(
+  user?: IUser | null,
+  anonymousUser?: AnonymousUser | null,
+): CreditActor {
+  if (user?.id) {
+    return userCreditActor(user.id);
+  }
+
+  if (!anonymousUser?.id) {
+    throw new AssistantError("Authentication required", ErrorType.AUTHENTICATION_ERROR);
+  }
+
+  return anonymousCreditActor(anonymousUser.id);
+}
 
 const app = new Hono();
 
@@ -30,11 +52,7 @@ defineSingleton(app, { path: "/balance", tags: ["usage"] }, (balance) => {
     querySchema: usageSummaryQuerySchema,
     responses: { 200: { description: "Credit balance", schema: usageBalanceResponseSchema } },
     handler: ({ query, serviceContext, user, anonymousUser }) =>
-      getUsageBalance(
-        serviceContext,
-        user?.id ? userCreditActor(user.id) : anonymousCreditActor(anonymousUser?.id),
-        query.period,
-      ),
+      getUsageBalance(serviceContext, requestCreditActor(user, anonymousUser), query.period),
   });
 });
 
@@ -73,6 +91,7 @@ defineResource(app, { path: "/events", idParam: "event_id", tags: ["usage"] }, (
       description:
         "Records a zero-cost ledger event for a model that ran outside the hosted service.",
       bodySchema: recordOffPlatformUsageRequestSchema,
+      responses: { 200: { description: "Recorded", schema: recordOffPlatformUsageResponseSchema } },
       handler: ({ body, serviceContext, user }) =>
         recordOffPlatformUsage(serviceContext, user.id, body),
     });

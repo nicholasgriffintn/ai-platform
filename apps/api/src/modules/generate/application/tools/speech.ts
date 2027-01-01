@@ -1,4 +1,5 @@
 import { extendPreservingAccessors } from "@ngriffin_uk/polychat-utility-core";
+import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
 import { handleTextToSpeech } from "~/modules/audio/application/speech";
@@ -23,6 +24,12 @@ export const create_speech: ApiToolDefinition = extendPreservingAccessors<
       lang: lang?.slice(0, 2),
     });
 
-    return Array.isArray(response) ? response[0] : response;
+    const result = Array.isArray(response) ? response[0] : response;
+
+    if (!result) {
+      throw new AssistantError("No speech was generated", ErrorType.PROVIDER_ERROR);
+    }
+
+    return result;
   },
 });

@@ -1,7 +1,26 @@
 import type { AgeCheckResult } from "@ngriffin_uk/polychat-schemas";
+import { hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
+import { and, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { session, user, userCredential } from "~/infrastructure/database/schema";
+import { keepValue } from "~/infrastructure/database/sql";
+import { userColumns } from "~/infrastructure/database/user-storage";
 import type { User } from "~/types";
+
+export type UserChanges = Partial<Omit<typeof user.$inferInsert, "id">>;
+
+export interface NewUser {
+  email: string;
+  username?: string | null;
+  name?: string | null;
+  avatar_url?: string | null;
+  company?: string | null;
+  location?: string | null;
+  bio?: string | null;
+  twitter_username?: string | null;
+  site?: string | null;
+}
 
 export type CumulativeUsageCounter = "message_count";
 
@@ -14,15 +33,22 @@ export class UserRepository extends BaseRepository {
     providerId: string,
     providerUserId: string,
   ): Promise<User | null> {
-    const result = this.runQuery<User>(
-      `SELECT u.* FROM user u
-       JOIN user_credential oa ON u.id = oa.user_id AND oa.kind = 'oauth'
-       WHERE oa.provider = ? AND oa.external_id = ?`,
-      [providerId, providerUserId],
-      true,
-    );
+    const result = await this.database
+      .select(userColumns)
+      .from(user)
+      .innerJoin(
+        userCredential,
+        and(eq(user.id, userCredential.user_id), eq(userCredential.kind, "oauth")),
+      )
+      .where(
+        and(
+          eq(userCredential.provider, providerId),
+          eq(userCredential.external_id, providerUserId),
+        ),
+      )
+      .get();
 
-    return result;
+    return result ?? null;
   }
 
   public async getUserByGithubId(githubId: string): Promise<User | null> {
@@ -30,46 +56,46 @@ export class UserRepository extends BaseRepository {
   }
 
   public async getUserBySessionId(sessionId: string): Promise<User | null> {
-    const result = this.runQuery<User>(
-      `SELECT u.* FROM user u
-       JOIN session s ON u.id = s.user_id
-       WHERE s.id = ? AND s.expires_at > datetime('now')`,
-      [sessionId],
-      true,
-    );
+    const result = await this.database
+      .select(userColumns)
+      .from(user)
+      .innerJoin(session, eq(user.id, session.user_id))
+      .where(and(eq(session.id, sessionId), gt(session.expires_at, sql`datetime('now')`)))
+      .get();
 
-    return result;
+    return result ?? null;
   }
 
   public async getUserById(userId: number): Promise<User | null> {
-    const { query, values } = this.buildSelectQuery("user", { id: userId });
-
-    return this.runQuery<User>(query, values, true);
+    return (
+      (await this.database.select(userColumns).from(user).where(eq(user.id, userId)).get()) ?? null
+    );
   }
 
   public async getUserByEmail(email: string): Promise<User | null> {
-    const { query, values } = this.buildSelectQuery("user", { email });
-
-    return this.runQuery<User>(query, values, true);
+    return (
+      (await this.database.select(userColumns).from(user).where(eq(user.email, email)).get()) ??
+      null
+    );
   }
 
-  public async updateUser(userId: number, userData: Record<string, unknown>): Promise<void> {
-    const fieldsToUpdate = Object.keys(userData).filter((key) => key !== "id");
-
-    const result = this.buildUpdateQuery("user", userData, fieldsToUpdate, "id = ?", [userId]);
-
-    if (!result) {
+  public async updateUser(userId: number, changes: UserChanges): Promise<void> {
+    if (!hasDefinedValue(changes)) {
       return;
     }
 
-    await this.executeRun(result.query, result.values);
+    await this.database.update(user).set(changes).where(eq(user.id, userId));
   }
 
   public async recordAgeCheck(userId: number, result: AgeCheckResult): Promise<User | null> {
-    await this.executeRun(
-      "UPDATE user SET age_check = ?, age_checked_at = ? WHERE id = ? AND age_check IS NULL",
-      [result, new Date().toISOString(), userId],
-    );
+    await this.database
+      .update(user)
+      .set({
+        age_check: result,
+        age_checked_at: new Date().toISOString(),
+        updated_at: keepValue(user.updated_at),
+      })
+      .where(and(eq(user.id, userId), isNull(user.age_check)));
 
     return this.getUserById(userId);
   }
@@ -79,98 +105,66 @@ export class UserRepository extends BaseRepository {
     increments: UsageCounterIncrements,
     occurredAt: Date = new Date(),
   ): Promise<User | null> {
-    const assignments: string[] = [];
-    const values: unknown[] = [];
-    const timestamp = occurredAt.toISOString();
+    const changes: Partial<Record<CumulativeUsageCounter, SQL>> = {};
 
     for (const counter of CUMULATIVE_USAGE_COUNTERS) {
       const amount = increments[counter];
 
-      if (!amount) {
-        continue;
+      if (amount) {
+        changes[counter] = sql`COALESCE(${user[counter]}, 0) + ${amount}`;
       }
-
-      assignments.push(`${counter} = COALESCE(${counter}, 0) + ?`);
-      values.push(amount);
     }
 
-    if (assignments.length === 0) {
+    if (!hasDefinedValue(changes)) {
       return this.getUserById(userId);
     }
 
-    assignments.push("last_active_at = ?", "updated_at = datetime('now')");
-    values.push(timestamp, userId);
+    const updated = await this.database
+      .update(user)
+      .set({ ...changes, last_active_at: occurredAt.toISOString() })
+      .where(eq(user.id, userId))
+      .returning(userColumns)
+      .get();
 
-    return this.runQuery<User>(
-      `UPDATE user SET ${assignments.join(", ")} WHERE id = ? RETURNING *`,
-      values,
-      true,
-    );
+    return updated ?? null;
   }
 
-  public async createUser(userData: Record<string, unknown>): Promise<User | null> {
-    const result = this.runQuery<User>(
-      `INSERT INTO user (
-         name, 
-         avatar_url, 
-         email, 
-         github_username,
-         company,
-         location,
-         bio,
-         twitter_username,
-         site,
-         created_at, 
-         updated_at
-       ) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-       RETURNING *`,
-      [
-        userData.name || null,
-        userData.avatar_url || null,
-        userData.email,
-        userData.username || null,
-        userData.company || null,
-        userData.location || null,
-        userData.bio || null,
-        userData.twitter_username || null,
-        userData.site || null,
-      ],
-      true,
-    );
+  public async createUser(userData: NewUser): Promise<User | null> {
+    const result = await this.database
+      .insert(user)
+      .values({
+        name: userData.name || null,
+        avatar_url: userData.avatar_url || null,
+        email: userData.email,
+        github_username: userData.username || null,
+        company: userData.company || null,
+        location: userData.location || null,
+        bio: userData.bio || null,
+        twitter_username: userData.twitter_username || null,
+        site: userData.site || null,
+        created_at: sql`datetime('now')`,
+        updated_at: sql`datetime('now')`,
+      })
+      .returning(userColumns)
+      .get();
 
-    return result;
+    return result ?? null;
   }
 
-  public async updateUserWithGithubData(
-    userId: number,
-    userData: Record<string, unknown>,
-  ): Promise<void> {
-    await this.executeRun(
-      `UPDATE user 
-       SET 
-         github_username = ?,
-         name = COALESCE(?, name),
-         avatar_url = COALESCE(?, avatar_url),
-         company = COALESCE(?, company),
-         location = COALESCE(?, location),
-         bio = COALESCE(?, bio),
-         twitter_username = COALESCE(?, twitter_username),
-         site = COALESCE(?, site),
-         updated_at = datetime('now')
-       WHERE id = ?`,
-      [
-        userData.username,
-        userData.name || null,
-        userData.avatar_url || null,
-        userData.company || null,
-        userData.location || null,
-        userData.bio || null,
-        userData.twitter_username || null,
-        userData.site || null,
-        userId,
-      ],
-    );
+  public async updateUserWithGithubData(userId: number, userData: NewUser): Promise<void> {
+    await this.database
+      .update(user)
+      .set({
+        github_username: userData.username,
+        name: sql`COALESCE(${userData.name || null}, ${user.name})`,
+        avatar_url: sql`COALESCE(${userData.avatar_url || null}, ${user.avatar_url})`,
+        company: sql`COALESCE(${userData.company || null}, ${user.company})`,
+        location: sql`COALESCE(${userData.location || null}, ${user.location})`,
+        bio: sql`COALESCE(${userData.bio || null}, ${user.bio})`,
+        twitter_username: sql`COALESCE(${userData.twitter_username || null}, ${user.twitter_username})`,
+        site: sql`COALESCE(${userData.site || null}, ${user.site})`,
+      })
+      .where(eq(user.id, userId));
   }
 
   public async createOauthAccount(
@@ -178,19 +172,22 @@ export class UserRepository extends BaseRepository {
     providerId: string,
     providerUserId: string,
   ): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO user_credential (kind, provider, external_id, user_id)
-       VALUES ('oauth', ?, ?, ?)`,
-      [providerId, providerUserId, userId],
-    );
+    await this.database.insert(userCredential).values({
+      kind: "oauth",
+      provider: providerId,
+      external_id: providerUserId,
+      user_id: userId,
+    });
   }
 
   public async getUserByStripeCustomerId(customerId: string): Promise<User | null> {
-    const { query, values } = this.buildSelectQuery("user", {
-      stripe_customer_id: customerId,
-    });
-
-    return this.runQuery<User>(query, values, true);
+    return (
+      (await this.database
+        .select(userColumns)
+        .from(user)
+        .where(eq(user.stripe_customer_id, customerId))
+        .get()) ?? null
+    );
   }
 
   public async createOrUpdateGithubUser(userData: {

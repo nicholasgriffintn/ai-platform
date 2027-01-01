@@ -111,6 +111,14 @@ export async function executeComputerControl(
   }
 
   if (requiresTakeover) {
+    if (!toolContext.toolCallId) {
+      throw new AssistantError(
+        "Computer takeover needs a tool call to resume",
+        ErrorType.PARAMS_ERROR,
+        400,
+      );
+    }
+
     await releaseTeammateComputerAgentLease({ context, contextId, runId, runAttempt });
     const reason =
       args.operation === "request_takeover"

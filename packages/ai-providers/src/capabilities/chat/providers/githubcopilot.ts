@@ -2,6 +2,7 @@ import { randomHex, randomUUIDLike } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
 type CopilotTokenCache = {
@@ -15,6 +16,7 @@ export class GithubCopilotProvider extends BaseProvider {
   name = "github-copilot";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = compatibleAdapter;
 
   private readonly userAgent = "GitHubCopilotChat/0.8.0";
   private readonly editorPluginVersion = "copilot-chat/0.8.0";

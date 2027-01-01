@@ -4,7 +4,6 @@ import {
   MEMORY_REFLECTION_TASK_TYPE,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { SCHEDULES } from "~/config/schedules";
 import { evaluateServerFlag, taskFlags } from "~/modules/experiments/application";
 import { d1WritesAllowed } from "~/modules/infra/application/write-breaker";
 import { defineSchedule, type AppWorkflows } from "~/modules/queue/application/workflows";
@@ -21,7 +20,7 @@ export function registerMemoryQueue(workflows: AppWorkflows): void {
   workflows.on(MEMORY_IMPORT_TASK_TYPE, memoryImport);
 
   workflows.every(
-    SCHEDULES.MEMORIES_SYNTHESIS,
+    "0 2 * * *",
     defineSchedule({
       name: "memory-synthesis",
       enabledWhen: async (env) =>

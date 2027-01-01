@@ -134,6 +134,17 @@ export class RecipeComposioTriggerRepository extends BaseRepository {
     return result.meta?.changes ?? 0;
   }
 
+  async markExternalTriggerError(externalTriggerId: string, lastError: string): Promise<number> {
+    const result = await this.executeRun(
+      `UPDATE event_subscription
+			 SET status = 'error', last_error = ?
+			 WHERE broker = 'composio' AND external_trigger_id = ?`,
+      [lastError, externalTriggerId],
+    );
+
+    return result.meta?.changes ?? 0;
+  }
+
   async updateStatus(
     triggerId: string,
     userId: number,

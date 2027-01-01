@@ -77,6 +77,10 @@ export class ModelGovernanceRepository extends BaseRepository<Pick<IEnv, "DB">> 
     );
     const [first, ...rest] = inserts;
 
+    if (!first) {
+      return [];
+    }
+
     return (await this.database.batch([first, ...rest])).flat();
   }
 
@@ -171,7 +175,7 @@ export class ModelGovernanceRepository extends BaseRepository<Pick<IEnv, "DB">> 
       ),
     ]);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async createDecision(input: {
@@ -208,7 +212,7 @@ export class ModelGovernanceRepository extends BaseRepository<Pick<IEnv, "DB">> 
       )
       .returning(modelDecision);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async getDecision(workspaceId: string, decisionId: string): Promise<ModelDecisionRecord | null> {

@@ -1,4 +1,7 @@
 import {
+  succeededResponseSchema,
+  listSchema,
+  sandboxEnvironmentVariableSchema,
   addProjectCapabilitySchema,
   createProjectFromStarterRequestSchema,
   createProjectFromTemplateRequestSchema,
@@ -100,6 +103,7 @@ defineResource(app, { idParam: "project_id", tags: ["projects"] }, (projects) =>
       auth: true,
       summary: "Archive a project",
       paramSchema: projectParamsSchema,
+      responses: { 200: { description: "Done", schema: succeededResponseSchema } },
       handler: ({ serviceContext, params }) => archiveProject(serviceContext, params.project_id),
     });
 
@@ -137,6 +141,12 @@ defineResource(app, { idParam: "project_id", tags: ["projects"] }, (projects) =>
       summary: "List project environment variable names",
       description: "Values are write-only; the list carries names and metadata.",
       paramSchema: projectParamsSchema,
+      responses: {
+        200: {
+          description: "Variable names",
+          schema: listSchema(sandboxEnvironmentVariableSchema),
+        },
+      },
       handler: async ({ serviceContext, params }) =>
         listPageOf(
           (await listProjectEnvironmentVariables(serviceContext, params.project_id)).variables,

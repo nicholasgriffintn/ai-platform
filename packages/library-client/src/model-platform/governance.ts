@@ -21,21 +21,23 @@ import type {
   TrainingContentSummary,
   WorkspaceAuditRecord,
 } from "@ngriffin_uk/polychat-schemas";
-import { toQueryString } from "@ngriffin_uk/polychat-utility-core";
 
-import { platformRequest, segment, workspacePath } from "./request.js";
+import { requestApi } from "../openapi-client.js";
 
 export function getModelsOverview(
   workspaceId: string,
   projectId?: string,
 ): Promise<ModelsOverview> {
-  return platformRequest(
-    workspacePath(workspaceId, `/overview${toQueryString({ project_id: projectId })}`),
-  );
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/overview", {
+    path: { workspace_id: workspaceId },
+    query: { project_id: projectId },
+  });
 }
 
 export function listModelProviders(workspaceId: string): Promise<ProviderCatalogueResponse> {
-  return platformRequest(workspacePath(workspaceId, "/providers"));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/providers", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function checkModelProvider(
@@ -43,10 +45,11 @@ export function checkModelProvider(
   provider: ModelProviderId,
   input: SaveModelConnectionRequest,
 ): Promise<ConnectionCheck> {
-  return platformRequest(workspacePath(workspaceId, `/providers/${segment(provider)}/check`), {
-    method: "POST",
-    body: input,
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/providers/{provider_id}/check",
+    { path: { workspace_id: workspaceId, provider_id: provider }, body: input },
+  );
 }
 
 export function saveModelProvider(
@@ -54,8 +57,8 @@ export function saveModelProvider(
   provider: ModelProviderId,
   input: SaveModelConnectionRequest,
 ): Promise<ModelConnection> {
-  return platformRequest(workspacePath(workspaceId, `/providers/${segment(provider)}`), {
-    method: "PATCH",
+  return requestApi("patch", "/model_platform/workspaces/{workspace_id}/providers/{provider_id}", {
+    path: { workspace_id: workspaceId, provider_id: provider },
     body: input,
   });
 }
@@ -64,54 +67,61 @@ export function deleteModelProvider(
   workspaceId: string,
   provider: ModelProviderId,
 ): Promise<{ deleted: boolean }> {
-  return platformRequest(workspacePath(workspaceId, `/providers/${segment(provider)}`), {
-    method: "DELETE",
+  return requestApi("delete", "/model_platform/workspaces/{workspace_id}/providers/{provider_id}", {
+    path: { workspace_id: workspaceId, provider_id: provider },
   });
 }
 
 export function getModelPermissions(workspaceId: string): Promise<ModelPermissions> {
-  return platformRequest(workspacePath(workspaceId, "/permissions"));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/permissions", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function getMyModelPermissions(workspaceId: string): Promise<MyModelPermissions> {
-  return platformRequest(workspacePath(workspaceId, "/permissions/me"));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/permissions/me", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function saveModelPermissions(
   workspaceId: string,
   input: SaveModelPermissionsRequest,
 ): Promise<ModelPermissions> {
-  return platformRequest(workspacePath(workspaceId, "/permissions"), {
-    method: "PATCH",
+  return requestApi("patch", "/model_platform/workspaces/{workspace_id}/permissions", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
 
 export function getModelSpend(workspaceId: string): Promise<SpendSummary> {
-  return platformRequest(workspacePath(workspaceId, "/spend"));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/spend", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function saveModelBudget(
   workspaceId: string,
   input: SaveBudgetRequest,
 ): Promise<ModelBudget> {
-  return platformRequest(workspacePath(workspaceId, "/budgets"), { method: "PATCH", body: input });
+  return requestApi("patch", "/model_platform/workspaces/{workspace_id}/budgets", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export async function deleteModelBudget(workspaceId: string, projectId?: string): Promise<void> {
-  await platformRequest(
-    workspacePath(workspaceId, `/budgets${toQueryString({ project_id: projectId })}`),
-    {
-      method: "DELETE",
-    },
-  );
+  await requestApi("delete", "/model_platform/workspaces/{workspace_id}/budgets", {
+    path: { workspace_id: workspaceId },
+    query: { project_id: projectId },
+  });
 }
 
 export async function listSpendRequests(workspaceId: string): Promise<SpendRequest[]> {
   return (
-    await platformRequest<{ requests: SpendRequest[] }>(
-      workspacePath(workspaceId, "/spend_requests"),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/spend_requests", {
+      path: { workspace_id: workspaceId },
+    })
   ).requests;
 }
 
@@ -120,10 +130,11 @@ export function resolveSpendRequest(
   requestId: string,
   input: ResolveSpendRequest,
 ): Promise<SpendRequest> {
-  return platformRequest(workspacePath(workspaceId, `/spend_requests/${segment(requestId)}`), {
-    method: "PATCH",
-    body: input,
-  });
+  return requestApi(
+    "patch",
+    "/model_platform/workspaces/{workspace_id}/spend_requests/{request_id}",
+    { path: { workspace_id: workspaceId, request_id: requestId }, body: input },
+  );
 }
 
 export async function listModelAudit(
@@ -131,16 +142,19 @@ export async function listModelAudit(
   params: Partial<ModelAuditQuery> = {},
 ): Promise<WorkspaceAuditRecord[]> {
   return (
-    await platformRequest<{ events: WorkspaceAuditRecord[] }>(
-      workspacePath(workspaceId, `/audit${toQueryString(params)}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/audit", {
+      path: { workspace_id: workspaceId },
+      query: params,
+    })
   ).events;
 }
 
 export function exportModelInventory(
   workspaceId: string,
 ): Promise<{ generatedAt: string; items: ModelInventoryItem[] }> {
-  return platformRequest(workspacePath(workspaceId, "/inventory"));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/inventory", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function revokeModelVersion(
@@ -148,10 +162,11 @@ export function revokeModelVersion(
   versionId: string,
   input: RevokeVersionRequest,
 ): Promise<RevocationResult> {
-  return platformRequest(workspacePath(workspaceId, `/versions/${segment(versionId)}/revoke`), {
-    method: "POST",
-    body: input,
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/versions/{version_id}/revoke",
+    { path: { workspace_id: workspaceId, version_id: versionId }, body: input },
+  );
 }
 
 export function exportModelBom(
@@ -159,29 +174,31 @@ export function exportModelBom(
   versionId: string,
   params: { format: BomFormat; routeId?: string },
 ): Promise<Record<string, unknown>> {
-  return platformRequest(
-    workspacePath(
-      workspaceId,
-      `/versions/${segment(versionId)}/bom${toQueryString({
-        format: params.format,
-        route_id: params.routeId,
-      })}`,
-    ),
-  );
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/versions/{version_id}/bom", {
+    path: { workspace_id: workspaceId, version_id: versionId },
+    query: {
+      format: params.format,
+      route_id: params.routeId,
+    },
+  });
 }
 
 export function exportModelCard(
   workspaceId: string,
   versionId: string,
 ): Promise<{ markdown: string }> {
-  return platformRequest(workspacePath(workspaceId, `/versions/${segment(versionId)}/card`));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/versions/{version_id}/card", {
+    path: { workspace_id: workspaceId, version_id: versionId },
+  });
 }
 
 export function exportTrainingContentSummary(
   workspaceId: string,
   versionId: string,
 ): Promise<TrainingContentSummary> {
-  return platformRequest(
-    workspacePath(workspaceId, `/versions/${segment(versionId)}/training_content`),
+  return requestApi(
+    "get",
+    "/model_platform/workspaces/{workspace_id}/versions/{version_id}/training_content",
+    { path: { workspace_id: workspaceId, version_id: versionId } },
   );
 }

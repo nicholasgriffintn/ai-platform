@@ -14,10 +14,6 @@ import {
 } from "@ngriffin_uk/polychat-schemas";
 import { claimUniqueSlug, hashSeed, slugify } from "@ngriffin_uk/polychat-utility-core";
 
-/**
- * One entry per rich experience. Entries with a `capabilityId` are also published as apps a
- * project or person can enable; entries without one are always available alongside them.
- */
 export interface ExperienceDefinition {
   id: string;
   entry: AppEntry;

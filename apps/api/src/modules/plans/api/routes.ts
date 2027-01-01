@@ -1,9 +1,9 @@
 import {
-  apiResponseSchema,
+  planSchema,
+  planRecordSchema,
   listPageOf,
   planCreditsUpdateSchema,
   planParamsSchema,
-  planResponseSchema,
   plansResponseSchema,
 } from "@ngriffin_uk/polychat-schemas";
 import { Hono } from "hono";
@@ -27,7 +27,7 @@ defineResource(app, { idParam: "plan_id", tags: ["plans"] }, (plans) => {
       auth: false,
       summary: "Get a subscription plan",
       paramSchema: planParamsSchema,
-      responses: { 200: { description: "The plan", schema: planResponseSchema } },
+      responses: { 200: { description: "The plan", schema: planSchema } },
       handler: ({ params, serviceContext }) => getPlanDetails(serviceContext.env, params.plan_id),
     });
 
@@ -40,7 +40,7 @@ defineResource(app, { idParam: "plan_id", tags: ["plans"] }, (plans) => {
     middleware: [requireStrictAdmin],
     paramSchema: planParamsSchema,
     bodySchema: planCreditsUpdateSchema,
-    responses: { 200: { description: "Plan updated", schema: apiResponseSchema } },
+    responses: { 200: { description: "Plan updated", schema: planRecordSchema } },
     handler: ({ body, params, serviceContext }) =>
       updatePlanCredits(serviceContext.env, params.plan_id, body),
   });

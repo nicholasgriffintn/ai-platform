@@ -23,7 +23,7 @@
 		}
 	],
 	"toolkitSlug": "todoist",
-	"toolkitVersion": "20260731_00",
+	"toolkitVersion": "20261201_00",
 	"toolCount": 76,
 	"readToolCount": 41,
 	"writeToolCount": 35,
@@ -171,9 +171,7 @@
 			"TODOIST_DELETE_SECTION2",
 			"TODOIST_DELETE_TASK",
 			"TODOIST_DELETE_UPLOAD",
-			"TODOIST_REMOVE_SHARED_LABEL_V1",
-			"TODOIST_SYNC",
-			"TODOIST_UPDATE_WORKSPACE_LOGO"
+			"TODOIST_SYNC"
 		],
 		"idempotent": [
 			"TODOIST_ARCHIVE_PROJECT2",

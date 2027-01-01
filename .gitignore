@@ -170,9 +170,8 @@ dist
 
 .dev.vars
 .wrangler/
+worker-configuration.d.ts
 wrangler.toml
-wrangler.json
-!apps/app/wrangler.jsonc
 
 purge-keys.json
 
@@ -199,3 +198,6 @@ TestResults/
 
 .tmp
 __pycache__/
+
+apps/mobile/**/.build
+apps/mobile/**/.swiftpm

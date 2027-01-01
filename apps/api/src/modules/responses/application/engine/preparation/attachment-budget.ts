@@ -20,17 +20,17 @@ export async function fitMarkdownAttachments(
   const fitted = [...attachments];
   let total = fitted.reduce((sum, attachment) => sum + attachmentTokens(attachment), 0);
   const largestFirst = fitted
-    .map((attachment, index) => ({ index, tokens: attachmentTokens(attachment) }))
+    .map((attachment, index) => ({ attachment, index, tokens: attachmentTokens(attachment) }))
     .sort((left, right) => right.tokens - left.tokens);
 
-  for (const { index, tokens } of largestFirst) {
+  for (const { attachment, index, tokens } of largestFirst) {
     if (total <= budgetTokens) {
       break;
     }
 
-    const markdown = await digest(fitted[index]);
+    const markdown = await digest(attachment);
 
-    fitted[index] = { ...fitted[index], markdown };
+    fitted[index] = { ...attachment, markdown };
     total += estimateTextTokens(markdown) - tokens;
   }
 

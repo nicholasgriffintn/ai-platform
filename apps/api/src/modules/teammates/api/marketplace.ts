@@ -1,5 +1,13 @@
 import { authorise } from "@ngriffin_uk/polychat-library-policy";
 import {
+  installedSharedTeammateSchema,
+  teammateUninstalledResponseSchema,
+  sharedTeammateListSchema,
+  sharedTeammateSchema,
+  deletedResponseSchema,
+  teammateRatingSchema,
+  teammateFeaturedResponseSchema,
+  teammateRatingListSchema,
   listPageOf,
   queryBooleanSchema,
   moderateTeammateSchema,
@@ -14,6 +22,7 @@ import {
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
+import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { defineResource } from "~/infrastructure/http/resource";
 import type { HonoLike } from "~/infrastructure/http/routeBuilder";
 import { requireAdmin, requireStrictAdmin } from "~/middleware/adminMiddleware";
@@ -44,7 +53,7 @@ const listingsQuerySchema = sharedTeammateFiltersSchema.extend({
 });
 
 function requireSucceeded<TData>(result: { success: boolean; error?: string; data?: TData }) {
-  if (!result.success) {
+  if (!result.success || result.data === undefined) {
     throw new AssistantError(
       result.error ?? "The listing could not be changed",
       ErrorType.PARAMS_ERROR,
@@ -53,6 +62,16 @@ function requireSucceeded<TData>(result: { success: boolean; error?: string; dat
   }
 
   return result.data;
+}
+
+async function requireSharedTeammate(context: ServiceContext, listingId: string) {
+  const listing = await getSharedTeammateById(context, listingId);
+
+  if (!listing) {
+    throw new AssistantError("Shared teammate not found", ErrorType.NOT_FOUND, 404);
+  }
+
+  return listing;
 }
 
 export function defineMarketplace(app: HonoLike): void {
@@ -66,6 +85,9 @@ export function defineMarketplace(app: HonoLike): void {
           auth: true,
           summary: "Install a shared teammate",
           paramSchema: listingParamsSchema,
+          responses: {
+            200: { description: "The installed teammate", schema: installedSharedTeammateSchema },
+          },
           handler: ({ serviceContext, params, user }) =>
             installSharedTeammate(serviceContext, params.listing_id, user.id),
         })
@@ -73,6 +95,9 @@ export function defineMarketplace(app: HonoLike): void {
           auth: true,
           summary: "Uninstall a shared teammate",
           paramSchema: listingParamsSchema,
+          responses: {
+            200: { description: "Uninstalled", schema: teammateUninstalledResponseSchema },
+          },
           handler: async ({ serviceContext, params, user }) => {
             await uninstallSharedTeammate(serviceContext, params.listing_id, user.id);
 
@@ -87,6 +112,7 @@ export function defineMarketplace(app: HonoLike): void {
           description:
             "Published teammates, newest first. Filter by category, tags, search, featured or the source teammate. Categories and popular tags come back with the page. Admins pass review=true for every listing, public or not.",
           querySchema: listingsQuerySchema,
+          responses: { 200: { description: "Listings", schema: sharedTeammateListSchema } },
           handler: async ({ serviceContext, query, user }) => {
             if (query.review) {
               if (!authorise("platform.admin", { role: user?.role ?? "", strict: false }).allowed) {
@@ -131,6 +157,7 @@ export function defineMarketplace(app: HonoLike): void {
           auth: true,
           summary: "Share a teammate",
           bodySchema: shareTeammateSchema,
+          responses: { 200: { description: "The listing", schema: sharedTeammateSchema } },
           handler: ({ serviceContext, body, user }) =>
             shareTeammate(
               serviceContext,
@@ -147,31 +174,27 @@ export function defineMarketplace(app: HonoLike): void {
           auth: "user-or-anonymous",
           summary: "Get a shared teammate",
           paramSchema: listingParamsSchema,
-          handler: async ({ serviceContext, params }) => {
-            const listing = await getSharedTeammateById(serviceContext, params.listing_id);
-
-            if (!listing) {
-              throw new AssistantError("Shared teammate not found", ErrorType.NOT_FOUND, 404);
-            }
-
-            return listing;
-          },
+          responses: { 200: { description: "The listing", schema: sharedTeammateSchema } },
+          handler: ({ serviceContext, params }) =>
+            requireSharedTeammate(serviceContext, params.listing_id),
         })
         .update({
           auth: true,
           summary: "Update a shared teammate",
           paramSchema: listingParamsSchema,
           bodySchema: updateSharedTeammateSchema,
+          responses: { 200: { description: "The listing", schema: sharedTeammateSchema } },
           handler: async ({ serviceContext, params, body, user }) => {
             await updateSharedTeammate(serviceContext, params.listing_id, body, user.id);
 
-            return getSharedTeammateById(serviceContext, params.listing_id);
+            return requireSharedTeammate(serviceContext, params.listing_id);
           },
         })
         .delete({
           auth: true,
           summary: "Stop sharing a teammate",
           paramSchema: listingParamsSchema,
+          responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
           handler: async ({ serviceContext, params, user }) => {
             await deleteSharedTeammate(serviceContext, params.listing_id, user.id);
 
@@ -183,6 +206,7 @@ export function defineMarketplace(app: HonoLike): void {
           summary: "Rate a shared teammate",
           paramSchema: listingParamsSchema,
           bodySchema: rateTeammateSchema,
+          responses: { 200: { description: "The rating", schema: teammateRatingSchema } },
           handler: ({ serviceContext, params, body, user }) =>
             rateSharedTeammate(
               serviceContext,
@@ -199,6 +223,9 @@ export function defineMarketplace(app: HonoLike): void {
           middleware: [requireStrictAdmin],
           paramSchema: listingParamsSchema,
           bodySchema: setTeammateFeaturedSchema,
+          responses: {
+            200: { description: "The listing state", schema: teammateFeaturedResponseSchema },
+          },
           handler: async ({ serviceContext, params, body, user }) =>
             requireSucceeded(
               await setTeammateFeaturedStatus({
@@ -217,6 +244,7 @@ export function defineMarketplace(app: HonoLike): void {
           middleware: [requireAdmin],
           paramSchema: listingParamsSchema,
           bodySchema: moderateTeammateSchema,
+          responses: { 200: { description: "The listing state", schema: moderateTeammateSchema } },
           handler: async ({ serviceContext, params, body, user }) =>
             requireSucceeded(
               await moderateTeammate({
@@ -235,6 +263,7 @@ export function defineMarketplace(app: HonoLike): void {
         summary: "List a listing's ratings",
         paramSchema: listingParamsSchema,
         querySchema: teammateRatingsSchema,
+        responses: { 200: { description: "Ratings", schema: teammateRatingListSchema } },
         handler: async ({ serviceContext, params, query }) =>
           listPageOf(
             await getSharedTeammateRatings(serviceContext, params.listing_id, query.limit),

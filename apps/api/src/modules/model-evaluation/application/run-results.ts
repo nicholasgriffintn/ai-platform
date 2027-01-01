@@ -130,9 +130,7 @@ function summarise(
 
   for (const grader of graders) {
     scores[grader.metric] = summariseScores(
-      results.flatMap((result) =>
-        result.scores[grader.metric] === undefined ? [] : [result.scores[grader.metric]],
-      ),
+      results.flatMap((result) => result.scores[grader.metric] ?? []),
     );
   }
 
@@ -180,8 +178,9 @@ async function recordRunEvidence(
         candidate.scores[primaryMetric] !== undefined,
     );
 
-    if (baseline) {
-      const baselineScore = baseline.scores[primaryMetric];
+    const baselineScore = baseline?.scores[primaryMetric];
+
+    if (baseline && baselineScore) {
       const drifted = isMeaningfullyLower(primary, baselineScore);
 
       evidence.push({

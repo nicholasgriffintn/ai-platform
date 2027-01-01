@@ -2,7 +2,9 @@ import {
   listPageOf,
   type Environment,
   type EnvironmentAction,
+  type EnvironmentActionResult,
   type EnvironmentKind,
+  type EnvironmentRemoval,
   type ListPage,
 } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
@@ -67,7 +69,7 @@ export async function listEnvironments(
   kind?: EnvironmentKind,
 ): Promise<ListPage<Environment>> {
   if (kind && kind !== "machine") {
-    return listPageOf([], (environment) => environment.id);
+    return listPageOf<Environment>([], (environment) => environment.id);
   }
 
   const machines = await listMachines(scope.context, scope.user.id);
@@ -95,7 +97,7 @@ export async function removeEnvironment(
   scope: EnvironmentScope,
   id: string,
   kind?: EnvironmentKind,
-): Promise<unknown> {
+): Promise<EnvironmentRemoval> {
   const { definition } = await resolve(scope, id, kind);
 
   if (!definition.remove) {
@@ -110,7 +112,7 @@ export async function actOnEnvironment(
   id: string,
   action: EnvironmentAction,
   kind?: EnvironmentKind,
-): Promise<unknown> {
+): Promise<EnvironmentActionResult> {
   const { definition } = await resolve(scope, id, kind);
 
   if (!definition.act || !definition.actions.has(action.action)) {

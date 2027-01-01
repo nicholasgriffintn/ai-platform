@@ -1,28 +1,18 @@
 import Foundation
+import PolychatAPI
 
-struct DiscoverSettings: Decodable, Equatable {
-    let enabled: Bool
-    let timezone: String?
-    let curate: String
-    let listen: Bool?
-    let evening: Bool?
-    let episode: String?
+typealias DiscoverSettings = Components.Schemas.DiscoverSettings
+
+typealias DiscoverFollow = Components.Schemas.DiscoverFollow
+
+extension DiscoverFollow: @retroactive Identifiable {
+    public var id: String { notebookId }
 }
 
-struct DiscoverFollow: Decodable, Equatable, Identifiable {
-    let notebookId: String
-    let topic: String
+typealias DiscoverBriefLine = Components.Schemas.DiscoverBriefLine
 
-    var id: String { notebookId }
-}
-
-struct DiscoverBriefLine: Decodable, Equatable, Identifiable {
-    let kind: String
-    let label: String
-    let text: String
-    let href: String?
-
-    var id: String { "\(label):\(text)" }
+extension DiscoverBriefLine: @retroactive Identifiable {
+    public var id: String { "\(label):\(text)" }
 
     var systemImage: String {
         switch kind {
@@ -36,11 +26,10 @@ struct DiscoverBriefLine: Decodable, Equatable, Identifiable {
     }
 }
 
-struct DiscoverOutlet: Decodable, Equatable, Identifiable {
-    let source: String
-    let url: String
+typealias DiscoverOutlet = Components.Schemas.DiscoverCard.AlsoInPayloadPayload
 
-    var id: String { url }
+extension DiscoverOutlet: @retroactive Identifiable {
+    public var id: String { url }
     var name: String { Self.name(from: source) }
     var link: URL? { URLDisplay.webURL(url) }
 
@@ -53,29 +42,9 @@ struct DiscoverOutlet: Decodable, Equatable, Identifiable {
     }
 }
 
-struct DiscoverCard: Decodable, Equatable, Identifiable {
-    let id: String
-    let kind: String
-    let topic: String?
-    let title: String?
-    let angle: String?
-    let prompt: String?
-    let url: String?
-    let source: String?
-    let summary: String?
-    let detail: String?
-    let when: String?
-    let `where`: String?
-    let question: String?
-    let premise: String?
-    let href: String?
-    let reason: String
-    let coverId: String?
-    let sourceId: String?
-    let imageUrl: String?
-    let discussionUrl: String?
-    let alsoIn: [DiscoverOutlet]?
+typealias DiscoverCard = Components.Schemas.DiscoverCard
 
+extension DiscoverCard: @retroactive Identifiable {
     var headline: String { question ?? title ?? "" }
 
     var section: DiscoverSection {
@@ -145,32 +114,13 @@ enum DiscoverSection: CaseIterable {
     }
 }
 
-struct DiscoverInterest: Decodable, Equatable {
-    let topic: String
-    let reason: String
-}
+typealias DiscoverInterest = Components.Schemas.DiscoverInterest
 
-struct DiscoverEdition: Decodable, Equatable {
-    let id: String
-    let date: String
-    let greeting: String
-    let interests: [DiscoverInterest]?
-    let brief: [DiscoverBriefLine]
-    let cards: [DiscoverCard]
-    var feedback: [String: [String]]
-    var listenSourceId: String?
-    let weekSourceId: String?
-    let edition: String?
-    let episodeId: String?
-    let episodeOverBudget: Bool?
-    let episodeFailed: Bool?
-}
+typealias DiscoverEdition = Components.Schemas.DiscoverEdition
 
-struct DiscoverEditionSummary: Decodable, Equatable, Identifiable {
-    let id: String
-    let date: String
-    let edition: String
+typealias DiscoverEditionSummary = Components.Schemas.DiscoverEditionSummary
 
+extension DiscoverEditionSummary: @retroactive Identifiable {
     var isEvening: Bool { edition == "evening" }
 
     var day: Date? {
@@ -196,53 +146,15 @@ struct DiscoverEditionSummary: Decodable, Equatable, Identifiable {
     }()
 }
 
-struct DiscoverFollowRequest: Encodable {
-    let topic: String
-}
+typealias DiscoverResponse = Components.Schemas.DiscoverResponse
 
-struct DiscoverUnfollowResponse: Decodable {
-    let notebookId: String
-}
+typealias DiscoverRefreshResponse = Components.Schemas.DiscoverRefreshResponse
 
-struct DiscoverResponse: Decodable, Equatable {
-    let settings: DiscoverSettings
-    var edition: DiscoverEdition?
-    let editions: [DiscoverEditionSummary]
-    var follows: [DiscoverFollow]
-    let windDownId: String?
-    var dayProfile: DiscoverDayProfile? = nil
-    var now: DiscoverNow? = nil
-    var feed: DiscoverFeedPage? = nil
-    var briefings: [DiscoverAudioRelease]? = nil
-}
+typealias DiscoverFeedbackRequest = Components.Schemas.DiscoverFeedbackRequest
 
-struct DiscoverRefreshResponse: Decodable {
-    let status: String
-    let taskId: String?
-}
+typealias DiscoverFeedbackResponse = Components.Schemas.DiscoverFeedbackResponse
 
-struct DiscoverFeedbackRequest: Encodable {
-    let editionId: String
-    let cardId: String
-    let signal: String
-}
-
-struct DiscoverFeedbackResponse: Decodable {
-    let cardId: String
-    let signals: [String]
-}
-
-struct DiscoverSettingsRequest: Encodable {
-    var enabled: Bool?
-    var timezone: String?
-    var listen: Bool?
-    var evening: Bool?
-}
-
-enum DiscoverRecording: String {
-    case listen
-    case week
-}
+typealias DiscoverRecording = Components.Schemas.DiscoverEditionRecording
 
 enum DiscoverMediaItem: String, Identifiable, CaseIterable {
     case episode
@@ -279,63 +191,27 @@ struct DiscoverMediaState: Equatable {
     var isWorking = false
 }
 
-struct DiscoverEpisode: Decodable, Equatable {
-    struct Shot: Decodable, Equatable {
-        let image: Bool
-    }
+typealias DiscoverEpisode = Components.Schemas.DiscoverEpisode
+typealias DiscoverEpisodeChapter = Components.Schemas.DiscoverEpisodeChapter
 
-    struct Scene: Decodable, Equatable {
-        let title: String
-        let caption: String?
-        let shots: [Shot]
-    }
+extension DiscoverEpisodeChapter {
+    var isReady: Bool { status == "ready" }
 
-    struct Timing: Decodable, Equatable {
-        let start: Double
-        let end: Double
-    }
-
-    struct Chapter: Decodable, Equatable {
-        let title: String
-        let scenes: [Scene]
-        let status: String
-        let timings: [Timing]
-
-        var isReady: Bool { status == "ready" }
-
-        func shot(at seconds: Double) -> (scene: Int, shot: Int) {
-            let current = timings.firstIndex { seconds < $0.end }
-            let sceneIndex = current ?? max(0, timings.count - 1)
-            guard scenes.indices.contains(sceneIndex), timings.indices.contains(sceneIndex) else {
-                return (0, 0)
-            }
-            let timing = timings[sceneIndex]
-            let shots = max(1, scenes[sceneIndex].shots.count)
-            let shotSeconds = max(1, (timing.end - timing.start) / Double(shots))
-            let shot = min(shots - 1, max(0, Int((seconds - timing.start) / shotSeconds)))
-            return (sceneIndex, shot)
+    func shot(at seconds: Double) -> (scene: Int, shot: Int) {
+        let current = timings.firstIndex { seconds < $0.end }
+        let sceneIndex = current ?? max(0, timings.count - 1)
+        guard scenes.indices.contains(sceneIndex), timings.indices.contains(sceneIndex) else {
+            return (0, 0)
         }
+        let timing = timings[sceneIndex]
+        let shots = max(1, scenes[sceneIndex].shots.count)
+        let shotSeconds = max(1, (timing.end - timing.start) / Double(shots))
+        let shot = min(shots - 1, max(0, Int((seconds - timing.start) / shotSeconds)))
+        return (sceneIndex, shot)
     }
+}
 
-    struct Resume: Codable, Equatable {
-        let chapter: Int
-        let seconds: Double
-    }
-
-    struct Progress: Decodable, Equatable {
-        let furthest: Double
-        let resume: Resume?
-    }
-
-    let id: String
-    let title: String
-    let recap: String
-    let topic: String
-    let part: Int
-    let parts: Int
-    let chapters: [Chapter]
-    let progress: Progress?
-
+extension DiscoverEpisode {
     func watchedFraction(chapter index: Int, seconds: Double) -> Double {
         let lengths = chapters.map { $0.timings.last?.end ?? 0 }
         let total = lengths.reduce(0, +)
@@ -344,12 +220,11 @@ struct DiscoverEpisode: Decodable, Equatable {
     }
 }
 
-struct DiscoverEpisodeProgressRequest: Encodable {
-    let fraction: Double
-    let resume: DiscoverEpisode.Resume
-}
+typealias DiscoverEpisodeProgressRequest = Components.Schemas.DiscoverEpisodeProgress
 
-struct DiscoverWindDown: Decodable, Equatable {
+typealias DiscoverWindDown = Components.Schemas.DiscoverWindDown
+
+extension DiscoverWindDown {
     struct Kind: Identifiable {
         let id: String
         let title: String
@@ -374,46 +249,16 @@ struct DiscoverWindDown: Decodable, Equatable {
         kinds.first { $0.id == id }?.title ?? id
     }
 
-    struct Step: Decodable, Equatable {
-        let text: String
-        let pauseSeconds: Int
-        let audio: Bool
-    }
-
-    let id: String
-    let kind: String
-    let minutes: Int
-    let title: String
-    let steps: [Step]
-    let status: String
-    let bed: String?
-    let ambient: Bool?
-    let topic: String?
-    let part: Int?
-    let parked: [String]?
-
     var isSoundOnly: Bool { kind == "sound" }
-    var sceneBed: String { bed ?? "night" }
-    var isReady: Bool { isSoundOnly ? ambient == true : steps.first?.audio == true }
+    var sceneBed: String { bed }
+    var isReady: Bool { isSoundOnly ? ambient : steps.first?.audio == true }
 }
 
-struct DiscoverWindDownRequest: Encodable {
-    var kind: String
-    var minutes: Int
-    var bed: String?
-    var aboutToday: Bool?
-    var topic: String?
-    var notes: String?
-}
+typealias DiscoverWindDownRequest = Components.Schemas.CreateDiscoverWindDown
 
-struct DiscoverWindDownTonight: Decodable, Equatable {
-    let kind: String
-    let minutes: Int
-    let bed: String
-    let topic: String?
-    let reason: String
-    let readBack: Bool
+typealias DiscoverWindDownTonight = Components.Schemas.DiscoverWindDownTonight
 
+extension DiscoverWindDownTonight {
     func request(aboutToday: Bool) -> DiscoverWindDownRequest {
         DiscoverWindDownRequest(
             kind: kind,
@@ -425,27 +270,18 @@ struct DiscoverWindDownTonight: Decodable, Equatable {
     }
 }
 
-struct DiscoverListenResponse: Decodable {
-    let sourceId: String?
-}
+typealias DiscoverListenResponse = Components.Schemas.DiscoverListenResponse
 
-struct MediaSource: Decodable, Equatable {
-    struct File: Decodable, Equatable {
-        let mimeType: String?
-    }
+typealias MediaSource = Components.Schemas.Source
 
-    struct Metadata: Decodable, Equatable {
-        let listen: SourceListen?
-    }
-
-    let id: String
-    let title: String
-    let status: String
-    let file: File?
-    let metadata: Metadata?
-
+extension MediaSource {
     var isPlayable: Bool { status == "available" && file != nil }
-    var listen: SourceListen? { metadata?.listen }
+
+    var listen: SourceListen? {
+        guard let value = metadata.additionalProperties["listen"]?.value else { return nil }
+
+        return JSONObjectDecoding.decode(SourceListen.self, from: value)
+    }
 }
 
 struct SourceListen: Decodable, Equatable {
@@ -470,29 +306,4 @@ struct SourceListen: Decodable, Equatable {
     }
 }
 
-struct DiscoverHealthSummary: Codable, Equatable {
-    let date: String
-    let sleepMinutes: Int?
-    let mindfulMinutes: Int?
-    let exerciseMinutes: Int?
-    var stepsToday: Int? = nil
-    var restingHeartRate: Int? = nil
-    var restingHeartRateUsual: Int? = nil
-    var heartRateVariability: Int? = nil
-    var heartRateVariabilityUsual: Int? = nil
-    var observedAt: String? = nil
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(date, forKey: .date)
-        try container.encode(sleepMinutes, forKey: .sleepMinutes)
-        try container.encode(mindfulMinutes, forKey: .mindfulMinutes)
-        try container.encode(exerciseMinutes, forKey: .exerciseMinutes)
-        try container.encode(stepsToday, forKey: .stepsToday)
-        try container.encode(restingHeartRate, forKey: .restingHeartRate)
-        try container.encode(restingHeartRateUsual, forKey: .restingHeartRateUsual)
-        try container.encode(heartRateVariability, forKey: .heartRateVariability)
-        try container.encode(heartRateVariabilityUsual, forKey: .heartRateVariabilityUsual)
-        try container.encode(observedAt, forKey: .observedAt)
-    }
-}
+typealias DiscoverHealthSummary = Components.Schemas.DiscoverHealthSummary

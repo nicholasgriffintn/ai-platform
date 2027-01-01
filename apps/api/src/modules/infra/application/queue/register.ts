@@ -1,6 +1,5 @@
 import { INFRA_RECONCILIATION_TASK_TYPE } from "@ngriffin_uk/polychat-schemas";
 
-import { SCHEDULES } from "~/config/schedules";
 import { defineSchedule, type AppWorkflows } from "~/modules/queue/application/workflows";
 
 import { checkD1WriteBreaker } from "../write-breaker";
@@ -11,7 +10,7 @@ export function registerInfraQueue(workflows: AppWorkflows): void {
   workflows.register(INFRA_RECONCILIATION_TASK_TYPE, new InfraReconciliationHandler());
 
   workflows.every(
-    SCHEDULES.INFRA_RECONCILIATION,
+    "0 4 * * *",
     defineSchedule({
       name: "infra-reconciliation",
       run: ({ env }) => scheduleInfraReconciliation(env),
@@ -19,7 +18,7 @@ export function registerInfraQueue(workflows: AppWorkflows): void {
   );
 
   workflows.every(
-    SCHEDULES.D1_WRITE_BREAKER,
+    "*/15 * * * *",
     defineSchedule({
       name: "d1-write-breaker",
       run: async ({ env }) => {

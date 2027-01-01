@@ -49,10 +49,12 @@ import type {
   UpdateTeammateInput,
   UploadFileType,
   UpsertTeammateConnectionGrant,
+  GeneratedSpeech,
+  SubscriptionStatus,
 } from "@ngriffin_uk/polychat-schemas";
 
 import { useChatStore } from "./chatStore.js";
-import { AudioService, type SpeechGenerationResponse } from "./services/audio-service.js";
+import { AudioService } from "./services/audio-service.js";
 import {
   ConversationsService,
   type ConversationUpdateRequest,
@@ -64,7 +66,7 @@ import { PolyService } from "./services/poly-service.js";
 import { ResearchService } from "./services/research-service.js";
 import { ResponsesService, type CreateResponseParams } from "./services/responses-service.js";
 import { SubscriptionService } from "./services/subscription-service.js";
-import { TeammateService } from "./services/teammate-service.js";
+import { TeammateService, type SharedTeammateFilters } from "./services/teammate-service.js";
 import { UploadService, type UploadFileOptions } from "./services/upload-service.js";
 import { type AccountExportPart, UserService } from "./services/user-service.js";
 import type { ConversationShare } from "./shared-conversation.js";
@@ -87,16 +89,16 @@ class ApiService {
   private researchService: ResearchService;
 
   private constructor() {
-    this.conversationsService = new ConversationsService(getHeaders);
+    this.conversationsService = new ConversationsService();
     this.responsesService = new ResponsesService(getHeaders);
-    this.audioService = new AudioService(getHeaders);
+    this.audioService = new AudioService();
     this.teammateService = new TeammateService();
-    this.userService = new UserService(getHeaders);
-    this.machineService = new MachineService(getHeaders);
-    this.polyService = new PolyService(getHeaders);
-    this.deviceAuthorisationService = new DeviceAuthorisationService(getHeaders);
+    this.userService = new UserService();
+    this.machineService = new MachineService();
+    this.polyService = new PolyService();
+    this.deviceAuthorisationService = new DeviceAuthorisationService();
     this.subscriptionService = new SubscriptionService();
-    this.uploadService = new UploadService(getHeaders);
+    this.uploadService = new UploadService();
     this.researchService = new ResearchService();
   }
 
@@ -198,10 +200,7 @@ class ApiService {
     request: ItemReactionRequest,
   ): Promise<MessageReaction[]> => this.conversationsService.reactToItem(conversationId, request);
 
-  generateSpeech = (
-    input: string,
-    options?: { store?: boolean },
-  ): Promise<SpeechGenerationResponse> => {
+  generateSpeech = (input: string, options?: { store?: boolean }): Promise<GeneratedSpeech> => {
     return this.audioService.generateSpeech(input, options);
   };
 
@@ -368,15 +367,7 @@ class ApiService {
     return this.teammateService.publishTeammateToWorkspace(teammateId, workspaceId);
   };
 
-  listSharedTeammates = (params?: {
-    category?: string;
-    tags?: string[];
-    search?: string;
-    featured?: boolean;
-    limit?: number;
-    offset?: number;
-    sort_by?: string;
-  }): Promise<SharedTeammateSummary[]> => {
+  listSharedTeammates = (params?: SharedTeammateFilters): Promise<SharedTeammateSummary[]> => {
     return this.teammateService.listSharedTeammates(params);
   };
 
@@ -523,7 +514,7 @@ class ApiService {
     return this.userService.deleteApiKey(keyId);
   };
 
-  getSubscription = (): Promise<any> => {
+  getSubscription = (): Promise<SubscriptionStatus | null> => {
     return this.subscriptionService.getSubscription();
   };
 

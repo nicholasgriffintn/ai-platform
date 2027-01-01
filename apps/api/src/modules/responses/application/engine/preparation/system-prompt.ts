@@ -9,7 +9,7 @@ import type {
   Goal,
   SkillAvailability,
 } from "@ngriffin_uk/polychat-schemas";
-import { readOptionalString } from "@ngriffin_uk/polychat-utility-core";
+import { readOptionalString, utcCalendarDate } from "@ngriffin_uk/polychat-utility-core";
 
 import type { Repositories } from "~/infrastructure/database/repositories";
 import type { CapabilityMap } from "~/modules/assistant-capabilities/domain/capability-map";
@@ -27,14 +27,14 @@ import {
 import { TeammateGroupRepository } from "~/modules/teammates/infrastructure/TeammateGroupRepository";
 import { TeammateRepository } from "~/modules/teammates/infrastructure/TeammateRepository";
 import type { ProjectChatContext } from "~/modules/workspaces/application/chatContext";
-import type { CoreChatOptions, MemoryScope, Message } from "~/types";
+import type { ChatTurnOptions, MemoryScope, Message } from "~/types";
 
 import type { RunMemoryDocument } from "./memory-scope";
 
 const logger = getLogger({ prefix: "services/chat/preparation/system-prompt" });
 
 export interface BuildSystemPromptParams {
-  options: CoreChatOptions;
+  options: ChatTurnOptions;
   repositories: Repositories;
   sanitisedMessages: Message[];
   finalMessage: string;
@@ -332,7 +332,7 @@ export async function buildSystemPrompt({
       input: finalMessage,
       model: primaryModel,
       provider: options.provider,
-      date: new Date().toISOString().split("T")[0],
+      date: utcCalendarDate(new Date()),
       location,
       mode,
       verbosity,

@@ -3,7 +3,7 @@ import { canonicalJson } from "@ngriffin_uk/polychat-utility-core";
 export function encodeConnectorReplayScope(scope: {
   provider: string;
   runId: string;
-  completionId: string;
+  completionId: string | null;
   connectedAccountId?: string | null;
   recipeId?: string | null;
   installationId?: string | null;

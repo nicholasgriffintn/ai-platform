@@ -1,7 +1,7 @@
 import type { AsyncInvocationMetadata } from "@ngriffin_uk/polychat-ai-providers";
 import { PENDING } from "@ngriffin_uk/polychat-ai-workflows";
 import { ownsResource } from "@ngriffin_uk/polychat-library-policy";
-import { isRecord } from "@ngriffin_uk/polychat-utility-core";
+import { isRecord, readTrimmedString } from "@ngriffin_uk/polychat-utility-core";
 import { z } from "zod/v4";
 
 import { getChatProvider } from "~/infrastructure/providers/capabilities/chat";
@@ -21,6 +21,8 @@ export const sourceGenerationPolling = definePoll({
     userId: z.number(),
     modelId: z.string().optional(),
   }),
+  delaysSeconds: [5, 10, 20, 30, 30],
+  maxAttempts: 120,
   check: async (data, { env }) => {
     const context = await loadUserContext(env, data.userId);
 
@@ -53,16 +55,17 @@ export const sourceGenerationPolling = definePoll({
       return { status: "error", message: "Provider does not support async invocation status" };
     }
 
+    const version = readTrimmedString(asyncInvocation.context?.version) ?? "";
     const resolvedModel = await resolveExecutableModelForRequest({
       env,
       user: context.requireUser(),
-      model: data.modelId || asyncInvocation.context?.version || "",
+      model: data.modelId || version,
       provider: asyncInvocation.provider || "replicate",
     });
     const result = await provider.getAsyncInvocationStatus(
       asyncInvocation,
       {
-        model: asyncInvocation.context?.version || "",
+        model: version,
         env,
         messages: [],
         completion_id: data.sourceId,

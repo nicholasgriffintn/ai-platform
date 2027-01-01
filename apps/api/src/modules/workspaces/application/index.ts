@@ -364,7 +364,6 @@ export async function deleteWorkspace(context: ServiceContext, workspaceId: stri
     .listWorkspaceOutputRoots(workspaceId);
 
   for (const output of outputRoots) {
-    // Delete through the capability-aware path before workspace cascades discard provider and R2 IDs.
     await deleteOutput(context, user.id, output.id);
   }
 

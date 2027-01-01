@@ -8,7 +8,7 @@
       "ignoreDependencies": ["@mlc-ai/web-llm"]
     },
     "apps/api": {
-      "entry": ["scripts/**/*.mjs"],
+      "entry": ["scripts/**/*.mjs", "src/openapi/export.ts"],
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["zod-to-json-schema"]
     },
@@ -28,8 +28,8 @@
       "project": ["src/**/*.{ts,tsx,css}"]
     },
     "packages/*": {
-      "entry": ["src/index.{ts,tsx}"],
-      "project": ["src/**/*.{ts,tsx}"]
+      "entry": ["src/index.{ts,tsx}", "scripts/**/*.mjs"],
+      "project": ["src/**/*.{ts,tsx}", "!src/generated/**"]
     },
     "packages/library-policy": {
       "project": ["src/**/*.ts"],

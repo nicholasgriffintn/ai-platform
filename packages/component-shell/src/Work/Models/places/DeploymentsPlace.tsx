@@ -14,7 +14,7 @@ import {
 } from "@ngriffin_uk/polychat-library-react";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { CreateAliasDialog } from "../flows/CreateAliasDialog.js";
 import { DeployDialog } from "../flows/DeployDialog.js";
 import { useModelsScope } from "../ModelsScope.js";
@@ -45,7 +45,7 @@ function RoutesSection() {
             selectedRouteId={selected?.id}
             onSelect={(route) => setSelectedRouteId(route.id)}
             onRetire={(route) =>
-              void runWithToast("Route retired", () => mutations.retireRoute.mutateAsync(route.id))
+              void toastOnSuccess("Route retired", mutations.retireRoute.mutateAsync(route.id))
             }
           />
         )}

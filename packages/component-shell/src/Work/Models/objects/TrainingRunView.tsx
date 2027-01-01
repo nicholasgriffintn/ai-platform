@@ -12,7 +12,7 @@ import { useModelPlatformMutations, useTrainingRun } from "@ngriffin_uk/polychat
 import { ACTIVE_TRAINING_RUN_STATUSES } from "@ngriffin_uk/polychat-schemas";
 import { formatRelativeTime, formatUsd } from "@ngriffin_uk/polychat-utility-core";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { ModelsSection } from "../ModelsSection.js";
 import { ModelObjectPage } from "./ModelObjectPage.js";
@@ -53,9 +53,7 @@ function RunBody({ runId }: { runId: string }) {
             variant="destructive"
             disabled={mutations.cancelRun.isPending || run.status === "cancelling"}
             onClick={() =>
-              void runWithToast("Cancellation requested", () =>
-                mutations.cancelRun.mutateAsync(run.id),
-              )
+              void toastOnSuccess("Cancellation requested", mutations.cancelRun.mutateAsync(run.id))
             }
           >
             Cancel

@@ -3,7 +3,7 @@ import {
   shouldEnableCaptcha,
   useCaptchaStore,
 } from "@ngriffin_uk/polychat-library-client";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy } from "react";
 
 const HCaptchaVerifierLazy = lazy(() =>
   import("./HCaptchaVerifier").then((d) => ({
@@ -12,18 +12,7 @@ const HCaptchaVerifierLazy = lazy(() =>
 );
 
 export const CaptchaProvider = ({ children }: { children: React.ReactNode }) => {
-  const { captchaToken, setCaptchaToken, setIsVerified } = useCaptchaStore();
-
-  const handleVerify = (token: string) => {
-    setCaptchaToken(token);
-    setIsVerified(true);
-  };
-
-  useEffect(() => {
-    if (!captchaToken) {
-      setIsVerified(false);
-    }
-  }, [captchaToken, setIsVerified]);
+  const setCaptchaToken = useCaptchaStore((state) => state.setCaptchaToken);
 
   if (!CAPTCHA_SITE_KEY) {
     return children;
@@ -34,7 +23,7 @@ export const CaptchaProvider = ({ children }: { children: React.ReactNode }) => 
       {children}
       {shouldEnableCaptcha() && (
         <Suspense fallback={null}>
-          <HCaptchaVerifierLazy siteKey={CAPTCHA_SITE_KEY} onVerify={handleVerify} />
+          <HCaptchaVerifierLazy siteKey={CAPTCHA_SITE_KEY} onVerify={setCaptchaToken} />
         </Suspense>
       )}
     </>

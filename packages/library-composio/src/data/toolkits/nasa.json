@@ -19,7 +19,7 @@
 		}
 	],
 	"toolkitSlug": "nasa",
-	"toolkitVersion": "20260615_00",
+	"toolkitVersion": "20261203_00",
 	"toolCount": 136,
 	"readToolCount": 130,
 	"writeToolCount": 6,
@@ -193,10 +193,7 @@
 			"NASA_SEARCH_OSDR",
 			"NASA_SEARCH_SVS_VISUALIZATIONS"
 		],
-		"destructive": [
-			"NASA_DELETE_ASSOCIATION",
-			"NASA_DELETE_CMR_ACL"
-		],
+		"destructive": [],
 		"idempotent": [
 			"NASA_DELETE_ASSOCIATION",
 			"NASA_DELETE_CMR_ACL"

@@ -50,6 +50,12 @@ export const mobileWorkNotificationSchema = z.object({
   target: mobileWorkNotificationTargetSchema,
 });
 
+export const mobilePushDeviceSchema = z.object({
+  id: z.string(),
+  registered: z.boolean(),
+  deliverable: z.boolean(),
+});
+
 export type RegisterMobilePushDevice = z.infer<typeof registerMobilePushDeviceSchema>;
 export type MobileWorkNotificationKind = z.infer<typeof mobileWorkNotificationKindSchema>;
 export type MobileNotificationCategory = z.infer<typeof mobileNotificationCategorySchema>;

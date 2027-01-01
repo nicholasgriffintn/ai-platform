@@ -19,7 +19,7 @@
 		}
 	],
 	"toolkitSlug": "gmail",
-	"toolkitVersion": "20261023_00",
+	"toolkitVersion": "20261216_01",
 	"toolCount": 61,
 	"readToolCount": 28,
 	"writeToolCount": 33,
@@ -137,7 +137,8 @@
 			"GMAIL_DELETE_LABEL",
 			"GMAIL_DELETE_MESSAGE",
 			"GMAIL_DELETE_THREAD",
-			"GMAIL_SEND_DRAFT",
+			"GMAIL_MOVE_THREAD_TO_TRASH",
+			"GMAIL_MOVE_TO_TRASH",
 			"GMAIL_STOP_WATCH"
 		],
 		"idempotent": [

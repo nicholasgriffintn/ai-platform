@@ -1,17 +1,13 @@
 import type { ThreadModeConfig } from "@ngriffin_uk/polychat-component-conversation";
-import { CHATS_QUERY_KEY } from "@ngriffin_uk/polychat-library-client";
 import { useProjectTask, useProjectTasks } from "@ngriffin_uk/polychat-library-react";
 import {
   answerUserQuestionsSchema,
   resolveProjectTaskToolApprovalSchema,
 } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
-import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
 export function useProjectTaskInteractions(projectId: string, currentConversationId?: string) {
-  const queryClient = useQueryClient();
   const { tasks, answer, approval } = useProjectTasks(projectId);
   const conversationTask = tasks.find((task) => task.conversationId === currentConversationId);
   const pendingTask = tasks.find(
@@ -43,23 +39,15 @@ export function useProjectTaskInteractions(projectId: string, currentConversatio
           return false;
         }
 
-        try {
-          await approval.mutateAsync({
-            taskId: pendingApprovalTask.id,
-            input: parsedApproval.data,
-          });
-          await queryClient.invalidateQueries({
-            queryKey: [CHATS_QUERY_KEY, currentConversationId],
-          });
-          toast.success(
-            parsedApproval.data.resolution === "approved"
-              ? "Approved. The task is continuing."
-              : "Rejected. The task is continuing without that tool.",
-          );
-        } catch (mutationError) {
-          toast.error(getErrorMessage(mutationError, "Unable to continue this task"));
-          throw mutationError;
-        }
+        await approval.mutateAsync({
+          taskId: pendingApprovalTask.id,
+          input: parsedApproval.data,
+        });
+        toast.success(
+          parsedApproval.data.resolution === "approved"
+            ? "Approved. The task is continuing."
+            : "Rejected. The task is continuing without that tool.",
+        );
 
         return true;
       }
@@ -74,20 +62,12 @@ export function useProjectTaskInteractions(projectId: string, currentConversatio
         throw new Error("The answers could not be read. Refresh the conversation and try again.");
       }
 
-      try {
-        await answer.mutateAsync({ taskId: pendingTask.id, input: parsed.data });
-        await queryClient.invalidateQueries({
-          queryKey: [CHATS_QUERY_KEY, currentConversationId],
-        });
-        toast.success("Answers sent. The task is continuing.");
-      } catch (mutationError) {
-        toast.error(getErrorMessage(mutationError, "Unable to continue this task"));
-        throw mutationError;
-      }
+      await answer.mutateAsync({ taskId: pendingTask.id, input: parsed.data });
+      toast.success("Answers sent. The task is continuing.");
 
       return true;
     },
-    [answer, approval, currentConversationId, pendingApprovalTask, pendingTask, queryClient],
+    [answer, approval, pendingApprovalTask, pendingTask],
   );
 
   return {

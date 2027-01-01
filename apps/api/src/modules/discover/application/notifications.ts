@@ -264,7 +264,7 @@ export async function scheduleDiscoverNotifications(
         ...(await listDiscoverFollows(context, user.id)).map((follow) => follow.topic),
       ].map(discoverTopicKey),
     );
-    const publicUrls = new Set(news.map((item) => comparableHttpUrl(item.url)).filter(Boolean));
+    const publicUrls = new Set(news.flatMap((item) => comparableHttpUrl(item.url) ?? []));
     const candidate = selectDiscoverNewsAlertCandidate({
       current,
       previous,

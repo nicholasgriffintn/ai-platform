@@ -2,7 +2,6 @@ import { ApiKeysPanel, type GeneratedApiKey } from "@ngriffin_uk/polychat-compon
 import { isAuthenticationError } from "@ngriffin_uk/polychat-library-client";
 import { useApiKeys, useUIStore } from "@ngriffin_uk/polychat-library-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { CopyButton } from "../../Content/CopyButton.js";
 import { ProfileTab } from "../ProfileTabLayout.js";
@@ -40,11 +39,8 @@ export function ProfileApiKeysTab() {
             const result = await createApiKey({ name });
 
             setGeneratedKey({ key: result.apiKey, name: result.name });
-          } catch (error: any) {
-            const message = `Failed to create API key: ${error.message || "Unknown error"}`;
-
-            toast.error(message);
-            console.error(message, error);
+          } catch (error) {
+            console.error("Failed to create API key:", error);
           }
         }}
         isCreating={isCreatingApiKey}
@@ -58,12 +54,7 @@ export function ProfileApiKeysTab() {
             { keyId },
             {
               onSettled: () => setDeletingKeyId(null),
-              onError: (error) => {
-                const message = `Failed to delete API key: ${error.message || "Unknown error"}`;
-
-                toast.error(message);
-                console.error(message, error);
-              },
+              onError: (error) => console.error("Failed to delete API key:", error),
             },
           );
         }}

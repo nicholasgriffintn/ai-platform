@@ -17,7 +17,14 @@ import {
   useChatStore,
   useStreamActivityStore,
 } from "@ngriffin_uk/polychat-library-client";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  queryOptions,
+  infiniteQueryOptions,
+} from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 
@@ -33,140 +40,53 @@ import { useLiveOrPoll } from "../sync/live-or-poll.js";
 import { useConversationStorage } from "./useConversationStorage.js";
 
 const DEFAULT_CHAT_LIST_LIMIT = 30;
-const FIRST_CHAT_PAGE: string | undefined = undefined;
 const CHAT_LIST_STALE_TIME = 2 * 60 * 1000;
 const CHAT_DETAIL_STALE_TIME = 2 * 60 * 1000;
 const CHAT_QUERY_GC_TIME = 30 * 60 * 1000;
 
-export function useChats(options: ConversationListOptions = {}) {
-  const { currentConversationId, isAuthenticated, isPro, locallyCreatedConversationIds, user } =
-    useChatStore(
-      useShallow((state) => ({
-        currentConversationId: state.currentConversationId,
-        isAuthenticated: state.isAuthenticated,
-        isPro: state.isPro,
-        locallyCreatedConversationIds: state.locallyCreatedConversationIds,
-        user: state.user,
-      })),
-    );
-  const localScope = getLocalChatScope(user?.id);
-  const fetchSortBy = options.sortBy === "title" ? "updated" : (options.sortBy ?? "updated");
-  const queryOptions = useMemo<Omit<ConversationListOptions, "after">>(
-    () => ({
-      activity: options.activity ?? "all",
-      archived: options.archived ?? "active",
-      limit: options.limit ?? DEFAULT_CHAT_LIST_LIMIT,
-      query: options.query?.trim() || undefined,
-      sortBy: fetchSortBy,
-      teammateThreads: options.teammateThreads ?? "include",
-    }),
-    [
-      options.activity,
-      options.archived,
-      options.limit,
-      options.query,
-      options.teammateThreads,
-      fetchSortBy,
-    ],
-  );
+type ChatListFilters = Omit<ConversationListOptions, "after">;
 
-  const remoteChatsQuery = useInfiniteQuery({
-    queryKey: [CHATS_QUERY_KEY, "remote", queryOptions],
-    queryFn: ({ pageParam }) => apiService.listChats({ ...queryOptions, after: pageParam }),
-    initialPageParam: FIRST_CHAT_PAGE,
+export const remoteChatsQueryOptions = (filters: ChatListFilters) =>
+  infiniteQueryOptions({
+    queryKey: [CHATS_QUERY_KEY, "remote", filters],
+    queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
+      apiService.listChats({ ...filters, after: pageParam }),
+    initialPageParam: undefined,
     staleTime: CHAT_LIST_STALE_TIME,
     gcTime: CHAT_QUERY_GC_TIME,
     getNextPageParam: (lastPage) =>
       lastPage.hasMore && lastPage.lastId ? lastPage.lastId : undefined,
-    enabled: isAuthenticated && isPro,
   });
 
-  const localChatsQuery = useQuery({
+export const localChatsQueryOptions = (localScope: string) =>
+  queryOptions({
     queryKey: [CHATS_QUERY_KEY, "local", localScope],
-    queryFn: async () => await localChatService.listLocalChats(),
+    queryFn: () => localChatService.listLocalChats(),
     staleTime: CHAT_LIST_STALE_TIME,
     gcTime: CHAT_QUERY_GC_TIME,
   });
 
-  const allChats = useMemo(() => {
-    const remoteChats = remoteChatsQuery.data?.pages.flatMap((page) => page.conversations) || [];
-    const localChats = filterConversationsByListOptions(localChatsQuery.data || [], queryOptions);
-
-    if (!isAuthenticated) {
-      return localChats;
-    }
-
-    const remoteIds = new Set(remoteChats.map((chat) => chat.id));
-    const uniqueLocalChats = localChats.filter(
-      (chat) =>
-        !remoteIds.has(chat.id) &&
-        (chat.isLocalOnly ||
-          chat.id === currentConversationId ||
-          Boolean(chat.id && locallyCreatedConversationIds[chat.id])),
-    );
-
-    return [...remoteChats, ...uniqueLocalChats];
-  }, [
-    remoteChatsQuery.data,
-    localChatsQuery.data,
-    isAuthenticated,
-    queryOptions,
-    currentConversationId,
-    locallyCreatedConversationIds,
-  ]);
-
-  return {
-    data: allChats,
-    error: remoteChatsQuery.error ?? localChatsQuery.error,
-    fetchNextPage: remoteChatsQuery.fetchNextPage,
-    hasNextPage: remoteChatsQuery.hasNextPage && isAuthenticated && isPro,
-    isFetchingNextPage: remoteChatsQuery.isFetchingNextPage,
-    isLoading: remoteChatsQuery.isLoading || localChatsQuery.isLoading,
-    refetch: () => {
-      void localChatsQuery.refetch();
-      void remoteChatsQuery.refetch();
-    },
-  };
-}
-
-export function useChat(
+export const chatQueryOptions = (
   completion_id: string | undefined,
-  options: { monitorRemoteActivity?: boolean } = {},
-) {
-  const liveOrPoll = useLiveOrPoll();
-  const {
+  {
     isAuthenticated,
-    isAuthenticationLoading,
     isPro,
     locallyCreatedConversationIds,
-    markConversationRemoteAvailable,
-    currentConversationId,
-    setConversationModelSelection,
-  } = useChatStore(
-    useShallow((state) => ({
-      isAuthenticated: state.isAuthenticated,
-      isAuthenticationLoading: state.isAuthenticationLoading,
-      isPro: state.isPro,
-      locallyCreatedConversationIds: state.locallyCreatedConversationIds,
-      markConversationRemoteAvailable: state.markConversationRemoteAvailable,
-      currentConversationId: state.currentConversationId,
-      setConversationModelSelection: state.setConversationModelSelection,
-    })),
-  );
-  const queryClient = useQueryClient();
-  const streamSource = useStreamActivityStore((state) =>
-    completion_id ? state.streams[completion_id]?.source : undefined,
-  );
-
-  const query = useQuery({
+  }: {
+    isAuthenticated: boolean;
+    isPro: boolean;
+    locallyCreatedConversationIds: Record<string, true>;
+  },
+) =>
+  queryOptions({
     queryKey: [CHATS_QUERY_KEY, completion_id],
-    queryFn: async () => {
+    queryFn: async ({ client }) => {
       if (!completion_id) {
         return null;
       }
 
       const getCachedConversation = () =>
-        queryClient.getQueryData<Conversation>([CHATS_QUERY_KEY, completion_id]);
+        client.getQueryData<Conversation>([CHATS_QUERY_KEY, completion_id]);
       const localChat = await localChatService.getLocalChat(completion_id);
       const shouldUseLocalOnly = localChat?.isLocalOnly ?? false;
       const cachedConversation = getCachedConversation();
@@ -185,7 +105,7 @@ export function useChat(
         });
 
         if (remoteChat) {
-          markConversationRemoteAvailable(completion_id);
+          useChatStore.getState().markConversationRemoteAvailable(completion_id);
         }
 
         const stream = useStreamActivityStore.getState().streams[completion_id];
@@ -226,9 +146,124 @@ export function useChat(
         return preserveOptimisticMessages(localChat, getCachedConversation());
       }
     },
-    enabled: !!completion_id && !isAuthenticationLoading,
     staleTime: CHAT_DETAIL_STALE_TIME,
     gcTime: CHAT_QUERY_GC_TIME,
+    refetchOnMount: "always",
+  });
+
+export function useChats(options: ConversationListOptions = {}) {
+  const { currentConversationId, isAuthenticated, isPro, locallyCreatedConversationIds, user } =
+    useChatStore(
+      useShallow((state) => ({
+        currentConversationId: state.currentConversationId,
+        isAuthenticated: state.isAuthenticated,
+        isPro: state.isPro,
+        locallyCreatedConversationIds: state.locallyCreatedConversationIds,
+        user: state.user,
+      })),
+    );
+  const localScope = getLocalChatScope(user?.id);
+  const fetchSortBy = options.sortBy === "title" ? "updated" : (options.sortBy ?? "updated");
+  const listOptions = useMemo<ChatListFilters>(
+    () => ({
+      activity: options.activity ?? "all",
+      archived: options.archived ?? "active",
+      limit: options.limit ?? DEFAULT_CHAT_LIST_LIMIT,
+      query: options.query?.trim() || undefined,
+      sortBy: fetchSortBy,
+      teammateThreads: options.teammateThreads ?? "include",
+    }),
+    [
+      options.activity,
+      options.archived,
+      options.limit,
+      options.query,
+      options.teammateThreads,
+      fetchSortBy,
+    ],
+  );
+
+  const remoteChatsQuery = useInfiniteQuery({
+    ...remoteChatsQueryOptions(listOptions),
+    enabled: isAuthenticated && isPro,
+  });
+
+  const localChatsQuery = useQuery(localChatsQueryOptions(localScope));
+
+  const allChats = useMemo(() => {
+    const remoteChats = remoteChatsQuery.data?.pages.flatMap((page) => page.conversations) || [];
+    const localChats = filterConversationsByListOptions(localChatsQuery.data || [], listOptions);
+
+    if (!isAuthenticated) {
+      return localChats;
+    }
+
+    const remoteIds = new Set(remoteChats.map((chat) => chat.id));
+    const uniqueLocalChats = localChats.filter(
+      (chat) =>
+        !remoteIds.has(chat.id) &&
+        (chat.isLocalOnly ||
+          chat.id === currentConversationId ||
+          Boolean(chat.id && locallyCreatedConversationIds[chat.id])),
+    );
+
+    return [...remoteChats, ...uniqueLocalChats];
+  }, [
+    remoteChatsQuery.data,
+    localChatsQuery.data,
+    isAuthenticated,
+    listOptions,
+    currentConversationId,
+    locallyCreatedConversationIds,
+  ]);
+
+  return {
+    data: allChats,
+    error: remoteChatsQuery.error ?? localChatsQuery.error,
+    fetchNextPage: remoteChatsQuery.fetchNextPage,
+    hasNextPage: remoteChatsQuery.hasNextPage && isAuthenticated && isPro,
+    isFetchingNextPage: remoteChatsQuery.isFetchingNextPage,
+    isLoading: remoteChatsQuery.isLoading || localChatsQuery.isLoading,
+    refetch: () => {
+      void localChatsQuery.refetch();
+      void remoteChatsQuery.refetch();
+    },
+  };
+}
+
+export function useChat(
+  completion_id: string | undefined,
+  options: { monitorRemoteActivity?: boolean } = {},
+) {
+  const liveOrPoll = useLiveOrPoll();
+  const {
+    isAuthenticated,
+    isAuthenticationLoading,
+    isPro,
+    locallyCreatedConversationIds,
+    currentConversationId,
+    setConversationModelSelection,
+  } = useChatStore(
+    useShallow((state) => ({
+      isAuthenticated: state.isAuthenticated,
+      isAuthenticationLoading: state.isAuthenticationLoading,
+      isPro: state.isPro,
+      locallyCreatedConversationIds: state.locallyCreatedConversationIds,
+      currentConversationId: state.currentConversationId,
+      setConversationModelSelection: state.setConversationModelSelection,
+    })),
+  );
+  const streamSource = useStreamActivityStore((state) =>
+    completion_id ? state.streams[completion_id]?.source : undefined,
+  );
+
+  const query = useQuery({
+    ...chatQueryOptions(completion_id, {
+      isAuthenticated,
+      isPro,
+      locallyCreatedConversationIds,
+    }),
+    enabled: !!completion_id && !isAuthenticationLoading,
     refetchInterval: (currentQuery) =>
       options.monitorRemoteActivity && streamSource !== "local"
         ? liveOrPoll(
@@ -237,7 +272,6 @@ export function useChat(
             "conversation.changed",
           )
         : false,
-    refetchOnMount: "always",
     refetchIntervalInBackground: options.monitorRemoteActivity === true,
   });
 
@@ -341,7 +375,6 @@ export function useDeleteChat() {
 }
 
 export function useSetAllChatsArchived() {
-  const queryClient = useQueryClient();
   const { isAuthenticated, isPro, user } = useChatStore(
     useShallow((state) => ({
       isAuthenticated: state.isAuthenticated,
@@ -373,11 +406,11 @@ export function useSetAllChatsArchived() {
 
       return local + remote;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [CHATS_QUERY_KEY, "remote"] });
-      void queryClient.invalidateQueries({
-        queryKey: [CHATS_QUERY_KEY, "local", getLocalChatScope(user?.id)],
-      });
+    meta: {
+      invalidates: [
+        [CHATS_QUERY_KEY, "remote"],
+        [CHATS_QUERY_KEY, "local", getLocalChatScope(user?.id)],
+      ],
     },
   });
 }
@@ -403,15 +436,11 @@ export function useDeleteAllLocalChats() {
 }
 
 export function useDeleteAllRemoteChats() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: async () => {
       await apiService.deleteAllConversations();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [CHATS_QUERY_KEY, "remote"] });
-    },
+    meta: { invalidates: [[CHATS_QUERY_KEY, "remote"]] },
   });
 }
 
@@ -447,6 +476,9 @@ export function useUpdateChatTitle() {
         CHATS_QUERY_KEY,
         getLocalChatScope(user?.id),
       );
+    },
+    meta: {
+      errorToast: () => ({ message: "Couldn't rename the conversation. Please try again." }),
     },
   });
 }

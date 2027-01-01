@@ -1,9 +1,45 @@
 import { generatePrefixedId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { ConnectorOperationApproval } from "~/infrastructure/database/schema";
+import {
+  type ConnectorOperationApproval,
+  approval,
+  conversationRun,
+} from "~/infrastructure/database/schema";
+import { isSame, requiredColumn, typedColumn } from "~/infrastructure/database/sql";
+
+const connectorOperationApprovalColumns = {
+  ...getTableColumns(approval),
+  expires_at: requiredColumn(approval.expires_at),
+  user_id: requiredColumn(approval.user_id),
+  run_id: requiredColumn(approval.run_id),
+  run_attempt: requiredColumn(approval.run_attempt),
+  completion_id: requiredColumn(approval.completion_id),
+  provider: requiredColumn(approval.provider),
+  operation: requiredColumn(approval.operation),
+  connected_account_id: requiredColumn(approval.connected_account_id),
+  channel: requiredColumn(approval.channel),
+  argument_digest: requiredColumn(approval.argument_digest),
+  arguments_json: requiredColumn(approval.arguments_json),
+  authority_revision: requiredColumn(approval.authority_revision),
+  state: typedColumn<ConnectorOperationApproval["state"]>(approval.state),
+};
 
 export interface ConnectorOperationApprovalRecord {
   id: string;
@@ -73,12 +109,16 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
       return new Set();
     }
 
-    const placeholders = uniqueRunIds.map(() => "?").join(", ");
-    const rows = await this.runQuery<Pick<ConnectorOperationApproval, "run_id">>(
-      `SELECT DISTINCT run_id FROM approval
-       WHERE kind = 'connector' AND state = 'consumed' AND run_id IN (${placeholders})`,
-      uniqueRunIds,
-    );
+    const rows = await this.database
+      .selectDistinct({ run_id: requiredColumn(approval.run_id) })
+      .from(approval)
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.state, "consumed"),
+          inArray(approval.run_id, uniqueRunIds),
+        ),
+      );
 
     return new Set(rows.map((row) => row.run_id));
   }
@@ -93,12 +133,16 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
       return [];
     }
 
-    const placeholders = uniqueIds.map(() => "?").join(", ");
-    const results = await this.runQuery<ConnectorOperationApproval>(
-      `SELECT * FROM approval
-			 WHERE kind = 'connector' AND user_id = ? AND id IN (${placeholders})`,
-      [userId, ...uniqueIds],
-    );
+    const results = await this.database
+      .select(connectorOperationApprovalColumns)
+      .from(approval)
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.user_id, userId),
+          inArray(approval.id, uniqueIds),
+        ),
+      );
 
     return results.map(parseApproval);
   }
@@ -108,13 +152,19 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     now: string,
     limit: number,
   ): Promise<ConnectorOperationApprovalRecord[]> {
-    const results = await this.runQuery<ConnectorOperationApproval>(
-      `SELECT * FROM approval
-       WHERE kind = 'connector' AND user_id = ? AND state = 'pending' AND expires_at > ?
-       ORDER BY created_at DESC, id DESC
-       LIMIT ?`,
-      [userId, now, limit],
-    );
+    const results = await this.database
+      .select(connectorOperationApprovalColumns)
+      .from(approval)
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.user_id, userId),
+          eq(approval.state, "pending"),
+          gt(approval.expires_at, now),
+        ),
+      )
+      .orderBy(desc(approval.created_at), desc(approval.id))
+      .limit(limit);
 
     return results.map(parseApproval);
   }
@@ -123,11 +173,11 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     id: string,
     userId: number,
   ): Promise<ConnectorOperationApprovalRecord | null> {
-    const result = await this.runQuery<ConnectorOperationApproval>(
-      "SELECT * FROM approval WHERE kind = 'connector' AND id = ? AND user_id = ?",
-      [id, userId],
-      true,
-    );
+    const result = await this.database
+      .select(connectorOperationApprovalColumns)
+      .from(approval)
+      .where(and(eq(approval.kind, "connector"), eq(approval.id, id), eq(approval.user_id, userId)))
+      .get();
 
     return result ? parseApproval(result) : null;
   }
@@ -136,21 +186,28 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     id: string,
     userId: number,
   ): Promise<ConnectorOperationApprovalRecord | null> {
-    const result = await this.runQuery<ConnectorOperationApproval>(
-      `SELECT approval.*
-       FROM approval approval
-       INNER JOIN conversation_run run
-         ON run.id = approval.run_id
-        AND run.attempt = approval.run_attempt
-        AND run.conversation_id = approval.completion_id
-        AND run.initiator_user_id = approval.user_id
-       WHERE approval.kind = 'connector' AND approval.id = ?
-         AND approval.user_id = ?
-         AND run.status = 'awaiting_approval'
-         AND run.interaction_kind = 'approval'`,
-      [id, userId],
-      true,
-    );
+    const result = await this.database
+      .select(connectorOperationApprovalColumns)
+      .from(approval)
+      .innerJoin(
+        conversationRun,
+        and(
+          eq(conversationRun.id, approval.run_id),
+          eq(conversationRun.attempt, approval.run_attempt),
+          eq(conversationRun.conversation_id, approval.completion_id),
+          eq(conversationRun.initiator_user_id, approval.user_id),
+        ),
+      )
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.id, id),
+          eq(approval.user_id, userId),
+          eq(conversationRun.status, "awaiting_approval"),
+          eq(conversationRun.interaction_kind, "approval"),
+        ),
+      )
+      .get();
 
     return result ? parseApproval(result) : null;
   }
@@ -174,9 +231,9 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     createdAt?: string;
     expiresAt: string;
   }): Promise<ConnectorOperationApprovalRecord> {
-    const insert = this.buildInsertQuery(
-      "approval",
-      {
+    const result = await this.database
+      .insert(approval)
+      .values({
         kind: "connector",
         id: generatePrefixedId("coa_"),
         user_id: input.userId,
@@ -197,19 +254,9 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
         state: "pending",
         created_at: input.createdAt ?? new Date().toISOString(),
         expires_at: input.expiresAt,
-      },
-      { returning: "*", jsonFields: ["arguments_json"] },
-    );
-
-    if (!insert) {
-      throw new AssistantError("Failed to build connector approval", ErrorType.INTERNAL_ERROR);
-    }
-
-    const result = await this.runQuery<ConnectorOperationApproval>(
-      insert.query,
-      insert.values,
-      true,
-    );
+      })
+      .returning(connectorOperationApprovalColumns)
+      .get();
 
     if (!result) {
       throw new AssistantError("Failed to create connector approval", ErrorType.DATABASE_ERROR);
@@ -224,23 +271,35 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     resolution: "approved" | "rejected";
     resolvedAt: string;
   }): Promise<ConnectorOperationApprovalRecord | null> {
-    const result = await this.runQuery<ConnectorOperationApproval>(
-      `UPDATE approval
-			 SET state = ?, resolved_at = ?
-			 WHERE kind = 'connector' AND id = ? AND user_id = ? AND state = 'pending' AND expires_at > ?
-         AND EXISTS (
-           SELECT 1 FROM conversation_run run
-           WHERE run.id = approval.run_id
-             AND run.attempt = approval.run_attempt
-             AND run.conversation_id = approval.completion_id
-             AND run.initiator_user_id = approval.user_id
-             AND run.status = 'awaiting_approval'
-             AND run.interaction_kind = 'approval'
-         )
-			 RETURNING *`,
-      [input.resolution, input.resolvedAt, input.id, input.userId, input.resolvedAt],
-      true,
-    );
+    const result = await this.database
+      .update(approval)
+      .set({ state: input.resolution, resolved_at: input.resolvedAt })
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.id, input.id),
+          eq(approval.user_id, input.userId),
+          eq(approval.state, "pending"),
+          gt(approval.expires_at, input.resolvedAt),
+          exists(
+            this.database
+              .select({ found: sql`1` })
+              .from(conversationRun)
+              .where(
+                and(
+                  eq(conversationRun.id, approval.run_id),
+                  eq(conversationRun.attempt, approval.run_attempt),
+                  eq(conversationRun.conversation_id, approval.completion_id),
+                  eq(conversationRun.initiator_user_id, approval.user_id),
+                  eq(conversationRun.status, "awaiting_approval"),
+                  eq(conversationRun.interaction_kind, "approval"),
+                ),
+              ),
+          ),
+        ),
+      )
+      .returning(connectorOperationApprovalColumns)
+      .get();
 
     return result ? parseApproval(result) : null;
   }
@@ -264,48 +323,54 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     executionToken: string;
     executionLeaseExpiresAt: string;
   }): Promise<ConnectorOperationApprovalRecord | null> {
-    const result = await this.runQuery<ConnectorOperationApproval>(
-      `UPDATE approval
-       SET state = 'consumed', consumed_at = ?, execution_state = 'running',
-           execution_token = ?, execution_lease_expires_at = ?, execution_result_json = NULL
-			 WHERE kind = 'connector' AND id = ? AND user_id = ? AND state = 'approved' AND expires_at > ?
-			   AND run_id = ? AND completion_id = ? AND provider = ? AND operation = ?
-			   AND connected_account_id = ? AND channel = ? AND argument_digest = ?
-			   AND authority_revision = ?
-			   AND recipe_id IS ? AND installation_id IS ? AND project_id IS ?
-			   AND teammate_context_id IS ?
-			   AND EXISTS (
-           SELECT 1 FROM conversation_run run
-           WHERE run.id = approval.run_id
-             AND run.attempt = approval.run_attempt
-             AND run.conversation_id = approval.completion_id
-             AND run.initiator_user_id = approval.user_id
-             AND run.status = 'awaiting_approval'
-             AND run.interaction_kind = 'approval'
-         )
-			 RETURNING *`,
-      [
-        input.consumedAt,
-        input.executionToken,
-        input.executionLeaseExpiresAt,
-        input.id,
-        input.userId,
-        input.consumedAt,
-        input.runId,
-        input.completionId,
-        input.provider,
-        input.operation,
-        input.connectedAccountId,
-        input.channel,
-        input.argumentDigest,
-        input.authorityRevision,
-        input.recipeId ?? null,
-        input.installationId ?? null,
-        input.projectId ?? null,
-        input.teammateContextId ?? null,
-      ],
-      true,
-    );
+    const result = await this.database
+      .update(approval)
+      .set({
+        state: "consumed",
+        consumed_at: input.consumedAt,
+        execution_state: "running",
+        execution_token: input.executionToken,
+        execution_lease_expires_at: input.executionLeaseExpiresAt,
+        execution_result_json: null,
+      })
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.id, input.id),
+          eq(approval.user_id, input.userId),
+          eq(approval.state, "approved"),
+          gt(approval.expires_at, input.consumedAt),
+          eq(approval.run_id, input.runId),
+          eq(approval.completion_id, input.completionId),
+          eq(approval.provider, input.provider),
+          eq(approval.operation, input.operation),
+          eq(approval.connected_account_id, input.connectedAccountId),
+          eq(approval.channel, input.channel),
+          eq(approval.argument_digest, input.argumentDigest),
+          eq(approval.authority_revision, input.authorityRevision),
+          isSame(approval.recipe_id, input.recipeId ?? null),
+          isSame(approval.installation_id, input.installationId ?? null),
+          isSame(approval.project_id, input.projectId ?? null),
+          isSame(approval.teammate_context_id, input.teammateContextId ?? null),
+          exists(
+            this.database
+              .select({ found: sql`1` })
+              .from(conversationRun)
+              .where(
+                and(
+                  eq(conversationRun.id, approval.run_id),
+                  eq(conversationRun.attempt, approval.run_attempt),
+                  eq(conversationRun.conversation_id, approval.completion_id),
+                  eq(conversationRun.initiator_user_id, approval.user_id),
+                  eq(conversationRun.status, "awaiting_approval"),
+                  eq(conversationRun.interaction_kind, "approval"),
+                ),
+              ),
+          ),
+        ),
+      )
+      .returning(connectorOperationApprovalColumns)
+      .get();
 
     return result ? parseApproval(result) : null;
   }
@@ -316,16 +381,25 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     executionToken: string;
     result: Record<string, unknown>;
   }): Promise<ConnectorOperationApprovalRecord | null> {
-    const result = await this.runQuery<ConnectorOperationApproval>(
-      `UPDATE approval
-       SET execution_state = 'completed', execution_result_json = ?,
-           execution_lease_expires_at = NULL
-       WHERE kind = 'connector' AND id = ? AND user_id = ? AND state = 'consumed'
-         AND execution_state = 'running' AND execution_token = ?
-       RETURNING *`,
-      [JSON.stringify(input.result), input.id, input.userId, input.executionToken],
-      true,
-    );
+    const result = await this.database
+      .update(approval)
+      .set({
+        execution_state: "completed",
+        execution_result_json: input.result,
+        execution_lease_expires_at: null,
+      })
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.id, input.id),
+          eq(approval.user_id, input.userId),
+          eq(approval.state, "consumed"),
+          eq(approval.execution_state, "running"),
+          eq(approval.execution_token, input.executionToken),
+        ),
+      )
+      .returning(connectorOperationApprovalColumns)
+      .get();
 
     return result ? parseApproval(result) : null;
   }
@@ -336,37 +410,61 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     observedAt: string;
     result: Record<string, unknown>;
   }): Promise<ConnectorOperationApprovalRecord | null> {
-    const result = await this.runQuery<ConnectorOperationApproval>(
-      `UPDATE approval
-       SET execution_state = 'indeterminate', execution_result_json = ?,
-           execution_lease_expires_at = NULL
-       WHERE kind = 'connector' AND id = ? AND user_id = ? AND state = 'consumed'
-         AND execution_result_json IS NULL
-         AND (execution_state IS NULL OR execution_state = 'indeterminate'
-           OR (execution_state = 'running' AND execution_lease_expires_at <= ?))
-       RETURNING *`,
-      [JSON.stringify(input.result), input.id, input.userId, input.observedAt],
-      true,
-    );
+    const result = await this.database
+      .update(approval)
+      .set({
+        execution_state: "indeterminate",
+        execution_result_json: input.result,
+        execution_lease_expires_at: null,
+      })
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.id, input.id),
+          eq(approval.user_id, input.userId),
+          eq(approval.state, "consumed"),
+          isNull(approval.execution_result_json),
+          or(
+            isNull(approval.execution_state),
+            eq(approval.execution_state, "indeterminate"),
+            and(
+              eq(approval.execution_state, "running"),
+              lte(approval.execution_lease_expires_at, input.observedAt),
+            ),
+          ),
+        ),
+      )
+      .returning(connectorOperationApprovalColumns)
+      .get();
 
     return result ? parseApproval(result) : null;
   }
 
   async deleteUnconsumedForRun(runId: string, runAttempt: number): Promise<void> {
-    await this.executeRun(
-      `DELETE FROM approval
-       WHERE kind = 'connector' AND run_id = ? AND run_attempt = ? AND state IN ('pending', 'approved')`,
-      [runId, runAttempt],
-    );
+    await this.database
+      .delete(approval)
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          eq(approval.run_id, runId),
+          eq(approval.run_attempt, runAttempt),
+          inArray(approval.state, ["pending", "approved"]),
+        ),
+      );
   }
 
   async deleteExpired(input: { pendingBefore: string; resolvedBefore: string }): Promise<number> {
-    const result = await this.executeRun(
-      `DELETE FROM approval
-			 WHERE kind = 'connector' AND ((state = 'pending' AND expires_at <= ?)
-			    OR (state != 'pending' AND expires_at <= ?))`,
-      [input.pendingBefore, input.resolvedBefore],
-    );
+    const result = await this.database
+      .delete(approval)
+      .where(
+        and(
+          eq(approval.kind, "connector"),
+          or(
+            and(eq(approval.state, "pending"), lte(approval.expires_at, input.pendingBefore)),
+            and(ne(approval.state, "pending"), lte(approval.expires_at, input.resolvedBefore)),
+          ),
+        ),
+      );
 
     return result.meta?.changes ?? 0;
   }

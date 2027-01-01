@@ -109,7 +109,7 @@ export async function mergeRelatedStories(
       continue;
     }
 
-    const [from, into] =
+    const [from, into]: [StoryRecord, StoryRecord] =
       decision.fromStoryId === current.id ? [current, candidate] : [candidate, current];
 
     await mergePair(env, index, from, into, now);

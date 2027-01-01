@@ -111,6 +111,6 @@ function mapCredential(record: Passkey): WebAuthnCredential {
     backupEligible: record.device_type === "multiDevice",
     backedUp: record.backed_up,
     createdAt: new Date(record.created_at),
-    updatedAt: new Date(record.updated_at),
+    updatedAt: new Date(record.updated_at ?? record.created_at),
   };
 }

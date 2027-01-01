@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": ["config:best-practices"],
   "lockFileMaintenance": {
     "enabled": true,
     "automerge": true
@@ -31,6 +31,28 @@
         "_IMAGE = \"(?<depName>[a-z0-9-]+):(?<currentValue>\\d[\\w.-]*)\""
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the Hermes agent version pinned in the agent-worker Dockerfile",
+      "managerFilePatterns": ["apps/agent-worker/hermes/Dockerfile"],
+      "matchStrings": ["ENV HERMES_VERSION=(?<currentValue>v?\\d[\\w.-]*)"],
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "NousResearch/hermes-agent"
+    },
+    {
+      "customType": "regex",
+      "description": "Update npm packages pinned in Dockerfile install commands",
+      "managerFilePatterns": ["**/Dockerfile"],
+      "matchStrings": ["(?<depName>[a-z@][a-z0-9@/._-]+)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "Update Python packages pinned in Dockerfile pip install commands",
+      "managerFilePatterns": ["**/Dockerfile"],
+      "matchStrings": ["(?<depName>[a-z][a-z0-9_-]+)==(?<currentValue>\\d[\\w.]*)"],
+      "datasourceTemplate": "pypi"
     }
   ],
   "packageRules": [
@@ -45,26 +67,48 @@
       "automerge": false
     },
     {
-      "description": "Automerge devDependencies",
+      "description": "Automerge devDependencies after 14-day soak period",
       "matchDepTypes": ["devDependencies"],
       "excludePackageNames": ["@changesets/cli"],
       "abandonmentThreshold": "1 year",
-      "minimumReleaseAge": "7 days",
+      "minimumReleaseAge": "14 days",
       "automerge": true
     },
     {
-      "description": "Automerge non-major updates",
+      "description": "Automerge non-major updates after 14-day soak period",
       "matchUpdateTypes": ["minor", "patch"],
       "excludePackageNames": ["@changesets/cli"],
       "abandonmentThreshold": "1 year",
-      "minimumReleaseAge": "7 days",
+      "minimumReleaseAge": "14 days",
       "automerge": true
+    },
+    {
+      "description": "AI SDK and provider packages need review — API shapes change between versions",
+      "matchPackageNames": [
+        "@ai-sdk/**",
+        "ai",
+        "@anthropic-ai/**",
+        "@google/**",
+        "openai",
+        "@mistralai/**"
+      ],
+      "automerge": false
     },
     {
       "description": "Review training and hosting versions together, because only a real job proves them",
       "matchFileNames": ["packages/ai-model-providers/src/**"],
       "matchManagers": ["custom.regex"],
       "groupName": "model training and hosting stack",
+      "automerge": false
+    },
+    {
+      "description": "Hermes agent: only track v1.x semver tags, ignore legacy v2026.x date-based tags",
+      "matchPackageNames": ["NousResearch/hermes-agent"],
+      "allowedVersions": "< 2.0.0"
+    },
+    {
+      "description": "Dockerfile and container image updates need review — they require rebuild and runtime validation",
+      "matchFileNames": ["**/Dockerfile"],
       "automerge": false
     }
   ]

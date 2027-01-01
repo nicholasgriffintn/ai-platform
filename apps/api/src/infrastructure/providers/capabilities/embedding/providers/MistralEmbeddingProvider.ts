@@ -3,6 +3,7 @@ import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { paginate } from "@ngriffin_uk/polychat-utility-server/arrays";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import { z } from "zod/v4";
 
 import { createServiceContext } from "~/infrastructure/context/serviceContext";
 import {
@@ -10,8 +11,9 @@ import {
   requireEmbeddingScopeTag,
   withEmbeddingScopeMetadata,
 } from "~/infrastructure/providers/capabilities/embedding/utils/scope";
-import { getModelConfig } from "~/modules/models/application/resolve";
+import { resolveModelConfig } from "~/modules/models/application/resolve";
 import type {
+  EmbeddingQueryVectorResult,
   EmbeddingMutationResult,
   EmbeddingProvider,
   EmbeddingQueryOptions,
@@ -28,13 +30,9 @@ import { getChatProvider } from "../../chat";
 const logger = getLogger({ prefix: "lib/embedding/mistral" });
 const MAX_VECTORIZE_DELETE_IDS = 500;
 
-interface MistralProviderResponse {
-  data: {
-    object: string;
-    index: number;
-    embedding: number[] | Float32Array;
-  }[];
-}
+const mistralResponseSchema = z.object({
+  data: z.tuple([z.object({ embedding: z.array(z.number()) })], z.unknown()),
+});
 
 export interface MistralEmbeddingProviderConfig {
   vector_db: Vectorize;
@@ -51,7 +49,7 @@ export class MistralEmbeddingProvider implements EmbeddingProvider {
     this.user = user;
   }
 
-  async fetchEmbedding(content: string, model: string) {
+  async fetchEmbedding(content: string, model: string): Promise<number[]> {
     const trimmedContent = content.trim();
 
     if (!trimmedContent.length) {
@@ -60,7 +58,7 @@ export class MistralEmbeddingProvider implements EmbeddingProvider {
 
     logger.debug("Fetching embedding from Mistral", { model });
 
-    const mistralModelConfig = await getModelConfig(model);
+    const mistralModelConfig = await resolveModelConfig(model);
     const mistralProvider = getChatProvider(mistralModelConfig.provider, {
       env: this.env,
       user: this.user,
@@ -78,27 +76,11 @@ export class MistralEmbeddingProvider implements EmbeddingProvider {
       this.user?.id,
     );
 
-    let mistralResponse: MistralProviderResponse;
-    const responseData = response;
+    const embedding = mistralResponseSchema.safeParse(
+      typeof response === "string" ? safeParseJson<unknown>(response) : response,
+    ).data?.data[0].embedding;
 
-    if (typeof responseData === "string") {
-      mistralResponse = safeParseJson(responseData);
-      if (!mistralResponse) {
-        throw new AssistantError(
-          "Invalid JSON response from Mistral",
-          ErrorType.EXTERNAL_API_ERROR,
-        );
-      }
-    } else if (responseData && typeof responseData === "object") {
-      mistralResponse = responseData as MistralProviderResponse;
-    } else {
-      throw new AssistantError(
-        "Invalid response format from Mistral",
-        ErrorType.EXTERNAL_API_ERROR,
-      );
-    }
-
-    if (!mistralResponse.data?.length || !Array.isArray(mistralResponse.data?.[0].embedding)) {
+    if (!embedding) {
       throw new AssistantError(
         "Invalid embedding format from Mistral",
         ErrorType.EXTERNAL_API_ERROR,
@@ -107,7 +89,7 @@ export class MistralEmbeddingProvider implements EmbeddingProvider {
 
     logger.debug("Mistral embedding generation completed");
 
-    return mistralResponse;
+    return embedding;
   }
 
   async generate(
@@ -123,7 +105,7 @@ export class MistralEmbeddingProvider implements EmbeddingProvider {
     logger.debug("Generating embeddings with Mistral", { type });
 
     const mistralModelName = type === "code" ? "codestral-embed" : "mistral-embed";
-    const mistralResponse = await this.fetchEmbedding(content, mistralModelName);
+    const values = await this.fetchEmbedding(content, mistralModelName);
 
     const mergedMetadata = {
       ...metadata,
@@ -136,7 +118,7 @@ export class MistralEmbeddingProvider implements EmbeddingProvider {
     return [
       {
         id,
-        values: mistralResponse.data[0].embedding,
+        values,
         metadata: mergedMetadata,
       },
     ];
@@ -204,7 +186,7 @@ export class MistralEmbeddingProvider implements EmbeddingProvider {
     }
   }
 
-  async getQuery(query: string): Promise<{ data: any; status: { success: boolean } }> {
+  async getQuery(query: string): Promise<EmbeddingQueryVectorResult> {
     if (!query?.trim()) {
       throw new AssistantError(
         "Empty query provided for embeddings search",
@@ -213,10 +195,10 @@ export class MistralEmbeddingProvider implements EmbeddingProvider {
     }
 
     const mistralModelName = "mistral-embed";
-    const mistralResponse = await this.fetchEmbedding(query, mistralModelName);
+    const values = await this.fetchEmbedding(query, mistralModelName);
 
     return {
-      data: [mistralResponse.data[0].embedding],
+      data: [values],
       status: { success: true },
     };
   }

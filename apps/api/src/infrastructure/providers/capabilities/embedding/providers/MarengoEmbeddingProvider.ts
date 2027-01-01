@@ -1,16 +1,20 @@
 import type { Vectorize } from "@cloudflare/workers-types";
+import { requireProviderPayload } from "@ngriffin_uk/polychat-ai-providers";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { paginate } from "@ngriffin_uk/polychat-utility-server/arrays";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import { z } from "zod/v4";
 
 import { createServiceContext } from "~/infrastructure/context/serviceContext";
 import {
   requireEmbeddingScopeTag,
   withEmbeddingScopeMetadata,
 } from "~/infrastructure/providers/capabilities/embedding/utils/scope";
-import { getModelConfig } from "~/modules/models/application/resolve";
+import { resolveModelConfig } from "~/modules/models/application/resolve";
 import type {
+  EmbeddingQueryVectorResult,
+  MessageContent,
   EmbeddingMutationResult,
   EmbeddingProvider,
   EmbeddingQueryOptions,
@@ -31,12 +35,12 @@ export interface MarengoEmbeddingProviderConfig {
   vector_db: Vectorize;
 }
 
-interface MarengoResponse {
-  embedding: number[];
-  embeddingOption: any;
-  startSec: number | null;
-  endSec: number | null;
-}
+const marengoResponseSchema = z.object({
+  embedding: z.array(z.number()),
+  embeddingOption: z.unknown(),
+  startSec: z.number().nullish(),
+  endSec: z.number().nullish(),
+});
 
 export class MarengoEmbeddingProvider implements EmbeddingProvider {
   private vector_db: Vectorize;
@@ -66,15 +70,15 @@ export class MarengoEmbeddingProvider implements EmbeddingProvider {
       logger.debug("Generating embeddings with Marengo", { type });
 
       const marengoModelName = "marengo-embed";
-      const marengoModelConfig = await getModelConfig(marengoModelName);
+      const marengoModelConfig = await resolveModelConfig(marengoModelName);
       const marengoProvider = getChatProvider(marengoModelConfig.provider, {
         env: this.env,
         user: this.user,
       });
 
-      const requestContent: any[] = [{ type: "text", text: content }];
+      const requestContent: MessageContent[] = [{ type: "text", text: content }];
 
-      if (metadata.url && type === "video") {
+      if (typeof metadata.url === "string" && metadata.url && type === "video") {
         requestContent.push({
           type: "video_url",
           video_url: { url: metadata.url },
@@ -96,27 +100,12 @@ export class MarengoEmbeddingProvider implements EmbeddingProvider {
         this.user?.id,
       );
 
-      let marengoResponse: MarengoResponse;
-      const responseData = response.response;
+      const { response: responseData } = requireProviderPayload(response, "Marengo");
+      const marengoResponse = marengoResponseSchema.safeParse(
+        typeof responseData === "string" ? safeParseJson<unknown>(responseData) : responseData,
+      ).data;
 
-      if (typeof responseData === "string") {
-        marengoResponse = safeParseJson(responseData);
-        if (!marengoResponse) {
-          throw new AssistantError(
-            "Invalid JSON response from Marengo",
-            ErrorType.EXTERNAL_API_ERROR,
-          );
-        }
-      } else if (responseData && typeof responseData === "object") {
-        marengoResponse = responseData as MarengoResponse;
-      } else {
-        throw new AssistantError(
-          "Invalid response format from Marengo",
-          ErrorType.EXTERNAL_API_ERROR,
-        );
-      }
-
-      if (!marengoResponse.embedding || !Array.isArray(marengoResponse.embedding)) {
+      if (!marengoResponse) {
         throw new AssistantError(
           "Invalid embedding format from Marengo",
           ErrorType.EXTERNAL_API_ERROR,
@@ -202,7 +191,7 @@ export class MarengoEmbeddingProvider implements EmbeddingProvider {
     }
   }
 
-  async getQuery(_query: string): Promise<{ data: any; status: { success: boolean } }> {
+  async getQuery(_query: string): Promise<EmbeddingQueryVectorResult> {
     throw new AssistantError(
       "Query operation not supported by Marengo provider",
       ErrorType.NOT_FOUND,

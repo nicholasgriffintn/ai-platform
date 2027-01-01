@@ -1,25 +1,62 @@
 import type { MemoryDocumentType, MemoryEvidence } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  isNotNull,
+  isNull,
+  sql,
+  exists,
+  notExists,
+} from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import { memoryResourceSql } from "~/infrastructure/database/resource-storage";
-import type {
-  MemoryDocumentRow,
-  MemoryDocumentRevisionRow,
-  MemoryReflectionResultRow,
+import { memoryColumns } from "~/infrastructure/database/resource-storage";
+import {
+  type MemoryDocumentRow,
+  type MemoryDocumentRevisionRow,
+  type MemoryReflectionResultRow,
+  memoryReflection,
+  resource,
+  resourceRevision,
+  tasks,
+  teammateContext,
 } from "~/infrastructure/database/schema";
+import {
+  currentTimestamp,
+  keepValue,
+  requiredColumn,
+  typedColumn,
+} from "~/infrastructure/database/sql";
 import { serialiseMemoryEvidence } from "~/modules/memory-documents/domain/evidence";
+
+const memoryDocumentRevisionColumns = {
+  ...getTableColumns(resourceRevision),
+  document_id: requiredColumn(resourceRevision.document_id),
+  created_by: requiredColumn(resourceRevision.created_by),
+  content: typedColumn<MemoryDocumentRevisionRow["content"]>(resourceRevision.content),
+};
+
+const memoryReflectionResultColumns = {
+  ...getTableColumns(memoryReflection),
+  revision: requiredColumn(memoryReflection.revision),
+  status: requiredColumn(memoryReflection.status),
+  evidence_json: requiredColumn(memoryReflection.evidence_json),
+};
 
 export interface MemoryDocumentScopeKey {
   scopeType: "personal" | "project";
   scopeId: string;
 }
 
-export interface MemoryDocumentDetails {
+export type MemoryDocumentDetails = {
   description: string;
   type: MemoryDocumentType | null;
-}
+};
 
 export interface CreateMemoryDocumentRecord extends MemoryDocumentScopeKey {
   kind?: "memory" | "conversation_brief" | "teammate_context";
@@ -60,64 +97,86 @@ export interface CommitMemoryReflection {
 
 export class MemoryDocumentRepository extends BaseRepository {
   public async listDocuments(scope: MemoryDocumentScopeKey): Promise<MemoryDocumentRow[]> {
-    return this.runQuery<MemoryDocumentRow>(
-      `SELECT * FROM ${memoryResourceSql} memory_document
-       WHERE scope_type = ? AND scope_id = ? AND kind = 'memory' AND deleted_at IS NULL
-       ORDER BY name ASC`,
-      [scope.scopeType, scope.scopeId],
-    );
+    return this.database
+      .select(memoryColumns)
+      .from(resource)
+      .where(
+        and(
+          eq(resource.resource_type, "memory"),
+          eq(resource.scope_type, scope.scopeType),
+          eq(resource.scope_id, scope.scopeId),
+          eq(resource.kind, "memory"),
+          isNull(resource.deleted_at),
+        ),
+      )
+      .orderBy(asc(resource.title));
   }
 
   public async getDocumentByName(
     scope: MemoryDocumentScopeKey,
     name: string,
   ): Promise<MemoryDocumentRow | null> {
-    return this.runQuery<MemoryDocumentRow>(
-      `SELECT * FROM ${memoryResourceSql} memory_document
-       WHERE scope_type = ? AND scope_id = ? AND kind = 'memory' AND name = ? AND deleted_at IS NULL`,
-      [scope.scopeType, scope.scopeId, name],
-      true,
+    return (
+      (await this.database
+        .select(memoryColumns)
+        .from(resource)
+        .where(
+          and(
+            eq(resource.resource_type, "memory"),
+            eq(resource.scope_type, scope.scopeType),
+            eq(resource.scope_id, scope.scopeId),
+            eq(resource.kind, "memory"),
+            eq(resource.title, name),
+            isNull(resource.deleted_at),
+          ),
+        )
+        .get()) ?? null
     );
   }
 
   public async getDocumentById(documentId: string): Promise<MemoryDocumentRow | null> {
-    return this.runQuery<MemoryDocumentRow>(
-      `SELECT * FROM ${memoryResourceSql} memory_document WHERE id = ? AND deleted_at IS NULL`,
-      [documentId],
-      true,
+    return (
+      (await this.database
+        .select(memoryColumns)
+        .from(resource)
+        .where(
+          and(
+            eq(resource.resource_type, "memory"),
+            eq(resource.id, documentId),
+            isNull(resource.deleted_at),
+          ),
+        )
+        .get()) ?? null
     );
   }
 
   public async createDocument(record: CreateMemoryDocumentRecord): Promise<MemoryDocumentRow> {
     const id = generateId();
 
-    await this.executeBatch([
-      this.env.DB.prepare(
-        `INSERT INTO resource
-           (resource_type, id, scope_type, scope_id, kind, title, content, metadata, revision, created_by_user_id)
-         VALUES ('memory', ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      ).bind(
+    await this.database.batch([
+      this.database.insert(resource).values({
+        resource_type: "memory",
         id,
-        record.scopeType,
-        record.scopeId,
-        record.kind ?? "memory",
-        record.name,
-        record.content,
-        JSON.stringify(record.details ?? {}),
-        record.createdByUserId,
-      ),
-      this.env.DB.prepare(
-        `INSERT INTO resource_revision
-           (resource_type, id, document_id, revision, text_content, change_note, created_by, operation_id, evidence_json)
-         VALUES ('memory', ?, ?, 1, ?, 'Created', ?, ?, ?)`,
-      ).bind(
-        generateId(),
-        id,
-        record.content,
-        record.createdByUserId,
-        record.operationId ?? null,
-        serialiseMemoryEvidence(record.evidence),
-      ),
+        scope_type: record.scopeType,
+        scope_id: record.scopeId,
+        kind: record.kind ?? "memory",
+        title: record.name,
+        content: record.content,
+        metadata: record.details ?? {},
+        revision: 1,
+        created_by_user_id: record.createdByUserId,
+      }),
+      this.database.insert(resourceRevision).values({
+        resource_type: "memory",
+        id: generateId(),
+        document_id: id,
+        revision: 1,
+        text_content: record.content,
+        change_note: "Created",
+        created_by: record.createdByUserId,
+        operation_id: record.operationId ?? null,
+        evidence_json: serialiseMemoryEvidence(record.evidence),
+      }),
     ]);
 
     const created = await this.getDocumentById(id);
@@ -133,7 +192,7 @@ export class MemoryDocumentRepository extends BaseRepository {
     input: AppendMemoryDocumentRevision,
   ): Promise<MemoryDocumentRow | null> {
     const operationId = input.operationId ?? null;
-    const results = await this.executeBatch(this.revisionStatements(input));
+    const results = await this.executeStatements(this.revisionStatements(input));
 
     if (!results[0]?.meta?.changes) {
       if (!operationId || !(await this.hasOperation(input.documentId, operationId))) {
@@ -145,48 +204,76 @@ export class MemoryDocumentRepository extends BaseRepository {
   }
 
   public async softDeleteDocument(documentId: string): Promise<void> {
-    await this.executeRun(
-      "UPDATE resource SET deleted_at = CURRENT_TIMESTAMP WHERE resource_type = 'memory' AND id = ? AND deleted_at IS NULL",
-      [documentId],
-    );
+    await this.database
+      .update(resource)
+      .set({ deleted_at: currentTimestamp, updated_at: keepValue(resource.updated_at) })
+      .where(
+        and(
+          eq(resource.resource_type, "memory"),
+          eq(resource.id, documentId),
+          isNull(resource.deleted_at),
+        ),
+      );
   }
 
   public async listRevisions(documentId: string): Promise<MemoryDocumentRevisionRow[]> {
-    return this.runQuery<MemoryDocumentRevisionRow>(
-      `SELECT *, text_content AS content FROM resource_revision
-       WHERE resource_type = 'memory' AND document_id = ?
-       ORDER BY revision DESC`,
-      [documentId],
-    );
+    return this.database
+      .select({
+        ...memoryDocumentRevisionColumns,
+        content: requiredColumn(resourceRevision.text_content),
+      })
+      .from(resourceRevision)
+      .where(
+        and(
+          eq(resourceRevision.resource_type, "memory"),
+          eq(resourceRevision.document_id, documentId),
+        ),
+      )
+      .orderBy(desc(resourceRevision.revision));
   }
 
   public async listRecentEvidence(documentId: string, revisions: number): Promise<string[]> {
-    const rows = await this.runQuery<{ evidence_json: string }>(
-      `SELECT evidence_json FROM resource_revision
-       WHERE resource_type = 'memory' AND document_id = ? AND evidence_json IS NOT NULL
-       ORDER BY revision DESC
-       LIMIT ?`,
-      [documentId, revisions],
-    );
+    const rows = await this.database
+      .select({ evidence_json: requiredColumn(resourceRevision.evidence_json) })
+      .from(resourceRevision)
+      .where(
+        and(
+          eq(resourceRevision.resource_type, "memory"),
+          eq(resourceRevision.document_id, documentId),
+          isNotNull(resourceRevision.evidence_json),
+        ),
+      )
+      .orderBy(desc(resourceRevision.revision))
+      .limit(revisions);
 
     return rows.map((row) => row.evidence_json);
   }
 
   async reflectionCheckpoint(contextId: string, conversationId: string): Promise<string | null> {
-    const row = await this.runQuery<{ message_id: string }>(
-      "SELECT through_message_id AS message_id FROM memory_reflection WHERE record_kind = 'checkpoint' AND context_id = ? AND conversation_id = ?",
-      [contextId, conversationId],
-      true,
-    );
+    const row = await this.database
+      .select({ message_id: memoryReflection.through_message_id })
+      .from(memoryReflection)
+      .where(
+        and(
+          eq(memoryReflection.record_kind, "checkpoint"),
+          eq(memoryReflection.context_id, contextId),
+          eq(memoryReflection.conversation_id, conversationId),
+        ),
+      )
+      .get();
 
     return row?.message_id ?? null;
   }
 
   async reflectionOutcome(operationId: string): Promise<MemoryReflectionResultRow | null> {
-    return this.runQuery<MemoryReflectionResultRow>(
-      "SELECT * FROM memory_reflection WHERE record_kind = 'result' AND id = ?",
-      [operationId],
-      true,
+    return (
+      (await this.database
+        .select(memoryReflectionResultColumns)
+        .from(memoryReflection)
+        .where(
+          and(eq(memoryReflection.record_kind, "result"), eq(memoryReflection.id, operationId)),
+        )
+        .get()) ?? null
     );
   }
 
@@ -194,31 +281,58 @@ export class MemoryDocumentRepository extends BaseRepository {
     const changed = input.content !== input.base.content;
     const revision = input.base.revision + Number(changed);
 
-    await this.executeBatch([
-      this.env.DB.prepare(`INSERT OR IGNORE INTO memory_reflection
+    const checkpointIsCurrent = sql`${this.database
+      .select({ through_message_id: memoryReflection.through_message_id })
+      .from(memoryReflection)
+      .where(
+        and(
+          eq(memoryReflection.record_kind, "checkpoint"),
+          eq(memoryReflection.context_id, input.contextId),
+          eq(memoryReflection.conversation_id, input.conversationId),
+        ),
+      )} IS ${input.afterMessageId}`;
+    const contextOwnsDocument = exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(teammateContext)
+        .where(
+          and(
+            eq(teammateContext.id, input.contextId),
+            eq(teammateContext.status, "active"),
+            eq(teammateContext.actor_user_id, input.userId),
+            eq(teammateContext.memory_document_id, resource.id),
+          ),
+        ),
+    );
+    const ownsExecution = exists(
+      this.database
+        .select({ found: sql`1` })
+        .from(tasks)
+        .where(
+          and(
+            eq(tasks.id, input.taskId),
+            eq(tasks.status, "running"),
+            eq(tasks.execution_owner_token, input.ownerToken),
+          ),
+        ),
+    );
+    const canReflect = and(
+      eq(resource.resource_type, "memory"),
+      eq(resource.id, input.base.id),
+      eq(resource.revision, input.base.revision),
+      isNull(resource.deleted_at),
+      checkpointIsCurrent,
+      contextOwnsDocument,
+      ownsExecution,
+    );
+
+    await this.executeStatements([
+      this.database.run(sql`INSERT OR IGNORE INTO memory_reflection
         (record_kind, id, context_id, conversation_id, through_message_id, revision, status, evidence_json)
-        SELECT 'result', ?, ?, ?, ?, ?, ?, ? FROM ${memoryResourceSql} d
-        WHERE d.id = ? AND d.revision = ? AND d.deleted_at IS NULL
-          AND (SELECT through_message_id AS message_id FROM memory_reflection WHERE record_kind = 'checkpoint' AND context_id = ? AND conversation_id = ?) IS ?
-          AND EXISTS (SELECT 1 FROM teammate_context c WHERE c.id = ? AND c.status = 'active' AND c.actor_user_id = ? AND c.memory_document_id = d.id)
-          AND EXISTS (SELECT 1 FROM tasks t WHERE t.id = ? AND t.status = 'running' AND t.execution_owner_token = ?)`).bind(
-        input.operationId,
-        input.contextId,
-        input.conversationId,
-        input.throughMessageId,
-        revision,
-        changed ? "applied" : "no_change",
-        input.evidenceJson,
-        input.base.id,
-        input.base.revision,
-        input.contextId,
-        input.conversationId,
-        input.afterMessageId,
-        input.contextId,
-        input.userId,
-        input.taskId,
-        input.ownerToken,
-      ),
+        SELECT 'result', ${input.operationId}, ${input.contextId}, ${input.conversationId},
+          ${input.throughMessageId}, ${revision}, ${changed ? "applied" : "no_change"}, ${input.evidenceJson}
+        FROM ${resource}
+        WHERE ${canReflect}`),
       ...(changed
         ? this.revisionStatements(
             {
@@ -233,16 +347,13 @@ export class MemoryDocumentRepository extends BaseRepository {
             input.operationId,
           )
         : []),
-      this.env.DB.prepare(`INSERT INTO memory_reflection (record_kind, id, context_id, conversation_id, through_message_id)
-        SELECT 'checkpoint', ?, context_id, conversation_id, through_message_id FROM memory_reflection WHERE record_kind = 'result' AND id = ?
-          AND (SELECT through_message_id AS message_id FROM memory_reflection WHERE record_kind = 'checkpoint' AND context_id = ? AND conversation_id = ?) IS ?
-        ON CONFLICT(context_id, conversation_id) WHERE record_kind = 'checkpoint' DO UPDATE SET through_message_id = excluded.through_message_id, updated_at = CURRENT_TIMESTAMP`).bind(
-        generateId(),
-        input.operationId,
-        input.contextId,
-        input.conversationId,
-        input.afterMessageId,
-      ),
+      this.database.run(sql`INSERT INTO memory_reflection
+        (record_kind, id, context_id, conversation_id, through_message_id)
+        SELECT 'checkpoint', ${generateId()}, context_id, conversation_id, through_message_id
+        FROM memory_reflection
+        WHERE record_kind = 'result' AND id = ${input.operationId} AND ${checkpointIsCurrent}
+        ON CONFLICT(context_id, conversation_id) WHERE record_kind = 'checkpoint'
+        DO UPDATE SET through_message_id = excluded.through_message_id, updated_at = CURRENT_TIMESTAMP`),
     ]);
 
     return this.reflectionOutcome(input.operationId);
@@ -252,52 +363,74 @@ export class MemoryDocumentRepository extends BaseRepository {
     const nextRevision = input.expectedRevision + 1;
     const operationId = input.operationId ?? null;
 
+    const operationIsNew = operationId
+      ? notExists(
+          this.database
+            .select({ found: sql`1` })
+            .from(resourceRevision)
+            .where(
+              and(
+                eq(resourceRevision.resource_type, "memory"),
+                eq(resourceRevision.document_id, input.documentId),
+                eq(resourceRevision.operation_id, operationId),
+              ),
+            ),
+        )
+      : undefined;
+    const reflectionWasApplied = reflectionOperationId
+      ? exists(
+          this.database
+            .select({ found: sql`1` })
+            .from(memoryReflection)
+            .where(
+              and(
+                eq(memoryReflection.record_kind, "result"),
+                eq(memoryReflection.id, reflectionOperationId),
+                eq(memoryReflection.revision, nextRevision),
+                eq(memoryReflection.status, "applied"),
+              ),
+            ),
+        )
+      : undefined;
+
     return [
-      this.env.DB.prepare(
-        `UPDATE resource
-         SET content = ?, metadata = COALESCE(?, metadata), revision = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE resource_type = 'memory' AND id = ? AND revision = ? AND deleted_at IS NULL
-           AND (? IS NULL OR NOT EXISTS (
-             SELECT 1 FROM resource_revision
-             WHERE resource_type = 'memory' AND document_id = ? AND operation_id = ?
-           ))${reflectionOperationId ? " AND EXISTS (SELECT 1 FROM memory_reflection WHERE record_kind = 'result' AND id = ? AND revision = ? AND status = 'applied')" : ""}`,
-      ).bind(
-        input.content,
-        input.details ? JSON.stringify(input.details) : null,
-        nextRevision,
-        input.documentId,
-        input.expectedRevision,
-        operationId,
-        input.documentId,
-        operationId,
-        ...(reflectionOperationId ? [reflectionOperationId, nextRevision] : []),
-      ),
-      this.env.DB.prepare(
-        `INSERT INTO resource_revision
+      this.database
+        .update(resource)
+        .set({
+          content: input.content,
+          metadata: input.details ?? undefined,
+          revision: nextRevision,
+        })
+        .where(
+          and(
+            eq(resource.resource_type, "memory"),
+            eq(resource.id, input.documentId),
+            eq(resource.revision, input.expectedRevision),
+            isNull(resource.deleted_at),
+            operationIsNew,
+            reflectionWasApplied,
+          ),
+        ),
+      this.database.run(sql`INSERT INTO resource_revision
            (resource_type, id, document_id, revision, text_content, change_note, created_by, operation_id, evidence_json)
-         SELECT 'memory', ?, ?, ?, ?, ?, ?, ?, ?
-         WHERE changes() > 0`,
-      ).bind(
-        generateId(),
-        input.documentId,
-        nextRevision,
-        input.content,
-        input.changeNote ?? null,
-        input.createdByUserId,
-        operationId,
-        serialiseMemoryEvidence(input.evidence),
-      ),
+         SELECT 'memory', ${generateId()}, ${input.documentId}, ${nextRevision}, ${input.content}, ${input.changeNote ?? null}, ${input.createdByUserId}, ${operationId}, ${serialiseMemoryEvidence(input.evidence)}
+         WHERE changes() > 0`),
     ];
   }
 
   private async hasOperation(documentId: string, operationId: string): Promise<boolean> {
-    const row = await this.runQuery<{ present: number }>(
-      `SELECT 1 AS present FROM resource_revision
-       WHERE resource_type = 'memory' AND document_id = ? AND operation_id = ?`,
-      [documentId, operationId],
-      true,
-    );
+    const row = await this.database
+      .select({ found: sql`1` })
+      .from(resourceRevision)
+      .where(
+        and(
+          eq(resourceRevision.resource_type, "memory"),
+          eq(resourceRevision.document_id, documentId),
+          eq(resourceRevision.operation_id, operationId),
+        ),
+      )
+      .get();
 
-    return row !== null;
+    return row !== undefined;
   }
 }

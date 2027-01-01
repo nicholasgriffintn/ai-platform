@@ -1,7 +1,8 @@
 import {
-  connectorOperationsForAccess,
+  connectorOperationsForAccessAsync,
   getConnectorProviderConfig,
   isAgentIdentityProvider,
+  type ComposioOperationsEnvironment,
 } from "@ngriffin_uk/polychat-ai-integrations";
 import type { RecipeConnectorProvider } from "@ngriffin_uk/polychat-schemas";
 
@@ -32,11 +33,12 @@ export async function listConnectedConnectors(
   });
 }
 
-export function providerOperationsForAccess(
+export async function providerOperationsForAccess(
+  env: ComposioOperationsEnvironment,
   provider: RecipeConnectorProvider,
   access: "read" | "write",
-): string[] {
+): Promise<string[]> {
   const config = getConnectorProviderConfig(provider);
 
-  return config ? connectorOperationsForAccess(config, access) : [];
+  return config ? connectorOperationsForAccessAsync(env, config, access) : [];
 }

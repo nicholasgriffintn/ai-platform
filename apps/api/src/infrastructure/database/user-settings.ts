@@ -1,3 +1,6 @@
+import { and, eq, type SQL, sql } from "drizzle-orm";
+
+import { scopedConfiguration } from "~/infrastructure/database/schema";
 import type { IUserSettings } from "~/types";
 
 export type StoredUserSettings = {
@@ -156,29 +159,16 @@ export function prepareUserSettingsUpdates(
   return updates;
 }
 
-export function userSettingsColumns(): string[] {
-  return [
-    "id",
-    ...Object.entries(USER_SETTINGS_DEFAULTS).map(([field, value]) => {
-      const fallback = JSON.stringify(value).replaceAll("'", "''");
+export function selectUserSettings(userId: number): SQL {
+  const columns = Object.entries(USER_SETTINGS_DEFAULTS).map(([field, value]) => {
+    const path = sql.raw(`'$.${field}'`);
+    const fallback = sql.raw(`'${JSON.stringify(value).replaceAll("'", "''")}'`);
+    const stored = sql`json_extract(${scopedConfiguration.payload}, ${path})`;
 
-      return `CASE WHEN json_type(payload, '$.${field}') IS NULL THEN json_extract('${fallback}', '$') ELSE json_extract(payload, '$.${field}') END AS ${field}`;
-    }),
-  ];
-}
+    return sql`CASE WHEN json_type(${scopedConfiguration.payload}, ${path}) IS NULL THEN json_extract(${fallback}, '$') ELSE ${stored} END AS ${sql.identifier(field)}`;
+  });
 
-export function buildUserSettingsPatch(settings: Record<string, unknown>): {
-  expression: string;
-  values: string[];
-} | null {
-  const entries = Object.entries(prepareUserSettingsUpdates(settings));
-
-  if (entries.length === 0) {
-    return null;
-  }
-
-  return {
-    expression: `json_set(payload, ${entries.map(() => "?, json(?)").join(", ")})`,
-    values: entries.flatMap(([key, value]) => [`$.${key}`, JSON.stringify(value)]),
-  };
+  return sql`SELECT ${scopedConfiguration.id} AS id, ${sql.join(columns, sql`, `)}
+    FROM ${scopedConfiguration}
+    WHERE ${and(eq(scopedConfiguration.kind, "preferences"), eq(scopedConfiguration.user_id, userId))}`;
 }

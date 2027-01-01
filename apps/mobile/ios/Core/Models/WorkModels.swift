@@ -1,32 +1,11 @@
 import Foundation
+import PolychatAPI
 
-struct WorkAttentionResponse: Decodable {
-    let items: [WorkAttentionItem]
-    let total: Int
-    let hasMore: Bool
+typealias WorkAttentionResponse = Components.Schemas.WorkAttentionResponse
 
-    enum CodingKeys: String, CodingKey {
-        case items = "data"
-        case total
-        case hasMore = "has_more"
-    }
-}
+typealias WorkAttentionItem = Components.Schemas.WorkAttentionItem
 
-struct WorkAttentionItem: Decodable, Identifiable {
-    let id: String
-    let kind: String
-    let type: String
-    let resourceId: String
-    let workspaceId: String
-    let workspaceName: String
-    let projectId: String
-    let projectName: String
-    let conversationId: String?
-    let isUnread: Bool
-    let title: String
-    let detail: String?
-    let occurredAt: String
-}
+extension WorkAttentionItem: @retroactive Identifiable {}
 
 struct MobileWorkTarget: Codable, Hashable, Identifiable {
     let workspaceId: String
@@ -174,16 +153,7 @@ struct SandboxRunInstructionResponse: Decodable {
     }
 }
 
-struct RegisterMobilePushDeviceRequest: Encodable {
-    let token: String
-    let environment: String
-    let appBundleId: String
-}
-
-struct MobilePushRegistration: Decodable, Equatable {
-    let registered: Bool
-    let deliverable: Bool
-}
+typealias MobilePushRegistration = Components.Schemas.MobilePushDevice
 
 struct SubmitSandboxRunInstructionRequest: Encodable {
     let kind: String
@@ -227,38 +197,16 @@ extension WorkAttentionItem {
             workspaceId: workspaceId,
             projectId: projectId,
             conversationId: conversationId,
-            taskId: type == "run" ? nil : resourceId,
-            runId: type == "run" ? resourceId : nil,
+            taskId: _type == "run" ? nil : resourceId,
+            runId: _type == "run" ? resourceId : nil,
             interactionId: nil
         )
     }
 }
 
-struct BackgroundTaskListResponse: Decodable {
-    let tasks: [BackgroundTask]
+typealias BackgroundTask = Components.Schemas.GetTaskResponse
 
-    enum CodingKeys: String, CodingKey {
-        case tasks = "data"
-    }
-}
-
-struct BackgroundTask: Decodable, Identifiable, Equatable {
-    let id: String
-    let taskType: String
-    let status: String?
-    let errorMessage: String?
-    let createdAt: String
-    let updatedAt: String?
-    let metadata: [String: JSONValue]?
-
-    enum CodingKeys: String, CodingKey {
-        case id, status, metadata
-        case taskType = "task_type"
-        case errorMessage = "error_message"
-        case createdAt = "created_at"
-        case updatedAt = "updated_at"
-    }
-
+extension BackgroundTask: @retroactive Identifiable {
     var isActive: Bool {
         ["pending", "queued", "running"].contains(status ?? "")
     }
@@ -268,52 +216,21 @@ struct BackgroundTask: Decodable, Identifiable, Equatable {
     }
 }
 
-struct WorkspaceListResponse: Decodable {
-    let data: [WorkspaceSummary]
-}
+typealias WorkspaceSummary = Components.Schemas.WorkspaceSummary
 
-struct WorkspaceSummary: Decodable, Identifiable, Equatable {
-    let id: String
-    let name: String
-    let role: String
-}
+extension WorkspaceSummary: @retroactive Identifiable {}
 
-struct WorkspaceDetail: Decodable, Equatable {
-    let id: String
-    let name: String
-    let projects: [ProjectSummary]
-}
+typealias WorkspaceDetail = Components.Schemas.WorkspaceDetail
 
-struct ProjectSummary: Decodable, Identifiable, Equatable {
-    let id: String
-    let workspaceId: String
-    let name: String
-    let description: String
-    let colour: String
-    let conversationCount: Int?
-}
+typealias ProjectSummary = Components.Schemas.ProjectSummary
 
-struct ProjectDetail: Decodable, Equatable {
-    let id: String
-    let name: String
-    let conversations: [ProjectConversation]
-}
+extension ProjectSummary: @retroactive Identifiable {}
 
-struct ProjectConversation: Decodable, Identifiable, Equatable {
-    struct Creator: Decodable, Equatable {
-        let name: String?
-    }
+typealias ProjectDetail = Components.Schemas.ProjectDetail
 
-    let id: String
-    let title: String?
-    let createdAt: String
-    let updatedAt: String?
-    let lastMessageAt: String?
-    let messageCount: Int
-    let isPinned: Bool
-    let isUnread: Bool
-    let createdBy: Creator
+typealias ProjectConversation = Components.Schemas.ProjectConversation
 
+extension ProjectConversation: @retroactive Identifiable {
     var activityDate: Date {
         AppDateParser.parse(lastMessageAt ?? updatedAt ?? createdAt, fallback: Date.distantPast)
     }
@@ -335,21 +252,9 @@ struct ProjectConversation: Decodable, Identifiable, Equatable {
     }
 }
 
-struct WorkInboxItem: Decodable, Identifiable, Hashable {
-    let id: String
-    let kind: String
-    var readAt: String? = nil
-    let workspaceId: String?
-    let projectId: String?
-    let taskId: String?
-    let teammateId: String?
-    let title: String
-    let detail: String?
-    let dueAt: String?
-    let conversationId: String?
-    let since: String
-    let deepLink: String
+typealias WorkInboxItem = Components.Schemas.WorkInboxItem
 
+extension WorkInboxItem: @retroactive Identifiable {
     var target: MobileWorkTarget? {
         guard let workspaceId, let projectId, let taskId else { return nil }
         return MobileWorkTarget(
@@ -363,117 +268,15 @@ struct WorkInboxItem: Decodable, Identifiable, Hashable {
     }
 }
 
-struct ProjectTaskListResponse: Decodable {
-    let tasks: [ProjectTask]
+typealias ProjectTask = Components.Schemas.ProjectTask
 
-    enum CodingKeys: String, CodingKey {
-        case tasks = "data"
-    }
-}
-
-struct WorkTaskListResponse: Decodable {
-    let tasks: [ProjectTask]
-}
-
-enum WorkActor: Decodable, Equatable, Hashable {
-    case teammate(String)
-    case person(Int)
-
-    private enum CodingKeys: String, CodingKey {
-        case type, id, userId
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        switch try container.decode(String.self, forKey: .type) {
-        case "teammate":
-            self = .teammate(try container.decode(String.self, forKey: .id))
-        default:
-            self = .person(try container.decode(Int.self, forKey: .userId))
-        }
-    }
-}
-
-struct ProjectTask: Decodable, Identifiable, Equatable, Hashable {
-    let id: String
-    let projectId: String
-    let workspaceId: String
-    let key: String?
-    let kind: String
-    let objective: String
-    let description: String?
-    let priority: String
-    let owner: WorkActor?
-    let status: String
-    let blockedReason: String?
-    let blockedDetail: String?
-    let conversationId: String?
-    let runId: String?
-    let dueAt: String?
-    let createdAt: String
-    let updatedAt: String?
-    let completedAt: String?
-
+extension ProjectTask: @retroactive Identifiable {
     var activityDate: Date {
         AppDateParser.parse(completedAt ?? updatedAt ?? createdAt, fallback: Date.distantPast)
     }
 }
 
-struct CreateProjectTaskRequest: Encodable {
-    let objective: String
-}
+typealias WorkPlace = Components.Schemas.WorkPlace
 
-struct WorkPlace: Decodable, Equatable {
-    struct Project: Decodable, Equatable {
-        let id: String
-        let name: String
-    }
-
-    let id: String
-    let name: String
-    let projects: [Project]
-}
-
-struct WorkInboxResponse: Decodable {
-    let items: [WorkInboxItem]
-    let places: [WorkPlace]
-
-    enum CodingKeys: String, CodingKey {
-        case items = "data"
-        case places
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        items = try container.decode([WorkInboxItem].self, forKey: .items)
-        places = try container.decodeIfPresent([WorkPlace].self, forKey: .places) ?? []
-    }
-}
-
-struct WorkAcknowledgement: Decodable {}
-
-struct WorkSetupState: Decodable {
-    struct Setup: Decodable {
-        let revision: Int
-        let appliedAt: String?
-    }
-
-    let setup: Setup?
-}
-
-struct StandupAnswer: Codable, Hashable {
-    let question: String
-    var answer: String
-}
-
-struct StandupAnswers: Codable {
-    var answers: [StandupAnswer]
-}
-
-struct HireDecisionRequest: Encodable {
-    let decision: String
-}
-
-struct SetupApprovalRequest: Encodable {
-    let revision: Int
-}
+typealias StandupAnswers = Components.Schemas.AnswerStandup
+typealias WorkInboxResponse = Components.Schemas.WorkInboxResponse

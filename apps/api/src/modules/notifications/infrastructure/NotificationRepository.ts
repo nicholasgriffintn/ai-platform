@@ -1,7 +1,10 @@
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-core";
 import { sha256Hex } from "@ngriffin_uk/polychat-utility-server/crypto";
+import { and, eq, getTableColumns, inArray, isNull, sql, desc } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { activityRecord } from "~/infrastructure/database/schema";
+import { requiredColumn, typedColumn } from "~/infrastructure/database/sql";
 import {
   ActivityRepository,
   type ActivityRecord,
@@ -10,6 +13,12 @@ import {
   inboxNotificationSchema,
   type InboxNotification,
 } from "~/modules/notifications/domain/inbox";
+
+const activityColumns = {
+  ...getTableColumns(activityRecord),
+  updated_at: requiredColumn(activityRecord.updated_at),
+  data: typedColumn<ActivityRecord["data"]>(activityRecord.data),
+};
 
 export class NotificationRepository extends BaseRepository {
   async create(
@@ -37,11 +46,19 @@ export class NotificationRepository extends BaseRepository {
   }
 
   async get(userId: number, id: string) {
-    const row = await this.runQuery<ActivityRecord>(
-      "SELECT * FROM activity_record WHERE id = ? AND created_by_user_id = ? AND project_id IS NULL AND capability_id = 'notifications' AND kind = 'notification'",
-      [id, userId],
-      true,
-    );
+    const row = await this.database
+      .select(activityColumns)
+      .from(activityRecord)
+      .where(
+        and(
+          eq(activityRecord.id, id),
+          eq(activityRecord.created_by_user_id, userId),
+          isNull(activityRecord.project_id),
+          eq(activityRecord.capability_id, "notifications"),
+          eq(activityRecord.kind, "notification"),
+        ),
+      )
+      .get();
     const parsed = inboxNotificationSchema.safeParse(safeParseJson(row?.data ?? "null"));
 
     return row && parsed.success
@@ -50,16 +67,26 @@ export class NotificationRepository extends BaseRepository {
   }
 
   async list(userId: number, options: { source?: string; pending?: boolean } = {}) {
-    const rows = await this.runQuery<ActivityRecord>(
-      `SELECT * FROM activity_record WHERE created_by_user_id = ? AND project_id IS NULL
-       AND capability_id = 'notifications' AND kind = 'notification'
-       AND status IN ('queued', 'succeeded') AND json_extract(data, '$.expiresAt') > ?
-       AND json_extract(data, '$.dismissedAt') IS NULL
-       ${options.source ? "AND group_id = ?" : ""}
-       ${options.pending ? "AND json_extract(data, '$.dispatchedAt') IS NULL" : "AND status = 'succeeded'"}
-       ORDER BY created_at DESC LIMIT 100`,
-      [userId, new Date().toISOString(), ...(options.source ? [options.source] : [])],
-    );
+    const rows = await this.database
+      .select(activityColumns)
+      .from(activityRecord)
+      .where(
+        and(
+          eq(activityRecord.created_by_user_id, userId),
+          isNull(activityRecord.project_id),
+          eq(activityRecord.capability_id, "notifications"),
+          eq(activityRecord.kind, "notification"),
+          inArray(activityRecord.status, ["queued", "succeeded"]),
+          sql`json_extract(${activityRecord.data}, '$.expiresAt') > ${new Date().toISOString()}`,
+          sql`json_extract(${activityRecord.data}, '$.dismissedAt') IS NULL`,
+          options.source ? eq(activityRecord.group_id, options.source) : undefined,
+          options.pending
+            ? sql`json_extract(${activityRecord.data}, '$.dispatchedAt') IS NULL`
+            : eq(activityRecord.status, "succeeded"),
+        ),
+      )
+      .orderBy(desc(activityRecord.created_at))
+      .limit(100);
 
     return rows.flatMap((row) => {
       const parsed = inboxNotificationSchema.safeParse(safeParseJson(row.data));
@@ -77,27 +104,42 @@ export class NotificationRepository extends BaseRepository {
       dispatchedAt?: string;
     },
   ) {
-    await this.executeRun(
-      `UPDATE activity_record SET status = COALESCE(?, status), data = json_patch(data, json(?)), updated_at = ?
-       WHERE id = ? AND created_by_user_id = ? AND project_id IS NULL AND capability_id = 'notifications' AND kind = 'notification' AND status IN ('queued', 'succeeded')`,
-      [
-        input.status ?? null,
-        JSON.stringify({
+    await this.database
+      .update(activityRecord)
+      .set({
+        status: sql`COALESCE(${input.status ?? null}, ${activityRecord.status})`,
+        data: sql`json_patch(${activityRecord.data}, json(${JSON.stringify({
           ...(input.payload ? { payload: input.payload } : {}),
           ...(input.dispatchedAt ? { dispatchedAt: input.dispatchedAt } : {}),
-        }),
-        new Date().toISOString(),
-        id,
-        userId,
-      ],
-    );
+        })}))`,
+        updated_at: new Date().toISOString(),
+      })
+      .where(
+        and(
+          eq(activityRecord.id, id),
+          eq(activityRecord.created_by_user_id, userId),
+          isNull(activityRecord.project_id),
+          eq(activityRecord.capability_id, "notifications"),
+          eq(activityRecord.kind, "notification"),
+          inArray(activityRecord.status, ["queued", "succeeded"]),
+        ),
+      );
   }
 
   async cancelSource(userId: number, source: string): Promise<void> {
-    await this.executeRun(
-      "UPDATE activity_record SET status = 'cancelled', updated_at = ? WHERE created_by_user_id = ? AND project_id IS NULL AND capability_id = 'notifications' AND kind = 'notification' AND group_id = ? AND status IN ('queued', 'succeeded')",
-      [new Date().toISOString(), userId, source],
-    );
+    await this.database
+      .update(activityRecord)
+      .set({ status: "cancelled", updated_at: new Date().toISOString() })
+      .where(
+        and(
+          eq(activityRecord.created_by_user_id, userId),
+          isNull(activityRecord.project_id),
+          eq(activityRecord.capability_id, "notifications"),
+          eq(activityRecord.kind, "notification"),
+          eq(activityRecord.group_id, source),
+          inArray(activityRecord.status, ["queued", "succeeded"]),
+        ),
+      );
   }
 
   async updateReceipts(
@@ -112,17 +154,25 @@ export class NotificationRepository extends BaseRepository {
     }
 
     const now = new Date().toISOString();
-    const result = await this.executeRun(
-      `UPDATE activity_record SET data = json_set(data, ?, ?), updated_at = ?
-       WHERE id IN (SELECT value FROM json_each(?)) AND created_by_user_id = ? AND project_id IS NULL AND capability_id = 'notifications' AND kind = 'notification' AND status = 'succeeded'`,
-      [
-        action === "read" ? "$.readAt" : "$.dismissedAt",
-        now,
-        now,
-        JSON.stringify(notificationIds),
-        userId,
-      ],
-    );
+    const result = await this.database
+      .update(activityRecord)
+      .set({
+        data: sql`json_set(${activityRecord.data}, ${action === "read" ? "$.readAt" : "$.dismissedAt"}, ${now})`,
+        updated_at: now,
+      })
+      .where(
+        and(
+          inArray(
+            activityRecord.id,
+            sql`(SELECT value FROM json_each(${JSON.stringify(notificationIds)}))`,
+          ),
+          eq(activityRecord.created_by_user_id, userId),
+          isNull(activityRecord.project_id),
+          eq(activityRecord.capability_id, "notifications"),
+          eq(activityRecord.kind, "notification"),
+          eq(activityRecord.status, "succeeded"),
+        ),
+      );
 
     return result.meta.changes ?? 0;
   }

@@ -8,14 +8,14 @@ import type { CoreChatOptions } from "~/types";
 const logger = getLogger({ prefix: "services/chat/preparation/goal" });
 
 export async function loadActiveGoal(options: CoreChatOptions): Promise<Goal | null> {
-  const user = options.context?.user;
+  const { context } = options;
 
-  if (!user?.id || !hasProEntitlement(user) || !options.completion_id) {
+  if (!context?.user?.id || !hasProEntitlement(context.user) || !options.completion_id) {
     return null;
   }
 
   try {
-    return await options.context.repositories.get(GoalRepository).getActiveGoal({
+    return await context.repositories.get(GoalRepository).getActiveGoal({
       conversationId: options.completion_id,
     });
   } catch (error) {

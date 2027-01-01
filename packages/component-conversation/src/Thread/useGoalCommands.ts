@@ -1,9 +1,8 @@
 import type { GoalCommand } from "@ngriffin_uk/polychat-library-chat/goal-command";
 import { apiService } from "@ngriffin_uk/polychat-library-client";
 import { goalStatusLabels } from "@ngriffin_uk/polychat-library-goals";
-import { useGoal, GOAL_QUERY_KEY } from "@ngriffin_uk/polychat-library-react";
+import { useGoal, useMutationAction, GOAL_QUERY_KEY } from "@ngriffin_uk/polychat-library-react";
 import type { GoalStatus } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
@@ -36,6 +35,7 @@ export interface UseGoalCommandsResult {
 export function useGoalCommands(conversationId: string | undefined): UseGoalCommandsResult {
   const queryClient = useQueryClient();
   const { goal, canUseGoals, setGoal, updateGoal } = useGoal(conversationId);
+  const { attempt } = useMutationAction();
   const setGoalAsync = setGoal.mutateAsync;
   const updateGoalAsync = updateGoal.mutateAsync;
 
@@ -95,9 +95,7 @@ export function useGoalCommands(conversationId: string | undefined): UseGoalComm
         );
 
         return true;
-      } catch (error) {
-        toast.error(getErrorMessage(error, "Could not update the goal"));
-
+      } catch {
         return false;
       }
     },
@@ -105,12 +103,8 @@ export function useGoalCommands(conversationId: string | undefined): UseGoalComm
   );
 
   const setGoalOnConversation = useCallback(
-    async (
-      targetConversationId: string,
-      objective: string,
-      projectId?: string,
-    ): Promise<boolean> => {
-      try {
+    (targetConversationId: string, objective: string, projectId?: string): Promise<boolean> =>
+      attempt("Could not set the goal", async () => {
         const next = await apiService.setConversationGoal(
           targetConversationId,
           objective,
@@ -119,15 +113,8 @@ export function useGoalCommands(conversationId: string | undefined): UseGoalComm
 
         queryClient.setQueryData([GOAL_QUERY_KEY, targetConversationId], next ?? null);
         toast.success(next ? `Goal set: ${next.objective}` : "Goal set.");
-
-        return true;
-      } catch (error) {
-        toast.error(getErrorMessage(error, "Could not set the goal"));
-
-        return false;
-      }
-    },
-    [queryClient],
+      }),
+    [attempt, queryClient],
   );
 
   const goalState = useMemo(

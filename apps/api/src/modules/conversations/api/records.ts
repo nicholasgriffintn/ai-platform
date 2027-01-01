@@ -1,4 +1,5 @@
 import {
+  messageResponseSchema,
   archiveConversationsRequestSchema,
   archiveConversationsResponseSchema,
   conversationListResponseSchema,
@@ -58,7 +59,7 @@ export function defineConversationRecords(conversations: ResourceBuilder): void 
       auth: true,
       summary: "Delete all conversations",
       description: "Deletes every stored personal conversation for the caller.",
-      responses: { 200: { description: "Deletion status" } },
+      responses: { 200: { description: "Deletion status", schema: messageResponseSchema } },
       handler: ({ serviceContext }) => handleDeleteAllChatCompletions(serviceContext),
     })
     .collectionAction("archive", {

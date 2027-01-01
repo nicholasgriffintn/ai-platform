@@ -1,8 +1,11 @@
 import type { PetOrigin } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { and, eq, inArray, desc } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { userPet } from "~/infrastructure/database/schema";
+import { precedes } from "~/infrastructure/database/sql";
 
 export interface UserPetRecord {
   id: string;
@@ -16,17 +19,17 @@ export interface UserPetRecord {
   created_at: string;
 }
 
-const COLUMNS = [
-  "id",
-  "user_id",
-  "name",
-  "description",
-  "origin",
-  "sheet_key",
-  "layout_id",
-  "prompt",
-  "created_at",
-];
+const columns = {
+  id: userPet.id,
+  user_id: userPet.user_id,
+  name: userPet.name,
+  description: userPet.description,
+  origin: userPet.origin,
+  sheet_key: userPet.sheet_key,
+  layout_id: userPet.layout_id,
+  prompt: userPet.prompt,
+  created_at: userPet.created_at,
+};
 
 export interface CreateUserPetInput {
   userId: number;
@@ -44,21 +47,25 @@ export class UserPetRepository extends BaseRepository {
     limit: number,
     after?: string,
   ): Promise<UserPetRecord[]> {
-    const values: unknown[] = [userId];
-    let cursorClause = "";
-
-    if (after) {
-      cursorClause =
-        " AND (created_at, id) < (SELECT created_at, id FROM user_pet WHERE id = ? AND user_id = ?)";
-      values.push(after, userId);
-    }
-
-    values.push(limit);
-
-    return this.runQuery<UserPetRecord>(
-      `SELECT ${COLUMNS.join(", ")} FROM user_pet WHERE user_id = ?${cursorClause} ORDER BY created_at DESC, id DESC LIMIT ?`,
-      values,
-    );
+    return this.database
+      .select(columns)
+      .from(userPet)
+      .where(
+        and(
+          eq(userPet.user_id, userId),
+          after
+            ? precedes(
+                [userPet.created_at, userPet.id],
+                this.database
+                  .select({ created_at: userPet.created_at, id: userPet.id })
+                  .from(userPet)
+                  .where(and(eq(userPet.id, after), eq(userPet.user_id, userId))),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(userPet.created_at), desc(userPet.id))
+      .limit(limit);
   }
 
   public async listOwnedPetIds(userId: number, petIds: readonly string[]): Promise<Set<string>> {
@@ -66,48 +73,39 @@ export class UserPetRepository extends BaseRepository {
       return new Set();
     }
 
-    const placeholders = petIds.map(() => "?").join(", ");
-    const records = await this.runQuery<{ id: string }>(
-      `SELECT id FROM user_pet WHERE user_id = ? AND id IN (${placeholders})`,
-      [userId, ...petIds],
-    );
+    const records = await this.database
+      .select({ id: userPet.id })
+      .from(userPet)
+      .where(and(eq(userPet.user_id, userId), inArray(userPet.id, petIds)));
 
     return new Set(records.map((record) => record.id));
   }
 
   public async getUserPet(userId: number, petId: string): Promise<UserPetRecord | null> {
-    const { query, values } = this.buildSelectQuery(
-      "user_pet",
-      { id: petId, user_id: userId },
-      { columns: COLUMNS },
+    return (
+      (await this.database
+        .select(columns)
+        .from(userPet)
+        .where(and(eq(userPet.id, petId), eq(userPet.user_id, userId)))
+        .get()) ?? null
     );
-
-    return this.runQuery<UserPetRecord>(query, values, true);
   }
 
   public async createUserPet(input: CreateUserPetInput): Promise<UserPetRecord> {
-    const insert = this.buildInsertQuery("user_pet", {
-      id: generateId(),
-      user_id: input.userId,
-      name: input.name,
-      description: input.description ?? null,
-      origin: input.origin,
-      sheet_key: input.sheetKey,
-      layout_id: input.layoutId,
-      prompt: input.prompt ?? null,
-    });
-
-    if (!insert) {
-      throw new AssistantError("Failed to build pet insert query", ErrorType.INTERNAL_ERROR);
-    }
-
-    await this.executeRun(insert.query, insert.values);
-
-    const created = await this.runQuery<UserPetRecord>(
-      "SELECT * FROM user_pet WHERE id = ? AND user_id = ?",
-      [insert.values[0], input.userId],
-      true,
-    );
+    const created = await this.database
+      .insert(userPet)
+      .values({
+        id: generateId(),
+        user_id: input.userId,
+        name: input.name,
+        description: input.description ?? null,
+        origin: input.origin,
+        sheet_key: input.sheetKey,
+        layout_id: input.layoutId,
+        prompt: input.prompt ?? null,
+      })
+      .returning(columns)
+      .get();
 
     if (!created) {
       throw new AssistantError("Failed to create pet", ErrorType.INTERNAL_ERROR);
@@ -117,11 +115,8 @@ export class UserPetRepository extends BaseRepository {
   }
 
   public async deleteUserPet(userId: number, petId: string): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("user_pet", {
-      id: petId,
-      user_id: userId,
-    });
-
-    await this.executeRun(query, values);
+    await this.database
+      .delete(userPet)
+      .where(and(eq(userPet.id, petId), eq(userPet.user_id, userId)));
   }
 }

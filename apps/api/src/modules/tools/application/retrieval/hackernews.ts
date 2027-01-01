@@ -84,11 +84,10 @@ export async function retrieveHackerNewsTopStories({
 
     for (const result of itemsToProcess) {
       const html = result.html;
-      const titleLinkMatch = html.match(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/);
+      const [, link, text] = html.match(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/) ?? [];
 
-      if (titleLinkMatch && titleLinkMatch.length >= 3) {
-        const link = titleLinkMatch[1];
-        const title = titleLinkMatch[2].trim();
+      if (link && text) {
+        const title = text.trim();
 
         const fullLink = link.startsWith("http")
           ? link

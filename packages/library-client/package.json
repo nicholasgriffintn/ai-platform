@@ -17,11 +17,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./project-scope": {
-      "polychat-source": "./src/project-scope.ts",
-      "types": "./dist/project-scope.d.ts",
-      "import": "./dist/project-scope.js"
-    },
     "./retry": {
       "polychat-source": "./src/retry.ts",
       "types": "./dist/retry.d.ts",
@@ -56,6 +51,7 @@
     "@ngriffin_uk/polychat-config": "workspace:^",
     "@types/node": "catalog:",
     "jsdom": "catalog:",
+    "openapi-typescript": "7.13.0",
     "typescript": "catalog:",
     "vite": "8.4.6",
     "vitest": "catalog:"

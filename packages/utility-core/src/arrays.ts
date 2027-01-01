@@ -52,6 +52,10 @@ export function sampleDeterministic<T>(values: readonly T[], count: number, seed
   return pool.slice(0, count);
 }
 
+export function isNonEmptyArray<T>(values: readonly T[]): values is readonly [T, ...T[]] {
+  return values.length > 0;
+}
+
 export function chunkArray<T>(values: readonly T[], size: number): T[][] {
   if (!Number.isInteger(size) || size < 1) {
     throw new RangeError(`Chunk size must be a positive integer, got ${size}`);

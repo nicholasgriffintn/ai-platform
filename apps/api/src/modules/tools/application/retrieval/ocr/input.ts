@@ -65,7 +65,7 @@ export async function resolveOcrInput(params: {
     );
   }
 
-  const mimeType = record.mime_type.toLowerCase();
+  const mimeType = record.mime_type?.toLowerCase() ?? "";
   const inputKind = getOcrInputKind(mimeType);
 
   if (!inputKind) {

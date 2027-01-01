@@ -1,66 +1,34 @@
-import type { SubscriptionUpdateResponse } from "@ngriffin_uk/polychat-schemas";
+import type { SubscriptionStatus, SubscriptionUpdateResponse } from "@ngriffin_uk/polychat-schemas";
 
-import { fetchApi } from "../fetch-wrapper.js";
-import { returnFetchedData } from "../http.js";
+import { nullIfNotFound } from "../errors.js";
+import { requestApi } from "../openapi-client.js";
 
 export class SubscriptionService {
-  async getSubscription(): Promise<any> {
-    const response = await fetchApi("/billing/subscription");
-
-    if (response.status === 404) {
-      return null;
-    }
-
-    if (!response.ok) {
-      const err = await returnFetchedData<{ error?: string }>(response);
-
-      throw new Error(err.error || "Failed to fetch subscription");
-    }
-
-    return await returnFetchedData<any>(response);
+  getSubscription(): Promise<SubscriptionStatus | null> {
+    return requestApi("get", "/billing/subscription").catch(nullIfNotFound);
   }
 
-  async createCheckoutSession(
+  createCheckoutSession(
     planId: string,
     successUrl: string,
     cancelUrl: string,
   ): Promise<{ url: string }> {
-    const response = await fetchApi("/billing/checkout_sessions", {
-      method: "POST",
+    return requestApi("post", "/billing/checkout_sessions", {
       body: { plan_id: planId, success_url: successUrl, cancel_url: cancelUrl },
     });
-    const data = await returnFetchedData<{ url: string; error?: string }>(response);
-
-    if (!response.ok) {
-      throw new Error(data.error || "Checkout session creation failed");
-    }
-
-    return data;
   }
 
-  async cancelSubscription(): Promise<SubscriptionUpdateResponse> {
-    return this.setCancelAtPeriodEnd(true, "Failed to cancel subscription");
+  cancelSubscription(): Promise<SubscriptionUpdateResponse> {
+    return this.setCancelAtPeriodEnd(true);
   }
 
-  async reactivateSubscription(): Promise<SubscriptionUpdateResponse> {
-    return this.setCancelAtPeriodEnd(false, "Failed to reactivate subscription");
+  reactivateSubscription(): Promise<SubscriptionUpdateResponse> {
+    return this.setCancelAtPeriodEnd(false);
   }
 
-  private async setCancelAtPeriodEnd(
-    cancelAtPeriodEnd: boolean,
-    failure: string,
-  ): Promise<SubscriptionUpdateResponse> {
-    const response = await fetchApi("/billing/subscription", {
-      method: "PATCH",
+  private setCancelAtPeriodEnd(cancelAtPeriodEnd: boolean): Promise<SubscriptionUpdateResponse> {
+    return requestApi("patch", "/billing/subscription", {
       body: { cancel_at_period_end: cancelAtPeriodEnd },
     });
-
-    if (!response.ok) {
-      const error = await returnFetchedData<{ error?: string; message?: string }>(response);
-
-      throw new Error(error.error || error.message || failure);
-    }
-
-    return returnFetchedData<SubscriptionUpdateResponse>(response);
   }
 }

@@ -1,19 +1,33 @@
 import type { ConversationHandle } from "@ngriffin_uk/polychat-schemas";
+import { and, desc, eq, exists, getTableColumns, gt, isNull, or, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { ConversationHandleRow } from "~/infrastructure/database/schema";
+import { conversation, resourceGrant } from "~/infrastructure/database/schema";
+import { keepValue, requiredColumn } from "~/infrastructure/database/sql";
 import { formatConversationHandle } from "~/modules/conversations/application/conversation-handles";
 import type { IEnv } from "~/types";
 
+const conversationHandleColumns = {
+  ...getTableColumns(resourceGrant),
+  conversation_id: requiredColumn(resourceGrant.conversation_id),
+  delegation_id: requiredColumn(resourceGrant.delegation_id),
+  granted_by: requiredColumn(resourceGrant.granted_by),
+};
+
 export class ConversationHandleRepository extends BaseRepository<Pick<IEnv, "DB">> {
   async listForUser(userId: number): Promise<ConversationHandle[]> {
-    const rows = await this.runQuery<ConversationHandleRow>(
-      `SELECT h.*, h.created_at AS granted_at FROM resource_grant h
-       JOIN conversation c ON c.id = h.conversation_id
-       WHERE h.kind = 'conversation' AND c.user_id = ? AND h.revoked_at IS NULL
-       ORDER BY h.created_at DESC, h.id DESC`,
-      [userId],
-    );
+    const rows = await this.database
+      .select({ ...conversationHandleColumns, granted_at: resourceGrant.created_at })
+      .from(resourceGrant)
+      .innerJoin(conversation, eq(conversation.id, resourceGrant.conversation_id))
+      .where(
+        and(
+          eq(resourceGrant.kind, "conversation"),
+          eq(conversation.user_id, userId),
+          isNull(resourceGrant.revoked_at),
+        ),
+      )
+      .orderBy(desc(resourceGrant.created_at), desc(resourceGrant.id));
 
     return rows.map(formatConversationHandle);
   }
@@ -25,14 +39,19 @@ export class ConversationHandleRepository extends BaseRepository<Pick<IEnv, "DB"
     grantedAt: string;
     expiresAt: string | null;
   }): Promise<ConversationHandle> {
-    const row = await this.runQuery<ConversationHandleRow>(
-      `INSERT INTO resource_grant
-        (kind, id, conversation_id, delegation_id, granted_by, created_at, expires_at)
-       VALUES ('conversation', ?, ?, ?, 'spawn', ?, ?)
-       RETURNING *, created_at AS granted_at`,
-      [input.id, input.conversationId, input.delegationId, input.grantedAt, input.expiresAt],
-      true,
-    );
+    const row = await this.database
+      .insert(resourceGrant)
+      .values({
+        kind: "conversation",
+        id: input.id,
+        conversation_id: input.conversationId,
+        delegation_id: input.delegationId,
+        granted_by: "spawn",
+        created_at: input.grantedAt,
+        expires_at: input.expiresAt,
+      })
+      .returning({ ...conversationHandleColumns, granted_at: resourceGrant.created_at })
+      .get();
 
     if (!row) {
       throw new Error("Failed to create conversation handle");
@@ -46,13 +65,19 @@ export class ConversationHandleRepository extends BaseRepository<Pick<IEnv, "DB"
     delegationId: string,
     now: string,
   ): Promise<ConversationHandle | null> {
-    const row = await this.runQuery<ConversationHandleRow>(
-      `SELECT *, created_at AS granted_at FROM resource_grant
-       WHERE kind = 'conversation' AND id = ? AND delegation_id = ? AND revoked_at IS NULL
-         AND (expires_at IS NULL OR expires_at > ?)`,
-      [id, delegationId, now],
-      true,
-    );
+    const row = await this.database
+      .select({ ...conversationHandleColumns, granted_at: resourceGrant.created_at })
+      .from(resourceGrant)
+      .where(
+        and(
+          eq(resourceGrant.kind, "conversation"),
+          eq(resourceGrant.id, id),
+          eq(resourceGrant.delegation_id, delegationId),
+          isNull(resourceGrant.revoked_at),
+          or(isNull(resourceGrant.expires_at), gt(resourceGrant.expires_at, now)),
+        ),
+      )
+      .get();
 
     return row ? formatConversationHandle(row) : null;
   }
@@ -62,13 +87,19 @@ export class ConversationHandleRepository extends BaseRepository<Pick<IEnv, "DB"
     delegationId: string,
     revokedAt: string,
   ): Promise<ConversationHandle | null> {
-    const row = await this.runQuery<ConversationHandleRow>(
-      `UPDATE resource_grant SET revoked_at = ?
-       WHERE kind = 'conversation' AND id = ? AND delegation_id = ? AND revoked_at IS NULL
-       RETURNING *, created_at AS granted_at`,
-      [revokedAt, id, delegationId],
-      true,
-    );
+    const row = await this.database
+      .update(resourceGrant)
+      .set({ revoked_at: revokedAt, updated_at: keepValue(resourceGrant.updated_at) })
+      .where(
+        and(
+          eq(resourceGrant.kind, "conversation"),
+          eq(resourceGrant.id, id),
+          eq(resourceGrant.delegation_id, delegationId),
+          isNull(resourceGrant.revoked_at),
+        ),
+      )
+      .returning({ ...conversationHandleColumns, granted_at: resourceGrant.created_at })
+      .get();
 
     return row ? formatConversationHandle(row) : null;
   }
@@ -78,19 +109,29 @@ export class ConversationHandleRepository extends BaseRepository<Pick<IEnv, "DB"
     userId: number,
     revokedAt: string,
   ): Promise<ConversationHandle | null> {
-    const row = await this.runQuery<ConversationHandleRow>(
-      `UPDATE resource_grant
-       SET revoked_at = ?
-       WHERE kind = 'conversation' AND id = ? AND revoked_at IS NULL
-         AND EXISTS (
-           SELECT 1 FROM conversation
-           WHERE conversation.id = resource_grant.conversation_id
-             AND conversation.user_id = ?
-         )
-       RETURNING *, created_at AS granted_at`,
-      [revokedAt, id, userId],
-      true,
-    );
+    const row = await this.database
+      .update(resourceGrant)
+      .set({ revoked_at: revokedAt, updated_at: keepValue(resourceGrant.updated_at) })
+      .where(
+        and(
+          eq(resourceGrant.kind, "conversation"),
+          eq(resourceGrant.id, id),
+          isNull(resourceGrant.revoked_at),
+          exists(
+            this.database
+              .select({ found: sql`1` })
+              .from(conversation)
+              .where(
+                and(
+                  eq(conversation.id, resourceGrant.conversation_id),
+                  eq(conversation.user_id, userId),
+                ),
+              ),
+          ),
+        ),
+      )
+      .returning({ ...conversationHandleColumns, granted_at: resourceGrant.created_at })
+      .get();
 
     return row ? formatConversationHandle(row) : null;
   }

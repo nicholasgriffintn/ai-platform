@@ -25,95 +25,95 @@ import type {
 } from "@ngriffin_uk/polychat-schemas";
 
 import { apiMediaUrl } from "./media-url.js";
-import { requestBlob, requestJson, withQuery } from "./resource.js";
+import { requestApi, requestApiBlob } from "./openapi-client.js";
 
 export function getDiscover(): Promise<DiscoverResponse> {
-  return requestJson("/discover", "GET");
+  return requestApi("get", "/discover");
 }
 
 export function updateDiscoverDayProfile(
   input: UpdateDiscoverDayProfile,
 ): Promise<DiscoverDayProfile> {
-  return requestJson("/discover/day-profile", "PATCH", input);
+  return requestApi("patch", "/discover/day-profile", { body: input });
 }
 
 export function getDiscoverFeed(input: Partial<DiscoverFeedQuery> = {}): Promise<DiscoverFeedPage> {
-  return requestJson(
-    withQuery("/discover/feed", { after: input.after, limit: input.limit }),
-    "GET",
-  );
+  return requestApi("get", "/discover/feed", { query: { after: input.after, limit: input.limit } });
 }
 
 export function markDiscoverSeen(input: DiscoverSeenRequest): Promise<{ updated: number }> {
-  return requestJson("/discover/feed/seen", "POST", input);
+  return requestApi("post", "/discover/feed/seen", { body: input });
 }
 
 export function dismissDiscoverItem(itemId: string): Promise<{ updated: number }> {
-  return requestJson(`/discover/feed/${encodeURIComponent(itemId)}/dismiss`, "POST", {});
+  return requestApi("post", "/discover/feed/{item_id}/dismiss", {
+    path: { item_id: itemId },
+  });
 }
 
 export function refreshDiscoverCurrent(): Promise<DiscoverRefreshResponse> {
-  return requestJson("/discover/current/refresh", "POST", {});
+  return requestApi("post", "/discover/current/refresh");
 }
 
 export function getHouseDiscoverEdition(): Promise<DiscoverEdition> {
-  return requestJson("/discover/house", "GET");
+  return requestApi("get", "/discover/house");
 }
 
 export function getDiscoverEdition(
   date: string,
   edition: DiscoverEditionTime = "morning",
 ): Promise<DiscoverEdition> {
-  return requestJson(
-    withQuery(`/discover/editions/${encodeURIComponent(date)}`, { edition }),
-    "GET",
-  );
+  return requestApi("get", "/discover/editions/{date}", { path: { date }, query: { edition } });
 }
 
 export function updateDiscoverSettings(input: UpdateDiscoverSettings): Promise<DiscoverSettings> {
-  return requestJson("/discover/settings", "PATCH", input);
+  return requestApi("patch", "/discover/settings", { body: input });
 }
 
 export function refreshDiscover(): Promise<DiscoverRefreshResponse> {
-  return requestJson("/discover/refresh", "POST", {});
+  return requestApi("post", "/discover/refresh");
 }
 
 export function sendDiscoverFeedback(
   input: DiscoverFeedbackRequest,
 ): Promise<DiscoverFeedbackResponse> {
-  return requestJson("/discover/feedback", "POST", input);
+  return requestApi("post", "/discover/feedback", { body: input });
 }
 
 export function getDiscoverCover(coverId: string): Promise<Blob> {
-  return requestBlob(`/discover/covers/${encodeURIComponent(coverId)}`);
+  return requestApiBlob("/discover/covers/{cover_id}", { path: { cover_id: coverId } });
 }
 
 export function getDiscoverItemImage(itemId: string): Promise<Blob> {
-  return requestBlob(`/discover/feed/${encodeURIComponent(itemId)}/image`);
+  return requestApiBlob("/discover/feed/{item_id}/image", { path: { item_id: itemId } });
 }
 
 export function followDiscoverTopic(topic: string): Promise<DiscoverFollow> {
-  return requestJson("/discover/follows", "POST", { topic });
+  return requestApi("post", "/discover/follows", { body: { topic } });
 }
 
 export function unfollowDiscoverTopic(notebookId: string): Promise<{ notebookId: string }> {
-  return requestJson(`/discover/follows/${encodeURIComponent(notebookId)}`, "DELETE");
+  return requestApi("delete", "/discover/follows/{notebook_id}", {
+    path: { notebook_id: notebookId },
+  });
 }
 
 export function requestDiscoverListen(editionId: string): Promise<DiscoverListenResponse> {
-  return requestJson(`/discover/editions/${encodeURIComponent(editionId)}/listen`, "POST", {});
+  return requestApi("post", "/discover/editions/{edition_id}/listen", {
+    path: { edition_id: editionId },
+  });
 }
 
 export function requestDiscoverWeek(editionId: string): Promise<{ queued: true }> {
-  return requestJson(`/discover/editions/${encodeURIComponent(editionId)}/week`, "POST", {});
-}
-
-function cardPath(editionId: string, cardId: string, action: string): string {
-  return `/discover/editions/${encodeURIComponent(editionId)}/cards/${encodeURIComponent(cardId)}/${action}`;
+  return requestApi("post", "/discover/editions/{edition_id}/week", {
+    path: { edition_id: editionId },
+  });
 }
 
 export function requestDiscoverFraming(editionId: string, cardId: string): Promise<Source> {
-  return requestJson(cardPath(editionId, cardId, "framing"), "POST", {});
+  return requestApi("post", "/discover/editions/{edition_id}/cards/{card_id}/framing", {
+    path: { edition_id: editionId, card_id: cardId },
+  });
 }
 
 function episodePath(episodeId: string, suffix = ""): string {
@@ -121,11 +121,13 @@ function episodePath(episodeId: string, suffix = ""): string {
 }
 
 export function getDiscoverEpisode(episodeId: string): Promise<DiscoverEpisode> {
-  return requestJson(episodePath(episodeId), "GET");
+  return requestApi("get", "/discover/episodes/{episode_id}", { path: { episode_id: episodeId } });
 }
 
 export function requestDiscoverEpisode(editionId: string): Promise<{ queued: true }> {
-  return requestJson(`/discover/editions/${encodeURIComponent(editionId)}/episode`, "POST", {});
+  return requestApi("post", "/discover/editions/{edition_id}/episode", {
+    path: { edition_id: editionId },
+  });
 }
 
 export function getDiscoverEpisodeAudioUrl(episodeId: string, chapter: number): string {
@@ -136,14 +138,19 @@ export function recordDiscoverEpisodeProgress(
   episodeId: string,
   progress: DiscoverEpisodeProgress,
 ): Promise<DiscoverEpisodeViewerProgress> {
-  return requestJson(episodePath(episodeId, "/progress"), "POST", progress);
+  return requestApi("post", "/discover/episodes/{episode_id}/progress", {
+    path: { episode_id: episodeId },
+    body: progress,
+  });
 }
 
 export function retryDiscoverEpisodeChapter(
   episodeId: string,
   chapter: number,
 ): Promise<{ queued: true }> {
-  return requestJson(episodePath(episodeId, `/chapters/${chapter}/retry`), "POST", {});
+  return requestApi("post", "/discover/episodes/{episode_id}/chapters/{chapter}/retry", {
+    path: { episode_id: episodeId, chapter },
+  });
 }
 
 export function getDiscoverEpisodeShotUrl(
@@ -159,19 +166,23 @@ export function getDiscoverEpisodeShotUrl(
 }
 
 export function startDiscoverWindDown(input: CreateDiscoverWindDown): Promise<DiscoverWindDown> {
-  return requestJson("/discover/wind-down", "POST", input);
+  return requestApi("post", "/discover/wind-down", { body: input });
 }
 
 export function startDiscoverStory(editionId: string, cardId: string): Promise<DiscoverWindDown> {
-  return requestJson(cardPath(editionId, cardId, "story"), "POST", {});
+  return requestApi("post", "/discover/editions/{edition_id}/cards/{card_id}/story", {
+    path: { edition_id: editionId, card_id: cardId },
+  });
 }
 
 export function getDiscoverWindDown(windDownId: string): Promise<DiscoverWindDown> {
-  return requestJson(`/discover/wind-down/${encodeURIComponent(windDownId)}`, "GET");
+  return requestApi("get", "/discover/wind-down/{wind_down_id}", {
+    path: { wind_down_id: windDownId },
+  });
 }
 
 export function getDiscoverWindDownTonight(): Promise<DiscoverWindDownTonight> {
-  return requestJson("/discover/wind-down/tonight", "GET");
+  return requestApi("get", "/discover/wind-down/tonight");
 }
 
 export function getDiscoverWindDownBedUrl(bed: DiscoverWindDownBed): string {
@@ -183,5 +194,7 @@ export function getDiscoverWindDownStepUrl(windDownId: string, step: number): st
 }
 
 export function queueDiscoverSeasonListen(seasonId: string): Promise<{ queued: true }> {
-  return requestJson(`/discover/seasons/${encodeURIComponent(seasonId)}/listen`, "POST", {});
+  return requestApi("post", "/discover/seasons/{season_id}/listen", {
+    path: { season_id: seasonId },
+  });
 }

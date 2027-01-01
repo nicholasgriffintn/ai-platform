@@ -94,6 +94,8 @@ interface ConversationWriteOptions {
   notebookId?: string;
 }
 
+type IdentifiedMessage = Message & { id: string };
+
 export class ConversationManager {
   private model?: string;
   private provider?: string;
@@ -185,7 +187,7 @@ export class ConversationManager {
     await this.writeFence?.assertOwned();
   }
 
-  private prepareMessagesForStorage(messages: Message[]): Message[] {
+  private prepareMessagesForStorage(messages: Message[]): IdentifiedMessage[] {
     const orderedMessages = normaliseMessageTimestampsForStorage(messages);
     const messagesWithDefaults = orderedMessages.map((message) => ({
       ...message,
@@ -214,19 +216,16 @@ export class ConversationManager {
     });
   }
 
-  private dedupeMessagesForReplacement(messages: Message[]): Message[] {
+  private dedupeMessagesForReplacement(messages: IdentifiedMessage[]): IdentifiedMessage[] {
     const seenIds = new Set<string>();
-    const dedupedMessages: Message[] = [];
+    const dedupedMessages: IdentifiedMessage[] = [];
 
-    for (let index = messages.length - 1; index >= 0; index--) {
-      const message = messages[index];
-      const messageId = message.id;
-
-      if (!messageId || seenIds.has(messageId)) {
+    for (const message of messages.toReversed()) {
+      if (seenIds.has(message.id)) {
         continue;
       }
 
-      seenIds.add(messageId);
+      seenIds.add(message.id);
       dedupedMessages.unshift(message);
     }
 
@@ -527,9 +526,9 @@ export class ConversationManager {
   }
 
   async add(conversation_id: string, message: Message): Promise<Message> {
-    const messages = await this.addBatch(conversation_id, [message]);
+    const [stored = message] = await this.addBatch(conversation_id, [message]);
 
-    return messages[0];
+    return stored;
   }
 
   async addBatch(

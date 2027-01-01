@@ -31,7 +31,7 @@ export async function performDeepWebSearch(
 ) {
   const { query: rawQuery, options = {}, completion_id, searchProvider } = body || {};
 
-  const query = sanitiseInput(rawQuery);
+  const query = sanitiseInput(rawQuery ?? "");
 
   if (!query) {
     throw new AssistantError("Missing query", ErrorType.PARAMS_ERROR);

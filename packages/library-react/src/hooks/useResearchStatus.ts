@@ -1,7 +1,7 @@
 import { apiService } from "@ngriffin_uk/polychat-library-client";
 import type { ResearchStatus } from "@ngriffin_uk/polychat-schemas";
 import { normalizeStatus } from "@ngriffin_uk/polychat-utility-core";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 
@@ -21,6 +21,20 @@ const researchStatusQueryKey = (runId?: string, provider?: string) => [
   provider ?? "",
 ];
 
+export const researchStatusQueryOptions = (runId?: string, provider?: string) =>
+  queryOptions<ResearchStatus>({
+    queryKey: researchStatusQueryKey(runId, provider),
+    queryFn: async () => {
+      if (!runId) {
+        throw new Error("Research run ID is required");
+      }
+
+      return apiService.fetchResearchStatus(runId);
+    },
+    retry: 3,
+    staleTime: 0,
+  });
+
 export function useResearchStatus({
   runId,
   provider,
@@ -31,15 +45,8 @@ export function useResearchStatus({
   const liveOrPoll = useLiveOrPoll();
   const sanitizedInterval = Math.max(5000, pollInterval || 0);
 
-  return useQuery<ResearchStatus>({
-    queryKey: researchStatusQueryKey(runId, provider),
-    queryFn: async () => {
-      if (!runId) {
-        throw new Error("Research run ID is required");
-      }
-
-      return apiService.fetchResearchStatus(runId);
-    },
+  return useQuery({
+    ...researchStatusQueryOptions(runId, provider),
     enabled: Boolean(runId) && enabled,
     initialData,
     refetchInterval: (query) =>
@@ -78,7 +85,5 @@ export function useResearchStatus({
         },
         "job.changed",
       ),
-    retry: 3,
-    staleTime: 0,
   });
 }

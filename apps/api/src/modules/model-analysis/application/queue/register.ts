@@ -1,4 +1,3 @@
-import { SCHEDULES } from "~/config/schedules";
 import { d1WritesAllowed } from "~/modules/infra/application/write-breaker";
 import { TaskService } from "~/modules/queue/application/TaskService";
 import { defineSchedule, type AppWorkflows } from "~/modules/queue/application/workflows";
@@ -12,7 +11,7 @@ export function registerModelAnalysisQueue(workflows: AppWorkflows): void {
   workflows.register("artificial_analysis_scoring", new ArtificialAnalysisScoringHandler());
 
   workflows.every(
-    SCHEDULES.MODEL_ANALYSIS,
+    "0 3 * * *",
     defineSchedule({
       name: "model-analysis-ingest",
       enabledWhen: async (env) =>

@@ -5,7 +5,7 @@ import type { SpeechVoiceSelection } from "./speech-voice";
 type SpeechVoices = Record<string, SpeechVoiceSelection>;
 
 function sameSpeechModels(left: SpeechVoices, right: SpeechVoices): boolean {
-  return Object.keys(left).every((role) => left[role].id === right[role]?.id);
+  return Object.entries(left).every(([role, selection]) => selection.id === right[role]?.id);
 }
 
 export async function renderWithSpeechVoices<TVoices extends SpeechVoices, TResult>(

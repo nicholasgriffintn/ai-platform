@@ -1,15 +1,7 @@
 import type { ProviderCreditBalance } from "@ngriffin_uk/polychat-ai-providers";
-import { z } from "zod";
+import { providerQuotaStateSchema, type ProviderQuotaState } from "@ngriffin_uk/polychat-schemas";
 
 const UNREADABLE_BALANCE_RETRY_MS = 15 * 60 * 1000;
-
-export const providerQuotaStateSchema = z.object({
-  exhaustedAt: z.string(),
-  remaining: z.number().nullable(),
-  retryAt: z.string().nullable(),
-});
-
-export type ProviderQuotaState = z.infer<typeof providerQuotaStateSchema>;
 
 export function parseProviderQuotaState(value: unknown): ProviderQuotaState | null {
   const parsed = providerQuotaStateSchema.safeParse(value);

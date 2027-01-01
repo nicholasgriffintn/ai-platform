@@ -38,8 +38,8 @@ import { GoalRepository } from "~/modules/goals/infrastructure/GoalRepository";
 import { stopMachineAgentTurn } from "~/modules/machines/application/agent-turn";
 import { recordRoutineFalseCompletion } from "~/modules/model-evaluation/application/routine-success";
 import { OutputRepository } from "~/modules/outputs/infrastructure/OutputRepository";
-import type { ListProjectTaskFilters } from "~/modules/project-tasks/infrastructure/ProjectTaskRepository";
 import { ProjectTaskRepository } from "~/modules/project-tasks/infrastructure/ProjectTaskRepository";
+import type { ListProjectTaskFilters } from "~/modules/project-tasks/infrastructure/ProjectTaskRepository";
 import { TaskService } from "~/modules/queue/application/TaskService";
 import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
 import {
@@ -361,7 +361,8 @@ export async function resolveUnmetDependencies(
   return task.dependsOnTaskIds
     .map((id) => byId.get(id))
     .filter(
-      (candidate): candidate is ProjectTask => Boolean(candidate) && candidate.status !== "done",
+      (candidate): candidate is ProjectTask =>
+        candidate !== undefined && candidate.status !== "done",
     );
 }
 
@@ -484,7 +485,7 @@ export async function sendProjectTaskAgain(
     );
   }
 
-  await new TaskService(context.env, tasks).dispatchTask(dispatch);
+  await new TaskService(context.env, tasks).redispatchTask(dispatch.id);
 
   return task;
 }
@@ -1095,7 +1096,7 @@ export async function setProjectFlow(
       .map((stage) => stage.teammateId)
       .filter(
         (teammateId): teammateId is string =>
-          Boolean(teammateId) && !availableTeammates.has(teammateId),
+          teammateId !== null && teammateId !== "" && !availableTeammates.has(teammateId),
       );
 
     if (missing.length > 0) {

@@ -3,12 +3,9 @@ export function stripId3Tag(bytes: Uint8Array): Uint8Array {
     return bytes;
   }
 
-  const size =
-    ((bytes[6] & 0x7f) << 21) |
-    ((bytes[7] & 0x7f) << 14) |
-    ((bytes[8] & 0x7f) << 7) |
-    (bytes[9] & 0x7f);
-  const hasFooter = (bytes[5] & 0x10) !== 0;
+  const [flags = 0, ...sizeBytes] = bytes.subarray(5, 10);
+  const size = sizeBytes.reduce((total, byte) => (total << 7) | (byte & 0x7f), 0);
+  const hasFooter = (flags & 0x10) !== 0;
   const tagLength = 10 + size + (hasFooter ? 10 : 0);
 
   return bytes.subarray(Math.min(tagLength, bytes.length));
@@ -23,22 +20,24 @@ function matchesAscii(bytes: Uint8Array, offset: number, text: string): boolean 
 }
 
 export function stripMp3InfoFrame(bytes: Uint8Array): Uint8Array {
-  if (bytes.length < 4 || bytes[0] !== 0xff || (bytes[1] & 0xe0) !== 0xe0) {
+  const [sync, versionByte = 0, rateByte = 0, channelByte = 0] = bytes.subarray(0, 4);
+
+  if (bytes.length < 4 || sync !== 0xff || (versionByte & 0xe0) !== 0xe0) {
     return bytes;
   }
 
-  const version = (bytes[1] >> 3) & 0x03;
-  const layer = (bytes[1] >> 1) & 0x03;
+  const version = (versionByte >> 3) & 0x03;
+  const layer = (versionByte >> 1) & 0x03;
   const mpeg1 = version === 0x03;
-  const kbps = (mpeg1 ? MPEG1_LAYER3_KBPS : MPEG2_LAYER3_KBPS)[(bytes[2] >> 4) & 0x0f] ?? 0;
-  const baseRate = MPEG1_SAMPLE_RATES[(bytes[2] >> 2) & 0x03] ?? 0;
+  const kbps = (mpeg1 ? MPEG1_LAYER3_KBPS : MPEG2_LAYER3_KBPS)[(rateByte >> 4) & 0x0f] ?? 0;
+  const baseRate = MPEG1_SAMPLE_RATES[(rateByte >> 2) & 0x03] ?? 0;
   const sampleRate = mpeg1 ? baseRate : version === 0x02 ? baseRate / 2 : baseRate / 4;
 
   if (layer !== 0x01 || !kbps || !sampleRate) {
     return bytes;
   }
 
-  const mono = bytes[3] >> 6 === 0x03;
+  const mono = channelByte >> 6 === 0x03;
   const sideInfo = mpeg1 ? (mono ? 17 : 32) : mono ? 9 : 17;
   const tagged =
     matchesAscii(bytes, 4 + sideInfo, "Xing") ||
@@ -50,7 +49,7 @@ export function stripMp3InfoFrame(bytes: Uint8Array): Uint8Array {
   }
 
   const frameLength =
-    Math.floor(((mpeg1 ? 144 : 72) * kbps * 1000) / sampleRate) + ((bytes[2] >> 1) & 0x01);
+    Math.floor(((mpeg1 ? 144 : 72) * kbps * 1000) / sampleRate) + ((rateByte >> 1) & 0x01);
 
   return bytes.subarray(Math.min(frameLength, bytes.length));
 }
@@ -63,16 +62,17 @@ interface Mp3FrameInfo {
 }
 
 function readMp3Frame(bytes: Uint8Array, offset: number): Mp3FrameInfo | null {
-  if (offset + 4 > bytes.length || bytes[offset] !== 0xff || (bytes[offset + 1] & 0xe0) !== 0xe0) {
+  const [sync, versionByte = 0, rateByte = 0] = bytes.subarray(offset, offset + 4);
+
+  if (offset + 4 > bytes.length || sync !== 0xff || (versionByte & 0xe0) !== 0xe0) {
     return null;
   }
 
-  const version = (bytes[offset + 1] >> 3) & 0x03;
-  const layer = (bytes[offset + 1] >> 1) & 0x03;
+  const version = (versionByte >> 3) & 0x03;
+  const layer = (versionByte >> 1) & 0x03;
   const mpeg1 = version === 0x03;
-  const kbps =
-    (mpeg1 ? MPEG1_LAYER3_KBPS : MPEG2_LAYER3_KBPS)[(bytes[offset + 2] >> 4) & 0x0f] ?? 0;
-  const rateIndex = (bytes[offset + 2] >> 2) & 0x03;
+  const kbps = (mpeg1 ? MPEG1_LAYER3_KBPS : MPEG2_LAYER3_KBPS)[(rateByte >> 4) & 0x0f] ?? 0;
+  const rateIndex = (rateByte >> 2) & 0x03;
   const sampleRate = mpeg1
     ? (MPEG1_SAMPLE_RATES[rateIndex] ?? 0)
     : version === 0x02
@@ -83,7 +83,7 @@ function readMp3Frame(bytes: Uint8Array, offset: number): Mp3FrameInfo | null {
     return null;
   }
 
-  const padding = (bytes[offset + 2] >> 1) & 0x01;
+  const padding = (rateByte >> 1) & 0x01;
   const length = Math.floor(((mpeg1 ? 144 : 72) * kbps * 1000) / sampleRate) + padding;
 
   return { length, seconds: (mpeg1 ? 1152 : 576) / sampleRate };

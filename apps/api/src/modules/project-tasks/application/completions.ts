@@ -57,16 +57,9 @@ export function approveLatestProjectTaskCompletion(
   userId: number,
   reviewedAt = new Date().toISOString(),
 ): ProjectTaskCompletion[] {
-  let pendingIndex = -1;
-
-  for (let index = completions.length - 1; index >= 0; index -= 1) {
-    const completion = completions[index];
-
-    if (completion.approval.mode === "human" && completion.approval.status === "pending") {
-      pendingIndex = index;
-      break;
-    }
-  }
+  const pendingIndex = completions.findLastIndex(
+    ({ approval }) => approval.mode === "human" && approval.status === "pending",
+  );
 
   if (pendingIndex < 0) {
     return [...completions];

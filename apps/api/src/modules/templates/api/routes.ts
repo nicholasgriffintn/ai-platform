@@ -1,4 +1,5 @@
 import {
+  deletedResponseSchema,
   createTemplateSchema,
   projectStarterListResponseSchema,
   templateListQuerySchema,
@@ -64,6 +65,7 @@ defineResource(app, { idParam: "template_id", tags: ["templates"] }, (templates)
       auth: true,
       summary: "Delete a template",
       paramSchema: templateParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext, user }) => {
         await deleteTemplate(serviceContext, user.id, params.template_id);
 

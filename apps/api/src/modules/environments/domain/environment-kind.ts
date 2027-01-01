@@ -1,8 +1,10 @@
 import type {
   EnvironmentAction,
   EnvironmentActionName,
+  EnvironmentActionResult,
   EnvironmentKind,
   EnvironmentOf,
+  EnvironmentRemoval,
 } from "@ngriffin_uk/polychat-schemas";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
@@ -17,6 +19,10 @@ export interface EnvironmentKindDefinition<TKind extends EnvironmentKind = Envir
   kind: TKind;
   actions: ReadonlySet<EnvironmentActionName>;
   read(scope: EnvironmentScope, id: string): Promise<EnvironmentOf<TKind>>;
-  remove?(scope: EnvironmentScope, id: string): Promise<unknown>;
-  act?(scope: EnvironmentScope, id: string, action: EnvironmentAction): Promise<unknown>;
+  remove?(scope: EnvironmentScope, id: string): Promise<EnvironmentRemoval>;
+  act?(
+    scope: EnvironmentScope,
+    id: string,
+    action: EnvironmentAction,
+  ): Promise<EnvironmentActionResult>;
 }

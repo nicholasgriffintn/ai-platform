@@ -10,6 +10,7 @@ export {
   evaluateGoalContinuation,
   GOAL_STALL_THRESHOLD,
   planGoalIteration,
+  type AwaitedUserAction,
   type GoalContinuationDecision,
   type GoalContinuationInput,
   type GoalContinuationReason,

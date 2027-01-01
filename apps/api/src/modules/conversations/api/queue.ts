@@ -1,4 +1,5 @@
 import {
+  removedResponseSchema,
   conversationParamsSchema,
   enqueueChatMessageRequestSchema,
   errorResponseSchema,
@@ -58,7 +59,7 @@ export function defineConversationQueue(conversations: ResourceBuilder): void {
       summary: "Remove a queued follow-up message",
       paramSchema: queuedItemParamsSchema,
       responses: {
-        200: { description: "Removal outcome" },
+        200: { description: "Removal outcome", schema: removedResponseSchema },
         404: { description: "Conversation not found", schema: errorResponseSchema },
       },
       handler: ({ serviceContext, params }) =>

@@ -15,14 +15,14 @@ import {
 } from "@ngriffin_uk/polychat-component-ui";
 import {
   type NotebookActions,
+  useMutationAction,
   useSourceMutations,
   useSources,
 } from "@ngriffin_uk/polychat-library-react";
 import type { NotebookDetail } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage, toggleSetMember } from "@ngriffin_uk/polychat-utility-core";
+import { toggleSetMember } from "@ngriffin_uk/polychat-utility-core";
 import { Upload } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { sourceToFileItem } from "../Files/Library/file-items.js";
 import { FileTypeIcon } from "../Files/Library/FilePreview.js";
@@ -42,6 +42,7 @@ function FromFiles({
   onDone: () => void;
 }) {
   const { data: sources = [], isLoading } = useSources({ projectId });
+  const { attempt } = useMutationAction();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set());
   const linked = new Set(
     [...notebook.sources, ...notebook.notes, ...notebook.media].map((s) => s.id),
@@ -50,14 +51,11 @@ function FromFiles({
     (source) => !linked.has(source.id) && source.kind !== "memory" && source.status === "available",
   );
 
-  const add = async () => {
-    try {
+  const add = () =>
+    attempt("Those sources could not be added", async () => {
       await actions.addSources.mutateAsync({ sourceIds: [...chosen] });
       onDone();
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Those sources could not be added"));
-    }
-  };
+    });
 
   if (isLoading) {
     return <p className="py-6 text-sm text-muted-foreground">Rummaging through your files…</p>;
@@ -134,17 +132,15 @@ function FromUpload({ projectId, actions }: { projectId?: string; actions: Noteb
 }
 
 function FromWebsite({ actions, onDone }: { actions: NotebookActions; onDone: () => void }) {
+  const { attempt } = useMutationAction();
   const [url, setUrl] = useState("");
   const isValid = URL.canParse(url.trim());
 
-  const add = async () => {
-    try {
+  const add = () =>
+    attempt("That page could not be read", async () => {
       await actions.addSources.mutateAsync({ results: [{ title: url.trim(), url: url.trim() }] });
       onDone();
-    } catch (error) {
-      toast.error(getErrorMessage(error, "That page could not be read"));
-    }
-  };
+    });
 
   return (
     <form
@@ -184,11 +180,12 @@ function FromText({
   onDone: () => void;
 }) {
   const { createSource } = useSourceMutations();
+  const { attempt } = useMutationAction();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
 
-  const add = async () => {
-    try {
+  const add = () =>
+    attempt("That text could not be added", async () => {
       const source = await createSource.mutateAsync({
         projectId: projectId ?? null,
         kind: "text",
@@ -200,10 +197,7 @@ function FromText({
 
       await actions.addSources.mutateAsync({ sourceIds: [source.id] });
       onDone();
-    } catch (error) {
-      toast.error(getErrorMessage(error, "That text could not be added"));
-    }
-  };
+    });
 
   return (
     <form

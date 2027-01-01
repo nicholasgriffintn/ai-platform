@@ -60,9 +60,9 @@ function resolveExecutableModelFromCatalogue(
       (!requestedProvider || config.provider === requestedProvider),
   );
 
-  return matchingEntries.length === 1
-    ? { id: matchingEntries[0][0], config: matchingEntries[0][1] }
-    : null;
+  const [match, ...otherMatches] = matchingEntries;
+
+  return match && otherMatches.length === 0 ? { id: match[0], config: match[1] } : null;
 }
 
 export async function resolveExecutableModelForRequest({

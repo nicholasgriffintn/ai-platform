@@ -1,6 +1,7 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import {
   appleLoginSchema,
+  authFlowResultSchema,
   githubCallbackSchema,
   githubLoginSchema,
   jwtTokenResponseSchema,
@@ -54,18 +55,24 @@ app.use("/*", (c, next) => {
   return next();
 });
 
-app.post("/", async (c) => {
-  const response = await handleAssistantAuthUiRequest({
-    context: getServiceContext(c),
-    request: c.req.raw,
-    input: await c.req.json(),
-  });
+addRoute(app, "post", "/", {
+  tags: ["auth"],
+  summary: "Run a step of the sign-in flow",
+  description: "Starts an OAuth redirect or sends a magic link, as the sign-in form asks.",
+  responses: { 200: { description: "The next step", schema: authFlowResultSchema } },
+  handler: async ({ raw, serviceContext }) => {
+    const response = await handleAssistantAuthUiRequest({
+      context: serviceContext,
+      request: raw.req.raw,
+      input: await raw.req.json(),
+    });
 
-  if (response.sessionToken) {
-    c.header("Set-Cookie", createSessionCookie(response.sessionToken));
-  }
+    if (response.sessionToken) {
+      raw.header("Set-Cookie", createSessionCookie(response.sessionToken));
+    }
 
-  return c.json(response.result);
+    return response.result;
+  },
 });
 
 addRoute(app, "get", "/github", {
@@ -73,10 +80,7 @@ addRoute(app, "get", "/github", {
   summary: "Initiates GitHub OAuth flow",
   querySchema: githubLoginSchema,
   responses: {
-    200: {
-      description: "Redirects to GitHub OAuth authorization page to authenticate the user",
-      schema: z.object({}),
-    },
+    302: { description: "Redirects to GitHub to authenticate the user" },
     400: {
       description: "Bad request or validation error",
       schema: errorResponseSchema,

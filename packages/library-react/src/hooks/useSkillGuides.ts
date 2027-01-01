@@ -1,15 +1,18 @@
 import { listSkillGuides } from "@ngriffin_uk/polychat-library-client";
 import type { PolyPlace, SkillGuide } from "@ngriffin_uk/polychat-schemas";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 
 export const SKILL_GUIDES_QUERY_KEY = ["skillGuides"] as const;
 
-export function useSkillGuides() {
-  return useQuery({
+export const skillGuidesQueryOptions = () =>
+  queryOptions({
     queryKey: SKILL_GUIDES_QUERY_KEY,
     queryFn: listSkillGuides,
     staleTime: Number.POSITIVE_INFINITY,
   });
+
+export function useSkillGuides() {
+  return useQuery(skillGuidesQueryOptions());
 }
 
 export function useSkillGuide(place: PolyPlace | undefined): SkillGuide | null {

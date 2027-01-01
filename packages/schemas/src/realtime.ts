@@ -1,5 +1,7 @@
 import z from "zod/v4";
 
+import { listSchema } from "./platform/list.js";
+
 export const realtimeProviderIds = [
   "openai",
   "google-ai-studio",
@@ -201,6 +203,12 @@ export const realtimeLiveProviderCatalogueItemSchema = realtimeLiveProviderDescr
 export const realtimeLiveProviderCatalogueResponseSchema = z.object({
   providers: z.array(realtimeLiveProviderCatalogueItemSchema),
 });
+
+export const realtimeLiveProviderListSchema = listSchema(realtimeLiveProviderCatalogueItemSchema);
+export const createdRealtimeSessionSchema = z.union([
+  realtimePipelineSessionResponseSchema,
+  realtimeSessionResponseSchema,
+]);
 
 export type RealtimeProviderId = z.infer<typeof realtimeProviderIdSchema>;
 export type RealtimeTransport = z.infer<typeof realtimeTransportSchema>;

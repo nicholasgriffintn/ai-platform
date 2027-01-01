@@ -23,15 +23,16 @@
 		}
 	],
 	"toolkitSlug": "fathom",
-	"toolkitVersion": "20261023_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 10,
-	"readToolCount": 7,
-	"writeToolCount": 3,
+	"readToolCount": 8,
+	"writeToolCount": 2,
 	"scopes": [
 		"public_api"
 	],
 	"operations": {
 		"read": [
+			"FATHOM_DOWNLOAD_RECORDING",
 			"FATHOM_GET_RECORDING_DOWNLOAD",
 			"FATHOM_GET_RECORDING_SUMMARY",
 			"FATHOM_GET_RECORDING_TRANSCRIPT",
@@ -42,8 +43,7 @@
 		],
 		"write": [
 			"FATHOM_CREATE_WEBHOOK",
-			"FATHOM_DELETE_WEBHOOK",
-			"FATHOM_DOWNLOAD_RECORDING"
+			"FATHOM_DELETE_WEBHOOK"
 		],
 		"important": [
 			"FATHOM_DOWNLOAD_RECORDING",

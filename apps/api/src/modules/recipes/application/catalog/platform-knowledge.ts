@@ -1,5 +1,5 @@
 import {
-  configuredComposioToolkits,
+  requireConfiguredComposioToolkit,
   connectorProviders,
   connectorOperationRequiresApproval,
 } from "@ngriffin_uk/polychat-ai-integrations";
@@ -95,8 +95,8 @@ export function getPlatformKnowledgeRecipes(): CatalogRecipe[] {
         {
           id: "pagerduty",
           providerId: "pagerduty",
-          name: configuredComposioToolkits.pagerduty.name,
-          description: configuredComposioToolkits.pagerduty.description,
+          name: requireConfiguredComposioToolkit("pagerduty").name,
+          description: requireConfiguredComposioToolkit("pagerduty").description,
           requiresConnection: true,
           connectionGroup: "evidence",
           configurationKeys: ["pagerDutyServiceId"],
@@ -109,8 +109,8 @@ export function getPlatformKnowledgeRecipes(): CatalogRecipe[] {
         {
           id: "sentry",
           providerId: "sentry",
-          name: configuredComposioToolkits.sentry.name,
-          description: configuredComposioToolkits.sentry.description,
+          name: requireConfiguredComposioToolkit("sentry").name,
+          description: requireConfiguredComposioToolkit("sentry").description,
           requiresConnection: true,
           connectionGroup: "evidence",
           configurationKeys: ["sentryOrganisation", "sentryProject"],
@@ -119,8 +119,8 @@ export function getPlatformKnowledgeRecipes(): CatalogRecipe[] {
         {
           id: "github",
           providerId: "github",
-          name: configuredComposioToolkits.github.name,
-          description: configuredComposioToolkits.github.description,
+          name: requireConfiguredComposioToolkit("github").name,
+          description: requireConfiguredComposioToolkit("github").description,
           requiresConnection: true,
           connectionGroup: "evidence",
           configurationKeys: ["githubOwner", "githubRepository"],

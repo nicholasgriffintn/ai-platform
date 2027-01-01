@@ -43,18 +43,21 @@ export async function resolveScopedSkillCatalog(
   options: CoreChatOptions,
   projectContext: ProjectChatContext | null,
 ) {
-  const user = options.context?.user;
+  const userId = options.context?.user?.id;
+  const scope = projectContext
+    ? { type: "project" as const, id: projectContext.projectId }
+    : userId
+      ? { type: "personal" as const, id: userId }
+      : null;
 
-  if (!options.context || !(projectContext || user?.id)) {
+  if (!options.context || !scope) {
     return null;
   }
 
   try {
     const catalog = await resolveSkillCatalog(
       options.context,
-      projectContext
-        ? { type: "project", id: projectContext.projectId }
-        : { type: "personal", id: user.id },
+      scope,
       projectContext ? new Set(projectContext.enabledSkillIds) : undefined,
     );
 
@@ -65,7 +68,7 @@ export async function resolveScopedSkillCatalog(
     logger.warn("Failed to load authored skills", {
       error,
       projectId: projectContext?.projectId,
-      userId: user?.id,
+      userId,
     });
 
     return null;

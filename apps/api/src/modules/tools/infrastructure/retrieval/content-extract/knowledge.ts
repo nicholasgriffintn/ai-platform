@@ -31,7 +31,9 @@ export async function saveExtractedContentToKnowledge({
   extracted: ExtractedContentPayload;
   result: ContentExtractResult;
 }): Promise<void> {
-  if (!params.save_to_knowledge || extracted.results.length === 0) {
+  const { data } = result;
+
+  if (!data || !params.save_to_knowledge || extracted.results.length === 0) {
     return;
   }
 
@@ -70,11 +72,11 @@ export async function saveExtractedContentToKnowledge({
       });
     }
 
-    result.data.knowledge = {
+    data.knowledge = {
       success: true,
     };
   } catch {
-    result.data.knowledge = {
+    data.knowledge = {
       success: false,
       error: "Unable to store extracted content",
     };

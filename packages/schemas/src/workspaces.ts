@@ -30,24 +30,19 @@ export const projectCapabilityKindSchema = z.enum([
   "teammate",
   "connector",
 ]);
-export const projectCodingEnvironmentSchema = z
-  .object({
-    executionProvider: sandboxExecutionProviderSchema.default(DEFAULT_SANDBOX_EXECUTION_PROVIDER),
-    installationId: z.number().int().positive(),
-    repository: z
-      .string()
-      .trim()
-      .min(1)
-      .regex(/^[\w.-]+\/[\w.-]+$/, "Repository must be in owner/repository format"),
-    deliveryPolicy: sandboxDeliveryPolicySchema.optional(),
-    environmentSetup: sandboxEnvironmentSetupSchema.optional(),
-    timeoutSeconds: z.number().int().min(30).max(7200).default(900),
-    inspectionWindowSeconds: z.number().int().min(0).max(300).default(0),
-  })
-  .transform(({ deliveryPolicy, ...environment }) => ({
-    ...environment,
-    deliveryPolicy: deliveryPolicy ?? DEFAULT_SANDBOX_DELIVERY_POLICY,
-  }));
+export const projectCodingEnvironmentSchema = z.object({
+  executionProvider: sandboxExecutionProviderSchema.default(DEFAULT_SANDBOX_EXECUTION_PROVIDER),
+  installationId: z.number().int().positive(),
+  repository: z
+    .string()
+    .trim()
+    .min(1)
+    .regex(/^[\w.-]+\/[\w.-]+$/, "Repository must be in owner/repository format"),
+  deliveryPolicy: sandboxDeliveryPolicySchema.default(DEFAULT_SANDBOX_DELIVERY_POLICY),
+  environmentSetup: sandboxEnvironmentSetupSchema.optional(),
+  timeoutSeconds: z.number().int().min(30).max(7200).default(900),
+  inspectionWindowSeconds: z.number().int().min(0).max(300).default(0),
+});
 
 export const workspaceMemberSchema = z.object({
   userId: z.number().int().positive(),

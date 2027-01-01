@@ -1,4 +1,6 @@
 import {
+  subscriptionStatusSchema,
+  checkoutSessionResponseSchema,
   billingPortalResponseSchema,
   billingPortalSchema,
   checkoutSchema,
@@ -22,7 +24,7 @@ defineSingleton(app, { path: "/subscription", tags: ["billing"] }, (subscription
     .read({
       auth: true,
       summary: "Get the caller's subscription",
-      responses: { 200: { description: "Subscription details" } },
+      responses: { 200: { description: "Subscription details", schema: subscriptionStatusSchema } },
       handler: ({ serviceContext, user }) => getSubscriptionStatus(serviceContext.env, user),
     })
     .update({
@@ -44,6 +46,9 @@ defineSingleton(app, { path: "/checkout_sessions", tags: ["billing"] }, (checkou
     auth: true,
     summary: "Start a Stripe Checkout session for a subscription",
     bodySchema: checkoutSchema,
+    responses: {
+      200: { description: "The checkout session", schema: checkoutSessionResponseSchema },
+    },
     handler: ({ body, serviceContext, user }) =>
       createCheckoutSession(
         serviceContext.env,

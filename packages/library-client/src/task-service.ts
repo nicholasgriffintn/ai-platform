@@ -3,16 +3,16 @@ import type {
   AdminTasksResponse,
   AdminTaskView,
   ListTasksResponse,
-  GetTaskResponse,
+  TaskDetail,
   CreateTaskResponse,
+  TaskMessage,
   TriggerMemorySynthesisRequest,
   MemorySynthesis,
   GetMemorySynthesisResponse,
   ListPage,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { fetchApi } from "./fetch-wrapper.js";
-import { createApiErrorFromResponse, returnFetchedData } from "./http.js";
+import { requestApi } from "./openapi-client.js";
 
 class TaskService {
   private static instance: TaskService;
@@ -29,94 +29,41 @@ class TaskService {
 
   public async listTasks(): Promise<ListTasksResponse> {
     try {
-      const response = await fetchApi("/tasks", {
-        method: "GET",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch tasks");
-      }
-
-      return await returnFetchedData<ListTasksResponse>(response);
+      return await requestApi("get", "/tasks");
     } catch (error) {
       console.error("Error listing tasks:", error);
       throw error;
     }
   }
 
-  public async listAdminTasks(view: AdminTaskView, taskType?: string): Promise<AdminTasksResponse> {
-    const query = new URLSearchParams({ view });
-
-    if (taskType) {
-      query.set("task_type", taskType);
-    }
-
-    const response = await fetchApi(`/admin/tasks?${query.toString()}`, { method: "GET" });
-
-    if (!response.ok) {
-      throw await createApiErrorFromResponse(response, "Failed to fetch background tasks");
-    }
-
-    return await returnFetchedData<AdminTasksResponse>(response);
+  public listAdminTasks(view: AdminTaskView, taskType?: string): Promise<AdminTasksResponse> {
+    return requestApi("get", "/admin/tasks", { query: { view, task_type: taskType } });
   }
 
   public async getAdminTask(taskId: string): Promise<AdminTaskDetail> {
-    const response = await fetchApi(`/admin/tasks/${encodeURIComponent(taskId)}`, {
-      method: "GET",
-    });
-
-    if (!response.ok) {
-      throw await createApiErrorFromResponse(response, "Failed to fetch the task");
-    }
-
-    return await returnFetchedData<AdminTaskDetail>(response);
+    return await requestApi("get", "/admin/tasks/{task_id}", { path: { task_id: taskId } });
   }
 
-  public async actOnAdminTask(
-    taskId: string,
-    action: "retry" | "cancel",
-  ): Promise<AdminTaskDetail> {
-    const response = await fetchApi(`/admin/tasks/${encodeURIComponent(taskId)}/${action}`, {
-      method: "POST",
-    });
-
-    if (!response.ok) {
-      throw await createApiErrorFromResponse(response, `Failed to ${action} the task`);
-    }
-
-    return await returnFetchedData<AdminTaskDetail>(response);
+  public actOnAdminTask(taskId: string, action: "retry" | "cancel"): Promise<AdminTaskDetail> {
+    return requestApi(
+      "post",
+      action === "retry" ? "/admin/tasks/{task_id}/retry" : "/admin/tasks/{task_id}/cancel",
+      { path: { task_id: taskId } },
+    );
   }
 
-  public async getTask(taskId: string): Promise<GetTaskResponse> {
+  public async getTask(taskId: string): Promise<TaskDetail> {
     try {
-      const response = await fetchApi(`/tasks/${taskId}`, {
-        method: "GET",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch task");
-      }
-
-      return await returnFetchedData<GetTaskResponse>(response);
+      return await requestApi("get", "/tasks/{task_id}", { path: { task_id: taskId } });
     } catch (error) {
       console.error("Error fetching task:", error);
       throw error;
     }
   }
 
-  public async cancelTask(taskId: string): Promise<{ success: boolean }> {
+  public async cancelTask(taskId: string): Promise<TaskMessage> {
     try {
-      const response = await fetchApi(`/tasks/${encodeURIComponent(taskId)}/cancel`, {
-        method: "POST",
-      });
-
-      if (!response.ok) {
-        const errorData = await returnFetchedData<{ error?: string }>(response);
-
-        throw new Error(errorData.error || "Failed to cancel task");
-      }
-
-      return await returnFetchedData<{ success: boolean }>(response);
+      return await requestApi("post", "/tasks/{task_id}/cancel", { path: { task_id: taskId } });
     } catch (error) {
       console.error("Error cancelling task:", error);
       throw error;
@@ -127,18 +74,7 @@ class TaskService {
     data?: TriggerMemorySynthesisRequest,
   ): Promise<CreateTaskResponse> {
     try {
-      const response = await fetchApi("/memory/syntheses", {
-        method: "POST",
-        body: data || {},
-      });
-
-      if (!response.ok) {
-        const errorData = await returnFetchedData<{ error?: string }>(response);
-
-        throw new Error(errorData.error || "Failed to trigger memory synthesis");
-      }
-
-      return await returnFetchedData<CreateTaskResponse>(response);
+      return await requestApi("post", "/memory/syntheses", { body: data || {} });
     } catch (error) {
       console.error("Error triggering memory synthesis:", error);
       throw error;
@@ -147,13 +83,7 @@ class TaskService {
 
   public async getActiveSynthesis(): Promise<GetMemorySynthesisResponse> {
     try {
-      const response = await fetchApi("/memory/syntheses?active=true", { method: "GET" });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch memory synthesis");
-      }
-
-      const page = await returnFetchedData<ListPage<MemorySynthesis>>(response);
+      const page = await requestApi("get", "/memory/syntheses", { query: { active: "true" } });
 
       return { synthesis: page.data[0] };
     } catch (error) {
@@ -164,13 +94,7 @@ class TaskService {
 
   public async getSynthesisHistory(limit = 10): Promise<ListPage<MemorySynthesis>> {
     try {
-      const response = await fetchApi(`/memory/syntheses?limit=${limit}`, { method: "GET" });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch synthesis history");
-      }
-
-      return await returnFetchedData<ListPage<MemorySynthesis>>(response);
+      return await requestApi("get", "/memory/syntheses", { query: { limit } });
     } catch (error) {
       console.error("Error fetching synthesis history:", error);
       throw error;

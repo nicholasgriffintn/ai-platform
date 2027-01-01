@@ -150,7 +150,7 @@ export class TrainingQualityHandler implements TaskHandler {
 
       const scoreMatch = response.match(/(\d+)/);
 
-      if (scoreMatch) {
+      if (scoreMatch?.[1]) {
         const score = parseInt(scoreMatch[1], 10);
 
         return Math.max(1, Math.min(10, score));

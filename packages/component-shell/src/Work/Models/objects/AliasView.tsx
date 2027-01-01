@@ -17,7 +17,7 @@ import type { AliasDetail, AliasEvent, AliasGate } from "@ngriffin_uk/polychat-s
 import { formatRelativeTime } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { AliasGateFields } from "../flows/AliasGateFields.js";
 import { useModelsScope } from "../ModelsScope.js";
 import { ModelsSection } from "../ModelsSection.js";
@@ -87,9 +87,7 @@ function PromotePanel({ detail }: { detail: AliasDetail }) {
           variant="outline"
           disabled={mutations.rollbackAlias.isPending}
           onClick={() =>
-            void runWithToast("Rolled back", () =>
-              mutations.rollbackAlias.mutateAsync(detail.alias.id),
-            )
+            void toastOnSuccess("Rolled back", mutations.rollbackAlias.mutateAsync(detail.alias.id))
           }
         >
           Roll back
@@ -99,17 +97,17 @@ function PromotePanel({ detail }: { detail: AliasDetail }) {
           variant="primary"
           disabled={!routeId || mutations.promoteAlias.isPending}
           onClick={() =>
-            void runWithToast(
+            void toastOnSuccess(
               (result) => OUTCOME_MESSAGES[result.outcome],
-              () =>
-                mutations.promoteAlias.mutateAsync({
-                  aliasId: detail.alias.id,
-                  input: {
-                    routeId,
-                    ...(canary > 0 ? { canaryPercent: canary } : {}),
-                    ...(reason ? { reason } : {}),
-                  },
-                }),
+
+              mutations.promoteAlias.mutateAsync({
+                aliasId: detail.alias.id,
+                input: {
+                  routeId,
+                  ...(canary > 0 ? { canaryPercent: canary } : {}),
+                  ...(reason ? { reason } : {}),
+                },
+              }),
             )
           }
         >
@@ -141,7 +139,8 @@ function SettingsPanel({ detail }: { detail: AliasDetail }) {
           variant="secondary"
           disabled={mutations.updateAlias.isPending}
           onClick={() =>
-            void runWithToast("Alias updated", () =>
+            void toastOnSuccess(
+              "Alias updated",
               mutations.updateAlias.mutateAsync({
                 aliasId: detail.alias.id,
                 input: { gate, requiresApproval },
@@ -253,9 +252,9 @@ function AliasBody({ detail }: { detail: AliasDetail }) {
         confirmText="Delete"
         variant="destructive"
         onConfirm={() =>
-          void runWithToast("Alias deleted", () =>
-            mutations.deleteAlias.mutateAsync(alias.id),
-          ).then(() => goTo("deployments"))
+          void toastOnSuccess("Alias deleted", mutations.deleteAlias.mutateAsync(alias.id)).then(
+            () => goTo("deployments"),
+          )
         }
       />
     </div>

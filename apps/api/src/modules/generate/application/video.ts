@@ -48,7 +48,7 @@ export async function generateVideo({
   env?: IEnv;
   context?: ServiceContext;
   args: VideoGenerationParams;
-  user: IUser;
+  user?: IUser;
 }): Promise<VideoResponse> {
   try {
     const serviceContext = resolveServiceContext({ context, env, user });

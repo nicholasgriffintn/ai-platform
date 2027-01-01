@@ -1,11 +1,15 @@
-import { useProjectTask, useProjectTasks } from "@ngriffin_uk/polychat-library-react";
+import {
+  useMutationAction,
+  useProjectTask,
+  useProjectTasks,
+} from "@ngriffin_uk/polychat-library-react";
 import { isProjectTaskAwaitingInput, isProjectTaskRetryable } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { toast } from "sonner";
 
 export function useSetupLead(projectId: string, taskId: string) {
   const detail = useProjectTask(projectId, taskId);
   const { start } = useProjectTasks(projectId);
+  const { attempt } = useMutationAction();
   const task = detail.data?.task ?? null;
   const stopped = task?.status === "blocked" ? task : null;
 
@@ -19,12 +23,10 @@ export function useSetupLead(projectId: string, taskId: string) {
         return;
       }
 
-      void start
-        .mutateAsync(stopped.id)
-        .then(() => toast.success("The lead is trying again"))
-        .catch((error: unknown) =>
-          toast.error(getErrorMessage(error, "The lead could not start again")),
-        );
+      void attempt("The lead could not start again", async () => {
+        await start.mutateAsync(stopped.id);
+        toast.success("The lead is trying again");
+      });
     },
   };
 }

@@ -1,10 +1,8 @@
 import { Button, Checkbox, cn } from "@ngriffin_uk/polychat-component-ui";
 import { type NotebookActions, useUIStore } from "@ngriffin_uk/polychat-library-react";
 import type { NotebookDetail } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { ChevronRight, LoaderCircle, MessagesSquare, Plus, TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { sourceToFileItem } from "../Files/Library/file-items.js";
 import { FileTypeIcon } from "../Files/Library/FilePreview.js";
@@ -29,13 +27,7 @@ export function NotebookSourcesPanel({
   const setOpenFile = useUIStore((state) => state.setOpenFile);
   const projectId = notebook.scope.kind === "project" ? notebook.scope.projectId : undefined;
 
-  const remove = async (sourceId: string) => {
-    try {
-      await actions.removeSource.mutateAsync(sourceId);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "That source could not be removed"));
-    }
-  };
+  const remove = (sourceId: string) => actions.removeSource.mutate(sourceId);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
@@ -95,7 +87,7 @@ export function NotebookSourcesPanel({
               </button>
               <button
                 type="button"
-                onClick={() => void remove(source.id)}
+                onClick={() => remove(source.id)}
                 aria-label={`Remove ${source.title} from the notebook`}
                 title="Remove from notebook"
                 className="shrink-0 cursor-pointer rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"

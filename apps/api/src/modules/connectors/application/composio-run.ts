@@ -18,8 +18,8 @@ import {
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { ActivityRepository } from "~/modules/activity/infrastructure/ActivityRepository";
-import type { ComposioConnectorSessionRecord } from "~/modules/connectors/infrastructure/ComposioConnectorSessionRepository";
 import { ComposioConnectorSessionRepository } from "~/modules/connectors/infrastructure/ComposioConnectorSessionRepository";
+import type { ComposioConnectorSessionRecord } from "~/modules/connectors/infrastructure/ComposioConnectorSessionRepository";
 
 import {
   getSelectedRecipeConnectorAccountId,
@@ -176,6 +176,11 @@ export async function discoverComposioRunTools(params: {
   }
 }
 
+type ClaimedComposioSession = ComposioConnectorSessionRecord & {
+  authConfigId: string;
+  connectedAccountId: string;
+};
+
 async function claimSession(params: {
   context: ServiceContext;
   userId: number;
@@ -183,7 +188,7 @@ async function claimSession(params: {
   operationId: string;
   sessionId: string;
   scope: ConnectorRunScope;
-}): Promise<ComposioConnectorSessionRecord> {
+}): Promise<ClaimedComposioSession> {
   const claimedAt = new Date().toISOString();
   const session = await params.context.repositories
     .get(ComposioConnectorSessionRepository)
@@ -207,7 +212,11 @@ async function claimSession(params: {
 
   trackSession(params.context, session);
 
-  return session;
+  return {
+    ...session,
+    authConfigId: session.authConfigId,
+    connectedAccountId: session.connectedAccountId,
+  };
 }
 
 export async function executeComposioRunTool(params: {

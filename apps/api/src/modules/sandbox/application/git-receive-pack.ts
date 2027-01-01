@@ -76,8 +76,10 @@ function rebuildBody(
 
   return new ReadableStream<Uint8Array<ArrayBuffer>>({
     pull: async (controller) => {
-      if (bufferedIndex < bufferedChunks.length) {
-        controller.enqueue(bufferedChunks[bufferedIndex]);
+      const buffered = bufferedChunks[bufferedIndex];
+
+      if (buffered) {
+        controller.enqueue(buffered);
         bufferedIndex += 1;
 
         return;

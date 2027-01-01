@@ -2,7 +2,7 @@ import { MemoizedMarkdown } from "@ngriffin_uk/polychat-component-content";
 import { Button } from "@ngriffin_uk/polychat-component-ui";
 import { useSourceEditing, useSourceRevisions } from "@ngriffin_uk/polychat-library-react";
 import type { Source, SourceRevision } from "@ngriffin_uk/polychat-schemas";
-import { formatRelativeTime, getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
+import { formatRelativeTime } from "@ngriffin_uk/polychat-utility-core";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -80,8 +80,6 @@ export function SourceHistory({ source, canRestore }: { source: Source; canResto
                           { revision: revision.revision, expectedRevision: source.revision },
                           {
                             onSuccess: () => toast.success("That version is back"),
-                            onError: (error) =>
-                              toast.error(getErrorMessage(error, "That version didn't come back")),
                           },
                         )
                       }

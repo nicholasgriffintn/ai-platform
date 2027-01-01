@@ -12,7 +12,6 @@ import {
   type ReadingFormId,
   type SourceCollection,
 } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { Check, FileText, MoreHorizontal, ScanText } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -51,7 +50,6 @@ export function FolderMenu({
               ? `Every file here will be read as a ${READING_FORMS[form].singular}`
               : "Files here won't be read any more",
           ),
-        onError: (error) => toast.error(getErrorMessage(error, "That didn't change")),
       },
     );
 
@@ -119,11 +117,12 @@ export function FolderMenu({
           onStart={async (request) => {
             try {
               await folderActions.studio.mutateAsync(folderStudioRequestSchema.parse(request));
-              setIsMakingReport(false);
-              toast.success("Writing the report. It lands in this folder when it's ready.");
-            } catch (error) {
-              toast.error(getErrorMessage(error, "The report didn't start"));
+            } catch {
+              return;
             }
+
+            setIsMakingReport(false);
+            toast.success("Writing the report. It lands in this folder when it's ready.");
           }}
         />
       ) : null}

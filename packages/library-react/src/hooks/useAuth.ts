@@ -1,14 +1,46 @@
 import { authService, useChatStore } from "@ngriffin_uk/polychat-library-client";
 import type { UserSettings } from "@ngriffin_uk/polychat-schemas/user-profile";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 import { useShallow } from "zustand/react/shallow";
 
 import { MODELS_QUERY_KEY } from "../chat/useModels.js";
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { useUsageStore } from "../state/usageStore.js";
 
 export const AUTH_QUERY_KEYS = {
   authStatus: ["auth", "status"],
 };
+
+export const authStatusQueryOptions = () =>
+  queryOptions({
+    queryKey: AUTH_QUERY_KEYS.authStatus,
+    queryFn: async ({ client }) => {
+      const store = useChatStore.getState();
+      const isAuth = await authService.checkAuthStatus();
+      const authenticatedUser = authService.getUser();
+
+      if (isAuth) {
+        store.setAuthenticatedUserConfiguration({
+          hasApiKey: store.hasApiKey,
+          user: authenticatedUser,
+          userSettings: authService.getUserSettings(),
+        });
+        void authService.getToken().then((token) => store.setHasApiKey(Boolean(token)));
+      } else {
+        store.clearAuthenticatedUserConfiguration();
+      }
+
+      if (store.isAuthenticated !== isAuth || store.user?.id !== authenticatedUser?.id) {
+        useUsageStore.getState().setUsageLimits(null);
+        void client.invalidateQueries({ queryKey: [MODELS_QUERY_KEY] });
+      }
+
+      store.setIsAuthenticationLoading(false);
+
+      return isAuth;
+    },
+    staleTime: 1000 * 60 * 5,
+  });
 
 export function useAuthStatus() {
   const {
@@ -17,8 +49,6 @@ export function useAuthStatus() {
     user,
     userSettings,
     setIsAuthenticationLoading,
-    setAuthenticatedUserConfiguration,
-    setHasApiKey,
     setUserSettings,
     clearAuthenticatedUserConfiguration,
   } = useChatStore(
@@ -28,80 +58,43 @@ export function useAuthStatus() {
       user: state.user,
       userSettings: state.userSettings,
       setIsAuthenticationLoading: state.setIsAuthenticationLoading,
-      setAuthenticatedUserConfiguration: state.setAuthenticatedUserConfiguration,
-      setHasApiKey: state.setHasApiKey,
       setUserSettings: state.setUserSettings,
       clearAuthenticatedUserConfiguration: state.clearAuthenticatedUserConfiguration,
     })),
   );
   const queryClient = useQueryClient();
 
-  const authStatusQuery = useQuery({
-    queryKey: AUTH_QUERY_KEYS.authStatus,
-    queryFn: async () => {
-      const previousIdentity = useChatStore.getState();
-      const isAuth = await authService.checkAuthStatus();
-
-      const authenticatedUser = authService.getUser();
-
-      if (isAuth) {
-        const authenticatedUserSettings = authService.getUserSettings();
-
-        setAuthenticatedUserConfiguration({
-          hasApiKey: previousIdentity.hasApiKey,
-          user: authenticatedUser,
-          userSettings: authenticatedUserSettings,
-        });
-        void authService.getToken().then((token) => setHasApiKey(Boolean(token)));
-      } else {
-        clearAuthenticatedUserConfiguration();
-      }
-
-      if (
-        previousIdentity.isAuthenticated !== isAuth ||
-        previousIdentity.user?.id !== authenticatedUser?.id
-      ) {
-        useUsageStore.getState().setUsageLimits(null);
-        void queryClient.invalidateQueries({ queryKey: [MODELS_QUERY_KEY] });
-      }
-
-      setIsAuthenticationLoading(false);
-
-      return isAuth;
-    },
-    staleTime: 1000 * 60 * 5, // 5 minutes
-  });
+  const authStatusQuery = useQuery(authStatusQueryOptions());
 
   const loginWithGithub = () => {
     setIsAuthenticationLoading(true);
     authService.initiateGithubLogin();
   };
 
-  const logoutMutation = useMutation({
-    mutationFn: async () => {
-      setIsAuthenticationLoading(true);
-      const success = await authService.logout();
+  const logoutMutation = useMutation(
+    typedMutationOptions({
+      mutationFn: async () => {
+        setIsAuthenticationLoading(true);
+        const success = await authService.logout();
 
-      if (success) {
-        clearAuthenticatedUserConfiguration();
-        setIsAuthenticationLoading(false);
-        useUsageStore.getState().setUsageLimits(null);
+        if (success) {
+          clearAuthenticatedUserConfiguration();
+          setIsAuthenticationLoading(false);
+          useUsageStore.getState().setUsageLimits(null);
 
-        return true;
-      }
+          return true;
+        }
 
-      return false;
-    },
-    onSuccess: (didLogout) => {
-      if (didLogout) {
-        queryClient.clear();
-
-        return;
-      }
-
-      void queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEYS.authStatus });
-    },
-  });
+        return false;
+      },
+      onSuccess: (didLogout) => {
+        if (didLogout) {
+          queryClient.clear();
+        }
+      },
+      meta: { invalidates: (_input, didLogout) => (didLogout ? [] : [AUTH_QUERY_KEYS.authStatus]) },
+    }),
+  );
 
   const updateUserSettingsMutation = useMutation({
     mutationFn: async (settings: Partial<UserSettings>) => {
@@ -115,8 +108,8 @@ export function useAuthStatus() {
     },
     onSuccess: async () => {
       setUserSettings(authService.getUserSettings());
-      await queryClient.invalidateQueries({ queryKey: AUTH_QUERY_KEYS.authStatus });
     },
+    meta: { invalidates: [AUTH_QUERY_KEYS.authStatus], awaitInvalidation: true },
   });
 
   return {

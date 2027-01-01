@@ -19,10 +19,10 @@
 		}
 	],
 	"toolkitSlug": "eventbrite",
-	"toolkitVersion": "20260721_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 95,
-	"readToolCount": 56,
-	"writeToolCount": 39,
+	"readToolCount": 55,
+	"writeToolCount": 40,
 	"scopes": [
 		"event:read",
 		"event.details:read",
@@ -31,7 +31,6 @@
 	],
 	"operations": {
 		"read": [
-			"EVENTBRITE_CALCULATE_PRICE_FOR_ITEM",
 			"EVENTBRITE_GET_ACCESS_CODE",
 			"EVENTBRITE_GET_ASSORTMENT",
 			"EVENTBRITE_GET_ATTENDEE_REPORT",
@@ -91,6 +90,7 @@
 		"write": [
 			"EVENTBRITE_ADD_TICKET_TO_GROUP",
 			"EVENTBRITE_ADD_TICKET_TO_GROUP_BY_ORGANIZATION",
+			"EVENTBRITE_CALCULATE_PRICE_FOR_ITEM",
 			"EVENTBRITE_CANCEL_EVENT",
 			"EVENTBRITE_COPY_EVENT",
 			"EVENTBRITE_CREATE_ACCESS_CODE",
@@ -177,7 +177,6 @@
 			"EVENTBRITE_UPDATE_TICKET_CLASS"
 		],
 		"destructive": [
-			"EVENTBRITE_CANCEL_EVENT",
 			"EVENTBRITE_DELETE_DEFAULT_QUESTION",
 			"EVENTBRITE_DELETE_DISCOUNT",
 			"EVENTBRITE_DELETE_EVENT",

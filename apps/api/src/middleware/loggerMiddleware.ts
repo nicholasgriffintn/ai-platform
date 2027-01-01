@@ -8,13 +8,6 @@ import type { IUser } from "~/types";
 
 const logger = getLogger({ prefix: "middleware/loggerMiddleware" });
 
-/**
- * Middleware that logs request and response details
- * Includes timing information and customizable log level
- * @param c - The context of the request
- * @param next - The next middleware function
- * @returns The next middleware function
- */
 export const loggerMiddleware = async (c: Context, next: Next) => {
   const method = c.req.method;
   const url = redactSensitiveUrl(c.req.url);
@@ -80,11 +73,6 @@ export const loggerMiddleware = async (c: Context, next: Next) => {
   }
 };
 
-/**
- * Creates a logger instance with a specific prefix for a route
- * @param routeName A name to identify this route in logs
- * @returns A logger instance specific to this route
- */
 export const createRouteLogger = (routeName: string): LoggerInstance => {
   return getLogger({ prefix: `routes/${routeName}` });
 };

@@ -1,15 +1,17 @@
 import { apiService } from "@ngriffin_uk/polychat-library-client";
 import type { DeviceAuthorisationDecision } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
-export function useDeviceAuthorisation(userCode: string | null) {
-  return useQuery({
+export const deviceAuthorisationQueryOptions = (userCode: string | null) =>
+  queryOptions({
     queryKey: ["device-authorisation", userCode],
     queryFn: () => apiService.getDeviceAuthorisation(userCode ?? ""),
-    enabled: Boolean(userCode),
     retry: false,
     staleTime: 0,
   });
+
+export function useDeviceAuthorisation(userCode: string | null) {
+  return useQuery({ ...deviceAuthorisationQueryOptions(userCode), enabled: Boolean(userCode) });
 }
 
 export function useDecideDeviceAuthorisation(userCode: string | null) {

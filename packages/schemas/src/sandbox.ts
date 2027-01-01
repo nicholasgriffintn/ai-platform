@@ -1,5 +1,6 @@
 import z from "zod/v4";
 
+import { listSchema } from "./platform/list.js";
 import { reasoningEffortSchema, reasoningSettingsSchema } from "./reasoning.js";
 import { sandboxEnvironmentCacheRecordSchema } from "./sandbox-cache.js";
 import { sandboxCommandSchema } from "./sandbox-command.js";
@@ -125,6 +126,9 @@ export const sandboxConnectionRepositoriesSchema = z.object({
   repositories: z.array(sandboxRepoSchema),
 });
 
+export const connectedResponseSchema = z.object({ connected: z.boolean() });
+export const updatedResponseSchema = z.object({ updated: z.boolean() });
+
 export const sandboxRunParamsSchema = z.object({
   runId: z.string().trim().min(1),
 });
@@ -212,6 +216,10 @@ export const sandboxInstallConfigSchema = z.object({
   installUrl: z.url().optional(),
   canAutoConnect: z.boolean(),
   callbackUrl: z.url().optional(),
+});
+
+export const sandboxConnectionListSchema = listSchema(sandboxConnectionSchema).extend({
+  install_config: sandboxInstallConfigSchema,
 });
 
 export const sandboxRunStatusSchema = z.enum([

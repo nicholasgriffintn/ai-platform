@@ -51,7 +51,10 @@ function detectAudioContainer(bytes: Uint8Array): AudioContainer | undefined {
     return "webm";
   }
 
-  if (startsWith(bytes, [0x49, 0x44, 0x33]) || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)) {
+  if (
+    startsWith(bytes, [0x49, 0x44, 0x33]) ||
+    (bytes[0] === 0xff && ((bytes[1] ?? 0) & 0xe0) === 0xe0)
+  ) {
     return "mp3";
   }
 

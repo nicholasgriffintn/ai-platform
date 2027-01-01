@@ -100,15 +100,15 @@ export function listReplicateModels(): ReplicateModel[] {
 
     return {
       id,
-      name: model.name,
-      description: model.description,
+      name: model.name ?? id,
+      description: model.description ?? "",
       modalities: model.modalities,
       modalitySignature: signature,
       modalityLabel: label,
       costPerRun: model.costPerRun,
-      inputSchema: model.inputSchema && {
+      inputSchema: {
         ...model.inputSchema,
-        fields: model.inputSchema.fields.filter((field) => !isPinnedSafetyInput(field)),
+        fields: (model.inputSchema?.fields ?? []).filter((field) => !isPinnedSafetyInput(field)),
       },
       reference: model.inputSchema?.reference,
       category,

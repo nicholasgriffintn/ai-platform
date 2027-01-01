@@ -10,7 +10,7 @@ import type { DatasetSplit } from "@ngriffin_uk/polychat-schemas";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 
 const PAGE = 25;
@@ -27,7 +27,8 @@ export function DatasetRowBrowser({ versionId }: { versionId: string }) {
   const isPending = mutations.excludeRows.isPending || mutations.requestErasure.isPending;
 
   const exclude = async () => {
-    const result = await runWithToast("Rows excluded from a new revision", () =>
+    const result = await toastOnSuccess(
+      "Rows excluded from a new revision",
       mutations.excludeRows.mutateAsync({
         versionId,
         input: { split, indexes: selected, reason: "Excluded during review" },
@@ -41,20 +42,20 @@ export function DatasetRowBrowser({ versionId }: { versionId: string }) {
   };
 
   const erase = async (action: "retrain_by" | "withdraw") => {
-    const result = await runWithToast(
+    const result = await toastOnSuccess(
       (erasure) =>
         `Erased; ${erasure.affectedVersionIds.length} models ${action === "withdraw" ? "withdrawn" : "due for retraining"}`,
-      () =>
-        mutations.requestErasure.mutateAsync({
-          versionId,
-          input: {
-            split,
-            indexes: selected,
-            reason: "Data subject erasure request",
-            action,
-            dueInDays: 30,
-          },
-        }),
+
+      mutations.requestErasure.mutateAsync({
+        versionId,
+        input: {
+          split,
+          indexes: selected,
+          reason: "Data subject erasure request",
+          action,
+          dueInDays: 30,
+        },
+      }),
     );
 
     if (result) {

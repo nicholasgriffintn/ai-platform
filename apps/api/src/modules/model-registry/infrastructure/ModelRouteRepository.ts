@@ -58,7 +58,7 @@ export class ModelRouteRepository extends BaseRepository<Pick<IEnv, "DB">> {
       })
       .returning(modelRoute);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async getRoute(workspaceId: string, routeId: string): Promise<ModelRouteRecord | null> {

@@ -3,17 +3,21 @@ import { isRecord, generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { omitUndefinedValues } from "@ngriffin_uk/polychat-utility-server/objects";
 
-import type { AsyncInvocationMetadata } from "../../../async-invocation.js";
 import { createAsyncInvocationMetadata } from "../../../async-invocation.js";
-import type { FetchAIResponseOptions } from "../../../fetch.js";
+import type { AsyncInvocationMetadata } from "../../../async-invocation.js";
 import { fetchAIResponse } from "../../../fetch.js";
+import type { FetchAIResponseOptions } from "../../../fetch.js";
 import { trackProviderMetrics } from "../../../metrics.js";
 import {
   createCommonParameters,
   getToolsForProvider,
   createStreamingParameters,
 } from "../../../parameters.js";
-import type { ChatCompletionParameters } from "../../../types/index.js";
+import type {
+  ProviderResponse,
+  ProviderAsyncInvocationResult,
+  ChatCompletionParameters,
+} from "../../../types/index.js";
 import {
   buildHuggingFaceExtraBody,
   getHuggingFaceFetchOptions,
@@ -21,12 +25,14 @@ import {
   getHuggingFaceLoadingPollIntervalMs,
   type HuggingFaceLoadingError,
 } from "../../../utils/huggingFace.js";
+import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
 export class HuggingFaceProvider extends BaseProvider {
   name = "huggingface";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = compatibleAdapter;
 
   protected getProviderKeyName(): string {
     return "HUGGINGFACE_TOKEN";
@@ -139,7 +145,7 @@ export class HuggingFaceProvider extends BaseProvider {
     };
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     this.validateParams(params);
 
     const headers = await this.getHeaders(params);
@@ -197,11 +203,7 @@ export class HuggingFaceProvider extends BaseProvider {
     metadata: AsyncInvocationMetadata,
     params: ChatCompletionParameters,
     userId?: number,
-  ): Promise<{
-    status: "in_progress" | "completed" | "failed";
-    result?: any;
-    raw: Record<string, any>;
-  }> {
+  ): Promise<ProviderAsyncInvocationResult> {
     const context = metadata.context || {};
     const body = isRecord(context.body) ? (context.body as Record<string, any>) : undefined;
     const endpoint = typeof context.endpoint === "string" ? context.endpoint : undefined;

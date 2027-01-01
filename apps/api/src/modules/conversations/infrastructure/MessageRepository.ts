@@ -124,7 +124,9 @@ export class MessageRepository extends BaseRepository {
     conversationId: string,
     messages: StoredMessageWrite[],
   ): Promise<void> {
-    if (messages.length === 0) {
+    const lastMessage = messages.at(-1);
+
+    if (!lastMessage) {
       return;
     }
 
@@ -133,8 +135,6 @@ export class MessageRepository extends BaseRepository {
     if (!database) {
       throw new AssistantError("Database not configured", ErrorType.CONFIGURATION_ERROR);
     }
-
-    const lastMessage = messages[messages.length - 1];
 
     await database.batch([
       ...this.buildMessageInsertStatements(database, conversationId, messages),
@@ -436,11 +436,11 @@ export class MessageRepository extends BaseRepository {
       );
     }
 
-    const [result] = await this.env.DB.batch(statements);
+    const [result] = await this.env.DB.batch<Record<string, unknown>>(statements);
 
     await publishMessageChanged({ env: this.env }, conversationId, { messageId, role });
 
-    return (result.results[0] as Record<string, unknown> | undefined) ?? null;
+    return result?.results[0] ?? null;
   }
 
   public async getMessage(messageId: string): Promise<Record<string, unknown> | null> {

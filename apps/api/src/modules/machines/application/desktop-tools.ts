@@ -74,8 +74,10 @@ export function selectDesktopWorkspace(
         workspace.directory.label.toLowerCase() === directoryWanted),
   );
 
-  if (candidates.length === 1) {
-    return { status: "selected", workspace: candidates[0] };
+  const [candidate, ...otherCandidates] = candidates;
+
+  if (candidate && otherCandidates.length === 0) {
+    return { status: "selected", workspace: candidate };
   }
 
   if (candidates.length === 0) {

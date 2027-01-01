@@ -2,10 +2,10 @@ import type {
   MarkdownConversionOptions,
   TranscriptionResponse,
   UploadFileType,
+  UploadResponse,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { fetchApi } from "../fetch-wrapper.js";
-import { returnFetchedData } from "../http.js";
+import { requestApi } from "../openapi-client.js";
 
 export interface UploadFileOptions {
   convertToMarkdown?: boolean;
@@ -14,48 +14,19 @@ export interface UploadFileOptions {
 }
 
 export class UploadService {
-  constructor(private getHeaders: () => Promise<Record<string, string>>) {}
-
   async transcribeAudio(audioBlob: Blob): Promise<TranscriptionResponse> {
-    const headers = await this.getHeaders();
-
     const formData = new FormData();
 
     formData.append("audio", audioBlob);
 
-    const response = await fetchApi("/audio/transcribe", {
-      method: "POST",
-      headers,
-      body: formData,
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to transcribe audio: ${response.statusText}`);
-    }
-
-    return await returnFetchedData<TranscriptionResponse>(response);
+    return await requestApi("post", "/audio/transcribe", { body: formData });
   }
 
   async uploadFile(
     file: File,
     fileType: UploadFileType,
     options?: UploadFileOptions,
-  ): Promise<{
-    sourceId: string;
-    key: string;
-    url: string;
-    type: string;
-    name: string;
-    markdown?: string;
-  }> {
-    let headers = {};
-
-    try {
-      headers = await this.getHeaders();
-    } catch (error) {
-      console.error("Error uploading file:", error);
-    }
-
+  ): Promise<UploadResponse> {
     const formData = new FormData();
 
     formData.append("file", file);
@@ -73,22 +44,6 @@ export class UploadService {
       formData.append("project_id", options.projectId);
     }
 
-    const response = await fetchApi("/uploads", {
-      method: "POST",
-      headers,
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: response.statusText }));
-      const errorMessage =
-        typeof errorData === "object" && errorData !== null && "error" in errorData
-          ? String(errorData.error)
-          : response.statusText;
-
-      throw new Error(`Failed to upload file: ${errorMessage}`);
-    }
-
-    return await returnFetchedData<any>(response);
+    return await requestApi("post", "/uploads", { body: formData });
   }
 }

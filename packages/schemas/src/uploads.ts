@@ -35,6 +35,13 @@ export const uploadRequestSchema = z.object({
   file_type: z.enum(["image", "document", "audio", "video", "code"]),
 });
 
+export const uploadFormSchema = uploadRequestSchema.extend({
+  file: z.file(),
+  project_id: z.string().optional(),
+  convert_to_markdown: z.string().optional(),
+  conversion_options: z.string().optional(),
+});
+
 export const uploadResponseSchema = z.object({
   sourceId: z.string(),
   key: z.string(),
@@ -44,6 +51,7 @@ export const uploadResponseSchema = z.object({
   markdown: z.string().optional(),
 });
 
+export type UploadResponse = z.infer<typeof uploadResponseSchema>;
 export type UploadFileType = z.infer<typeof uploadRequestSchema>["file_type"];
 
 /** Picks the upload pipeline for a file from its type: media is kept as-is, text is read. */

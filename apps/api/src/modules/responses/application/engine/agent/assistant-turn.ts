@@ -1,5 +1,5 @@
-import type { UsageEmissionDelivery, UsageEmissionOutcome } from "@ngriffin_uk/polychat-ai-billing";
 import { recordModelTurnUsage } from "@ngriffin_uk/polychat-ai-billing";
+import type { UsageEmissionDelivery, UsageEmissionOutcome } from "@ngriffin_uk/polychat-ai-billing";
 import type { NormalisedTokenUsage } from "@ngriffin_uk/polychat-ai-telemetry";
 import {
   AGENT_HARNESS_PROVIDER,
@@ -161,7 +161,7 @@ export async function finaliseAssistantTurn(
         ? assistantMessage.content
         : "",
     citations: assistantMessage.citations,
-    log_id: assistantMessage.log_id,
+    log_id: assistantMessage.log_id ?? undefined,
     mode: assistantMessage.mode,
     id: assistantMessage.id,
     timestamp: assistantMessage.timestamp,
@@ -170,7 +170,7 @@ export async function finaliseAssistantTurn(
     platform: assistantMessage.platform,
     provenance: params.provenance,
     usage: assistantMessage.usage,
-    tool_calls: nonEmptyToolCallsOrNull(assistantMessage.tool_calls),
+    tool_calls: nonEmptyToolCallsOrNull(assistantMessage.tool_calls) ?? undefined,
     parts,
     data: assistantMessage.data || null,
     ...(turn.status ? { status: turn.status } : {}),
@@ -185,7 +185,7 @@ export async function finaliseAssistantTurn(
           createUsageRuntime({ env, repositories: context?.repositories }),
           {
             actor: params.conversationManager.creditActor(),
-            usage: auditedUsage,
+            usage: auditedUsage ?? null,
             rawUsage: turn.rawUsage,
             parts: turn.parts,
             structuredData: turn.structuredData,

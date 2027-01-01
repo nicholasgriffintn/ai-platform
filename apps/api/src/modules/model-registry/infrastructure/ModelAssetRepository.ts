@@ -195,7 +195,7 @@ export class ModelAssetRepository extends BaseRepository<Pick<IEnv, "DB">> {
 
     await publishModelPlatformChanged(this.env, record?.workspace_id);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async getVersion(workspaceId: string, versionId: string): Promise<ModelVersionRecord | null> {

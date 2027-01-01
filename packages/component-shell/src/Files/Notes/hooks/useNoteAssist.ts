@@ -1,7 +1,5 @@
 import { useSourceEditing } from "@ngriffin_uk/polychat-library-react";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
-import { toast } from "sonner";
 
 export function useNoteAssist(sourceId: string) {
   const { format } = useSourceEditing(sourceId);
@@ -28,8 +26,8 @@ export function useNoteAssist(sourceId: string) {
 
       try {
         setResult(await format.mutateAsync(prompt.trim() || undefined));
-      } catch (error) {
-        toast.error(getErrorMessage(error, "Poly couldn't rework this note"));
+      } catch {
+        return;
       }
     },
   };

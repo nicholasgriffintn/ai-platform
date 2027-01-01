@@ -6,9 +6,8 @@ import {
   type KnowledgeSyncTarget,
 } from "@ngriffin_uk/polychat-library-react";
 import type { KnowledgeDescriptorSummary, KnowledgeFeed } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage, readUrlHost } from "@ngriffin_uk/polychat-utility-core";
+import { readUrlHost } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
-import { toast } from "sonner";
 
 type FeedKind = KnowledgeFeed["kind"];
 
@@ -95,11 +94,11 @@ export function KnowledgeFollowForm({
           feed: buildFeed(feed.value, trimmed),
         });
       }
-
-      onDone();
-    } catch (error) {
-      toast.error(getErrorMessage(error, "That one would not perch. Check it and try again."));
+    } catch {
+      return;
     }
+
+    onDone();
   };
 
   return (

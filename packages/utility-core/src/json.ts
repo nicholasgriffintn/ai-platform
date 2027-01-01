@@ -1,7 +1,11 @@
 import { isRecord } from "./objects.js";
 import { humaniseIdentifier } from "./strings.js";
 
-export function safeParseJson<T = any>(jsonString: string): T | null {
+export function safeParseJson<T = any>(jsonString: string | null | undefined): T | null {
+  if (jsonString === null || jsonString === undefined) {
+    return null;
+  }
+
   try {
     return JSON.parse(jsonString) as T;
   } catch {

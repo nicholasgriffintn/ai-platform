@@ -4,11 +4,12 @@ import type {
   InboundChannelId,
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { and, desc, eq } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { ChannelBindingRow } from "~/infrastructure/database/schema";
+import { channelBinding, type ChannelBindingRow } from "~/infrastructure/database/schema";
 
-import { CHANNEL_ADMIN_GUARD, CHANNEL_MEMBER_GUARD } from "./channel-access";
+import { channelAccess, channelAdminAccess } from "./channel-access";
 
 export interface CreateChannelBindingRecord {
   channel: InboundChannelId;
@@ -26,59 +27,62 @@ export class ChannelBindingRepository extends BaseRepository {
   public async create(record: CreateChannelBindingRecord): Promise<ChannelBindingRow | null> {
     const id = generateId();
 
-    await this.executeRun(
-      `INSERT INTO channel_binding
-         (id, channel, scope_type, scope_id, external_id, label, teammate_id,
-          interaction_mode, reaction_level, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        record.channel,
-        record.scopeType,
-        record.scopeId,
-        record.externalId,
-        record.label ?? null,
-        record.teammateId ?? null,
-        record.interactionMode,
-        record.reactionLevel,
-        record.createdByUserId,
-      ],
-    );
+    await this.database.insert(channelBinding).values({
+      id,
+      channel: record.channel,
+      scope_type: record.scopeType,
+      scope_id: record.scopeId,
+      external_id: record.externalId,
+      label: record.label ?? null,
+      teammate_id: record.teammateId ?? null,
+      interaction_mode: record.interactionMode,
+      reaction_level: record.reactionLevel,
+      created_by: record.createdByUserId,
+    });
 
     return this.getById(id);
   }
 
   public async getById(id: string): Promise<ChannelBindingRow | null> {
-    return this.runQuery<ChannelBindingRow>(
-      "SELECT * FROM channel_binding WHERE id = ?",
-      [id],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(channelBinding)
+      .where(eq(channelBinding.id, id))
+      .get();
+
+    return row ?? null;
   }
 
   public async getByExternalId(
-    channel: string,
+    channel: InboundChannelId,
     externalId: string,
   ): Promise<ChannelBindingRow | null> {
-    return this.runQuery<ChannelBindingRow>(
-      "SELECT * FROM channel_binding WHERE channel = ? AND external_id = ? AND enabled = 1",
-      [channel, externalId],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(channelBinding)
+      .where(
+        and(
+          eq(channelBinding.channel, channel),
+          eq(channelBinding.external_id, externalId),
+          eq(channelBinding.enabled, true),
+        ),
+      )
+      .get();
+
+    return row ?? null;
   }
 
   public async listForUser(userId: number): Promise<ChannelBindingRow[]> {
-    return this.runQuery<ChannelBindingRow>(
-      `SELECT * FROM channel_binding WHERE ${CHANNEL_MEMBER_GUARD} ORDER BY created_at DESC`,
-      [userId, userId],
-    );
+    return this.database
+      .select()
+      .from(channelBinding)
+      .where(channelAccess(this.database, userId))
+      .orderBy(desc(channelBinding.created_at));
   }
 
   public async delete(id: string, userId: number): Promise<void> {
-    await this.executeRun(`DELETE FROM channel_binding WHERE id = ? AND (${CHANNEL_ADMIN_GUARD})`, [
-      id,
-      userId,
-      userId,
-    ]);
+    await this.database
+      .delete(channelBinding)
+      .where(and(eq(channelBinding.id, id), channelAdminAccess(this.database, userId)));
   }
 }

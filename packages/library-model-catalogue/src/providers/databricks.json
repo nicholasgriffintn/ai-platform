@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.databricks.com/aws/en/machine-learning/foundation-models/"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.databricks.com/aws/en/machine-learning/foundation-models/"
+    }
+  }
+}

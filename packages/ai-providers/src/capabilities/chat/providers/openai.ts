@@ -24,7 +24,11 @@ import {
   createStreamingParameters,
 } from "../../../parameters.js";
 import { resolveRequestUser } from "../../../request-user.js";
-import type { ChatCompletionParameters, MessageContent } from "../../../types/index.js";
+import type {
+  ProviderAsyncInvocationResult,
+  ChatCompletionParameters,
+  MessageContent,
+} from "../../../types/index.js";
 import { safeParseJSON } from "../../../utils/helpers.js";
 import { resolveHostedMcpCredentials } from "../../../utils/mcpCredentials.js";
 import {
@@ -33,6 +37,7 @@ import {
 } from "../../../utils/openaiResponses.js";
 import { resolvePrivateAssetUrls } from "../../../utils/privateAssets.js";
 import { requireRequestModel } from "../../../utils/required-model.js";
+import { openAIAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 import {
   getOpenAIImageRequestInput,
@@ -49,6 +54,7 @@ export class OpenAIProvider extends BaseProvider {
   name = "openai";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = openAIAdapter;
 
   protected getProviderKeyName(): string {
     return "OPENAI_API_KEY";
@@ -302,11 +308,7 @@ export class OpenAIProvider extends BaseProvider {
     metadata: AsyncInvocationMetadata,
     params: ChatCompletionParameters,
     userId?: number,
-  ): Promise<{
-    status: "in_progress" | "completed" | "failed";
-    result?: any;
-    raw: Record<string, any>;
-  }> {
+  ): Promise<ProviderAsyncInvocationResult> {
     const responseId = metadata.id;
     const raw = await this.fetchStoredResponse(responseId, params, userId);
     const status = typeof raw.status === "string" ? raw.status : "in_progress";

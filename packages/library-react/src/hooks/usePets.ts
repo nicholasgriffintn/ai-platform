@@ -22,7 +22,7 @@ import {
   type ResolvedPet,
   type UserPet,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { useAuthStatus } from "../hooks/useAuth.js";
 
@@ -32,34 +32,34 @@ export const PET_QUERY_KEYS = {
   detail: (petId: string) => ["user-pets", "detail", petId] as const,
 } as const;
 
+export const petsQueryOptions = (after?: string) =>
+  queryOptions({
+    queryKey: PET_QUERY_KEYS.page(after),
+    queryFn: () => fetchUserPets(after),
+    staleTime: 1000 * 60 * 5,
+  });
+
 export function usePets(after?: string) {
   const queryClient = useQueryClient();
   const { isAuthenticated, refreshAuthStatus } = useAuthStatus();
 
-  const { data, isLoading } = useQuery({
-    queryKey: PET_QUERY_KEYS.page(after),
-    queryFn: () => fetchUserPets(after),
-    enabled: isAuthenticated,
-    staleTime: 1000 * 60 * 5,
-  });
+  const { data, isLoading } = useQuery({ ...petsQueryOptions(after), enabled: isAuthenticated });
 
   const createMutation = useMutation<UserPet, Error, CreateUserPetInput>({
     mutationFn: createUserPet,
     onSuccess: (pet) => {
       queryClient.setQueryData(PET_QUERY_KEYS.detail(pet.id), pet);
-      void queryClient.invalidateQueries({ queryKey: PET_QUERY_KEYS.all });
     },
+    meta: { invalidates: [PET_QUERY_KEYS.all] },
   });
 
   const deleteMutation = useMutation<void, Error, string>({
     mutationFn: deleteUserPet,
     onSuccess: async (_, petId) => {
       queryClient.removeQueries({ queryKey: PET_QUERY_KEYS.detail(petId) });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: PET_QUERY_KEYS.all }),
-        refreshAuthStatus(),
-      ]);
+      await refreshAuthStatus();
     },
+    meta: { invalidates: [PET_QUERY_KEYS.all], awaitInvalidation: true },
   });
 
   const generateMutation = useMutation<GeneratedPetImage, Error, { prompt: string; name: string }>({
@@ -70,8 +70,8 @@ export function usePets(after?: string) {
     mutationFn: importUserPet,
     onSuccess: (pet) => {
       queryClient.setQueryData(PET_QUERY_KEYS.detail(pet.id), pet);
-      void queryClient.invalidateQueries({ queryKey: PET_QUERY_KEYS.all });
     },
+    meta: { invalidates: [PET_QUERY_KEYS.all] },
   });
 
   const posesMutation = useMutation<GeneratedPetPoses, Error, { prompt: string; seed: number }>({
@@ -95,14 +95,16 @@ export function usePets(after?: string) {
   };
 }
 
-export function usePet(petId: string | undefined, enabled = true) {
-  return useQuery({
+export const petQueryOptions = (petId: string | undefined) =>
+  queryOptions({
     queryKey: PET_QUERY_KEYS.detail(petId ?? ""),
     queryFn: () => fetchUserPet(petId ?? ""),
-    enabled: enabled && Boolean(petId),
     staleTime: 1000 * 60 * 5,
     retry: false,
   });
+
+export function usePet(petId: string | undefined, enabled = true) {
+  return useQuery({ ...petQueryOptions(petId), enabled: enabled && Boolean(petId) });
 }
 
 export interface ActivePet extends ResolvedPet {

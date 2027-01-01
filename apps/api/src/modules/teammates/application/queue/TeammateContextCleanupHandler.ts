@@ -23,7 +23,7 @@ export class TeammateContextCleanupHandler implements TaskHandler {
 
     await revokeTeammateContextResources(
       context,
-      teammateContexts.filter((item) => item !== null && item.status !== "active"),
+      teammateContexts.flatMap((item) => (item && item.status !== "active" ? [item] : [])),
     );
 
     return { status: "success", message: "Teammate context resources cleaned up" };

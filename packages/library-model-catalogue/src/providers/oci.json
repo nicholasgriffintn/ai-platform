@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.oracle.com/en-us/iaas/Content/generative-ai/pretrained-models.htm"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.oracle.com/en-us/iaas/Content/generative-ai/pretrained-models.htm"
+    }
+  }
+}

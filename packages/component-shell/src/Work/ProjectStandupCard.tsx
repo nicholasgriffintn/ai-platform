@@ -1,6 +1,5 @@
 import { StandupSettingsForm } from "@ngriffin_uk/polychat-component-workspaces";
 import { useChannelBindings, useStandupSettings } from "@ngriffin_uk/polychat-library-react";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { toast } from "sonner";
 
 export function ProjectStandupCard({
@@ -26,12 +25,10 @@ export function ProjectStandupCard({
           canManage={canManage}
           isSaving={standup.save.isPending}
           onSave={(settings) =>
-            void standup.save
-              .mutateAsync(settings)
-              .then(() => toast.success("Standup saved"))
-              .catch((error: unknown) =>
-                toast.error(getErrorMessage(error, "Standup could not be saved")),
-              )
+            void standup.save.mutateAsync(settings).then(
+              () => toast.success("Standup saved"),
+              () => undefined,
+            )
           }
         />
       ) : null}

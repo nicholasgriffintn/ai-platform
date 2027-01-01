@@ -20,8 +20,8 @@ import { listRecipeConnectors } from "~/modules/connectors/application";
 import { TaskService } from "~/modules/queue/application/TaskService";
 import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
 import { requireTeammateContext } from "~/modules/teammates/application/contexts";
-import type { TemplateRecord } from "~/modules/templates/infrastructure/TemplateRepository";
 import { TemplateRepository } from "~/modules/templates/infrastructure/TemplateRepository";
+import type { TemplateRecord } from "~/modules/templates/infrastructure/TemplateRepository";
 import { requireProjectAccess } from "~/modules/workspaces/application/access";
 import { WorkspaceRepository } from "~/modules/workspaces/infrastructure/WorkspaceRepository";
 
@@ -634,7 +634,7 @@ export async function updateRecipeInstallation(params: {
     existing.record.id,
   );
   const configuration = normaliseRecipeConfigurationForRecipe(
-    recipe,
+    recipe ?? undefined,
     params.update.configuration ?? existing.data.configuration,
   );
 
@@ -689,7 +689,7 @@ export async function updateRecipeInstallation(params: {
     validateScheduledRecipeConfiguration({
       recipe,
       triggers: data.triggers,
-      configuration: data.configuration,
+      configuration,
     });
   }
 

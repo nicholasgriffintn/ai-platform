@@ -3,24 +3,22 @@ import {
   createBrowserAuthTransport,
   isWebAuthnSupported,
 } from "@ngriffin_uk/auth-react";
-import {
-  returnFetchedData,
-  API_BASE_URL,
-  authService,
-  fetchApi,
-} from "@ngriffin_uk/polychat-library-client";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { API_BASE_URL, authService, requestApi } from "@ngriffin_uk/polychat-library-client";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
-interface Passkey {
-  id: number;
-  device_type: string;
-  created_at: string;
-  backed_up: boolean;
-}
+export const passkeysQueryOptions = () =>
+  queryOptions({
+    queryKey: ["passkeys"],
+    queryFn: async () => {
+      const isAuth = await authService.checkAuthStatus();
 
-interface DeleteResponse {
-  success: boolean;
-}
+      if (!isAuth) {
+        return [];
+      }
+
+      return requestApi("get", "/auth/webauthn/passkeys");
+    },
+  });
 
 export const usePasskeys = () => {
   const registerPasskeyMutation = useMutation({
@@ -40,39 +38,13 @@ export const usePasskeys = () => {
     },
   });
 
-  const passkeysQuery = useQuery({
-    queryKey: ["passkeys"],
-    queryFn: async (): Promise<Passkey[]> => {
-      const isAuth = await authService.checkAuthStatus();
-
-      if (!isAuth) {
-        return [];
-      }
-
-      const response = await fetchApi("/auth/webauthn/passkeys", {
-        method: "GET",
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch passkeys");
-      }
-
-      return returnFetchedData<Passkey[]>(response);
-    },
-    enabled: false,
-  });
+  const passkeysQuery = useQuery({ ...passkeysQueryOptions(), enabled: false });
 
   const deletePasskeyMutation = useMutation({
     mutationFn: async (passkeyId: number) => {
-      const response = await fetchApi(`/auth/webauthn/passkeys/${passkeyId}`, {
-        method: "DELETE",
+      const result = await requestApi("delete", "/auth/webauthn/passkeys/{id}", {
+        path: { id: String(passkeyId) },
       });
-
-      if (!response.ok) {
-        throw new Error("Failed to delete passkey");
-      }
-
-      const result = await returnFetchedData<DeleteResponse>(response);
 
       if (result.success) {
         void passkeysQuery.refetch();

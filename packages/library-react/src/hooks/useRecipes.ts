@@ -17,8 +17,9 @@ import type {
   RecipeInstallationTrigger,
   RecipeInstallationUpdateRequest,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { useCanAccessProFeatures } from "./useCanAccessProFeatures.js";
 
 export const ASSISTANT_RECIPES_QUERY_KEY = ["assistant-recipes"] as const;
@@ -54,16 +55,21 @@ function upsertRecipeInstallation(
   );
 }
 
+export const assistantRecipesQueryOptions = () =>
+  queryOptions({
+    queryKey: ASSISTANT_RECIPES_QUERY_KEY,
+    queryFn: listAssistantRecipes,
+    staleTime: RECIPE_CATALOG_STALE_TIME,
+    gcTime: RECIPE_CATALOG_GC_TIME,
+  });
+
 export function useAssistantRecipes({ enabled = true }: { enabled?: boolean } = {}) {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
   const isAuthenticationLoading = useChatStore((state) => state.isAuthenticationLoading);
 
   return useQuery({
-    queryKey: ASSISTANT_RECIPES_QUERY_KEY,
-    queryFn: listAssistantRecipes,
+    ...assistantRecipesQueryOptions(),
     enabled: enabled && isAuthenticated && !isAuthenticationLoading,
-    staleTime: RECIPE_CATALOG_STALE_TIME,
-    gcTime: RECIPE_CATALOG_GC_TIME,
   });
 }
 
@@ -86,10 +92,8 @@ export function useInstallAssistantRecipe() {
       if (response.installation) {
         upsertRecipeInstallation(queryClient, response.installation, response.recipe);
       }
-
-      void queryClient.invalidateQueries({ queryKey: RECIPE_INSTALLATIONS_QUERY_KEY });
-      void queryClient.invalidateQueries({ queryKey: ASSISTANT_RECIPES_QUERY_KEY });
     },
+    meta: { invalidates: [RECIPE_INSTALLATIONS_QUERY_KEY, ASSISTANT_RECIPES_QUERY_KEY] },
   });
 }
 
@@ -97,6 +101,7 @@ export function useDryRunAssistantRecipe() {
   return useMutation({
     mutationFn: ({ recipeId, projectId }: { recipeId: string; projectId?: string }) =>
       invokeAssistantRecipe(recipeId, undefined, projectId, { dryRun: true }),
+    meta: { errorToast: "The dry run could not start" },
   });
 }
 
@@ -114,18 +119,20 @@ export function useInvokeAssistantRecipe() {
   });
 }
 
+export const recipeInstallationsQueryOptions = (projectId?: string) =>
+  queryOptions({
+    queryKey: recipeInstallationsQueryKey(projectId),
+    queryFn: () => listRecipeInstallations(projectId),
+    staleTime: 60 * 1000,
+  });
+
 export function useRecipeInstallations(
   projectId?: string,
   { enabled = true }: { enabled?: boolean } = {},
 ) {
   const canAccessProFeatures = useCanAccessProFeatures();
   const isEnabled = canAccessProFeatures && enabled;
-  const query = useQuery({
-    queryKey: recipeInstallationsQueryKey(projectId),
-    queryFn: () => listRecipeInstallations(projectId),
-    enabled: isEnabled,
-    staleTime: 60 * 1000,
-  });
+  const query = useQuery({ ...recipeInstallationsQueryOptions(projectId), enabled: isEnabled });
 
   return {
     ...query,
@@ -139,23 +146,33 @@ export function useRecipeInstallations(
 export const recipeInstallationSpendQueryKey = (installationId: string) =>
   ["recipe-installation-spend", installationId] as const;
 
-export function useRecipeInstallationSpend(installationId: string | undefined) {
-  return useQuery({
+export const recipeInstallationSpendQueryOptions = (installationId: string | undefined) =>
+  queryOptions({
     queryKey: recipeInstallationSpendQueryKey(installationId ?? ""),
     queryFn: () => getRecipeInstallationSpend(installationId ?? ""),
-    enabled: Boolean(installationId),
     staleTime: 60 * 1000,
+  });
+
+export function useRecipeInstallationSpend(installationId: string | undefined) {
+  return useQuery({
+    ...recipeInstallationSpendQueryOptions(installationId),
+    enabled: Boolean(installationId),
   });
 }
 
 export const routineSuccessQueryKey = ["routine-success"] as const;
 
-export function useRoutineSuccess(routineId: string | undefined) {
-  return useQuery({
+export const routineSuccessQueryOptions = () =>
+  queryOptions({
     queryKey: routineSuccessQueryKey,
     queryFn: listRoutineSuccess,
-    enabled: Boolean(routineId),
     staleTime: 60 * 1000,
+  });
+
+export function useRoutineSuccess(routineId: string | undefined) {
+  return useQuery({
+    ...routineSuccessQueryOptions(),
+    enabled: Boolean(routineId),
     select: (page) => page.data.find((routine) => routine.routineId === routineId) ?? null,
   });
 }
@@ -163,34 +180,33 @@ export function useRoutineSuccess(routineId: string | undefined) {
 export function useUpdateRecipeInstallation() {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ({
-      installationId,
-      update,
-    }: {
-      installationId: string;
-      update: RecipeInstallationUpdateRequest;
-    }) => updateRecipeInstallation(installationId, update),
-    onSuccess: (installation) => {
-      upsertRecipeInstallation(queryClient, installation);
-      void queryClient.invalidateQueries({
-        queryKey: recipeInstallationSpendQueryKey(installation.id),
-      });
-      void queryClient.invalidateQueries({ queryKey: RECIPE_INSTALLATIONS_QUERY_KEY });
-      void queryClient.invalidateQueries({ queryKey: ASSISTANT_RECIPES_QUERY_KEY });
-    },
-  });
+  return useMutation(
+    typedMutationOptions({
+      mutationFn: ({
+        installationId,
+        update,
+      }: {
+        installationId: string;
+        update: RecipeInstallationUpdateRequest;
+      }) => updateRecipeInstallation(installationId, update),
+      onSuccess: (installation) => {
+        upsertRecipeInstallation(queryClient, installation);
+      },
+      meta: {
+        invalidates: (_variables, installation) => [
+          recipeInstallationSpendQueryKey(installation.id),
+          RECIPE_INSTALLATIONS_QUERY_KEY,
+          ASSISTANT_RECIPES_QUERY_KEY,
+        ],
+      },
+    }),
+  );
 }
 
 export function useDeleteRecipeInstallation() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({ installationId }: { installationId: string }) =>
       deleteRecipeInstallation(installationId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: RECIPE_INSTALLATIONS_QUERY_KEY });
-      void queryClient.invalidateQueries({ queryKey: ASSISTANT_RECIPES_QUERY_KEY });
-    },
+    meta: { invalidates: [RECIPE_INSTALLATIONS_QUERY_KEY, ASSISTANT_RECIPES_QUERY_KEY] },
   });
 }

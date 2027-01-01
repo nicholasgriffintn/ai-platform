@@ -9,8 +9,8 @@ import { buildSeed } from "./seed/index.mjs";
 
 const API_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TARGETS = {
-  local: { database: "personal-assistant", flag: "--local" },
-  preview: { database: "personal-assistant-preview", flag: "--remote" },
+  local: { database: "personal-assistant", environment: "development", flag: "--local" },
+  preview: { database: "personal-assistant-preview", environment: "preview", flag: "--remote" },
 };
 const CHUNK_BYTES = 80_000;
 
@@ -162,6 +162,8 @@ function dropAllTables(target, persist) {
       "execute",
       target.database,
       target.flag,
+      "--env",
+      target.environment,
       ...persist,
       "--json",
       "--command",
@@ -191,16 +193,28 @@ function dropAllTables(target, persist) {
   const file = path.join(mkdtempSync(path.join(tmpdir(), "polychat-seed-")), "drop.sql");
 
   writeFileSync(file, ["PRAGMA defer_foreign_keys = ON;", ...drops].join("\n"));
-  wrangler(["d1", "execute", target.database, target.flag, ...persist, "--file", file]);
+  wrangler([
+    "d1",
+    "execute",
+    target.database,
+    target.flag,
+    "--env",
+    target.environment,
+    ...persist,
+    "--file",
+    file,
+  ]);
   console.log(`Dropped ${drops.length} objects from ${target.database}`);
 }
 
 function privateAssetsBucket(targetName) {
   const config = JSON.parse(readFileSync(path.join(API_ROOT, "wrangler.json"), "utf8"));
-  const binding = config.r2_buckets.find((bucket) => bucket.binding === "PRIVATE_ASSETS_BUCKET");
+  const binding = config.env[TARGETS[targetName].environment].r2_buckets.find(
+    (bucket) => bucket.binding === "PRIVATE_ASSETS_BUCKET",
+  );
 
   return {
-    name: targetName === "preview" ? binding.preview_bucket_name : binding.bucket_name,
+    name: binding.bucket_name,
     location: targetName === "preview" || binding.remote ? "--remote" : "--local",
   };
 }
@@ -220,6 +234,8 @@ function uploadFiles(files, targetName, persist) {
       "--content-type",
       file.contentType,
       bucket.location,
+      "--env",
+      TARGETS[targetName].environment,
       ...persistArgs,
     ]);
   }
@@ -311,7 +327,16 @@ async function main() {
     dropAllTables(target, persist);
   }
 
-  wrangler(["d1", "migrations", "apply", target.database, target.flag, ...persist]);
+  wrangler([
+    "d1",
+    "migrations",
+    "apply",
+    target.database,
+    target.flag,
+    "--env",
+    target.environment,
+    ...persist,
+  ]);
 
   const directory = mkdtempSync(path.join(tmpdir(), "polychat-seed-"));
   const chunks = chunkStatements(seed.statements);
@@ -320,7 +345,17 @@ async function main() {
     const file = path.join(directory, `seed-${String(index + 1).padStart(3, "0")}.sql`);
 
     writeFileSync(file, renderChunk(chunk));
-    wrangler(["d1", "execute", target.database, target.flag, "--file", file, ...persist]);
+    wrangler([
+      "d1",
+      "execute",
+      target.database,
+      target.flag,
+      "--env",
+      target.environment,
+      "--file",
+      file,
+      ...persist,
+    ]);
     console.log(`Applied chunk ${index + 1}/${chunks.length} (${chunk.length} statements)`);
   });
 

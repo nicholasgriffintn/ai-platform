@@ -6,20 +6,23 @@ import type {
   EvalSuite,
   Grader,
 } from "@ngriffin_uk/polychat-schemas";
-import { toQueryString } from "@ngriffin_uk/polychat-utility-core";
 
-import { platformRequest, segment, workspacePath } from "./request.js";
+import { requestApi } from "../openapi-client.js";
 
 export async function listGraders(workspaceId: string, projectId?: string): Promise<Grader[]> {
   return (
-    await platformRequest<{ graders: Grader[] }>(
-      workspacePath(workspaceId, `/graders${toQueryString({ project_id: projectId })}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/graders", {
+      path: { workspace_id: workspaceId },
+      query: { project_id: projectId },
+    })
   ).graders;
 }
 
 export function createGrader(workspaceId: string, input: CreateGraderRequest): Promise<Grader> {
-  return platformRequest(workspacePath(workspaceId, "/graders"), { method: "POST", body: input });
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/graders", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function updateGrader(
@@ -27,15 +30,15 @@ export function updateGrader(
   graderId: string,
   input: CreateGraderRequest,
 ): Promise<Grader> {
-  return platformRequest(workspacePath(workspaceId, `/graders/${segment(graderId)}`), {
-    method: "PATCH",
+  return requestApi("patch", "/model_platform/workspaces/{workspace_id}/graders/{grader_id}", {
+    path: { workspace_id: workspaceId, grader_id: graderId },
     body: input,
   });
 }
 
 export async function deleteGrader(workspaceId: string, graderId: string): Promise<void> {
-  await platformRequest(workspacePath(workspaceId, `/graders/${segment(graderId)}`), {
-    method: "DELETE",
+  await requestApi("delete", "/model_platform/workspaces/{workspace_id}/graders/{grader_id}", {
+    path: { workspace_id: workspaceId, grader_id: graderId },
   });
 }
 
@@ -44,10 +47,11 @@ export function previewGrader(
   graderId: string,
   input: { output: string; expected?: string },
 ): Promise<{ score: number | null }> {
-  return platformRequest(workspacePath(workspaceId, `/graders/${segment(graderId)}/preview`), {
-    method: "POST",
-    body: input,
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/graders/{grader_id}/preview",
+    { path: { workspace_id: workspaceId, grader_id: graderId }, body: input },
+  );
 }
 
 export async function listEvalSuites(
@@ -55,9 +59,10 @@ export async function listEvalSuites(
   projectId?: string,
 ): Promise<EvalSuite[]> {
   return (
-    await platformRequest<{ suites: EvalSuite[] }>(
-      workspacePath(workspaceId, `/eval_suites${toQueryString({ project_id: projectId })}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/eval_suites", {
+      path: { workspace_id: workspaceId },
+      query: { project_id: projectId },
+    })
   ).suites;
 }
 
@@ -65,15 +70,15 @@ export function createEvalSuite(
   workspaceId: string,
   input: CreateEvalSuiteRequest,
 ): Promise<EvalSuite> {
-  return platformRequest(workspacePath(workspaceId, "/eval_suites"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/eval_suites", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
 
 export async function deleteEvalSuite(workspaceId: string, suiteId: string): Promise<void> {
-  await platformRequest(workspacePath(workspaceId, `/eval_suites/${segment(suiteId)}`), {
-    method: "DELETE",
+  await requestApi("delete", "/model_platform/workspaces/{workspace_id}/eval_suites/{suite_id}", {
+    path: { workspace_id: workspaceId, suite_id: suiteId },
   });
 }
 
@@ -84,10 +89,11 @@ export async function startEvalRuns(
   options: { batch?: boolean } = {},
 ): Promise<EvalRun[]> {
   return (
-    await platformRequest<{ runs: EvalRun[] }>(
-      workspacePath(workspaceId, `/eval_suites/${segment(suiteId)}/runs`),
+    await requestApi(
+      "post",
+      "/model_platform/workspaces/{workspace_id}/eval_suites/{suite_id}/runs",
       {
-        method: "POST",
+        path: { workspace_id: workspaceId, suite_id: suiteId },
         body: { routeIds, batch: options.batch === true },
       },
     )
@@ -96,8 +102,10 @@ export async function startEvalRuns(
 
 export async function listEvalRuns(workspaceId: string, suiteId: string): Promise<EvalRun[]> {
   return (
-    await platformRequest<{ runs: EvalRun[] }>(
-      workspacePath(workspaceId, `/eval_suites/${segment(suiteId)}/runs`),
+    await requestApi(
+      "get",
+      "/model_platform/workspaces/{workspace_id}/eval_suites/{suite_id}/runs",
+      { path: { workspace_id: workspaceId, suite_id: suiteId } },
     )
   ).runs;
 }
@@ -107,8 +115,10 @@ export async function listEvalCaseResults(
   runId: string,
 ): Promise<EvalCaseResult[]> {
   return (
-    await platformRequest<{ results: EvalCaseResult[] }>(
-      workspacePath(workspaceId, `/eval_runs/${segment(runId)}/results`),
+    await requestApi(
+      "get",
+      "/model_platform/workspaces/{workspace_id}/eval_runs/{run_id}/results",
+      { path: { workspace_id: workspaceId, run_id: runId } },
     )
   ).results;
 }

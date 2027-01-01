@@ -9,18 +9,18 @@ import type {
   ExcludeDatasetRowsRequest,
   UploadPreview,
 } from "@ngriffin_uk/polychat-schemas";
-import { toQueryString } from "@ngriffin_uk/polychat-utility-core";
 
-import { platformRequest, segment, workspacePath } from "./request.js";
+import { requestApi } from "../openapi-client.js";
 
 export async function listDatasets(
   workspaceId: string,
   projectId?: string,
 ): Promise<DatasetSummary[]> {
   return (
-    await platformRequest<{ datasets: DatasetSummary[] }>(
-      workspacePath(workspaceId, `/datasets${toQueryString({ project_id: projectId })}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/datasets", {
+      path: { workspace_id: workspaceId },
+      query: { project_id: projectId },
+    })
   ).datasets;
 }
 
@@ -28,11 +28,16 @@ export function createDataset(
   workspaceId: string,
   input: CreateDatasetRequest,
 ): Promise<DatasetSummary> {
-  return platformRequest(workspacePath(workspaceId, "/datasets"), { method: "POST", body: input });
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/datasets", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function getDataset(workspaceId: string, versionId: string): Promise<DatasetDetail> {
-  return platformRequest(workspacePath(workspaceId, `/datasets/${segment(versionId)}`));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/datasets/{version_id}", {
+    path: { workspace_id: workspaceId, version_id: versionId },
+  });
 }
 
 export function listDatasetRows(
@@ -40,17 +45,15 @@ export function listDatasetRows(
   versionId: string,
   params: { split: DatasetSplit; offset: number; limit: number; flaggedOnly: boolean },
 ): Promise<DatasetRowsResponse> {
-  return platformRequest(
-    workspacePath(
-      workspaceId,
-      `/datasets/${segment(versionId)}/rows${toQueryString({
-        split: params.split,
-        offset: params.offset,
-        limit: params.limit,
-        flagged_only: params.flaggedOnly ? "true" : "false",
-      })}`,
-    ),
-  );
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/datasets/{version_id}/rows", {
+    path: { workspace_id: workspaceId, version_id: versionId },
+    query: {
+      split: params.split,
+      offset: params.offset,
+      limit: params.limit,
+      flagged_only: params.flaggedOnly ? "true" : "false",
+    },
+  });
 }
 
 export function excludeDatasetRows(
@@ -58,10 +61,11 @@ export function excludeDatasetRows(
   versionId: string,
   input: ExcludeDatasetRowsRequest,
 ): Promise<DatasetSummary> {
-  return platformRequest(workspacePath(workspaceId, `/datasets/${segment(versionId)}/exclusions`), {
-    method: "POST",
-    body: input,
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/datasets/{version_id}/exclusions",
+    { path: { workspace_id: workspaceId, version_id: versionId }, body: input },
+  );
 }
 
 export function requestDatasetErasure(
@@ -69,15 +73,20 @@ export function requestDatasetErasure(
   versionId: string,
   input: ErasureRequest,
 ): Promise<ErasureResult> {
-  return platformRequest(workspacePath(workspaceId, `/datasets/${segment(versionId)}/erasure`), {
-    method: "POST",
-    body: input,
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/datasets/{version_id}/erasure",
+    { path: { workspace_id: workspaceId, version_id: versionId }, body: input },
+  );
 }
 
 export function previewDatasetUpload(
   workspaceId: string,
   uploadId: string,
 ): Promise<UploadPreview> {
-  return platformRequest(workspacePath(workspaceId, `/uploads/${segment(uploadId)}/preview`));
+  return requestApi(
+    "get",
+    "/model_platform/workspaces/{workspace_id}/uploads/{upload_id}/preview",
+    { path: { workspace_id: workspaceId, upload_id: uploadId } },
+  );
 }

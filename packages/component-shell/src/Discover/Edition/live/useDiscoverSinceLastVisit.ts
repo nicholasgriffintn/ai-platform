@@ -1,5 +1,5 @@
 import type { DiscoverFeedItem } from "@ngriffin_uk/polychat-schemas";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 export function readDiscoverVisitBoundary(items: readonly DiscoverFeedItem[]): number | null {
   const seen = items
@@ -21,11 +21,9 @@ export function listDiscoverNewCards(
 export function useDiscoverSinceLastVisit(items: readonly DiscoverFeedItem[]): Set<string> | null {
   const [boundary, setBoundary] = useState<number | null | undefined>(undefined);
 
-  useEffect(() => {
-    if (boundary === undefined && items.length > 0) {
-      setBoundary(readDiscoverVisitBoundary(items));
-    }
-  }, [boundary, items]);
+  if (boundary === undefined && items.length > 0) {
+    setBoundary(readDiscoverVisitBoundary(items));
+  }
 
   return useMemo(() => listDiscoverNewCards(items, boundary ?? null), [boundary, items]);
 }

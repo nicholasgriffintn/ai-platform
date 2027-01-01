@@ -2,7 +2,7 @@ import { SPEECH_PROVIDER_VOICES } from "@ngriffin_uk/polychat-schemas";
 
 import { fetchAIResponse } from "../../../fetch.js";
 import { trackProviderMetrics } from "../../../metrics.js";
-import type { ChatCompletionParameters } from "../../../types/index.js";
+import type { ProviderResponse, ChatCompletionParameters } from "../../../types/index.js";
 import { BaseProvider } from "./base.js";
 
 export class ElevenLabsProvider extends BaseProvider {
@@ -38,7 +38,7 @@ export class ElevenLabsProvider extends BaseProvider {
     };
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     this.validateParams(params);
 
     const endpoint = await this.getEndpoint(params);

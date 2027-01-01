@@ -1,6 +1,11 @@
 import { ModelIcon } from "@ngriffin_uk/polychat-component-models";
 import { Button, FormSelect, type FormSelectOption } from "@ngriffin_uk/polychat-component-ui";
-import { formatProviderLabel, useAuthStatus, useModels } from "@ngriffin_uk/polychat-library-react";
+import {
+  useMutationAction,
+  formatProviderLabel,
+  useAuthStatus,
+  useModels,
+} from "@ngriffin_uk/polychat-library-react";
 import {
   getModelDisplayName,
   isLineupEligibleModel,
@@ -10,7 +15,6 @@ import {
   type SystemModelOption,
 } from "@ngriffin_uk/polychat-schemas";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 
 import { ModelChoicePicker } from "./ModelChoicePicker.js";
 
@@ -119,15 +123,15 @@ function ModelSetting({
 
 export function ConversationModelSettings() {
   const { userSettings, updateUserSettings, isUpdatingUserSettings } = useAuthStatus();
+  const { attempt } = useMutationAction();
   const { data: models } = useModels();
   const chatOptions = toOptions(models, false);
   const sandboxOptions = toOptions(models, true);
 
   const save = (key: ConversationSettingKey, value: string | null) => {
-    updateUserSettings({ [key]: value }).catch((error: unknown) =>
-      toast.error("Couldn't save that choice", {
-        description: error instanceof Error ? error.message : undefined,
-      }),
+    void attempt(
+      (error) => ({ message: "Couldn't save that choice", description: error.message }),
+      () => updateUserSettings({ [key]: value }),
     );
   };
 

@@ -32,12 +32,6 @@ export const createFunctionOutput = async (
     provenance,
   });
 
-/**
- * Run a function tool outside a conversation and persist its result as an output.
- *
- * Used by surfaces that invoke a named function directly — currently the GitHub webhook
- * sandbox commands — rather than through a model tool call.
- */
 export const runFunctionWithOutput = async (
   functionName: string,
   args: Record<string, any>,

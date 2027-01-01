@@ -29,6 +29,42 @@
         "supportsSearchGrounding": true,
         "supportsWebFetch": true
       }
+    },
+    {
+      "match": "^claude-(opus|sonnet|haiku|fable|mythos)-5",
+      "values": {
+        "supportsTemperature": false,
+        "supportsTopP": false,
+        "supportsComputerUse": true,
+        "supportsMcp": true,
+        "supportsPromptCaching": true,
+        "reasoningConfig": {
+          "thinkingApi": "adaptive",
+          "supportedEffortLevels": ["low", "medium", "high", "xhigh", "max"],
+          "defaultEffort": "medium"
+        }
+      }
+    },
+    {
+      "match": "^claude-(opus|sonnet)-5\\.[56]",
+      "values": {
+        "supportsAsyncToolCalls": true,
+        "dataRetention": {
+          "maxDays": 30,
+          "zeroRetention": "on_request",
+          "source": "https://platform.claude.com/docs/en/about-claude/models/whats-new-opus-5-6"
+        }
+      }
+    },
+    {
+      "match": "^claude-(fable|mythos)-5",
+      "values": {
+        "dataRetention": {
+          "maxDays": 30,
+          "zeroRetention": "on_request",
+          "source": "https://platform.claude.com/docs/en/about-claude/models/whats-new-fable-5"
+        }
+      }
     }
   ],
   "overrides": {
@@ -42,17 +78,48 @@
     "claude-sonnet-4-6": {
       "restrictsCombinedTopPAndTemperature": true
     },
+    "claude-opus-4-5": {
+      "deprecated": true,
+      "deprecationMessage": "Retires January 22, 2027. Migrate to claude-opus-5-6.",
+      "replacementModel": "claude-opus-5-6"
+    },
+    "claude-sonnet-4-5": {
+      "deprecated": true,
+      "deprecationMessage": "Retired November 30, 2026. Migrate to claude-sonnet-5-6.",
+      "replacementModel": "claude-sonnet-5-6"
+    },
     "claude-fable-5": {
+      "isFeatured": true
+    },
+    "claude-fable-5-2": {
       "isFeatured": true
     },
     "claude-opus-5-5": {
       "isFeatured": true
     },
+    "claude-opus-5-6": {
+      "isFeatured": true,
+      "reasoningConfig": {
+        "thinkingApi": "adaptive",
+        "supportedEffortLevels": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium"
+      }
+    },
     "claude-sonnet-5-5": {
       "isFeatured": true
     },
+    "claude-sonnet-5-6": {
+      "isFeatured": true,
+      "reasoningConfig": {
+        "thinkingApi": "adaptive",
+        "supportedEffortLevels": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium"
+      }
+    },
     "claude-haiku-5-5": {
-      "isFeatured": true
+      "isFeatured": true,
+      "costPer1kInputTokens": 0.0001,
+      "costPer1kOutputTokens": 0.0005
     }
   }
 }

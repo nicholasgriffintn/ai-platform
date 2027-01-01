@@ -1,6 +1,6 @@
 import { apiService } from "@ngriffin_uk/polychat-library-client";
 import type { MemoryDocument } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import type { SaveMemoryDocumentRevisionInput } from "./useMemoryDocumentEditor.js";
 
@@ -8,11 +8,16 @@ export const teammateContextMemoryQueryPrefix = ["teammate-context-memory"] as c
 export const teammateContextMemoryQueryKey = (contextId: string) =>
   [...teammateContextMemoryQueryPrefix, contextId] as const;
 
+export const teammateContextMemoryQueryOptions = (contextId: string) =>
+  queryOptions({
+    queryKey: teammateContextMemoryQueryKey(contextId),
+    queryFn: () => apiService.getTeammateContextMemory(contextId),
+  });
+
 export function useTeammateContextMemory(contextId: string) {
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: teammateContextMemoryQueryKey(contextId),
-    queryFn: () => apiService.getTeammateContextMemory(contextId),
+    ...teammateContextMemoryQueryOptions(contextId),
     enabled: Boolean(contextId),
   });
   const update = useMutation<MemoryDocument, Error, SaveMemoryDocumentRevisionInput>({

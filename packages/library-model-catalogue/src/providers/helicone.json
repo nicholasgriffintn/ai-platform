@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://helicone.ai/models"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://helicone.ai/models"
+    }
+  }
+}

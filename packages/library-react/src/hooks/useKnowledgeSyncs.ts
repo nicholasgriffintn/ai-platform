@@ -9,7 +9,7 @@ import {
   type CreateFeedKnowledgeSync,
   type UpdateKnowledgeSync,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 import { SOURCE_QUERY_KEYS } from "./useSources.js";
@@ -34,22 +34,19 @@ function targetDestination(target: KnowledgeSyncTarget) {
   return "library" in target ? {} : target;
 }
 
-function useInvalidateKnowledgeSyncs(target: KnowledgeSyncTarget) {
-  const client = useQueryClient();
+const knowledgeSyncChangeKeys = (target: KnowledgeSyncTarget) => [
+  targetKey(target),
+  SOURCE_QUERY_KEYS.all,
+];
 
-  return () =>
-    Promise.all([
-      client.invalidateQueries({ queryKey: targetKey(target) }),
-      client.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all }),
-    ]);
-}
+export const knowledgeSyncsQueryOptions = (target: KnowledgeSyncTarget) =>
+  queryOptions({ queryKey: targetKey(target), queryFn: () => listKnowledgeSyncs(target) });
 
 export function useKnowledgeSyncs(target: KnowledgeSyncTarget) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: targetKey(target),
-    queryFn: () => listKnowledgeSyncs(target),
+    ...knowledgeSyncsQueryOptions(target),
     enabled:
       "projectId" in target
         ? Boolean(target.projectId)
@@ -61,8 +58,6 @@ export function useKnowledgeSyncs(target: KnowledgeSyncTarget) {
 }
 
 export function useKnowledgeSyncControl(target: KnowledgeSyncTarget) {
-  const invalidate = useInvalidateKnowledgeSyncs(target);
-
   return useMutation({
     mutationFn: async ({
       id,
@@ -77,13 +72,11 @@ export function useKnowledgeSyncControl(target: KnowledgeSyncTarget) {
         await controlKnowledgeSync(id, { action });
       }
     },
-    onSuccess: invalidate,
+    meta: { invalidates: knowledgeSyncChangeKeys(target), awaitInvalidation: true },
   });
 }
 
 export function useKnowledgeFeedCreate(target: KnowledgeSyncTarget) {
-  const invalidate = useInvalidateKnowledgeSyncs(target);
-
   return useMutation({
     mutationFn: (input: Pick<CreateFeedKnowledgeSync, "title" | "feed">) =>
       createKnowledgeSync({
@@ -91,6 +84,10 @@ export function useKnowledgeFeedCreate(target: KnowledgeSyncTarget) {
         ...input,
         intervalMinutes: KNOWLEDGE_FEED_INTERVAL_MINUTES,
       }),
-    onSuccess: invalidate,
+    meta: {
+      errorToast: "That one would not perch. Check it and try again.",
+      invalidates: knowledgeSyncChangeKeys(target),
+      awaitInvalidation: true,
+    },
   });
 }

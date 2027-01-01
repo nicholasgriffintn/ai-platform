@@ -15,7 +15,7 @@ import type {
   RecipeConnectorStatus,
 } from "@ngriffin_uk/polychat-schemas";
 import { useDebouncedValue } from "@ngriffin_uk/polychat-utility-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { useCanAccessProFeatures } from "./useCanAccessProFeatures.js";
 
@@ -23,18 +23,20 @@ export const RECIPE_CONNECTORS_QUERY_KEY = ["recipe-connectors"] as const;
 export const recipeConnectorAccountsQueryKey = (provider: RecipeConnectorProvider) =>
   [...RECIPE_CONNECTORS_QUERY_KEY, provider, "accounts"] as const;
 
+export const recipeConnectorsQueryOptions = (status?: RecipeConnectorStatus) =>
+  queryOptions({
+    queryKey: [...RECIPE_CONNECTORS_QUERY_KEY, { status: status ?? "all" }],
+    queryFn: () => listRecipeConnectors({ status }),
+    staleTime: 60 * 1000,
+  });
+
 export function useRecipeConnectors({
   enabled = true,
   status,
 }: { enabled?: boolean; status?: RecipeConnectorStatus } = {}) {
   const canAccessProFeatures = useCanAccessProFeatures();
   const isEnabled = canAccessProFeatures && enabled;
-  const query = useQuery({
-    queryKey: [...RECIPE_CONNECTORS_QUERY_KEY, { status: status ?? "all" }],
-    queryFn: () => listRecipeConnectors({ status }),
-    enabled: isEnabled,
-    staleTime: 60 * 1000,
-  });
+  const query = useQuery({ ...recipeConnectorsQueryOptions(status), enabled: isEnabled });
 
   return {
     ...query,
@@ -45,15 +47,17 @@ export function useRecipeConnectors({
   };
 }
 
+export const recipeConnectorQueryOptions = (provider: RecipeConnectorProvider) =>
+  queryOptions({
+    queryKey: [...RECIPE_CONNECTORS_QUERY_KEY, provider],
+    queryFn: () => getRecipeConnector(provider),
+    staleTime: 60 * 1000,
+  });
+
 export function useRecipeConnector(provider: RecipeConnectorProvider) {
   const canAccessProFeatures = useCanAccessProFeatures();
 
-  return useQuery({
-    queryKey: [...RECIPE_CONNECTORS_QUERY_KEY, provider],
-    queryFn: () => getRecipeConnector(provider),
-    enabled: canAccessProFeatures,
-    staleTime: 60 * 1000,
-  });
+  return useQuery({ ...recipeConnectorQueryOptions(provider), enabled: canAccessProFeatures });
 }
 
 export function useStartRecipeConnector() {
@@ -73,6 +77,7 @@ export function useStartRecipeConnector() {
 export function useDisconnectRecipeConnector() {
   return useMutation({
     mutationFn: disconnectRecipeConnector,
+    meta: { invalidates: [RECIPE_CONNECTORS_QUERY_KEY], awaitInvalidation: true },
   });
 }
 
@@ -88,15 +93,17 @@ export function useStoreRecipeConnectorApiKey() {
   });
 }
 
+export const recipeConnectorAccountsQueryOptions = (provider: RecipeConnectorProvider) =>
+  queryOptions({
+    queryKey: recipeConnectorAccountsQueryKey(provider),
+    queryFn: () => listRecipeConnectorAccounts(provider),
+    staleTime: 30 * 1000,
+  });
+
 export function useRecipeConnectorAccounts(provider: RecipeConnectorProvider) {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
 
-  return useQuery({
-    queryKey: recipeConnectorAccountsQueryKey(provider),
-    queryFn: () => listRecipeConnectorAccounts(provider),
-    enabled: isAuthenticated,
-    staleTime: 30 * 1000,
-  });
+  return useQuery({ ...recipeConnectorAccountsQueryOptions(provider), enabled: isAuthenticated });
 }
 
 export function useUpdateRecipeConnectorAccount(provider: RecipeConnectorProvider) {
@@ -122,6 +129,14 @@ export function useUpdateRecipeConnectorAccount(provider: RecipeConnectorProvide
   });
 }
 
+export const connectorPlacesQueryOptions = (provider: RecipeConnectorProvider, query: string) =>
+  queryOptions({
+    queryKey: [...RECIPE_CONNECTORS_QUERY_KEY, provider, "places", query],
+    queryFn: () => searchConnectorPlaces(provider, query),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
 export function useConnectorPlaces(
   provider: RecipeConnectorProvider,
   input: string,
@@ -130,10 +145,7 @@ export function useConnectorPlaces(
   const query = useDebouncedValue(input.trim(), 350);
 
   return useQuery({
-    queryKey: [...RECIPE_CONNECTORS_QUERY_KEY, provider, "places", query],
-    queryFn: () => searchConnectorPlaces(provider, query),
+    ...connectorPlacesQueryOptions(provider, query),
     enabled: enabled && query.length >= 2,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
   });
 }

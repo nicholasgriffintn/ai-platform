@@ -1,14 +1,7 @@
 import Foundation
+import PolychatAPI
 
-struct DeviceSyncGrantRequest: Encodable {
-    let deviceId: String
-}
-
-struct DeviceSyncGrant: Decodable {
-    let token: String
-    let expiresAt: Int
-    let socketUrl: String
-}
+typealias DeviceSyncGrant = Components.Schemas.DeviceSyncGrantResponse
 
 struct DeviceSyncEvent: Equatable {
     let topic: String

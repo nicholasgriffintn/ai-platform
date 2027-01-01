@@ -73,17 +73,12 @@ export function ImportMemoryDialog({ onClose }: { onClose: () => void }) {
           return;
         }
 
-        try {
-          const started = await importMemory.mutateAsync(input);
+        const started = await importMemory.mutateAsync(input);
 
-          toast.success(
-            `Reading ${started.messages} passages in the background. Memories turn up here as they're filed.`,
-          );
-          onClose();
-        } catch (error) {
-          toast.error(getErrorMessage(error, "Could not start the import"));
-          throw error;
-        }
+        toast.success(
+          `Reading ${started.messages} passages in the background. Memories turn up here as they're filed.`,
+        );
+        onClose();
       }}
     >
       <div className="space-y-2">

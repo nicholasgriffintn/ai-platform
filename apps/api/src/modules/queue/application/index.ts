@@ -4,6 +4,7 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
+import { readTaskWorkflowSteps } from "~/modules/queue/infrastructure/workflow-history";
 
 import { presentPublicTask } from "./task-presentation";
 import { TaskService } from "./TaskService";
@@ -24,7 +25,10 @@ export async function getUserTask(context: ServiceContext, userId: number, taskI
     throw new AssistantError("Task not found", ErrorType.NOT_FOUND, 404);
   }
 
-  const executions = await context.repositories.get(TaskRepository).getTaskExecutions(taskId);
+  const executions =
+    task.workflow_instance_id && context.env.TASK_WORKFLOW
+      ? await readTaskWorkflowSteps(context.env.TASK_WORKFLOW, task.workflow_instance_id)
+      : [];
 
   return { task: presentPublicTask(task), executions };
 }

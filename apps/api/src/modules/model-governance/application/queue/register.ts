@@ -6,7 +6,6 @@ import {
   MODEL_UPLOAD_FINALISE_TASK_TYPE,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { SCHEDULES } from "~/config/schedules";
 import { createRepositories } from "~/infrastructure/database/repositories";
 import { d1WritesAllowed } from "~/modules/infra/application/write-breaker";
 import {
@@ -31,7 +30,7 @@ export function registerModelPlatformQueue(workflows: AppWorkflows): void {
   workflows.poll(MODEL_UPLOAD_FINALISE_TASK_TYPE, modelUploadFinalise);
 
   workflows.every(
-    SCHEDULES.MODEL_PLATFORM_RECONCILE,
+    "*/15 * * * *",
     defineSchedule({
       name: "model-platform-reconcile",
       enabledWhen: d1WritesAllowed,
@@ -42,7 +41,7 @@ export function registerModelPlatformQueue(workflows: AppWorkflows): void {
   );
 
   workflows.every(
-    SCHEDULES.MODEL_GOVERNANCE,
+    "0 3 * * *",
     defineSchedule({
       name: "model-governance",
       enabledWhen: d1WritesAllowed,

@@ -238,7 +238,7 @@ function readMessageInteraction(message: Message): {
           ? approval.interactionId
           : null;
 
-  if ((type !== "question" && type !== "approval") || !interactionId || !data) {
+  if (!data || !humanInTheLoop || (type !== "question" && type !== "approval") || !interactionId) {
     return null;
   }
 

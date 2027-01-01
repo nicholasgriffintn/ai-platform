@@ -47,8 +47,9 @@ import {
   type SourceSummary,
   type UploadFileType,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 import { OUTPUT_QUERY_KEYS } from "./useOutputs.js";
 
@@ -80,18 +81,13 @@ export const SOURCE_QUERY_KEYS = {
   projectContext: (projectId: string) => ["sources", "project-context", projectId] as const,
 };
 
-export function useSources(
-  filters: {
-    projectId?: string;
-    kind?: SourceKind;
-    collectionId?: string | null;
-    generation?: SourceGenerationType;
-  } = {},
-  options: { enabled?: boolean } = {},
-) {
-  const liveOrPoll = useLiveOrPoll();
-
-  return useQuery({
+export const sourcesQueryOptions = (filters: {
+  projectId?: string;
+  kind?: SourceKind;
+  collectionId?: string | null;
+  generation?: SourceGenerationType;
+}) =>
+  queryOptions({
     queryKey: SOURCE_QUERY_KEYS.list(
       filters.projectId,
       filters.kind,
@@ -107,6 +103,21 @@ export function useSources(
             generation: filters.generation,
           }),
     staleTime: 1000 * 60 * 5,
+  });
+
+export function useSources(
+  filters: {
+    projectId?: string;
+    kind?: SourceKind;
+    collectionId?: string | null;
+    generation?: SourceGenerationType;
+  } = {},
+  options: { enabled?: boolean } = {},
+) {
+  const liveOrPoll = useLiveOrPoll();
+
+  return useQuery({
+    ...sourcesQueryOptions(filters),
     enabled: options.enabled,
     refetchInterval: (query) =>
       liveOrPoll(
@@ -118,12 +129,17 @@ export function useSources(
   });
 }
 
+export const sourceQueryOptions = (sourceId: string | null) =>
+  queryOptions({
+    queryKey: SOURCE_QUERY_KEYS.detail(sourceId),
+    queryFn: () => getSource(sourceId!),
+  });
+
 export function useSource(sourceId: string | null) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: SOURCE_QUERY_KEYS.detail(sourceId),
-    queryFn: () => getSource(sourceId!),
+    ...sourceQueryOptions(sourceId),
     enabled: Boolean(sourceId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -137,33 +153,44 @@ export function useSource(sourceId: string | null) {
   });
 }
 
+export const sourceCollectionsQueryOptions = (
+  projectId?: string,
+  kinds?: readonly SourceCollectionKind[],
+) =>
+  queryOptions({
+    queryKey: SOURCE_QUERY_KEYS.collectionKinds(projectId, kinds),
+    queryFn: () => listSourceCollections(projectId, kinds),
+  });
+
 export function useSourceCollections(
   projectId?: string,
   options: { kinds?: readonly SourceCollectionKind[] } = {},
 ) {
-  const { kinds } = options;
-
-  return useQuery({
-    queryKey: SOURCE_QUERY_KEYS.collectionKinds(projectId, kinds),
-    queryFn: () => listSourceCollections(projectId, kinds),
-  });
+  return useQuery(sourceCollectionsQueryOptions(projectId, options.kinds));
 }
+
+export const projectKnowledgeSearchQueryOptions = (projectId: string, query: string) =>
+  queryOptions({
+    queryKey: ["sources", "search", projectId, query],
+    queryFn: () => searchProjectKnowledge({ projectId, query, top_k: 10 }),
+    staleTime: 0,
+  });
 
 export function useProjectKnowledgeSearch(projectId: string, query: string) {
   return useQuery({
-    queryKey: ["sources", "search", projectId, query],
-    queryFn: () => searchProjectKnowledge({ projectId, query, top_k: 10 }),
+    ...projectKnowledgeSearchQueryOptions(projectId, query),
     enabled: Boolean(projectId && query.trim()),
-    staleTime: 0,
   });
 }
 
-export function useProjectContextSources(projectId: string) {
-  return useQuery({
+export const projectContextSourcesQueryOptions = (projectId: string) =>
+  queryOptions({
     queryKey: SOURCE_QUERY_KEYS.projectContext(projectId),
     queryFn: () => listProjectContextSources(projectId),
-    enabled: Boolean(projectId),
   });
+
+export function useProjectContextSources(projectId: string) {
+  return useQuery({ ...projectContextSourcesQueryOptions(projectId), enabled: Boolean(projectId) });
 }
 
 export function useSetProjectContextSources(projectId: string) {
@@ -173,41 +200,40 @@ export function useSetProjectContextSources(projectId: string) {
     mutationFn: (sourceIds: string[]) => setProjectContextSources(projectId, sourceIds),
     onSuccess: (sources) => {
       queryClient.setQueryData(SOURCE_QUERY_KEYS.projectContext(projectId), sources);
-      void queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.collections(projectId) });
     },
+    meta: { invalidates: [SOURCE_QUERY_KEYS.collections(projectId)] },
   });
 }
 
 export function useSourceMutations() {
-  const queryClient = useQueryClient();
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all });
+  const invalidateKeys = [SOURCE_QUERY_KEYS.all];
 
   return {
     createSource: useMutation({
       mutationFn: (input: CreateSourceInput) => createSource(input),
-      onSuccess: invalidate,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
     }),
     renameSource: useMutation({
       mutationFn: ({ sourceId, title }: { sourceId: string; title: string }) =>
         updateSource(sourceId, { title }),
-      onSuccess: invalidate,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
     }),
     deleteSource: useMutation({
       mutationFn: deleteSource,
-      onSuccess: invalidate,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
     }),
     createCollection: useMutation({
       mutationFn: (input: CreateSourceCollectionInput) => createSourceCollection(input),
-      onSuccess: invalidate,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
     }),
     deleteCollection: useMutation({
       mutationFn: deleteSourceCollection,
-      onSuccess: invalidate,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
     }),
     addToCollection: useMutation({
       mutationFn: ({ collectionId, sourceId }: { collectionId: string; sourceId: string }) =>
         addCollectionSources(collectionId, [sourceId]),
-      onSuccess: invalidate,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
     }),
     uploadFile: useMutation({
       mutationFn: ({
@@ -219,7 +245,7 @@ export function useSourceMutations() {
         fileType: UploadFileType;
         projectId?: string;
       }) => apiService.uploadFile(file, fileType, { projectId }),
-      onSuccess: invalidate,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
     }),
   };
 }
@@ -228,69 +254,80 @@ export function useSourceMediaActions(sourceId: string) {
   const queryClient = useQueryClient();
   const onSuccess = (source: Source) => {
     queryClient.setQueryData(SOURCE_QUERY_KEYS.detail(source.id), source);
-    void queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all });
   };
 
+  const meta = { invalidates: [SOURCE_QUERY_KEYS.all] };
+
   return {
-    transcribe: useMutation({ mutationFn: () => transcribeSource(sourceId), onSuccess }),
-    listen: useMutation({ mutationFn: () => listenToSource(sourceId), onSuccess }),
+    transcribe: useMutation({ mutationFn: () => transcribeSource(sourceId), onSuccess, meta }),
+    listen: useMutation({ mutationFn: () => listenToSource(sourceId), onSuccess, meta }),
     writeNotes: useMutation({
       mutationFn: (speakers?: Record<string, string>) => writeSourceNotes(sourceId, speakers),
       onSuccess,
+      meta,
     }),
     createCover: useMutation({
       mutationFn: (prompt?: string) => createSourceCover(sourceId, prompt),
       onSuccess,
+      meta,
     }),
   };
 }
 
 export function useGeneratePodcast() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (input: GeneratePodcastRequest) => generatePodcast(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all }),
+    meta: { invalidates: [SOURCE_QUERY_KEYS.all], awaitInvalidation: true },
   });
 }
 
 export function usePodcastFeed() {
-  const queryClient = useQueryClient();
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all });
+  const invalidateKeys = [SOURCE_QUERY_KEYS.all];
 
   return {
-    enable: useMutation({ mutationFn: enablePodcastFeed, onSuccess: invalidate }),
-    disable: useMutation({ mutationFn: disablePodcastFeed, onSuccess: invalidate }),
+    enable: useMutation({
+      mutationFn: enablePodcastFeed,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
+    }),
+    disable: useMutation({
+      mutationFn: disablePodcastFeed,
+      meta: { invalidates: invalidateKeys, awaitInvalidation: true },
+    }),
   };
 }
 
-export function useSourceRevisions(sourceId: string, options: { enabled?: boolean } = {}) {
-  return useQuery({
+export const sourceRevisionsQueryOptions = (sourceId: string) =>
+  queryOptions({
     queryKey: SOURCE_QUERY_KEYS.revisions(sourceId),
     queryFn: () => listSourceRevisions(sourceId),
-    enabled: options.enabled,
   });
+
+export function useSourceRevisions(sourceId: string, options: { enabled?: boolean } = {}) {
+  return useQuery({ ...sourceRevisionsQueryOptions(sourceId), enabled: options.enabled });
 }
 
 export function useSourceEditing(sourceId: string) {
   const queryClient = useQueryClient();
   const onSaved = (source: Source) => {
     queryClient.setQueryData(SOURCE_QUERY_KEYS.detail(source.id), source);
-    void queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.lists });
-    void queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.revisions(source.id) });
   };
+
+  const savedKeys = [SOURCE_QUERY_KEYS.lists, SOURCE_QUERY_KEYS.revisions(sourceId)];
 
   return {
     save: useMutation({
       mutationFn: (input: UpdateSourceInput) => updateSource(sourceId, input),
       onSuccess: onSaved,
+      meta: { invalidates: savedKeys },
     }),
     restore: useMutation({
       mutationFn: (input: RestoreSourceRevisionInput) => restoreSourceRevision(sourceId, input),
       onSuccess: onSaved,
+      meta: { errorToast: "That version didn't come back", invalidates: savedKeys },
     }),
     format: useMutation({
       mutationFn: (prompt?: string) => formatSourceText(sourceId, prompt),
+      meta: { errorToast: "Poly couldn't rework this note" },
     }),
   };
 }
@@ -298,35 +335,44 @@ export function useSourceEditing(sourceId: string) {
 export function useDraftNotesFromMedia() {
   return useMutation({
     mutationFn: (input: GenerateNotesFromMediaInput) => draftNotesFromMedia(input),
+    meta: { errorToast: () => ({ message: "Poly couldn't make notes from that link" }) },
   });
 }
 
 export function useEnrichSource(sourceId: string) {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: EnrichSourceInput) => enrichSource(sourceId, input),
-    onSuccess: (source: Source) => {
-      queryClient.setQueryData(SOURCE_QUERY_KEYS.detail(source.id), source);
-      void queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.lists });
-      void queryClient.invalidateQueries({ queryKey: ["knowledge", "document", source.id] });
-    },
-  });
+  return useMutation(
+    typedMutationOptions({
+      mutationFn: (input: EnrichSourceInput) => enrichSource(sourceId, input),
+      onSuccess: (source: Source) => {
+        queryClient.setQueryData(SOURCE_QUERY_KEYS.detail(source.id), source);
+      },
+      meta: {
+        invalidates: (_variables, source: Source) => [
+          SOURCE_QUERY_KEYS.lists,
+          ["knowledge", "document", source.id],
+        ],
+      },
+    }),
+  );
 }
 
 export function useFolderActions(folderId: string) {
-  const queryClient = useQueryClient();
-
   return {
     update: useMutation({
       mutationFn: (input: UpdateSourceCollectionInput) => updateSourceCollection(folderId, input),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all }),
+      meta: {
+        errorToast: "That didn't change",
+        invalidates: [SOURCE_QUERY_KEYS.all],
+        awaitInvalidation: true,
+      },
     }),
     studio: useMutation({
       mutationFn: (input: FolderStudioRequest) => startFolderStudio(folderId, input),
-      onSuccess: () => {
-        void queryClient.invalidateQueries({ queryKey: SOURCE_QUERY_KEYS.all });
-        void queryClient.invalidateQueries({ queryKey: OUTPUT_QUERY_KEYS.all });
+      meta: {
+        errorToast: "The report didn't start",
+        invalidates: [SOURCE_QUERY_KEYS.all, OUTPUT_QUERY_KEYS.all],
       },
     }),
   };

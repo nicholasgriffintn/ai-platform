@@ -48,3 +48,11 @@ export function isNotFoundError(error: unknown): boolean {
 export function isConflictError(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409;
 }
+
+export function nullIfNotFound(error: unknown): null {
+  if (isNotFoundError(error)) {
+    return null;
+  }
+
+  throw error;
+}

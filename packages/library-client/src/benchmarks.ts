@@ -1,29 +1,30 @@
-import type {
-  BenchmarkArenaPair,
-  BenchmarkBoard,
-  BenchmarkEstimate,
-  BenchmarkId,
-  BenchmarkIndex,
-  BenchmarkOfficialOverview,
-  BenchmarkPlayResult,
-  BenchmarkPlayStart,
-  BenchmarkPlaySubmitRequest,
-  BenchmarkQueueResult,
-  BenchmarkRun,
-  BenchmarkRunDetail,
-  BenchmarkVisibility,
-  BenchmarkVoteRequest,
-  BenchmarkVoteResult,
-  ListPage,
-  QueueOfficialBenchmarkRunsRequest,
-  RetryBenchmarkRunRequest,
-  StartBenchmarkRunsRequest,
+import {
+  benchmarkEstimateSchema,
+  benchmarkPlayResultSchema,
+  benchmarkPlayStartSchema,
+  benchmarkRunsResponseSchema,
+  type BenchmarkArenaPair,
+  type BenchmarkBoard,
+  type BenchmarkEstimate,
+  type BenchmarkId,
+  type BenchmarkIndex,
+  type BenchmarkOfficialOverview,
+  type BenchmarkPlayResult,
+  type BenchmarkPlayStart,
+  type BenchmarkPlaySubmitRequest,
+  type BenchmarkQueueResult,
+  type BenchmarkRun,
+  type BenchmarkRunDetail,
+  type BenchmarkVisibility,
+  type BenchmarkVoteRequest,
+  type BenchmarkVoteResult,
+  type QueueOfficialBenchmarkRunsRequest,
+  type RetryBenchmarkRunRequest,
+  type StartBenchmarkRunsRequest,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { fetchApiData } from "./fetch-wrapper.js";
 import { apiMediaUrl } from "./media-url.js";
-
-const BENCHMARKS_PATH = "/benchmarks";
+import { requestApi } from "./openapi-client.js";
 
 export function benchmarkAssetUrl(path: string): string {
   return apiMediaUrl(path);
@@ -31,79 +32,84 @@ export function benchmarkAssetUrl(path: string): string {
 
 export const benchmarksService = {
   index(): Promise<BenchmarkIndex> {
-    return fetchApiData(BENCHMARKS_PATH);
+    return requestApi("get", "/benchmarks");
   },
   board(benchmarkId: BenchmarkId): Promise<BenchmarkBoard> {
-    return fetchApiData(`${BENCHMARKS_PATH}/${encodeURIComponent(benchmarkId)}`);
+    return requestApi("get", "/benchmarks/{benchmark_id}", { path: { benchmark_id: benchmarkId } });
   },
   entrant(benchmarkId: BenchmarkId, modelId: string): Promise<BenchmarkRunDetail> {
-    return fetchApiData(
-      `${BENCHMARKS_PATH}/${encodeURIComponent(benchmarkId)}/models/${encodeURIComponent(modelId)}`,
-    );
+    return requestApi("get", "/benchmarks/{benchmark_id}/models/{model_id}", {
+      path: { benchmark_id: benchmarkId, model_id: modelId },
+    });
   },
   shared(token: string): Promise<BenchmarkRunDetail> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs/shared/${encodeURIComponent(token)}`);
+    return requestApi("get", "/benchmarks/runs/shared/{token}", { path: { token } });
   },
-  estimate(request: StartBenchmarkRunsRequest): Promise<BenchmarkEstimate> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs?dry_run=true`, { method: "POST", body: request });
+  async estimate(request: StartBenchmarkRunsRequest): Promise<BenchmarkEstimate> {
+    return benchmarkEstimateSchema.parse(
+      await requestApi("post", "/benchmarks/runs", { query: { dry_run: "true" }, body: request }),
+    );
   },
-  start(request: StartBenchmarkRunsRequest): Promise<{ runs: BenchmarkRun[] }> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs`, { method: "POST", body: request });
+  async start(request: StartBenchmarkRunsRequest): Promise<{ runs: BenchmarkRun[] }> {
+    return benchmarkRunsResponseSchema.parse(
+      await requestApi("post", "/benchmarks/runs", { body: request }),
+    );
   },
   async myRuns(): Promise<BenchmarkRun[]> {
-    return (await fetchApiData<ListPage<BenchmarkRun>>(`${BENCHMARKS_PATH}/runs`)).data;
+    return (await requestApi("get", "/benchmarks/runs")).data;
   },
   run(runId: string): Promise<BenchmarkRunDetail> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs/${encodeURIComponent(runId)}`);
+    return requestApi("get", "/benchmarks/runs/{run_id}", { path: { run_id: runId } });
   },
   share(runId: string, visibility: BenchmarkVisibility): Promise<BenchmarkRun> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs/${encodeURIComponent(runId)}`, {
-      method: "PATCH",
+    return requestApi("patch", "/benchmarks/runs/{run_id}", {
+      path: { run_id: runId },
       body: { visibility },
     });
   },
-  remove(runId: string): Promise<{ deleted: true }> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs/${encodeURIComponent(runId)}`, {
-      method: "DELETE",
-    });
+  remove(runId: string): Promise<{ deleted: boolean }> {
+    return requestApi("delete", "/benchmarks/runs/{run_id}", { path: { run_id: runId } });
   },
   cancel(runId: string): Promise<BenchmarkRun> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs/${encodeURIComponent(runId)}/cancel`, {
-      method: "POST",
-      body: {},
-    });
+    return requestApi("post", "/benchmarks/runs/{run_id}/cancel", { path: { run_id: runId } });
   },
   retry(runId: string, request: RetryBenchmarkRunRequest = {}): Promise<BenchmarkRun> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs/${encodeURIComponent(runId)}/retry`, {
-      method: "POST",
+    return requestApi("post", "/benchmarks/runs/{run_id}/retry", {
+      path: { run_id: runId },
       body: request,
     });
   },
   official(): Promise<BenchmarkOfficialOverview> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs/official`);
+    return requestApi("get", "/benchmarks/runs/official");
   },
   queueOfficial(request: QueueOfficialBenchmarkRunsRequest): Promise<BenchmarkQueueResult> {
-    return fetchApiData(`${BENCHMARKS_PATH}/runs/queue`, { method: "POST", body: request });
+    return requestApi("post", "/benchmarks/runs/queue", { body: request });
   },
   arena(benchmarkId: BenchmarkId): Promise<{ pair: BenchmarkArenaPair | null }> {
-    return fetchApiData(`${BENCHMARKS_PATH}/${encodeURIComponent(benchmarkId)}/arena`);
-  },
-  vote(request: BenchmarkVoteRequest): Promise<BenchmarkVoteResult> {
-    return fetchApiData(`${BENCHMARKS_PATH}/votes`, { method: "POST", body: request });
-  },
-  play(benchmarkId: BenchmarkId): Promise<BenchmarkPlayStart> {
-    return fetchApiData(`${BENCHMARKS_PATH}/${encodeURIComponent(benchmarkId)}/plays`, {
-      method: "POST",
-      body: {},
+    return requestApi("get", "/benchmarks/{benchmark_id}/arena", {
+      path: { benchmark_id: benchmarkId },
     });
   },
-  submitPlay(
+  vote(request: BenchmarkVoteRequest): Promise<BenchmarkVoteResult> {
+    return requestApi("post", "/benchmarks/votes", { body: request });
+  },
+  async play(benchmarkId: BenchmarkId): Promise<BenchmarkPlayStart> {
+    return benchmarkPlayStartSchema.parse(
+      await requestApi("post", "/benchmarks/{benchmark_id}/plays", {
+        path: { benchmark_id: benchmarkId },
+        body: {},
+      }),
+    );
+  },
+  async submitPlay(
     benchmarkId: BenchmarkId,
     request: BenchmarkPlaySubmitRequest,
   ): Promise<BenchmarkPlayResult> {
-    return fetchApiData(`${BENCHMARKS_PATH}/${encodeURIComponent(benchmarkId)}/plays`, {
-      method: "POST",
-      body: request,
-    });
+    return benchmarkPlayResultSchema.parse(
+      await requestApi("post", "/benchmarks/{benchmark_id}/plays", {
+        path: { benchmark_id: benchmarkId },
+        body: request,
+      }),
+    );
   },
 };

@@ -1,5 +1,5 @@
 import {
-  connectorOperationRequiresApproval,
+  connectorOperationRequiresApprovalAsync,
   getConnectorProviderConfig,
   RECIPE_CONNECTOR_CONNECTION_KIND,
 } from "@ngriffin_uk/polychat-ai-integrations";
@@ -187,7 +187,7 @@ export const use_recipe_connector: ApiToolDefinition = {
     const allowedConnectorOperations = resolveAllowedProjectConnectorOperations({
       projectScope: projectConnectorScope,
       provider,
-      recipeOperations: recipeAllowedConnectorOperations,
+      recipeOperations: recipeAllowedConnectorOperations ?? undefined,
     });
     const providerConfig = getConnectorProviderConfig(provider);
     const configuredAllowedOperations =
@@ -201,7 +201,13 @@ export const use_recipe_connector: ApiToolDefinition = {
       : configuredAllowedOperations;
     const operation = typeof args.operation === "string" ? args.operation.trim() : "";
 
-    requireRecipeConnectorAccess(recipe, savedConfiguration, provider, operation || undefined);
+    await requireRecipeConnectorAccess(
+      request.context.env,
+      recipe,
+      savedConfiguration,
+      provider,
+      operation || undefined,
+    );
     const useCase = typeof args.useCase === "string" ? args.useCase.trim() : "";
     const channel = getRecipeExecutionChannel(request.request?.options) ?? "web";
     const unattended = channel === "scheduled" || channel === "event";
@@ -228,7 +234,11 @@ export const use_recipe_connector: ApiToolDefinition = {
       };
     }
 
-    if (operation && unattended && connectorOperationRequiresApproval(provider, operation)) {
+    if (
+      operation &&
+      unattended &&
+      (await connectorOperationRequiresApprovalAsync(request.context.env, provider, operation))
+    ) {
       return {
         status: "error",
         name: "use_recipe_connector",

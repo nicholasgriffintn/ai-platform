@@ -1,10 +1,10 @@
+import { benchmarkEntrantKey } from "@ngriffin_uk/polychat-schemas";
 import type {
   BenchmarkEntrant,
   BenchmarkRunStatus,
   BenchmarkScope,
   BenchmarkVisibility,
 } from "@ngriffin_uk/polychat-schemas";
-import { benchmarkEntrantKey } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { and, desc, eq, gte, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 
@@ -56,7 +56,7 @@ export class BenchmarkRunRepository extends BaseRepository<Pick<IEnv, "DB">> {
   async create(input: CreateBenchmarkRunInput): Promise<BenchmarkRunRecord> {
     const [record] = await this.insertRun(input).returning();
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async createOnce(input: CreateBenchmarkRunInput): Promise<BenchmarkRunRecord | null> {

@@ -5,9 +5,8 @@ import {
   useSetPolyPause,
 } from "@ngriffin_uk/polychat-library-react";
 import type { PolyAgenda } from "@ngriffin_uk/polychat-schemas";
-import { formatClockTime, getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
+import { formatClockTime } from "@ngriffin_uk/polychat-utility-core";
 import { type ReactNode, useState } from "react";
-import { toast } from "sonner";
 
 import { ToolRulesEditor } from "../ToolRules/ToolRulesEditor.js";
 import { PolyAutonomySection } from "./PolyAutonomySection.js";
@@ -26,10 +25,7 @@ export function PolyRulesView({ agenda }: { agenda: PolyAgenda }) {
   const setLookAround = useSetPolyLookAround();
   const [pauseOptions] = useState(() => buildPolyPauseOptions(new Date()));
 
-  const pause = (until: string | null) =>
-    setPause.mutate(until, {
-      onError: (error) => toast.error(getErrorMessage(error, "Poly could not change its pause")),
-    });
+  const pause = (until: string | null) => setPause.mutate(until);
 
   return (
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
@@ -81,12 +77,7 @@ export function PolyRulesView({ agenda }: { agenda: PolyAgenda }) {
           description="Poly reads your connected sources once a day and notes what you should know. It never sends, changes or deletes anything on these runs."
           checked={agenda.look_around.enabled}
           disabled={setLookAround.isPending}
-          onChange={(event) =>
-            setLookAround.mutate(event.target.checked, {
-              onError: (error) =>
-                toast.error(getErrorMessage(error, "Poly could not change its morning look")),
-            })
-          }
+          onChange={(event) => setLookAround.mutate(event.target.checked)}
         />
       </Section>
 

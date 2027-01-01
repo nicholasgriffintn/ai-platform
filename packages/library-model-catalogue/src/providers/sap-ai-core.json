@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://help.sap.com/docs/sap-ai-core"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://help.sap.com/docs/sap-ai-core"
+    }
+  }
+}

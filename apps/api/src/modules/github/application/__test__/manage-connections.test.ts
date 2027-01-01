@@ -49,7 +49,7 @@ describe("GitHub provider connections", () => {
       privateKey: PRIVATE_KEY,
       repositories: [],
     });
-    const saved = providerConnections.upsertConnection.mock.calls[0][0];
+    const saved = providerConnections.upsertConnection.mock.calls[0]?.[0];
     const decrypted = await decryptGitHubConnectionPayload({
       jwtSecret: JWT_SECRET,
       userId: USER_ID,
@@ -72,7 +72,7 @@ describe("GitHub provider connections", () => {
       installationId: 8080,
     });
 
-    const saved = providerConnections.upsertConnection.mock.calls[0][0];
+    const saved = providerConnections.upsertConnection.mock.calls[0]?.[0];
 
     expect(JSON.stringify(saved)).not.toContain(PRIVATE_KEY);
   });

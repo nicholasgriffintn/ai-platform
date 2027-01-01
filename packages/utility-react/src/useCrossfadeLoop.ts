@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 const CROSSFADE_SECONDS = 8;
 const FADE_SECONDS = 2;
@@ -83,11 +83,7 @@ export function useCrossfadeLoop(
 ): void {
   const engineRef = useRef<LoopEngine | null>(null);
   const stateRef = useRef({ playing, volume });
-  const errorRef = useRef(onError);
-
-  useEffect(() => {
-    errorRef.current = onError;
-  });
+  const notifyError = useEffectEvent(() => onError?.());
 
   useEffect(() => {
     if (!src || typeof AudioContext === "undefined") {
@@ -128,7 +124,7 @@ export function useCrossfadeLoop(
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          errorRef.current?.();
+          notifyError();
         }
       });
 

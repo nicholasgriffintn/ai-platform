@@ -19,7 +19,7 @@
 		}
 	],
 	"toolkitSlug": "incident_io",
-	"toolkitVersion": "20260821_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 86,
 	"readToolCount": 43,
 	"writeToolCount": 43,
@@ -144,8 +144,7 @@
 			"INCIDENT_IO_DELETE_INCIDENT_STATUS_V1",
 			"INCIDENT_IO_DELETE_SCHEDULES_V2",
 			"INCIDENT_IO_DELETE_SEVERITY",
-			"INCIDENT_IO_DELETE_WORKFLOWS_V2",
-			"INCIDENT_IO_UPDATE_CATALOG_ENTRIES_BULK_V3"
+			"INCIDENT_IO_DELETE_WORKFLOWS_V2"
 		],
 		"idempotent": [
 			"INCIDENT_IO_DELETE_ALERT_ATTRIBUTES_V2",

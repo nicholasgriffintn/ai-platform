@@ -139,12 +139,25 @@ async function saveEpisode(
   throw new AssistantError("The episode kept changing while saving", ErrorType.CONFLICT_ERROR);
 }
 
+function requireChapter(
+  content: DiscoverEpisodeContent,
+  chapterIndex: number,
+): DiscoverEpisodeChapter {
+  const chapter = content.chapters[chapterIndex];
+
+  if (!chapter) {
+    throw new AssistantError("Episode chapter not found", ErrorType.NOT_FOUND, 404);
+  }
+
+  return chapter;
+}
+
 async function scriptChapter(
   context: ServiceContext,
   content: DiscoverEpisodeContent,
   chapterIndex: number,
 ): Promise<DiscoverEpisodeChapter["scenes"]> {
-  const chapter = content.chapters[chapterIndex];
+  const chapter = requireChapter(content, chapterIndex);
   const [material, season] = await Promise.all([
     loadEpisodeMaterial(context, content),
     requireDiscoverSeason(context, content.seasonId),
@@ -241,7 +254,7 @@ async function narrateEpisodeChapter(
     context,
     episodeId,
     chapterIndex,
-    content.chapters[chapterIndex],
+    requireChapter(content, chapterIndex),
     content.voice,
   );
 
@@ -257,7 +270,7 @@ function chapterShotJobs(
   content: DiscoverEpisodeContent,
   chapterIndex: number,
 ): ShotJob[] {
-  return content.chapters[chapterIndex].scenes.flatMap((scene, sceneIndex) =>
+  return requireChapter(content, chapterIndex).scenes.flatMap((scene, sceneIndex) =>
     scene.shots.map((shot, shotIndex) => ({
       key: shotImageKey(episodeId, content.seasonId, {
         chapter: chapterIndex,

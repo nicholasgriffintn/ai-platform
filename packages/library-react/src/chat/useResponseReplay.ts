@@ -12,7 +12,7 @@ import {
 } from "@ngriffin_uk/polychat-library-client";
 import { isTerminalResponseStatus, type PlatformResponse } from "@ngriffin_uk/polychat-schemas";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 import { updateConversationInChatCaches } from "../conversation-cache.js";
 
@@ -27,13 +27,10 @@ export function useResponseReplay(
   const queryClient = useQueryClient();
   const userId = useChatStore((state) => state.user?.id);
   const statesRef = useRef<Record<string, ResponseReplayState>>({});
-  const latestResponseRef = useRef(latestResponse);
   const latestResponseId = latestResponse?.id;
   const latestResponseStatus = latestResponse?.status;
 
-  useEffect(() => {
-    latestResponseRef.current = latestResponse;
-  }, [latestResponse]);
+  const readLatestResponse = useEffectEvent(() => latestResponse);
 
   useEffect(() => {
     if (
@@ -151,7 +148,7 @@ export function useResponseReplay(
           return;
         }
 
-        const current = statesRef.current[responseId]?.snapshot ?? latestResponseRef.current;
+        const current = statesRef.current[responseId]?.snapshot ?? readLatestResponse();
 
         if (current?.id === responseId) {
           schedule(current, false);

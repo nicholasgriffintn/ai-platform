@@ -114,3 +114,25 @@ export const textToSpeechSchema = z.object({
     description: "Whether to store the generated audio artifact.",
   }),
 });
+
+export const generatedSpeechSchema = z.object({
+  status: z.enum(["success", "error"]),
+  content: z.string(),
+  data: z.object({
+    provider: z.string(),
+    model: z.string(),
+    voice: z.string().optional(),
+    audioOutputId: z.string().optional(),
+    audioKey: z.string().optional(),
+    audioUrl: z.string().optional(),
+    audioBase64: z.string().optional(),
+    audioDataUrl: z.string().optional(),
+    audioMimeType: z.string().optional(),
+    response: z.string().optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  }),
+});
+
+export const generatedSpeechResponseSchema = z.object({ response: generatedSpeechSchema });
+
+export type GeneratedSpeech = z.infer<typeof generatedSpeechSchema>;

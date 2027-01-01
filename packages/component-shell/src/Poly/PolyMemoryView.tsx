@@ -1,5 +1,5 @@
 import { Button, EmptyState } from "@ngriffin_uk/polychat-component-ui";
-import { useTeammateContextMemory } from "@ngriffin_uk/polychat-library-react";
+import { useMutationAction, useTeammateContextMemory } from "@ngriffin_uk/polychat-library-react";
 import {
   getErrorMessage,
   type MarkdownBlock,
@@ -14,6 +14,7 @@ import { TeammateMemoryPanel } from "../Teammates/TeammateMemoryPanel.js";
 
 export function PolyMemoryView({ contextId }: { contextId: string }) {
   const memory = useTeammateContextMemory(contextId);
+  const { attempt } = useMutationAction();
   const [isEditing, setIsEditing] = useState(false);
   const [forgetting, setForgetting] = useState<number | null>(null);
 
@@ -49,18 +50,14 @@ export function PolyMemoryView({ contextId }: { contextId: string }) {
 
   const forget = async (block: MarkdownBlock) => {
     setForgetting(block.start);
-
-    try {
+    await attempt("Poly could not forget that", async () => {
       await memory.update.mutateAsync({
         content: removeMarkdownBlock(document.content, block),
         expectedRevision: document.revision,
       });
       toast.success("Forgotten");
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Poly could not forget that"));
-    } finally {
-      setForgetting(null);
-    }
+    });
+    setForgetting(null);
   };
 
   return (

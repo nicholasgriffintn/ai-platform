@@ -1,6 +1,5 @@
 import type {
   CreateTemplateInput,
-  ListPage,
   ProjectDetail,
   ProjectStarterSummary,
   Template,
@@ -9,65 +8,46 @@ import type {
   WorkspaceRole,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { apiService } from "./api-service.js";
-import { fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
-import { resource } from "./resource.js";
-
-async function request<T>(path: string, init: { method?: string; body?: object } = {}): Promise<T> {
-  const response = await fetchApiOrThrow(path, {
-    method: init.method ?? "GET",
-    headers: await apiService.getHeaders(),
-    body: init.body,
-  });
-
-  return returnFetchedData<T>(response);
-}
+import { requestApi, listApiItems } from "./openapi-client.js";
 
 export function listWorkspaceAudit(workspaceId: string): Promise<WorkspaceAuditRecord[]> {
-  return resource<WorkspaceAuditRecord>(
-    `/workspaces/${encodeURIComponent(workspaceId)}/audit`,
-  ).listAll();
+  return listApiItems("/workspaces/{workspace_id}/audit", { path: { workspace_id: workspaceId } });
 }
 
 export async function listWorkspaceTemplates(workspaceId: string): Promise<Template[]> {
-  return (
-    await request<ListPage<Template>>(`/templates?workspace_id=${encodeURIComponent(workspaceId)}`)
-  ).data;
+  return (await requestApi("get", "/templates", { query: { workspace_id: workspaceId } })).data;
 }
 
 export async function listTeamTemplates(): Promise<Template[]> {
-  return (await request<ListPage<Template>>("/templates?kind=team")).data;
+  return (await requestApi("get", "/templates", { query: { kind: "team" } })).data;
 }
 
 export async function createTemplate(input: CreateTemplateInput): Promise<Template> {
-  return request("/templates", { method: "POST", body: input });
+  return requestApi("post", "/templates", { body: input });
 }
 
 export async function deleteTemplate(templateId: string): Promise<void> {
-  await request(`/templates/${encodeURIComponent(templateId)}`, { method: "DELETE" });
+  await requestApi("delete", "/templates/{template_id}", { path: { template_id: templateId } });
 }
 
 export async function instantiateTemplate(
   templateId: string,
   workspaceId: string,
 ): Promise<ProjectDetail> {
-  return request("/projects", {
-    method: "POST",
+  return requestApi("post", "/projects", {
     body: { workspace_id: workspaceId, template_id: templateId },
   });
 }
 
 export async function listProjectStarters(): Promise<ProjectStarterSummary[]> {
-  return (await request<ListPage<ProjectStarterSummary>>("/templates/starters")).data;
+  return (await requestApi("get", "/templates/starters")).data;
 }
 
 export async function instantiateProjectStarter(
   starterSlug: string,
   workspaceId: string,
 ): Promise<ProjectDetail> {
-  return request("/projects", {
-    method: "POST",
+  return requestApi("post", "/projects", {
     body: { workspace_id: workspaceId, starter_id: starterSlug },
   });
 }
@@ -77,8 +57,8 @@ export async function updateWorkspaceMember(
   userId: number,
   role: Exclude<WorkspaceRole, "owner">,
 ): Promise<WorkspaceDetail> {
-  return request(`/workspaces/${encodeURIComponent(workspaceId)}/members/${userId}`, {
-    method: "PATCH",
+  return requestApi("patch", "/workspaces/{workspace_id}/members/{member_id}", {
+    path: { workspace_id: workspaceId, member_id: userId },
     body: { role },
   });
 }
@@ -87,21 +67,23 @@ export async function removeWorkspaceMember(
   workspaceId: string,
   userId: number,
 ): Promise<WorkspaceDetail> {
-  return request(`/workspaces/${encodeURIComponent(workspaceId)}/members/${userId}`, {
-    method: "DELETE",
+  return requestApi("delete", "/workspaces/{workspace_id}/members/{member_id}", {
+    path: { workspace_id: workspaceId, member_id: userId },
   });
 }
 
 export async function leaveWorkspace(workspaceId: string): Promise<void> {
-  await request(`/workspaces/${encodeURIComponent(workspaceId)}/leave`, { method: "POST" });
+  await requestApi("post", "/workspaces/{workspace_id}/leave", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export async function transferWorkspaceOwnership(
   workspaceId: string,
   newOwnerUserId: number,
 ): Promise<WorkspaceDetail> {
-  return request(`/workspaces/${encodeURIComponent(workspaceId)}/transfer_ownership`, {
-    method: "POST",
+  return requestApi("post", "/workspaces/{workspace_id}/transfer_ownership", {
+    path: { workspace_id: workspaceId },
     body: { newOwnerUserId },
   });
 }

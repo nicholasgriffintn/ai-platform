@@ -224,7 +224,7 @@ export const projectTaskPullRequestSchema = z.object({
   repository: z
     .string()
     .regex(/^[\w.-]+\/[\w.-]+$/)
-    .transform((value) => value.toLowerCase()),
+    .toLowerCase(),
   number: z.number().int().positive(),
   url: z.url(),
   checks: z

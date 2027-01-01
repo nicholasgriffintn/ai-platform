@@ -12,6 +12,12 @@
   },
   "rules": [
     {
+      "match": "^gpt-4|^o1|^o3-mini",
+      "values": {
+        "requiresChatCompletionsApi": true
+      }
+    },
+    {
       "match": "^gpt-(5\\.[4-9]|[6-9])",
       "values": {
         "hostedToolCosts": {
@@ -40,9 +46,34 @@
       }
     },
     {
-      "match": "^gpt-(5\\.[5-9]|[6-9])",
+      "match": "^gpt-6",
       "values": {
-        "prefersResponsesApiForReasoning": true
+        "requiresResponsesApi": true,
+        "supportsAsyncToolCalls": true,
+        "supportsReasoningConfigurationUpdates": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+          "defaultEffort": "medium"
+        },
+        "longContextPricing": {
+          "inputTokenThreshold": 272000,
+          "inputMultiplier": 2,
+          "outputMultiplier": 1.5
+        }
+      }
+    },
+    {
+      "match": "^gpt-6\\.[123]",
+      "values": {
+        "serviceTierMultipliers": {
+          "background_2h": 0.7,
+          "background_8h": 0.6,
+          "fast": 2,
+          "ultrafast": 3,
+          "batch": 0.5
+        },
+        "supportedServiceTiers": ["default", "fast"],
+        "supportsPromptCacheOptions": true
       }
     },
     {
@@ -68,7 +99,9 @@
   ],
   "overrides": {
     "gpt-5.4": {
-      "samplingSupportedReasoningEfforts": ["none"]
+      "samplingSupportedReasoningEfforts": ["none"],
+      "supportsTemperature": false,
+      "supportsTopP": false
     },
     "gpt-5.4-mini": {
       "samplingSupportedReasoningEfforts": ["none"]
@@ -89,7 +122,8 @@
     },
     "gpt-6-astra": {
       "reasoningConfig": {
-        "defaultEffort": "medium"
+        "defaultEffort": "medium",
+        "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh", "max"]
       },
       "isFeatured": true,
       "supportsLogprobs": false,
@@ -97,6 +131,36 @@
       "requiresResponsesApi": true,
       "supportsAsyncToolCalls": true,
       "supportsReasoningConfigurationUpdates": true
+    },
+    "gpt-6.2-astra": {
+      "isFeatured": true,
+      "requiresResponsesApi": true,
+      "reasoningConfig": {
+        "defaultEffort": "medium",
+        "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh", "max"]
+      }
+    },
+    "gpt-6.3-astra": {
+      "isFeatured": true,
+      "requiresResponsesApi": true,
+      "supportsAsyncToolCalls": true,
+      "supportsReasoningConfigurationUpdates": true,
+      "reasoningConfig": {
+        "defaultEffort": "medium",
+        "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh", "max"]
+      },
+      "modalities": {
+        "input": ["text", "image", "audio", "video"],
+        "output": ["text"]
+      }
+    },
+    "gpt-6.2-sol": {
+      "isFeatured": true,
+      "requiresResponsesApi": true,
+      "reasoningConfig": {
+        "defaultEffort": "medium",
+        "supportedEffortLevels": ["low", "medium", "high", "xhigh", "max"]
+      }
     },
     "gpt-6-luna": {
       "modalities": {
@@ -106,10 +170,130 @@
       "isFeatured": true
     },
     "gpt-6.1-sol": {
+      "isFeatured": true,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["low", "medium", "high", "xhigh"]
+      }
+    },
+    "gpt-6.1-terra": {
       "isFeatured": true
+    },
+    "gpt-realtime-2": {
+      "deprecated": true,
+      "deprecationMessage": "Retires June 1, 2027. Use gpt-realtime-2.1 instead.",
+      "replacementModel": "gpt-realtime-2.1"
+    },
+    "gpt-live-1": {
+      "deprecated": true,
+      "deprecationMessage": "Retires June 1, 2027. Use gpt-live-1.2 instead.",
+      "replacementModel": "gpt-live-1.2"
     }
   },
   "models": {
+    "gpt-6.3-astra": {
+      "name": "GPT-6.3 Astra",
+      "description": "Current flagship. Audio input, video understanding, persistent reasoning up to 24h per turn. 1.05M context.",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsDocuments": true,
+      "supportsCodeExecution": true,
+      "supportsSearchGrounding": true,
+      "supportsFileSearch": true,
+      "supportsMcp": true,
+      "supportsComputerUse": true,
+      "supportsImageGenerationTool": true,
+      "supportsToolSearch": true,
+      "supportsHostedShell": true,
+      "supportsPromptCaching": true,
+      "supportsPromptCacheOptions": true,
+      "supportsAsyncToolCalls": true,
+      "supportsReasoningConfigurationUpdates": true,
+      "requiresResponsesApi": true,
+      "modalities": {
+        "input": ["text", "image", "audio", "video", "document"],
+        "output": ["text"]
+      },
+      "strengths": [
+        "coding",
+        "reasoning",
+        "vision",
+        "document",
+        "tool_use",
+        "search",
+        "audio",
+        "video"
+      ],
+      "releaseDate": "December 11, 2026",
+      "lastUpdated": "December 11, 2026",
+      "knowledgeCutoffDate": "May 18, 2026",
+      "costPer1kInputTokens": 0.008,
+      "costPer1kOutputTokens": 0.04,
+      "costPer1kCachedInputTokens": 0.0008,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["minimal", "low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium"
+      },
+      "longContextPricing": {
+        "inputTokenThreshold": 272000,
+        "inputMultiplier": 2,
+        "outputMultiplier": 1.5
+      },
+      "hostedToolCosts": {
+        "web_search": 0.01,
+        "file_search": 0.0025,
+        "code_interpreter": 0.03
+      },
+      "serviceTierMultipliers": {
+        "background_2h": 0.7,
+        "background_8h": 0.6,
+        "fast": 2,
+        "batch": 0.5
+      },
+      "supportedServiceTiers": ["default", "fast"],
+      "matchingModel": "gpt-6.3-astra",
+      "family": "gpt"
+    },
+    "gpt-6.2-sol": {
+      "name": "GPT-6.2 Sol",
+      "description": "Reasoning model with pro mode support. Replacement for o3-pro and gpt-5-pro. 1.05M context.",
+      "contextWindow": 1050000,
+      "maxTokens": 128000,
+      "supportsToolCalls": true,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsDocuments": true,
+      "supportsCodeExecution": true,
+      "supportsSearchGrounding": true,
+      "supportsMcp": true,
+      "supportsComputerUse": true,
+      "supportsPromptCaching": true,
+      "requiresResponsesApi": true,
+      "modalities": {
+        "input": ["text", "image", "document"],
+        "output": ["text"]
+      },
+      "strengths": ["reasoning", "coding", "vision", "document", "tool_use", "math"],
+      "releaseDate": "November 17, 2026",
+      "lastUpdated": "November 17, 2026",
+      "knowledgeCutoffDate": "June 1, 2026",
+      "costPer1kInputTokens": 0.002,
+      "costPer1kOutputTokens": 0.01,
+      "costPer1kCachedInputTokens": 0.0002,
+      "reasoningConfig": {
+        "supportedEffortLevels": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium"
+      },
+      "longContextPricing": {
+        "inputTokenThreshold": 272000,
+        "inputMultiplier": 2,
+        "outputMultiplier": 1.5
+      },
+      "matchingModel": "gpt-6.2-sol",
+      "family": "gpt"
+    },
     "gpt-realtime-2": {
       "name": "GPT Realtime 2",
       "description": "Reasoning model for realtime voice interactions with speech-to-speech output, configurable reasoning effort, and tool use.",
@@ -134,6 +318,9 @@
       "costPer1kOutputTokens": 0.024,
       "supportsAudio": true,
       "supportsRealtimeSession": true,
+      "deprecated": true,
+      "deprecationMessage": "Retires June 1, 2027. Use gpt-realtime-2.1 instead.",
+      "replacementModel": "gpt-realtime-2.1",
       "matchingModel": "gpt-realtime-2",
       "family": "gpt"
     },
@@ -305,12 +492,36 @@
       "costPerAudioSecond": 0.000833,
       "supportsAudio": true,
       "supportsRealtimeSession": true,
+      "deprecated": true,
+      "deprecationMessage": "Retires June 1, 2027. Use gpt-live-1.2 instead.",
+      "replacementModel": "gpt-live-1.2",
       "matchingModel": "gpt-live-1",
+      "family": "gpt"
+    },
+    "gpt-live-1.2": {
+      "name": "GPT-Live 1.2",
+      "description": "Full-duplex voice with live video input over WebRTC, custom voices, and configurable speech eagerness.",
+      "supportsToolCalls": true,
+      "supportsResponseFormat": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "contextWindow": 128000,
+      "maxTokens": 32000,
+      "modalities": {
+        "input": ["text", "audio", "video"],
+        "output": ["text", "audio"]
+      },
+      "strengths": ["audio", "video", "chat", "tool_use"],
+      "releaseDate": "December 18, 2026",
+      "lastUpdated": "December 18, 2026",
+      "supportsAudio": true,
+      "supportsRealtimeSession": true,
+      "matchingModel": "gpt-live-1.2",
       "family": "gpt"
     },
     "gpt-image-2.6-flare": {
       "name": "GPT Image 2.6 Flare",
-      "description": "GPT Image 2.6 Flare accepts text, image and produces image.",
+      "description": "GPT Image 2.6 Flare accepts text, image and produces image. Supports SVG and animated GIF output.",
       "contextWindow": 0,
       "maxTokens": 0,
       "supportsToolCalls": false,
@@ -351,7 +562,7 @@
             "name": "output_format",
             "type": "string",
             "description": "Output image format.",
-            "enum": ["png", "jpeg", "webp"]
+            "enum": ["png", "jpeg", "webp", "svg", "gif"]
           },
           {
             "name": "output_compression",
@@ -361,8 +572,8 @@
           {
             "name": "background",
             "type": "string",
-            "description": "Background handling. Transparent backgrounds are not supported.",
-            "enum": ["auto", "opaque"]
+            "description": "Background handling.",
+            "enum": ["auto", "opaque", "transparent"]
           },
           {
             "name": "moderation",
@@ -383,7 +594,7 @@
     },
     "gpt-image-2.6-sunburst": {
       "name": "GPT Image 2.6 Sunburst",
-      "description": "GPT Image 2.6 Sunburst accepts text, image and produces image.",
+      "description": "GPT Image 2.6 Sunburst accepts text, image and produces image. Supports SVG and animated GIF output.",
       "contextWindow": 0,
       "maxTokens": 0,
       "supportsToolCalls": false,
@@ -424,7 +635,7 @@
             "name": "output_format",
             "type": "string",
             "description": "Output image format.",
-            "enum": ["png", "jpeg", "webp"]
+            "enum": ["png", "jpeg", "webp", "svg", "gif"]
           },
           {
             "name": "output_compression",
@@ -434,8 +645,8 @@
           {
             "name": "background",
             "type": "string",
-            "description": "Background handling. Transparent backgrounds are not supported.",
-            "enum": ["auto", "opaque"]
+            "description": "Background handling.",
+            "enum": ["auto", "opaque", "transparent"]
           },
           {
             "name": "moderation",

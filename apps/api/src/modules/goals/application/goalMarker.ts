@@ -55,10 +55,6 @@ export function buildGoalMarkerMessage(params: {
   };
 }
 
-/**
- * Goal transitions are recorded in the transcript the way compaction is, so a
- * shared or exported conversation still carries the story of the objective.
- */
 export async function recordGoalMarker(params: {
   conversationManager: Pick<ConversationManager, "add">;
   completionId: string;

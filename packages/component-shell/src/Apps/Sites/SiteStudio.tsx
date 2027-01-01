@@ -14,6 +14,7 @@ import {
   EmptyState,
 } from "@ngriffin_uk/polychat-component-ui";
 import {
+  useMutationAction,
   useBuildSite,
   useDeleteSite,
   useCreateOutputShare,
@@ -115,6 +116,7 @@ export function SiteStudio({ basePath, projectId, site }: SiteStudioProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [revisionPreview, setRevisionPreview] = useState<SiteRevisionPreview | null>(null);
   const createShare = useCreateOutputShare();
+  const { attempt } = useMutationAction();
   const queryClient = useQueryClient();
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [referenceUrl, setReferenceUrl] = useState<string | null>(null);
@@ -198,21 +200,21 @@ export function SiteStudio({ basePath, projectId, site }: SiteStudioProps) {
   };
 
   const handleShare = async () => {
-    if (!state.site) {
+    const { site } = state;
+
+    if (!site) {
       return;
     }
 
-    try {
-      const { token } = await createShare.mutateAsync({ outputId: state.site.id });
+    await attempt("The site could not be shared", async () => {
+      const { token } = await createShare.mutateAsync({ outputId: site.id });
       const url = `${window.location.origin}/o/${encodeURIComponent(token)}`;
 
       await navigator.clipboard.writeText(url);
       toast.success("Public preview link copied", {
         action: { label: "Open", onClick: () => window.open(url, "_blank", "noopener") },
       });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The site could not be shared");
-    }
+    });
   };
 
   const handleSubmit = (prompt: string) => {
@@ -287,8 +289,8 @@ export function SiteStudio({ basePath, projectId, site }: SiteStudioProps) {
       toast.success(`Opened pull request #${result.number} on ${result.repo}`, {
         action: { label: "View", onClick: () => window.open(result.url, "_blank", "noopener") },
       });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The pull request could not be opened");
+    } catch {
+      return;
     }
   };
 
@@ -309,8 +311,8 @@ export function SiteStudio({ basePath, projectId, site }: SiteStudioProps) {
           onClick: () => void navigate(`${basePath.replace(/\/apps\/.*$/, "")}/activity`),
         },
       });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The sandbox build could not start");
+    } catch {
+      return;
     }
   };
 

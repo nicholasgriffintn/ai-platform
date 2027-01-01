@@ -9,7 +9,7 @@ import type {
   RecipeComposioTriggerCreateRequest,
   RecipeConnectorProvider,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
 export const recipeComposioTriggersQueryKey = (installationId: string) =>
   ["recipe-composio-triggers", installationId] as const;
@@ -19,37 +19,42 @@ const recipeComposioTriggerTypesQueryKey = (
   providerId: RecipeConnectorProvider,
 ) => [...recipeComposioTriggersQueryKey(installationId), providerId, "types"] as const;
 
+const triggersQueryOptions = (installationId: string) =>
+  queryOptions({
+    queryKey: recipeComposioTriggersQueryKey(installationId),
+    queryFn: () => listRecipeComposioTriggers(installationId),
+  });
+
+const triggerTypesQueryOptions = (installationId: string, providerId: RecipeConnectorProvider) =>
+  queryOptions({
+    queryKey: recipeComposioTriggerTypesQueryKey(installationId, providerId),
+    queryFn: () => listRecipeComposioTriggerTypes(installationId, providerId),
+  });
+
 export function useRecipeComposioTriggers(
   installationId: string,
   providerId: RecipeConnectorProvider,
   enabled = true,
 ) {
-  const queryClient = useQueryClient();
-  const triggers = useQuery({
-    queryKey: recipeComposioTriggersQueryKey(installationId),
-    queryFn: () => listRecipeComposioTriggers(installationId),
-    enabled,
-  });
+  const triggers = useQuery({ ...triggersQueryOptions(installationId), enabled });
   const triggerTypes = useQuery({
-    queryKey: recipeComposioTriggerTypesQueryKey(installationId, providerId),
-    queryFn: () => listRecipeComposioTriggerTypes(installationId, providerId),
+    ...triggerTypesQueryOptions(installationId, providerId),
     enabled,
   });
-  const refreshTriggers = () =>
-    queryClient.invalidateQueries({ queryKey: recipeComposioTriggersQueryKey(installationId) });
+  const refreshTriggersKeys = [recipeComposioTriggersQueryKey(installationId)];
   const createTrigger = useMutation({
     mutationFn: (input: RecipeComposioTriggerCreateRequest) =>
       createRecipeComposioTrigger(installationId, input),
-    onSuccess: refreshTriggers,
+    meta: { invalidates: refreshTriggersKeys, awaitInvalidation: true },
   });
   const updateTrigger = useMutation({
     mutationFn: ({ triggerId, status }: { triggerId: string; status: "active" | "paused" }) =>
       updateInstallationTrigger(installationId, triggerId, status),
-    onSuccess: refreshTriggers,
+    meta: { invalidates: refreshTriggersKeys, awaitInvalidation: true },
   });
   const deleteTrigger = useMutation({
     mutationFn: (triggerId: string) => deleteInstallationTrigger(installationId, triggerId),
-    onSuccess: refreshTriggers,
+    meta: { invalidates: refreshTriggersKeys, awaitInvalidation: true },
   });
 
   return { triggers, triggerTypes, createTrigger, updateTrigger, deleteTrigger };

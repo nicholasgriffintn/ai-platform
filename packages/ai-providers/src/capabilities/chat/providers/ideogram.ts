@@ -4,12 +4,14 @@ import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../../../
 import type { ProviderStorage } from "../../../host.js";
 import { buildInputSchemaInput } from "../../../input-schema.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { predictionAdapter } from "../adapters/prediction.js";
 import { BaseProvider } from "./base.js";
 
 export class IdeogramProvider extends BaseProvider {
   name = "ideogram";
   supportsStreaming = false;
   isOpenAiCompatible = false;
+  adapter = predictionAdapter;
 
   protected getProviderKeyName(): string {
     return "IDEOGRAM_API_KEY";

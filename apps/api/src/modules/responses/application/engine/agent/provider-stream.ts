@@ -2,7 +2,7 @@ import {
   buildOpenAIHostedToolParts,
   extractOpenAIReasoningSummary,
   modelEmitsUnterminatedThinking,
-  ResponseFormatter,
+  formatProviderResponse,
   StreamingFormatter,
 } from "@ngriffin_uk/polychat-ai-providers";
 import {
@@ -26,6 +26,7 @@ import {
   MAX_THINKING_LENGTH,
 } from "~/config/limits";
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import { getChatProvider } from "~/infrastructure/providers/capabilities/chat";
 import { providerHost } from "~/infrastructure/providers/host";
 import { findModelConfig } from "~/modules/models/application/resolve";
 import { applyAgentHarnessToolEvent } from "~/modules/responses/application/engine/agent/agent-harness-tool-events";
@@ -112,7 +113,7 @@ class BoundedText {
     });
 
     while (this.length > this.maxLength * 0.8 && this.chunks.length > 1) {
-      this.length -= this.chunks.shift().length;
+      this.length -= (this.chunks.shift() ?? "").length;
     }
   }
 
@@ -136,6 +137,7 @@ export async function consumeProviderStream(
   context: ProviderStreamContext,
 ): Promise<StreamedTurn> {
   const { env, model, provider, completionId } = context;
+  const chatProvider = getChatProvider(provider, { env });
   const step = context.step ?? 1;
   const modelConfig = await findModelConfig(model, env, provider, context.userId);
   const content = new BoundedText(MAX_CONTENT_LENGTH, "Content", completionId);
@@ -254,7 +256,7 @@ export async function consumeProviderStream(
     let formattedResponse: any;
 
     try {
-      formattedResponse = await ResponseFormatter.formatResponse(data.response, provider, {
+      formattedResponse = await formatProviderResponse(chatProvider, data.response, {
         model,
         modalities: modelConfig?.modalities,
         storage: providerHost.storage.forContext(context.serviceContext ?? { env }),
@@ -348,7 +350,7 @@ export async function consumeProviderStream(
       return true;
     }
 
-    const formattedData = await ResponseFormatter.formatResponse(data, provider, {
+    const formattedData = await formatProviderResponse(chatProvider, data, {
       model,
       modalities: modelConfig?.modalities,
       storage: providerHost.storage.forEnv(env),
@@ -576,8 +578,12 @@ export async function consumeProviderStream(
           anthropicHostedTools.delete(data.index);
         }
       }
+    }
 
-      const completedToolCall = closeAnthropicToolCall(data, partialToolCalls);
+    const stoppedBlockIndex = StreamingFormatter.readStoppedBlockIndex(data, currentEventType);
+
+    if (stoppedBlockIndex !== undefined) {
+      const completedToolCall = closeBlockToolCall(stoppedBlockIndex, partialToolCalls);
 
       if (completedToolCall) {
         turn.toolCalls.push(completedToolCall);
@@ -901,17 +907,16 @@ async function finaliseToolInputEvents(
   }
 }
 
-function closeAnthropicToolCall(data: any, partialToolCalls: Record<string, any>): ToolCall | null {
+function closeBlockToolCall(index: number, partialToolCalls: Record<string, any>): ToolCall | null {
   if (
-    data.index === undefined ||
-    !Object.hasOwn(partialToolCalls, data.index) ||
-    !partialToolCalls[data.index] ||
-    partialToolCalls[data.index].isComplete
+    !Object.hasOwn(partialToolCalls, index) ||
+    !partialToolCalls[index] ||
+    partialToolCalls[index].isComplete
   ) {
     return null;
   }
 
-  const toolState = partialToolCalls[data.index];
+  const toolState = partialToolCalls[index];
 
   toolState.isComplete = true;
 

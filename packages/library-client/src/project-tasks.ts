@@ -9,47 +9,29 @@ import type {
   UpdateProjectTaskInput,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { apiService } from "./api-service.js";
-import { fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
-import { requestJson } from "./resource.js";
-
-async function authHeaders() {
-  return apiService.getHeaders();
-}
+import { requestApi } from "./openapi-client.js";
 
 export async function listProjectTasks(projectId: string): Promise<ProjectTaskListResponse> {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/tasks`, {
-    method: "GET",
-    headers: await authHeaders(),
-  });
-
-  return returnFetchedData(response);
+  return requestApi("get", "/projects/{project_id}/tasks", { path: { project_id: projectId } });
 }
 
 export async function getProjectTask(
   projectId: string,
   taskId: string,
 ): Promise<ProjectTaskDetailResponse> {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/tasks/${taskId}`, {
-    method: "GET",
-    headers: await authHeaders(),
+  return requestApi("get", "/projects/{project_id}/tasks/{task_id}", {
+    path: { project_id: projectId, task_id: taskId },
   });
-
-  return returnFetchedData(response);
 }
 
 export async function createProjectTask(
   projectId: string,
   input: CreateProjectTaskInput,
 ): Promise<{ task: ProjectTask }> {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/tasks`, {
-    method: "POST",
-    headers: await authHeaders(),
+  return requestApi("post", "/projects/{project_id}/tasks", {
+    path: { project_id: projectId },
     body: input,
   });
-
-  return returnFetchedData(response);
 }
 
 export async function updateProjectTask(
@@ -57,43 +39,37 @@ export async function updateProjectTask(
   taskId: string,
   input: UpdateProjectTaskInput,
 ): Promise<{ task: ProjectTask }> {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/tasks/${taskId}`, {
-    method: "PATCH",
-    headers: await authHeaders(),
+  return requestApi("patch", "/projects/{project_id}/tasks/{task_id}", {
+    path: { project_id: projectId, task_id: taskId },
     body: input,
   });
-
-  return returnFetchedData(response);
 }
 
 export async function startProjectTask(
   projectId: string,
   taskId: string,
 ): Promise<{ task: ProjectTask }> {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/tasks/${taskId}/start`, {
-    method: "POST",
-    headers: await authHeaders(),
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/start", {
+    path: { project_id: projectId, task_id: taskId },
   });
-
-  return returnFetchedData(response);
 }
 
 export async function acceptProjectTask(
   projectId: string,
   taskId: string,
 ): Promise<{ task: ProjectTask }> {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/tasks/${taskId}/accept`, {
-    method: "POST",
-    headers: await authHeaders(),
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/accept", {
+    path: { project_id: projectId, task_id: taskId },
   });
-
-  return returnFetchedData(response);
 }
 
 async function sendTaskInteraction(
   projectId: string,
   taskId: string,
-  interaction: (detail: ProjectTaskDetailResponse) => { toolName: string; response: object },
+  interaction: (detail: ProjectTaskDetailResponse) => {
+    toolName: string;
+    response: Record<string, unknown>;
+  },
 ): Promise<{ task: ProjectTask }> {
   const detail = await getProjectTask(projectId, taskId);
   const responseId = detail.task.runId;
@@ -104,8 +80,11 @@ async function sendTaskInteraction(
 
   const { toolName, response } = interaction(detail);
 
-  await requestJson<unknown>(`/responses/${encodeURIComponent(responseId)}/input`, "POST", {
-    input: [{ type: "interaction_response", tool_name: toolName, response }],
+  await requestApi("post", "/responses/{response_id}/input", {
+    path: { response_id: responseId },
+    body: {
+      input: [{ type: "interaction_response", tool_name: toolName, response }],
+    },
   });
 
   return { task: (await getProjectTask(projectId, taskId)).task };
@@ -131,9 +110,8 @@ export function resolveProjectTaskToolApproval(
 }
 
 export async function deleteProjectTask(projectId: string, taskId: string): Promise<void> {
-  await fetchApiOrThrow(`/projects/${projectId}/tasks/${taskId}`, {
-    method: "DELETE",
-    headers: await authHeaders(),
+  await requestApi("delete", "/projects/{project_id}/tasks/{task_id}", {
+    path: { project_id: projectId, task_id: taskId },
   });
 }
 
@@ -141,11 +119,8 @@ export async function setProjectFlow(
   projectId: string,
   flow: ProjectFlow | null,
 ): Promise<{ flow: ProjectFlow | null }> {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/flow`, {
-    method: "PATCH",
-    headers: await authHeaders(),
+  return requestApi("patch", "/projects/{project_id}/flow", {
+    path: { project_id: projectId },
     body: { flow },
   });
-
-  return returnFetchedData(response);
 }

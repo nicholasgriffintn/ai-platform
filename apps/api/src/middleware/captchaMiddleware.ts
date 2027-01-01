@@ -38,7 +38,7 @@ export async function validateCaptcha(c: Context, next: Next) {
   const userIP = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for") || "unknown";
   const userAgent = c.req.header("user-agent") || "unknown";
 
-  if (anonymousUser && anonymousUser.captcha_verified === 1) {
+  if (anonymousUser?.captcha_verified) {
     return next();
   }
 
@@ -92,17 +92,17 @@ export async function validateCaptcha(c: Context, next: Next) {
 
     if (anonymousUser) {
       await anonymousUsers.updateAnonymousUser(anonymousUser.id, {
-        captcha_verified: 1,
+        captcha_verified: true,
       });
     } else {
       const createdAnonymousUser = await anonymousUsers.getOrCreateAnonymousUser(userIP, userAgent);
 
       if (createdAnonymousUser) {
         await anonymousUsers.updateAnonymousUser(createdAnonymousUser.id, {
-          captcha_verified: 1,
+          captcha_verified: true,
         });
 
-        c.set("anonymousUser", { ...createdAnonymousUser, captcha_verified: 1 });
+        c.set("anonymousUser", { ...createdAnonymousUser, captcha_verified: true });
       }
     }
   } catch (error) {

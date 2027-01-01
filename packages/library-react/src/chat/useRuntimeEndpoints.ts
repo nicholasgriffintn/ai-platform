@@ -1,12 +1,13 @@
 import { desktopExecutionBackend, type DesktopBackend } from "@ngriffin_uk/polychat-library-chat";
+import { desktopEndpointSchema } from "@ngriffin_uk/polychat-schemas";
 import type {
   DesktopEndpoint,
   DesktopEndpointCandidate,
   DesktopRuntimeReadiness,
 } from "@ngriffin_uk/polychat-schemas";
-import { desktopEndpointSchema } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { DEVICE_MODELS_QUERY_KEY } from "./useDeviceModels.js";
 
 export const RUNTIME_ENDPOINTS_QUERY_KEY = "runtime-endpoints";
@@ -45,62 +46,70 @@ export function buildDesktopEndpoint(candidate: DesktopEndpointCandidate): {
   return { endpoint: parsed.data, pairingSecret };
 }
 
-async function invalidateRuntimeQueries(queryClient: ReturnType<typeof useQueryClient>) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: [RUNTIME_ENDPOINTS_QUERY_KEY] }),
-    queryClient.invalidateQueries({ queryKey: [DEVICE_MODELS_QUERY_KEY] }),
-  ]);
-}
+const RUNTIME_CHANGE_KEYS = [[RUNTIME_ENDPOINTS_QUERY_KEY], [DEVICE_MODELS_QUERY_KEY]];
 
-export function useRuntimeEndpoints() {
-  const backend = desktopExecutionBackend();
-  const queryClient = useQueryClient();
-  const endpointsQuery = useQuery({
+export const runtimeEndpointsQueryOptions = () =>
+  queryOptions({
     queryKey: [RUNTIME_ENDPOINTS_QUERY_KEY],
-    queryFn: () => backend?.listEndpoints() ?? Promise.resolve([]),
-    enabled: Boolean(backend),
+    queryFn: () => desktopExecutionBackend()?.listEndpoints() ?? Promise.resolve([]),
     staleTime: 1000 * 60,
     refetchOnWindowFocus: false,
   });
 
-  const connect = useMutation<RuntimeEndpointConnectionResult, Error, DesktopEndpointCandidate>({
-    mutationFn: async (candidate) => {
-      const { endpoint, pairingSecret } = buildDesktopEndpoint(candidate);
-      const readiness = await requireDesktopBackend().probeEndpoint(endpoint, pairingSecret);
-
-      if (readiness.status !== "ready") {
-        return { ok: false, readiness };
-      }
-
-      await requireDesktopBackend().saveEndpoint(
-        { ...endpoint, lastSeenAt: readiness.checkedAt },
-        pairingSecret,
-      );
-      await invalidateRuntimeQueries(queryClient);
-
-      return { ok: true, readiness };
-    },
+export function useRuntimeEndpoints() {
+  const endpointsQuery = useQuery({
+    ...runtimeEndpointsQueryOptions(),
+    enabled: Boolean(desktopExecutionBackend()),
   });
 
-  const probe = useMutation<DesktopRuntimeReadiness, Error, DesktopEndpoint>({
-    mutationFn: async (endpoint) => {
-      const readiness = await requireDesktopBackend().probeEndpoint(endpoint);
+  const connect = useMutation(
+    typedMutationOptions<RuntimeEndpointConnectionResult, Error, DesktopEndpointCandidate>({
+      mutationFn: async (candidate) => {
+        const { endpoint, pairingSecret } = buildDesktopEndpoint(candidate);
+        const readiness = await requireDesktopBackend().probeEndpoint(endpoint, pairingSecret);
 
-      if (readiness.status === "ready") {
-        await requireDesktopBackend().saveEndpoint({
-          ...endpoint,
-          lastSeenAt: readiness.checkedAt,
-        });
-        await invalidateRuntimeQueries(queryClient);
-      }
+        if (readiness.status !== "ready") {
+          return { ok: false, readiness };
+        }
 
-      return readiness;
-    },
-  });
+        await requireDesktopBackend().saveEndpoint(
+          { ...endpoint, lastSeenAt: readiness.checkedAt },
+          pairingSecret,
+        );
+
+        return { ok: true, readiness };
+      },
+      meta: {
+        invalidates: (_candidate, { ok }) => (ok ? RUNTIME_CHANGE_KEYS : []),
+        awaitInvalidation: true,
+      },
+    }),
+  );
+
+  const probe = useMutation(
+    typedMutationOptions<DesktopRuntimeReadiness, Error, DesktopEndpoint>({
+      mutationFn: async (endpoint) => {
+        const readiness = await requireDesktopBackend().probeEndpoint(endpoint);
+
+        if (readiness.status === "ready") {
+          await requireDesktopBackend().saveEndpoint({
+            ...endpoint,
+            lastSeenAt: readiness.checkedAt,
+          });
+        }
+
+        return readiness;
+      },
+      meta: {
+        invalidates: (_endpoint, { status }) => (status === "ready" ? RUNTIME_CHANGE_KEYS : []),
+        awaitInvalidation: true,
+      },
+    }),
+  );
 
   const forget = useMutation<void, Error, string>({
     mutationFn: (endpointId) => requireDesktopBackend().forgetEndpoint(endpointId),
-    onSuccess: () => invalidateRuntimeQueries(queryClient),
+    meta: { invalidates: RUNTIME_CHANGE_KEYS, awaitInvalidation: true },
   });
 
   return {

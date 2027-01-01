@@ -1,5 +1,6 @@
 import type { ExecutionContext } from "@cloudflare/workers-types";
 import { userCreditActor, recordModelTurnUsage } from "@ngriffin_uk/polychat-ai-billing";
+import { readProviderText } from "@ngriffin_uk/polychat-ai-providers";
 import {
   extractUsagePayload,
   normaliseTokenUsage,
@@ -349,7 +350,7 @@ async function requestSecondaryAnswer(
       },
     );
 
-    return response.response || "";
+    return readProviderText(response);
   } catch (error) {
     logger.error("Secondary model failed", { error, model: modelConfig.model });
 

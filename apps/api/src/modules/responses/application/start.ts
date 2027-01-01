@@ -8,8 +8,8 @@ import { createServiceContext } from "~/infrastructure/context/serviceContext";
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { sseResponse } from "~/infrastructure/http/streaming";
 import { replayApprovedConnectorOperation } from "~/modules/connectors/application/approved-operation-replay";
-import type { ConnectorOperationApprovalRecord } from "~/modules/connectors/infrastructure/ConnectorOperationApprovalRepository";
 import { ConnectorOperationApprovalRepository } from "~/modules/connectors/infrastructure/ConnectorOperationApprovalRepository";
+import type { ConnectorOperationApprovalRecord } from "~/modules/connectors/infrastructure/ConnectorOperationApprovalRepository";
 import { ConversationManager } from "~/modules/conversations/application/manager";
 import { ConversationRunRepository } from "~/modules/conversations/infrastructure/ConversationRunRepository";
 import { withThreadLock } from "~/modules/conversations/infrastructure/coordinator/client";
@@ -227,7 +227,7 @@ export const startResponse = async (req: {
 
     return {
       id: env.AI.aiGatewayLogId || completionIdWithFallback,
-      log_id: env.AI.aiGatewayLogId,
+      log_id: env.AI.aiGatewayLogId ?? "",
       object: "chat.completion",
       created: Date.now(),
       model: result.selectedModel,
@@ -249,7 +249,7 @@ export const startResponse = async (req: {
     };
   }
 
-  if (isStreaming && "stream" in result) {
+  if (isStreaming && "stream" in result && result.stream) {
     return sseResponse(result.stream);
   }
 
@@ -303,7 +303,7 @@ export const startResponse = async (req: {
 
   return {
     id: env.AI.aiGatewayLogId || completionIdWithFallback,
-    log_id: env.AI.aiGatewayLogId,
+    log_id: env.AI.aiGatewayLogId ?? "",
     object: "chat.completion",
     created: Date.now(),
     model: assistantMessage.model,
@@ -332,7 +332,7 @@ export const startResponse = async (req: {
           index: index + 1,
           message: {
             id: toolResponse.id,
-            log_id: env.AI.aiGatewayLogId,
+            log_id: env.AI.aiGatewayLogId ?? undefined,
             role: toolResponse.role,
             name: toolResponse.name,
             content: Array.isArray(toolResponse.content)

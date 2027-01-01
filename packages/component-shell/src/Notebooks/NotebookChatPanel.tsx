@@ -9,9 +9,9 @@ import {
   type NotebookActions,
   useLocalComposerDraft,
   useLocalConversationScope,
+  useMutationAction,
 } from "@ngriffin_uk/polychat-library-react";
 import type { NotebookDetail } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { toast } from "sonner";
 
 function guideSuggestions(notebook: NotebookDetail): ChatSuggestion[] | null {
@@ -42,6 +42,7 @@ export function NotebookChatPanel({
 }) {
   const scope = useLocalConversationScope(conversationId, onConversationChange);
   const draft = useLocalComposerDraft();
+  const { attempt } = useMutationAction();
   const projectId = notebook.scope.kind === "project" ? notebook.scope.projectId : undefined;
   const isWritingGuide = notebook.guideStatus === "writing";
 
@@ -79,10 +80,9 @@ export function NotebookChatPanel({
                     return;
                   }
 
-                  actions.addNote.mutate(noteFromReply(content), {
-                    onSuccess: () => toast.success("Saved to the notebook's notes"),
-                    onError: (error) =>
-                      toast.error(getErrorMessage(error, "That reply could not be saved")),
+                  void attempt("That reply could not be saved", async () => {
+                    await actions.addNote.mutateAsync(noteFromReply(content));
+                    toast.success("Saved to the notebook's notes");
                   });
                 },
                 requestOptions: {

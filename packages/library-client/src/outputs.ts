@@ -1,9 +1,7 @@
 import type {
   CouncilReview,
-  CouncilReviewListResponse,
   CreateOutputInput,
   DocumentMetadata,
-  ListPage,
   Output,
   OutputHistoryResponse,
   OutputShare,
@@ -15,9 +13,8 @@ import { readAttachmentFilename } from "@ngriffin_uk/polychat-utility-core";
 import { apiService } from "./api-service.js";
 import { readBoundedTextResponse, type BoundedTextResponse } from "./bounded-response.js";
 import { fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
 import { apiMediaUrl } from "./media-url.js";
-import { resource } from "./resource.js";
+import { requestApi } from "./openapi-client.js";
 
 async function getHeaders(): Promise<Record<string, string>> {
   return apiService.getHeaders();
@@ -30,10 +27,12 @@ export async function listOutputs(
     kind?: string;
   } = {},
 ): Promise<OutputSummary[]> {
-  const page = await resource<OutputSummary>("/outputs").list({
-    project_id: filters.projectId,
-    capability_id: filters.capabilityId,
-    kind: filters.kind,
+  const page = await requestApi("get", "/outputs", {
+    query: {
+      project_id: filters.projectId,
+      capability_id: filters.capabilityId,
+      kind: filters.kind,
+    },
   });
 
   return page.data;
@@ -44,39 +43,21 @@ export function getOutputContentUrl(outputId: string): string {
 }
 
 export async function getOutput(outputId: string): Promise<Output> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}`, {
-    method: "GET",
-    headers: await getHeaders(),
-  });
-
-  return returnFetchedData<Output>(response);
+  return requestApi("get", "/outputs/{output_id}", { path: { output_id: outputId } });
 }
 
 export async function getOutputHistory(outputId: string): Promise<OutputHistoryResponse> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}/revisions`, {
-    method: "GET",
-    headers: await getHeaders(),
-  });
-
-  return returnFetchedData<OutputHistoryResponse>(response);
+  return requestApi("get", "/outputs/{output_id}/revisions", { path: { output_id: outputId } });
 }
 
 export async function listOutputReviews(outputId: string): Promise<CouncilReview[]> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}/reviews`, {
-    method: "GET",
-    headers: await getHeaders(),
-  });
-
-  return (await returnFetchedData<CouncilReviewListResponse>(response)).data;
+  return (
+    await requestApi("get", "/outputs/{output_id}/reviews", { path: { output_id: outputId } })
+  ).data;
 }
 
 export async function requestOutputReview(outputId: string): Promise<CouncilReview> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}/reviews`, {
-    method: "POST",
-    headers: await getHeaders(),
-  });
-
-  return returnFetchedData<CouncilReview>(response);
+  return requestApi("post", "/outputs/{output_id}/reviews", { path: { output_id: outputId } });
 }
 
 export async function restoreOutputRevision(
@@ -84,69 +65,48 @@ export async function restoreOutputRevision(
   revision: number,
   expectedRevision: number,
 ): Promise<Output> {
-  const response = await fetchApiOrThrow(
-    `/outputs/${encodeURIComponent(outputId)}/revisions/${revision}/restore`,
-    {
-      method: "POST",
-      headers: await getHeaders(),
-      body: { expectedRevision },
-    },
-  );
-
-  return returnFetchedData<Output>(response);
+  return requestApi("post", "/outputs/{output_id}/revisions/{revision_id}/restore", {
+    path: { output_id: outputId, revision_id: revision },
+    body: { expectedRevision },
+  });
 }
 
 export async function createOutput(input: CreateOutputInput): Promise<Output> {
-  const response = await fetchApiOrThrow("/outputs", {
-    method: "POST",
-    headers: await getHeaders(),
-    body: input,
-  });
-
-  return returnFetchedData<Output>(response);
+  return requestApi("post", "/outputs", { body: input });
 }
 
 export async function updateOutput(
   outputId: string,
   updates: { content?: Record<string, unknown>; title?: string; expectedRevision: number },
 ): Promise<Output> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}`, {
-    method: "PATCH",
-    headers: await getHeaders(),
+  return requestApi("patch", "/outputs/{output_id}", {
+    path: { output_id: outputId },
     body: updates,
   });
-
-  return returnFetchedData<Output>(response);
 }
 
 export async function deleteOutput(outputId: string): Promise<void> {
-  await resource<Output>("/outputs").delete(outputId);
+  await requestApi("delete", "/outputs/{output_id}", { path: { output_id: outputId } });
 }
 
 export async function formatOutputDocument(
   outputId: string,
   prompt?: string,
 ): Promise<{ body: string; sourceRevision: number }> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}/format`, {
-    method: "POST",
-    headers: await getHeaders(),
+  return requestApi("post", "/outputs/{output_id}/format", {
+    path: { output_id: outputId },
     body: prompt ? { prompt } : {},
   });
-
-  return returnFetchedData<{ body: string; sourceRevision: number }>(response);
 }
 
 export async function describeOutputDocument(
   outputId: string,
   expectedRevision: number,
 ): Promise<{ metadata: DocumentMetadata }> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}/describe`, {
-    method: "POST",
-    headers: await getHeaders(),
+  return requestApi("post", "/outputs/{output_id}/describe", {
+    path: { output_id: outputId },
     body: { expectedRevision },
   });
-
-  return returnFetchedData<{ metadata: DocumentMetadata }>(response);
 }
 
 export async function exportOutputContent(
@@ -179,38 +139,23 @@ export async function createOutputShare(
   outputId: string,
   expiresAt?: string | null,
 ): Promise<{ share: OutputShare; token: string }> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}/shares`, {
-    method: "POST",
-    headers: await getHeaders(),
+  return requestApi("post", "/outputs/{output_id}/shares", {
+    path: { output_id: outputId },
     body: { expiresAt },
   });
-
-  return returnFetchedData<{ share: OutputShare; token: string }>(response);
 }
 
 export async function listOutputShares(outputId: string): Promise<OutputShare[]> {
-  const response = await fetchApiOrThrow(`/outputs/${encodeURIComponent(outputId)}/shares`, {
-    method: "GET",
-    headers: await getHeaders(),
-  });
-
-  return (await returnFetchedData<ListPage<OutputShare>>(response)).data;
+  return (await requestApi("get", "/outputs/{output_id}/shares", { path: { output_id: outputId } }))
+    .data;
 }
 
 export async function revokeOutputShare(outputId: string, shareId: string): Promise<void> {
-  await fetchApiOrThrow(
-    `/outputs/${encodeURIComponent(outputId)}/shares/${encodeURIComponent(shareId)}`,
-    {
-      method: "DELETE",
-      headers: await getHeaders(),
-    },
-  );
+  await requestApi("delete", "/outputs/{output_id}/shares/{share_id}", {
+    path: { output_id: outputId, share_id: shareId },
+  });
 }
 
 export async function getSharedOutput(token: string): Promise<SharedOutput> {
-  const response = await fetchApiOrThrow(`/outputs/shared/${encodeURIComponent(token)}`, {
-    method: "GET",
-  });
-
-  return returnFetchedData<SharedOutput>(response);
+  return requestApi("get", "/outputs/shared/{token}", { path: { token } });
 }

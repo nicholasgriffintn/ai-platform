@@ -23,7 +23,7 @@ import { ConversationManager } from "./manager";
 
 interface ReactionTarget {
   conversationId: string;
-  message: Message;
+  message: Message & { id: string };
 }
 
 interface ReactionWrite {
@@ -81,7 +81,7 @@ export async function readReactionTarget(
     throw new AssistantError("Item not found", ErrorType.NOT_FOUND, 404);
   }
 
-  return { conversationId, message };
+  return { conversationId, message: { ...message, id: itemId } };
 }
 
 export async function reactToConversationItem(

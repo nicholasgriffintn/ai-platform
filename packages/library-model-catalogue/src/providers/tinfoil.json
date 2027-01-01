@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.tinfoil.sh"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.tinfoil.sh"
+    }
+  }
+}

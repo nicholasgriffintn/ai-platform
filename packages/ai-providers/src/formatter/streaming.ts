@@ -107,6 +107,17 @@ export class StreamingFormatter {
       };
     }
 
+    if (data.delta?.reasoningContent?.text) {
+      return data.delta.reasoningContent.text;
+    }
+
+    if (data.delta?.reasoningContent?.signature) {
+      return {
+        type: "signature",
+        signature: data.delta.reasoningContent.signature,
+      };
+    }
+
     if (data.choices?.[0]?.delta?.reasoning_content !== undefined) {
       return data.choices[0].delta.reasoning_content || "";
     }
@@ -303,6 +314,16 @@ export class StreamingFormatter {
     }
 
     return null;
+  }
+
+  static readStoppedBlockIndex(data: any, currentEventType = ""): number | undefined {
+    if (currentEventType === "content_block_stop") {
+      return data.index;
+    }
+
+    return data.start === undefined && data.delta === undefined
+      ? data.contentBlockIndex
+      : undefined;
   }
 
   static isCompletionIndicated(data: any): boolean {

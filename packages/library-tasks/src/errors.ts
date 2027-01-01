@@ -4,8 +4,7 @@ export type TaskErrorCode =
   | "forbidden_transition"
   | "unknown_handler"
   | "duplicate_handler"
-  | "invalid_payload"
-  | "final_failure";
+  | "invalid_payload";
 
 export class TaskError extends Error {
   readonly code: TaskErrorCode;
@@ -30,12 +29,6 @@ export function leaseBusyError(taskId: string, expiresAt: string): TaskError {
 
 export function ownershipLostError(taskId: string): TaskError {
   return new TaskError("ownership_lost", `Task ${taskId} is no longer owned by this execution`, {
-    taskId,
-  });
-}
-
-export function finalFailureError(taskId: string, error: unknown): TaskError {
-  return new TaskError("final_failure", error instanceof Error ? error.message : String(error), {
     taskId,
   });
 }

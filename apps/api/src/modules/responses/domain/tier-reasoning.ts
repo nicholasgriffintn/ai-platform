@@ -2,10 +2,10 @@ import type { ReasoningEffort } from "@ngriffin_uk/polychat-schemas";
 
 import type { CoreChatOptions } from "~/types";
 
-export function applyTierReasoningEffort(
-  options: CoreChatOptions,
+export function applyTierReasoningEffort<TOptions extends CoreChatOptions>(
+  options: TOptions,
   tierEffort: ReasoningEffort | undefined,
-): CoreChatOptions {
+): TOptions {
   if (!tierEffort || options.reasoning_effort || options.reasoning?.effort) {
     return options;
   }

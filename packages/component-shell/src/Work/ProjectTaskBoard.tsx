@@ -10,6 +10,7 @@ import {
 } from "@ngriffin_uk/polychat-component-workspaces";
 import { isAuthenticationError } from "@ngriffin_uk/polychat-library-client";
 import {
+  useMutationAction,
   canManageWorkspace,
   getProjectBasePath,
   getProjectTaskPath,
@@ -48,6 +49,7 @@ export function ProjectTaskBoard({
   const [isImportOpen, setIsImportOpen] = useState(false);
   const navigate = useNavigate();
   const archiveProject = useArchiveProject();
+  const { attempt } = useMutationAction();
   const { projectQuery, workspaceQuery } = useWorkData();
   const { directory, team, leadTeammateId } = useWorkDirectory(workspaceId);
   const saveTemplate = useProjectTemplateSave(workspaceId, projectQuery.data ?? null);
@@ -87,7 +89,7 @@ export function ProjectTaskBoard({
       teammate.projectIds.includes(projectId),
   );
   const quickAdd = async (text: string) => {
-    try {
+    return attempt("Unable to add that task", async () => {
       const { task } = await create.mutateAsync({
         objective: text,
         ...(lead ? { owner: { type: "teammate" as const, id: lead.teammateId } } : {}),
@@ -98,13 +100,7 @@ export function ProjectTaskBoard({
       }
 
       toast.success(lead ? `Handed to ${lead.name}` : "Added to the backlog");
-
-      return true;
-    } catch (mutationError) {
-      toast.error(getErrorMessage(mutationError, "Unable to add that task"));
-
-      return false;
-    }
+    });
   };
 
   return (

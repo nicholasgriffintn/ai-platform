@@ -1,9 +1,10 @@
 import {
-  environmentSchema,
+  teammateComputerActionResponseSchema,
+  teammateComputerSchema,
+  teammateComputerTakeoverResponseSchema,
   type TeammateResponse,
   type CreateTeammateInput,
   type HireTeammateInput,
-  type ListPage,
   type SharedTeammateSummary,
   type UpdateTeammateInput,
   type TeammateConnectionGrant,
@@ -24,26 +25,22 @@ import {
   type SpendLedger,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, resource, withQuery, type ResourceQuery } from "../resource.js";
+import { actOnEnvironment, readEnvironmentOfKind } from "../environments.js";
+import { listApiItems, requestApi } from "../openapi-client.js";
 
-type MarketplacePage = ListPage<SharedTeammateSummary> & {
-  categories: string[];
-  tags: string[];
-};
-
-const teammates = resource<TeammateResponse>("/teammates");
-const contexts = resource<TeammateContext>("/teammates/contexts");
-const groups = resource<TeammateGroup>("/teammates/groups");
-const roster = resource<TeammateRosterEntry>("/teammates/roster");
-const memoryDocuments = resource<MemoryDocument>("/memory/documents");
-const MARKETPLACE_PATH = "/teammates/marketplace";
-const marketplace = resource<SharedTeammateSummary>(MARKETPLACE_PATH);
+export interface SharedTeammateFilters {
+  category?: string;
+  tags?: string[];
+  search?: string;
+  featured?: boolean;
+  limit?: number;
+  offset?: number;
+  sort_by?: "recent" | "popular" | "rating";
+  teammate_id?: string;
+}
 
 function toTeammatePayload(data: CreateTeammateInput | UpdateTeammateInput) {
-  const workspaceId = "workspace_id" in data ? data.workspace_id : undefined;
-
   return {
-    name: data.name,
     description: data.description,
     avatar_url: data.avatar_url || undefined,
     servers: data.servers,
@@ -57,85 +54,96 @@ function toTeammatePayload(data: CreateTeammateInput | UpdateTeammateInput) {
     mode: data.mode,
     kind: data.kind,
     workspace_default: data.workspace_default,
-    ...(workspaceId ? { workspace_id: workspaceId } : {}),
   };
 }
 
-function listMarketplace(query?: ResourceQuery): Promise<MarketplacePage> {
-  return requestJson<MarketplacePage>(withQuery(MARKETPLACE_PATH, query), "GET");
-}
-
-function environmentPath(contextId: string): string {
-  return `/environments/${encodeURIComponent(contextId)}`;
-}
-
-function computerActionsPath(contextId: string): string {
-  return withQuery(`${environmentPath(contextId)}/actions`, { kind: "teammate_computer" });
+function listMarketplace(query?: SharedTeammateFilters) {
+  return requestApi("get", "/teammates/marketplace", { query });
 }
 
 export class TeammateService {
   getTeammate(teammateId: string): Promise<TeammateResponse> {
-    return teammates.get(teammateId);
+    return requestApi("get", "/teammates/{teammate_id}", { path: { teammate_id: teammateId } });
   }
 
   listTeammateContexts(teammateId: string): Promise<TeammateContext[]> {
-    return teammates.sub<TeammateContext>(teammateId, "contexts").listAll();
+    return listApiItems("/teammates/{teammate_id}/contexts", { path: { teammate_id: teammateId } });
   }
 
   ensureTeammateContext(teammateId: string, scope: TeammateContextScope): Promise<TeammateContext> {
-    return teammates.sub<TeammateContext>(teammateId, "contexts").create({ scope });
+    return requestApi("post", "/teammates/{teammate_id}/contexts", {
+      path: { teammate_id: teammateId },
+      body: { scope },
+    });
   }
 
   updateTeammateContextAutonomy(
     contextId: string,
     autonomyLevel: TeammateAutonomyLevel,
   ): Promise<TeammateContext> {
-    return contexts.update(contextId, { autonomyLevel });
+    return requestApi("patch", "/teammates/contexts/{context_id}", {
+      path: { context_id: contextId },
+      body: { autonomyLevel },
+    });
   }
 
   updateTeammateContextStatus(
     contextId: string,
     status: TeammateContextStatus,
   ): Promise<TeammateContext> {
-    return contexts.update(contextId, { status });
+    return requestApi("patch", "/teammates/contexts/{context_id}", {
+      path: { context_id: contextId },
+      body: { status },
+    });
   }
 
   updateTeammateContextPause(
     contextId: string,
     pausedUntil: string | null,
   ): Promise<TeammateContext> {
-    return contexts.update(contextId, { pausedUntil });
+    return requestApi("patch", "/teammates/contexts/{context_id}", {
+      path: { context_id: contextId },
+      body: { pausedUntil },
+    });
   }
 
   updateTeammateContextBudget(
     contextId: string,
     monthlyCreditCapMicros: number | null,
   ): Promise<TeammateContext> {
-    return contexts.update(contextId, { monthlyCreditCapMicros });
+    return requestApi("patch", "/teammates/contexts/{context_id}", {
+      path: { context_id: contextId },
+      body: { monthlyCreditCapMicros },
+    });
   }
 
   getTeammateContextSpend(contextId: string): Promise<SpendLedger> {
-    return contexts.singleton<SpendLedger>(contextId, "spend").get();
+    return requestApi("get", "/teammates/contexts/{context_id}/spend", {
+      path: { context_id: contextId },
+    });
   }
 
   listTeammateConnectionGrants(contextId: string): Promise<TeammateConnectionGrantListResponse> {
-    return contexts.singleton<TeammateConnectionGrantListResponse>(contextId, "connections").get();
+    return requestApi("get", "/teammates/contexts/{context_id}/connections", {
+      path: { context_id: contextId },
+    });
   }
 
   upsertTeammateConnectionGrant(
     contextId: string,
     input: UpsertTeammateConnectionGrant,
   ): Promise<TeammateConnectionGrant> {
-    return requestJson<TeammateConnectionGrant>(
-      contexts.singleton(contextId, "connections").path,
-      "PATCH",
-      input,
-    );
+    return requestApi("patch", "/teammates/contexts/{context_id}/connections", {
+      path: { context_id: contextId },
+      body: input,
+    });
   }
 
   async getTeammateContextMemory(contextId: string): Promise<MemoryDocument> {
-    const page = await memoryDocuments.list({ teammate_context_id: contextId });
-    const [document] = page.data;
+    const page = await requestApi("get", "/memory/documents", {
+      query: { teammate_context_id: contextId },
+    });
+    const document = page.data.find((candidate) => "content" in candidate);
 
     if (!document) {
       throw new Error("Failed to load teammate memory");
@@ -150,68 +158,53 @@ export class TeammateService {
   ): Promise<MemoryDocument> {
     const current = await this.getTeammateContextMemory(contextId);
 
-    return requestJson<MemoryDocument>(
-      withQuery(`${memoryDocuments.path}/${encodeURIComponent(current.name)}`, {
+    return requestApi("patch", "/memory/documents/{document_id}", {
+      path: { document_id: current.name },
+      query: {
         teammate_context_id: contextId,
-      }),
-      "PATCH",
-      input,
-    );
+      },
+      body: input,
+    });
   }
 
   async getTeammateComputer(contextId: string): Promise<TeammateComputer> {
-    const environment = environmentSchema.parse(
-      await requestJson<unknown>(
-        withQuery(environmentPath(contextId), { kind: "teammate_computer" }),
-        "GET",
+    return (await readEnvironmentOfKind("teammate_computer", contextId)).detail;
+  }
+
+  async performTeammateComputerAction(contextId: string, action: TeammateComputerAction) {
+    return teammateComputerActionResponseSchema.parse(
+      await actOnEnvironment(contextId, action, "teammate_computer"),
+    );
+  }
+
+  async takeOverTeammateComputer(contextId: string, recordTeaching = false) {
+    return teammateComputerTakeoverResponseSchema.parse(
+      await actOnEnvironment(
+        contextId,
+        { action: "takeover", record_teaching: recordTeaching },
+        "teammate_computer",
       ),
     );
-
-    if (environment.kind !== "teammate_computer") {
-      throw new Error("Failed to load teammate computer");
-    }
-
-    return environment.detail;
   }
 
-  performTeammateComputerAction(contextId: string, action: TeammateComputerAction) {
-    return requestJson<{
-      computer: TeammateComputer;
-      observation?: Record<string, unknown>;
-    }>(computerActionsPath(contextId), "POST", action);
+  async viewTeammateComputer(contextId: string) {
+    return teammateComputerTakeoverResponseSchema.parse(
+      await actOnEnvironment(contextId, { action: "view" }, "teammate_computer"),
+    );
   }
 
-  takeOverTeammateComputer(contextId: string, recordTeaching = false) {
-    return requestJson<{
-      computer: TeammateComputer;
-      screenUrl: string;
-      expiresAt: string;
-      recordingId?: string;
-    }>(computerActionsPath(contextId), "POST", {
-      action: "takeover",
-      record_teaching: recordTeaching,
-    });
-  }
-
-  viewTeammateComputer(contextId: string) {
-    return requestJson<{
-      computer: TeammateComputer;
-      screenUrl: string;
-      expiresAt: string;
-      recordingId?: string;
-    }>(computerActionsPath(contextId), "POST", { action: "view" });
-  }
-
-  releaseTeammateComputer(contextId: string, fence: number): Promise<TeammateComputer> {
-    return requestJson<TeammateComputer>(computerActionsPath(contextId), "POST", {
-      action: "release",
-      fence,
-    });
+  async releaseTeammateComputer(contextId: string, fence: number): Promise<TeammateComputer> {
+    return teammateComputerSchema.parse(
+      await actOnEnvironment(contextId, { action: "release", fence }, "teammate_computer"),
+    );
   }
 
   publishTeammateToWorkspace(teammateId: string, workspaceId: string): Promise<TeammateResponse> {
-    return teammates.action<TeammateResponse>(teammateId, "publish", {
-      workspace_id: workspaceId,
+    return requestApi("post", "/teammates/{teammate_id}/publish", {
+      path: { teammate_id: teammateId },
+      body: {
+        workspace_id: workspaceId,
+      },
     });
   }
 
@@ -219,77 +212,30 @@ export class TeammateService {
     teammateId: string,
     input: RecordTeammateFeedbackInput,
   ): Promise<void> {
-    await teammates.action<unknown>(teammateId, "feedback", input);
+    await requestApi("post", "/teammates/{teammate_id}/feedback", {
+      path: { teammate_id: teammateId },
+      body: input,
+    });
   }
 
   listTeammates(): Promise<TeammateResponse[]> {
-    return teammates.listAll();
+    return listApiItems("/teammates");
   }
 
   listTeammateGroups(): Promise<TeammateGroup[]> {
-    return groups.listAll();
+    return listApiItems("/teammates/groups");
   }
 
   listTeammateRoster(): Promise<TeammateRosterEntry[]> {
-    return roster.listAll();
+    return listApiItems("/teammates/roster");
   }
 
   createTeammateGroup(input: CreateTeammateGroupInput): Promise<TeammateGroup> {
-    return groups.create(input);
+    return requestApi("post", "/teammates/groups", { body: input });
   }
 
-  async listSharedTeammates({
-    category,
-    tags,
-    search,
-    featured,
-    limit,
-    offset,
-    sort_by,
-  }: {
-    category?: string;
-    tags?: string[];
-    search?: string;
-    featured?: boolean;
-    limit?: number;
-    offset?: number;
-    sort_by?: string;
-  } = {}): Promise<SharedTeammateSummary[]> {
-    const params = new URLSearchParams();
-
-    if (category) {
-      params.append("category", category);
-    }
-
-    tags?.forEach((tag) => params.append("tags", tag));
-
-    if (search) {
-      params.append("search", search);
-    }
-
-    if (featured !== undefined) {
-      params.append("featured", String(featured));
-    }
-
-    if (limit !== undefined) {
-      params.append("limit", String(limit));
-    }
-
-    if (offset !== undefined) {
-      params.append("offset", String(offset));
-    }
-
-    if (sort_by) {
-      params.append("sort_by", sort_by);
-    }
-
-    const queryString = params.toString();
-    const page = await requestJson<MarketplacePage>(
-      queryString ? `${MARKETPLACE_PATH}?${queryString}` : MARKETPLACE_PATH,
-      "GET",
-    );
-
-    return page.data;
+  async listSharedTeammates(filters: SharedTeammateFilters = {}): Promise<SharedTeammateSummary[]> {
+    return (await listMarketplace(filters)).data;
   }
 
   async listFeaturedSharedTeammates(limit = 10): Promise<SharedTeammateSummary[]> {
@@ -297,11 +243,9 @@ export class TeammateService {
   }
 
   installSharedTeammate(sharedTeammateId: string): Promise<unknown> {
-    return requestJson<unknown>(
-      `/teammates/marketplace/${encodeURIComponent(sharedTeammateId)}/installation`,
-      "POST",
-      {},
-    );
+    return requestApi("post", "/teammates/marketplace/{listing_id}/installation", {
+      path: { listing_id: sharedTeammateId },
+    });
   }
 
   async getSharedTeammateListingForTeammate(
@@ -318,41 +262,56 @@ export class TeammateService {
     category?: string | null,
     tags?: string[] | null,
   ): Promise<unknown> {
-    return marketplace.create({
-      agent_id: teammateId,
-      name,
-      description,
-      avatar_url: avatarUrl,
-      category,
-      tags,
+    return requestApi("post", "/teammates/marketplace", {
+      body: {
+        agent_id: teammateId,
+        name,
+        description: description ?? undefined,
+        avatar_url: avatarUrl ?? undefined,
+        category: category ?? undefined,
+        tags: tags ?? undefined,
+      },
     });
   }
 
   unshareTeammate(sharedTeammateId: string): Promise<void> {
-    return marketplace.delete(sharedTeammateId);
+    return requestApi("delete", "/teammates/marketplace/{listing_id}", {
+      path: { listing_id: sharedTeammateId },
+    }).then(() => undefined);
   }
 
   async getSharedCategories(): Promise<string[]> {
-    return (await listMarketplace({ limit: 1 })).categories;
+    return (await listMarketplace({ limit: 1 })).categories ?? [];
   }
 
   async getSharedTags(): Promise<string[]> {
-    return (await listMarketplace({ limit: 1 })).tags;
+    return (await listMarketplace({ limit: 1 })).tags ?? [];
   }
 
   createTeammate(data: CreateTeammateInput): Promise<TeammateResponse> {
-    return teammates.create(toTeammatePayload(data));
+    return requestApi("post", "/teammates", {
+      body: {
+        ...toTeammatePayload(data),
+        name: data.name,
+        workspace_id: data.workspace_id || undefined,
+      },
+    });
   }
 
   hireTeammate(data: HireTeammateInput): Promise<TeammateResponse> {
-    return teammates.collectionAction<TeammateResponse>("hire", data);
+    return requestApi("post", "/teammates/hire", { body: data });
   }
 
   updateTeammate(teammateId: string, data: UpdateTeammateInput): Promise<TeammateResponse> {
-    return teammates.update(teammateId, toTeammatePayload(data));
+    return requestApi("patch", "/teammates/{teammate_id}", {
+      path: { teammate_id: teammateId },
+      body: { ...toTeammatePayload(data), name: data.name },
+    });
   }
 
   deleteTeammate(teammateId: string): Promise<void> {
-    return teammates.delete(teammateId);
+    return requestApi("delete", "/teammates/{teammate_id}", {
+      path: { teammate_id: teammateId },
+    }).then(() => undefined);
   }
 }

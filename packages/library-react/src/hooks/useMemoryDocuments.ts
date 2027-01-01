@@ -15,31 +15,32 @@ import type {
   MemoryImportResponse,
   UpdateMemoryDocumentInput,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 
 export const MEMORY_DOCUMENT_QUERY_KEY = "memory-documents";
 
-export function useMemoryDocuments(projectId?: string) {
-  const queryClient = useQueryClient();
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: [MEMORY_DOCUMENT_QUERY_KEY, projectId] });
-
-  const documentsQuery = useQuery({
+export const memoryDocumentsQueryOptions = (projectId?: string) =>
+  queryOptions({
     queryKey: [MEMORY_DOCUMENT_QUERY_KEY, projectId],
     queryFn: async (): Promise<MemoryDocumentSummary[]> => await listMemoryDocuments(projectId),
     staleTime: 1000 * 30,
   });
 
+export function useMemoryDocuments(projectId?: string) {
+  const invalidateKeys = [[MEMORY_DOCUMENT_QUERY_KEY, projectId]];
+
+  const documentsQuery = useQuery(memoryDocumentsQueryOptions(projectId));
+
   const create = useMutation<MemoryDocument, Error, CreateMemoryDocumentInput>({
     mutationFn: (input) => createMemoryDocument(input),
-    onSuccess: invalidate,
+    meta: { invalidates: invalidateKeys, awaitInvalidation: true },
   });
 
   const update = useUpdateMemoryDocument(projectId);
 
   const remove = useMutation<void, Error, string>({
     mutationFn: (name) => deleteMemoryDocument(name, projectId),
-    onSuccess: invalidate,
+    meta: { invalidates: invalidateKeys, awaitInvalidation: true },
   });
 
   const documents: MemoryDocumentSummary[] = documentsQuery.data ?? [];
@@ -55,27 +56,31 @@ export function useMemoryDocuments(projectId?: string) {
 }
 
 export function useUpdateMemoryDocument(projectId?: string) {
-  const queryClient = useQueryClient();
-
   return useMutation<MemoryDocument, Error, { name: string; input: UpdateMemoryDocumentInput }>({
     mutationFn: ({ name, input }) => updateMemoryDocument(name, input),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: [MEMORY_DOCUMENT_QUERY_KEY, projectId] }),
+    meta: { invalidates: [[MEMORY_DOCUMENT_QUERY_KEY, projectId]], awaitInvalidation: true },
   });
 }
 
-export function useMemoryDocument(name: string | undefined, projectId?: string) {
-  return useQuery<MemoryDocument>({
+export const memoryDocumentQueryOptions = (name: string | undefined, projectId?: string) =>
+  queryOptions<MemoryDocument>({
     queryKey: [MEMORY_DOCUMENT_QUERY_KEY, projectId, name],
     queryFn: () => fetchMemoryDocument(name ?? "", projectId),
-    enabled: Boolean(name),
   });
+
+export function useMemoryDocument(name: string | undefined, projectId?: string) {
+  return useQuery({ ...memoryDocumentQueryOptions(name, projectId), enabled: Boolean(name) });
 }
+
+export const memoryDocumentRevisionsQueryOptions = (name: string | undefined, projectId?: string) =>
+  queryOptions({
+    queryKey: [MEMORY_DOCUMENT_QUERY_KEY, projectId, name, "revisions"],
+    queryFn: () => listMemoryDocumentRevisions(name ?? "", projectId),
+  });
 
 export function useMemoryDocumentRevisions(name: string | undefined, projectId?: string) {
   return useQuery({
-    queryKey: [MEMORY_DOCUMENT_QUERY_KEY, projectId, name, "revisions"],
-    queryFn: () => listMemoryDocumentRevisions(name ?? "", projectId),
+    ...memoryDocumentRevisionsQueryOptions(name, projectId),
     enabled: Boolean(name),
   });
 }
@@ -83,5 +88,6 @@ export function useMemoryDocumentRevisions(name: string | undefined, projectId?:
 export function useImportMemory() {
   return useMutation<MemoryImportResponse, Error, CreateMemoryImportInput>({
     mutationFn: (input) => importMemory(input),
+    meta: { errorToast: "Could not start the import" },
   });
 }

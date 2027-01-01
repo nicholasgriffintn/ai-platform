@@ -41,7 +41,7 @@ function resolveStatus(providerResponse: Record<string, unknown>): SourceStatus 
   const rawStatus =
     typeof providerResponse.status === "string" ? providerResponse.status.toLowerCase() : "";
 
-  if (["failed", "error", "canceled", "cancelled"].includes(rawStatus)) {
+  if (["failed", "error", "canceled", "cancelled", "aborted"].includes(rawStatus)) {
     return "failed";
   }
 

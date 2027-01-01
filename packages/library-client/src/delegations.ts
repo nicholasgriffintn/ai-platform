@@ -1,26 +1,27 @@
 import type { ConversationHandle, DelegationListResponse } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, resource } from "./resource.js";
-
-const conversations = resource<unknown>("/conversations");
+import { listApiItems, requestApi } from "./openapi-client.js";
 
 export function listConversationDelegations(
   conversationId: string,
 ): Promise<DelegationListResponse> {
-  return requestJson<DelegationListResponse>(
-    conversations.sub<unknown>(conversationId, "delegations").path,
-    "GET",
-  );
+  return requestApi("get", "/conversations/{conversation_id}/delegations", {
+    path: { conversation_id: conversationId },
+  });
 }
 
 export async function cancelConversationDelegations(conversationId: string): Promise<void> {
-  await conversations.sub<unknown>(conversationId, "delegations").collectionAction("cancel");
+  await requestApi("post", "/conversations/{conversation_id}/delegations/cancel", {
+    path: { conversation_id: conversationId },
+  });
 }
 
 export function listConversationHandles(): Promise<ConversationHandle[]> {
-  return resource<ConversationHandle>("/conversations/handles").listAll();
+  return listApiItems("/conversations/handles");
 }
 
 export function revokeConversationHandle(handleId: string): Promise<void> {
-  return resource<ConversationHandle>("/conversations/handles").delete(handleId);
+  return requestApi("delete", "/conversations/handles/{handle_id}", {
+    path: { handle_id: handleId },
+  }).then(() => undefined);
 }

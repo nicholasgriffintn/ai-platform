@@ -82,9 +82,7 @@ export async function* readProviderTextStream(
         throw new AssistantError(pendingError, ErrorType.PROVIDER_ERROR);
       }
 
-      while (deltas.length > 0) {
-        yield deltas.shift();
-      }
+      yield* deltas.splice(0);
     }
 
     parser.finish();
@@ -93,9 +91,7 @@ export async function* readProviderTextStream(
       throw new AssistantError(pendingError, ErrorType.PROVIDER_ERROR);
     }
 
-    while (deltas.length > 0) {
-      yield deltas.shift();
-    }
+    yield* deltas.splice(0);
   } finally {
     reader.releaseLock();
   }

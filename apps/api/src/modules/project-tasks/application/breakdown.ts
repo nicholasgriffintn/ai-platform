@@ -192,7 +192,7 @@ export async function acceptTaskBreakdown(
         objective: item.objective,
         priority: item.priority,
         parentTaskId: task.id,
-        dependsOnTaskIds: item.dependsOn.map((key) => taskIds[key]).filter(Boolean),
+        dependsOnTaskIds: item.dependsOn.flatMap((key) => taskIds[key] ?? []),
         ...(item.owner ? { owner: item.owner } : {}),
       });
 

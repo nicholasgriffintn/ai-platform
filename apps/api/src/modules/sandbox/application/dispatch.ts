@@ -13,6 +13,7 @@ import {
   type SandboxRunData,
   type SandboxRunEvent,
   type SandboxRunStatus,
+  SANDBOX_TIMEOUT_DEFAULT_SECONDS,
 } from "@ngriffin_uk/polychat-schemas";
 import { getErrorMessage, readServerSentEvents } from "@ngriffin_uk/polychat-utility-core";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
@@ -457,7 +458,8 @@ async function executeClaimedRun(params: {
     installationId: message.payload.installationId,
     repo: message.payload.repo,
     runId: message.runId,
-    timeoutSeconds: message.payload.timeoutSeconds ?? runData.timeoutSeconds,
+    timeoutSeconds:
+      message.payload.timeoutSeconds ?? runData.timeoutSeconds ?? SANDBOX_TIMEOUT_DEFAULT_SECONDS,
     userId: user.id,
   });
   const sandboxProvider = providerLibrary.resolve("sandbox", executionProvider, {

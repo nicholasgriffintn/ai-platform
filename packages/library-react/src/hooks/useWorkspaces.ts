@@ -25,8 +25,15 @@ import type {
   WorkspaceDetail,
   WorkspaceSummary,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  queryOptions,
+} from "@tanstack/react-query";
 
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { requireProjectRouteScope } from "../lib/work/project-route-scope.js";
 
 export const WORKSPACES_QUERY_KEY = ["workspaces"] as const;
@@ -172,42 +179,54 @@ function removeProjectFromCaches(queryClient: QueryClient, workspaceId: string, 
   });
 }
 
+export const workspacesQueryOptions = () =>
+  queryOptions({
+    queryKey: WORKSPACES_QUERY_KEY,
+    queryFn: listWorkspaces,
+    staleTime: WORK_QUERY_STALE_TIME,
+    gcTime: WORK_QUERY_GC_TIME,
+  });
+
 export function useWorkspaces() {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
   const isPro = useChatStore((state) => state.isPro);
 
-  return useQuery({
-    queryKey: WORKSPACES_QUERY_KEY,
-    queryFn: listWorkspaces,
-    enabled: isAuthenticated && isPro,
+  return useQuery({ ...workspacesQueryOptions(), enabled: isAuthenticated && isPro });
+}
+
+export const workspaceQueryOptions = (workspaceId?: string) =>
+  queryOptions({
+    queryKey: workspaceQueryKey(workspaceId ?? ""),
+    queryFn: () => getWorkspace(workspaceId!),
     staleTime: WORK_QUERY_STALE_TIME,
     gcTime: WORK_QUERY_GC_TIME,
   });
-}
 
 export function useWorkspace(workspaceId?: string) {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
   const isPro = useChatStore((state) => state.isPro);
 
   return useQuery({
-    queryKey: workspaceQueryKey(workspaceId ?? ""),
-    queryFn: () => getWorkspace(workspaceId!),
+    ...workspaceQueryOptions(workspaceId),
     enabled: Boolean(workspaceId) && isAuthenticated && isPro,
+  });
+}
+
+export const projectQueryOptions = (projectId?: string, workspaceId?: string) =>
+  queryOptions({
+    queryKey: [...projectQueryKey(projectId ?? ""), workspaceId],
+    queryFn: async () => requireProjectRouteScope(await getProject(projectId!), workspaceId),
     staleTime: WORK_QUERY_STALE_TIME,
     gcTime: WORK_QUERY_GC_TIME,
   });
-}
 
 export function useProject(projectId?: string, workspaceId?: string) {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
   const isPro = useChatStore((state) => state.isPro);
 
   return useQuery({
-    queryKey: [...projectQueryKey(projectId ?? ""), workspaceId],
-    queryFn: async () => requireProjectRouteScope(await getProject(projectId!), workspaceId),
+    ...projectQueryOptions(projectId, workspaceId),
     enabled: Boolean(projectId) && isAuthenticated && isPro,
-    staleTime: WORK_QUERY_STALE_TIME,
-    gcTime: WORK_QUERY_GC_TIME,
   });
 }
 
@@ -246,22 +265,24 @@ export function useUpdateProject() {
 }
 
 export function useProjectEnvironmentCacheAction() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      projectId,
-      input,
-    }: {
-      projectId: string;
-      input: SandboxEnvironmentCacheAction;
-    }) => updateProjectEnvironmentCache(projectId, input),
-    onSuccess: (_, { projectId }) => {
-      void queryClient.invalidateQueries({ queryKey: projectQueryKey(projectId) });
-      void queryClient.invalidateQueries({ queryKey: ["workspace"] });
-      void queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
-    },
-  });
+  return useMutation(
+    typedMutationOptions({
+      mutationFn: ({
+        projectId,
+        input,
+      }: {
+        projectId: string;
+        input: SandboxEnvironmentCacheAction;
+      }) => updateProjectEnvironmentCache(projectId, input),
+      meta: {
+        invalidates: ({ projectId }) => [
+          projectQueryKey(projectId),
+          ["workspace"],
+          WORKSPACES_QUERY_KEY,
+        ],
+      },
+    }),
+  );
 }
 
 export function useArchiveProject() {
@@ -276,30 +297,34 @@ export function useArchiveProject() {
 }
 
 export function useInviteWorkspaceMember() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({
-      workspaceId,
-      input,
-    }: {
-      workspaceId: string;
-      input: CreateWorkspaceInvitationInput;
-    }) => inviteWorkspaceMember(workspaceId, input),
-    onSuccess: (_, variables) =>
-      queryClient.invalidateQueries({ queryKey: workspaceQueryKey(variables.workspaceId) }),
-  });
+  return useMutation(
+    typedMutationOptions({
+      mutationFn: ({
+        workspaceId,
+        input,
+      }: {
+        workspaceId: string;
+        input: CreateWorkspaceInvitationInput;
+      }) => inviteWorkspaceMember(workspaceId, input),
+      meta: {
+        invalidates: (variables) => [workspaceQueryKey(variables.workspaceId)],
+        awaitInvalidation: true,
+      },
+    }),
+  );
 }
 
 export function useRevokeWorkspaceInvitation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ workspaceId, invitationId }: { workspaceId: string; invitationId: string }) =>
-      revokeWorkspaceInvitation(workspaceId, invitationId),
-    onSuccess: (_, variables) =>
-      queryClient.invalidateQueries({ queryKey: workspaceQueryKey(variables.workspaceId) }),
-  });
+  return useMutation(
+    typedMutationOptions({
+      mutationFn: ({ workspaceId, invitationId }: { workspaceId: string; invitationId: string }) =>
+        revokeWorkspaceInvitation(workspaceId, invitationId),
+      meta: {
+        invalidates: (variables) => [workspaceQueryKey(variables.workspaceId)],
+        awaitInvalidation: true,
+      },
+    }),
+  );
 }
 
 export function useAcceptWorkspaceInvitation() {

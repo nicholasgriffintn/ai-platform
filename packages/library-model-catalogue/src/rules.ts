@@ -39,19 +39,33 @@ const acceptsInput = (modality: ModelModality) => (model: ModelConfigItem) =>
   model.modalities?.input.includes(modality);
 
 const isClaude = (model: ModelConfigItem) => /claude/i.test(modelLabel(model));
+const isClaude5 = (model: ModelConfigItem) =>
+  isClaude(model) && /claude-(opus|sonnet|haiku|fable|mythos)-5/i.test(modelLabel(model));
+const isGpt6 = (model: ModelConfigItem) => /gpt-6/i.test(modelLabel(model));
+const isGemini4 = (model: ModelConfigItem) =>
+  /gemini-4|gemini-helium|gemini-carbon|gemini-neon|gemini-hydrogen/i.test(modelLabel(model));
 
 export const MODEL_RULES: readonly ModelRule[] = [
   outputRule(/rerank/i, "reranking"),
-  outputRule(/embed|\bbge-|\bvoyage-/i, "embedding"),
+  outputRule(/embed|\bbge-|\bvoyage-|clipstral/i, "embedding"),
   outputRule(/guard/i, "guardrails"),
+  outputRule(/transcri|whisper/i, "transcription"),
   {
-    applies: (model) => isClaude(model) && hasEffort(model, ["xhigh", "max"]),
+    applies: (model) => isClaude5(model),
+    values: (model) => ({
+      reasoningConfig: { ...model.reasoningConfig, thinkingApi: "adaptive" },
+      supportsTemperature: false,
+      supportsTopP: false,
+    }),
+  },
+  {
+    applies: (model) => isClaude(model) && !isClaude5(model) && hasEffort(model, ["xhigh", "max"]),
     values: (model) => ({
       reasoningConfig: { ...model.reasoningConfig, thinkingApi: "adaptive" },
     }),
   },
   {
-    applies: (model) => isClaude(model) && hasEffort(model, ["thinking"]),
+    applies: (model) => isClaude(model) && !isClaude5(model) && hasEffort(model, ["thinking"]),
     values: (model) => ({
       reasoningConfig: { ...model.reasoningConfig, thinkingApi: "budget" },
     }),
@@ -59,6 +73,19 @@ export const MODEL_RULES: readonly ModelRule[] = [
   {
     applies: (model) => isClaude(model) && hasEffort(model, ["xhigh"]),
     values: () => ({ supportsTemperature: false }),
+  },
+  {
+    applies: (model) => isGpt6(model),
+    values: () => ({
+      requiresResponsesApi: true,
+    }),
+  },
+  {
+    applies: (model) => isGemini4(model),
+    values: () => ({
+      supportsPromptCaching: true,
+      supportsPromptCacheOptions: false,
+    }),
   },
   {
     applies: (model) => model.supportsTemperature === false,
@@ -81,6 +108,7 @@ export const STRENGTH_RULES: readonly ModelRule[] = [
   strengthRule("search", (model) => model.supportsSearchGrounding),
   strengthRule("research", (model) => model.supportsWebFetch),
   strengthRule("coding", (model) => model.supportsCodeExecution),
+  strengthRule("agents", (model) => model.supportsMcp || model.supportsComputerUse),
 ];
 
 export function applyModelRules(

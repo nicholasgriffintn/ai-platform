@@ -38,6 +38,7 @@ import {
 import {
   createChatRunReceiptStream,
   createChatTurnStream,
+  type CreateChatTurnStreamParams,
 } from "~/modules/responses/application/engine/core/chat-stream";
 import { createChatExecutionRequest } from "~/modules/responses/application/engine/core/execution-request";
 import { createModelEnsembleStream } from "~/modules/responses/application/engine/core/model-ensemble";
@@ -67,7 +68,7 @@ import {
 import { createPartialCheckpointSink } from "~/modules/responses/application/runs/partial-checkpoint";
 import { applyTierReasoningEffort } from "~/modules/responses/domain/tier-reasoning";
 import { releaseTeammateComputerAgentLease } from "~/modules/teammates/application/computers";
-import type { ChatMode, CoreChatOptions, Message } from "~/types";
+import type { ChatMode, ChatTurnOptions, Message } from "~/types";
 
 const logger = getLogger({ prefix: "services/chat/core/ChatOrchestrator" });
 
@@ -92,7 +93,7 @@ export class ChatOrchestrator {
     this.preparer = new RequestPreparer(env);
   }
 
-  private async holdThreadForTurn(options: CoreChatOptions): Promise<ThreadLease | undefined> {
+  private async holdThreadForTurn(options: ChatTurnOptions): Promise<ThreadLease | undefined> {
     if (!options.completion_id || options.store === false) {
       return undefined;
     }
@@ -119,18 +120,18 @@ export class ChatOrchestrator {
   }
 
   private resolveGoalFinishGate(
-    chatOptions: CoreChatOptions,
+    chatOptions: ChatTurnOptions,
     currentMode: ChatMode,
     conversationManager: ConversationManager,
     goal: Goal | null | undefined,
   ) {
-    const user = chatOptions.context?.user;
+    const { context } = chatOptions;
 
-    if (!user?.id || !hasProEntitlement(user) || !chatOptions.completion_id) {
+    if (!context?.user?.id || !hasProEntitlement(context.user)) {
       return undefined;
     }
 
-    const goalService = createGoalService(chatOptions.context);
+    const goalService = createGoalService(context);
 
     return createGoalFinishGate({
       goalService,
@@ -148,7 +149,7 @@ export class ChatOrchestrator {
     });
   }
 
-  private validateAndFindAcceptedRun(requestOptions: CoreChatOptions) {
+  private validateAndFindAcceptedRun(requestOptions: ChatTurnOptions) {
     return withConversationReadWindow(async () => {
       const validationResult = await this.validator.validate(requestOptions);
       const options = applyTierReasoningEffort(
@@ -163,7 +164,7 @@ export class ChatOrchestrator {
     });
   }
 
-  async process(requestOptions: CoreChatOptions) {
+  async process(requestOptions: ChatTurnOptions) {
     let options = requestOptions;
 
     try {
@@ -246,7 +247,7 @@ export class ChatOrchestrator {
         await threadLease.release();
       };
 
-      let result: Awaited<ReturnType<typeof this.executeRequest>>;
+      let result: Awaited<ReturnType<ChatOrchestrator["executeRequest"]>>;
 
       try {
         runLifecycle = await withConversationReadWindow(() => acceptChatRun(options));
@@ -341,7 +342,7 @@ export class ChatOrchestrator {
   }
 
   private async executeRequest(
-    chatOptions: CoreChatOptions,
+    chatOptions: ChatTurnOptions,
     prepared: PreparedRequest,
     onTurnEnd?: () => Promise<void>,
     runLifecycle?: ChatRunLifecycle | null,
@@ -466,7 +467,7 @@ export class ChatOrchestrator {
       const suppressedMessageIds = new Set(approvalReplay.suppressedMessageIds);
 
       messages = messages
-        .filter((message) => !suppressedMessageIds.has(message.id))
+        .filter((message) => !message.id || !suppressedMessageIds.has(message.id))
         .map((message) => updatesById.get(message.id) ?? message);
     }
 
@@ -521,7 +522,7 @@ export class ChatOrchestrator {
             conversationManager,
             prepared.activeGoal,
           );
-    const runParams = {
+    const runParams: CreateChatTurnStreamParams & { usageScopeId: string } = {
       requestParams: executionRequest.providerRequest(),
       completionId: chatOptions.completion_id,
       usageScopeId:
@@ -546,7 +547,7 @@ export class ChatOrchestrator {
         : {}),
       memoryScope: prepared.memoryScope,
       context: chatOptions.context,
-      userSettings,
+      userSettings: userSettings ?? undefined,
       requestOptions: continuedRequestOptions,
       guardrailPrompt: approvalReplay ? prepared.toolIntentRequest : messageWithContext,
       crisisSignpost: prepared.crisisSignpost,

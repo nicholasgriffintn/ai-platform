@@ -13,70 +13,71 @@ import type {
   WorkspaceSummary,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, resource } from "./resource.js";
-
-const workspaces = resource<WorkspaceSummary>("/workspaces");
-const projects = resource<ProjectDetail>("/projects");
+import { listApiItems, requestApi } from "./openapi-client.js";
 
 export function listWorkspaces(): Promise<WorkspaceSummary[]> {
-  return workspaces.listAll();
+  return listApiItems("/workspaces");
 }
 
 export function getWorkspace(workspaceId: string): Promise<WorkspaceDetail> {
-  return requestJson<WorkspaceDetail>(
-    `${workspaces.path}/${encodeURIComponent(workspaceId)}`,
-    "GET",
-  );
+  return requestApi("get", "/workspaces/{workspace_id}", { path: { workspace_id: workspaceId } });
 }
 
 export function createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceDetail> {
-  return requestJson<WorkspaceDetail>(workspaces.path, "POST", input);
+  return requestApi("post", "/workspaces", { body: input });
 }
 
 export function updateWorkspace(
   workspaceId: string,
   input: UpdateWorkspaceInput,
 ): Promise<WorkspaceDetail> {
-  return requestJson<WorkspaceDetail>(
-    `${workspaces.path}/${encodeURIComponent(workspaceId)}`,
-    "PATCH",
-    input,
-  );
+  return requestApi("patch", "/workspaces/{workspace_id}", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function deleteWorkspace(workspaceId: string): Promise<void> {
-  return workspaces.delete(workspaceId);
+  return requestApi("delete", "/workspaces/{workspace_id}", {
+    path: { workspace_id: workspaceId },
+  }).then(() => undefined);
 }
 
 export function createProject(
   workspaceId: string,
   input: CreateProjectInput,
 ): Promise<ProjectDetail> {
-  return projects.create({ ...input, workspace_id: workspaceId });
+  return requestApi("post", "/projects", { body: { ...input, workspace_id: workspaceId } });
 }
 
 export function getProject(projectId: string): Promise<ProjectDetail> {
-  return projects.get(projectId);
+  return requestApi("get", "/projects/{project_id}", { path: { project_id: projectId } });
 }
 
 export function updateProject(
   projectId: string,
   input: UpdateProjectInput,
 ): Promise<ProjectDetail> {
-  return projects.update(projectId, input);
+  return requestApi("patch", "/projects/{project_id}", {
+    path: { project_id: projectId },
+    body: input,
+  });
 }
 
 export function archiveProject(projectId: string): Promise<void> {
-  return projects.delete(projectId);
+  return requestApi("delete", "/projects/{project_id}", { path: { project_id: projectId } }).then(
+    () => undefined,
+  );
 }
 
 export function updateProjectEnvironmentCache(
   projectId: string,
   input: SandboxEnvironmentCacheAction,
 ): Promise<SandboxEnvironmentCacheActionResponse> {
-  return requestJson<SandboxEnvironmentCacheActionResponse>(
-    projects.singleton(projectId, "environment_cache").path,
-    input.action === "rebuild" ? "POST" : "DELETE",
+  return requestApi(
+    input.action === "rebuild" ? "post" : "delete",
+    "/projects/{project_id}/environment_cache",
+    { path: { project_id: projectId } },
   );
 }
 
@@ -84,37 +85,40 @@ export function inviteWorkspaceMember(
   workspaceId: string,
   input: CreateWorkspaceInvitationInput,
 ): Promise<WorkspaceInvitationDelivery> {
-  return requestJson<WorkspaceInvitationDelivery>(
-    workspaces.sub(workspaceId, "invitations").path,
-    "POST",
-    input,
-  );
+  return requestApi("post", "/workspaces/{workspace_id}/invitations", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function revokeWorkspaceInvitation(
   workspaceId: string,
   invitationId: string,
 ): Promise<void> {
-  return workspaces.sub(workspaceId, "invitations").delete(invitationId);
+  return requestApi("delete", "/workspaces/{workspace_id}/invitations/{invitation_id}", {
+    path: { workspace_id: workspaceId, invitation_id: invitationId },
+  }).then(() => undefined);
 }
 
 export function acceptWorkspaceInvitation(token: string): Promise<WorkspaceDetail> {
-  return requestJson<WorkspaceDetail>(`${workspaces.path}/invitations/accept`, "POST", { token });
+  return requestApi("post", "/workspaces/invitations/accept", { body: { token } });
 }
 
 export function addProjectCapability(
   projectId: string,
   input: AddProjectCapabilityInput,
 ): Promise<ProjectDetail> {
-  return requestJson<ProjectDetail>(projects.sub(projectId, "capabilities").path, "POST", input);
+  return requestApi("post", "/projects/{project_id}/capabilities", {
+    path: { project_id: projectId },
+    body: input,
+  });
 }
 
 export function removeProjectCapability(
   projectId: string,
   capabilityId: string,
 ): Promise<ProjectDetail> {
-  return requestJson<ProjectDetail>(
-    `${projects.sub(projectId, "capabilities").path}/${encodeURIComponent(capabilityId)}`,
-    "DELETE",
-  );
+  return requestApi("delete", "/projects/{project_id}/capabilities/{capability_id}", {
+    path: { project_id: projectId, capability_id: capabilityId },
+  });
 }

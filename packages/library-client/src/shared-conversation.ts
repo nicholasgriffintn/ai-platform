@@ -1,8 +1,7 @@
 import type { Message } from "@ngriffin_uk/polychat-library-chat/conversation-types";
 
 import { normaliseConversationItems } from "./conversation-response.js";
-import { fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
+import { requestApi } from "./openapi-client.js";
 
 const SHARED_CONVERSATION_PAGE_LIMIT = 100;
 const MAX_SHARED_CONVERSATION_PAGES = 10_000;
@@ -28,26 +27,14 @@ export async function fetchSharedConversationHistory(
   let resolvedShareId = shareId;
 
   for (let page = 0; page < MAX_SHARED_CONVERSATION_PAGES; page++) {
-    const params = new URLSearchParams({
-      limit: String(SHARED_CONVERSATION_PAGE_LIMIT),
+    const shared = await requestApi("get", "/conversations/shared/{token}", {
+      path: { token: shareId },
+      query: { limit: SHARED_CONVERSATION_PAGE_LIMIT, after },
     });
-
-    if (after) {
-      params.set("after", after);
-    }
-
-    const response = await fetchApiOrThrow(
-      `/conversations/shared/${encodeURIComponent(shareId)}?${params.toString()}`,
-    );
-    const page = await returnFetchedData<{
-      items?: unknown;
-      share_id: string;
-      shared_through?: number | null;
-    }>(response);
     const pageData: SharedConversationHistory = {
-      messages: normaliseConversationItems(page.items ?? []),
-      share_id: page.share_id,
-      shared_through: page.shared_through,
+      messages: normaliseConversationItems(shared.items),
+      share_id: shared.share_id,
+      shared_through: shared.shared_through,
     };
 
     resolvedShareId = pageData.share_id;

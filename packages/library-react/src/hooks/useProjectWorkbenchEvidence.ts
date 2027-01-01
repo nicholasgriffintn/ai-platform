@@ -1,6 +1,6 @@
 import { boundTextToBytes, getOutputArtifactContent } from "@ngriffin_uk/polychat-library-client";
 import type { SandboxRunData } from "@ngriffin_uk/polychat-schemas";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 
 const MAX_DIFF_PREVIEW_BYTES = 1_000_000;
 
@@ -10,6 +10,13 @@ function diffArtifact(run: SandboxRunData | undefined) {
   );
 }
 
+export const projectWorkbenchDiffQueryOptions = (runId?: string, outputId?: string) =>
+  queryOptions({
+    queryKey: ["project-workbench-diff", runId, outputId],
+    queryFn: () => getOutputArtifactContent(outputId ?? "", MAX_DIFF_PREVIEW_BYTES),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 export function useProjectWorkbenchDiff(run: SandboxRunData | undefined) {
   const artifact = diffArtifact(run);
   const inlineDiff = run?.result?.diff?.trim();
@@ -17,10 +24,8 @@ export function useProjectWorkbenchDiff(run: SandboxRunData | undefined) {
     ? boundTextToBytes(inlineDiff, MAX_DIFF_PREVIEW_BYTES)
     : undefined;
   const query = useQuery({
-    queryKey: ["project-workbench-diff", run?.runId, artifact?.outputId],
-    queryFn: () => getOutputArtifactContent(artifact?.outputId ?? "", MAX_DIFF_PREVIEW_BYTES),
+    ...projectWorkbenchDiffQueryOptions(run?.runId, artifact?.outputId),
     enabled: Boolean(artifact?.outputId && !inlineDiff),
-    staleTime: Number.POSITIVE_INFINITY,
   });
 
   return {

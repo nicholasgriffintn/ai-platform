@@ -4,18 +4,15 @@ import {
   type CouncilReviewSeat,
   type CouncilReviewVerdict,
 } from "@ngriffin_uk/polychat-schemas";
-import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
+import { and, desc, eq, ne } from "drizzle-orm";
 import z from "zod/v4";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { OutputReviewRow } from "~/infrastructure/database/schema";
+import { outputReview, type OutputReviewRow } from "~/infrastructure/database/schema";
+import { isSame } from "~/infrastructure/database/sql";
 
 const seatsSchema = z.array(councilReviewSeatSchema).catch([]);
 const dissentSchema = z.array(z.string()).catch([]);
-
-function readJson(value: unknown): unknown {
-  return typeof value === "string" ? safeParseJson(value) : value;
-}
 
 function formatReview(row: OutputReviewRow): CouncilReview {
   return {
@@ -24,8 +21,8 @@ function formatReview(row: OutputReviewRow): CouncilReview {
     outputRevision: row.output_revision,
     verdict: row.verdict,
     brief: row.brief,
-    dissent: dissentSchema.parse(readJson(row.dissent)),
-    seats: seatsSchema.parse(readJson(row.seats)),
+    dissent: dissentSchema.parse(row.dissent),
+    seats: seatsSchema.parse(row.seats),
     createdAt: row.created_at,
   };
 }
@@ -43,42 +40,37 @@ export class OutputReviewRepository extends BaseRepository {
     dissent: readonly string[];
     seats: readonly CouncilReviewSeat[];
   }): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO output_review (
-         id, output_id, output_revision, output_kind, reviewed_by_user_id, project_id,
-         verdict, brief, dissent, seats
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        input.id,
-        input.outputId,
-        input.outputRevision,
-        input.outputKind,
-        input.reviewedByUserId,
-        input.projectId,
-        input.verdict,
-        input.brief,
-        JSON.stringify(input.dissent),
-        JSON.stringify(input.seats),
-      ],
-    );
+    await this.database.insert(outputReview).values({
+      id: input.id,
+      output_id: input.outputId,
+      output_revision: input.outputRevision,
+      output_kind: input.outputKind,
+      reviewed_by_user_id: input.reviewedByUserId,
+      project_id: input.projectId,
+      verdict: input.verdict,
+      brief: input.brief,
+      dissent: [...input.dissent],
+      seats: [...input.seats],
+    });
   }
 
   public async getById(id: string): Promise<CouncilReview | null> {
-    const row = await this.runQuery<OutputReviewRow>(
-      "SELECT * FROM output_review WHERE id = ?",
-      [id],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(outputReview)
+      .where(eq(outputReview.id, id))
+      .get();
 
     return row ? formatReview(row) : null;
   }
 
   public async listForOutput(outputId: string, limit: number): Promise<CouncilReview[]> {
-    const rows = await this.runQuery<OutputReviewRow>(
-      `SELECT * FROM output_review WHERE output_id = ?
-       ORDER BY created_at DESC, id DESC LIMIT ?`,
-      [outputId, limit],
-    );
+    const rows = await this.database
+      .select()
+      .from(outputReview)
+      .where(eq(outputReview.output_id, outputId))
+      .orderBy(desc(outputReview.created_at), desc(outputReview.id))
+      .limit(limit);
 
     return rows.map(formatReview);
   }
@@ -90,13 +82,19 @@ export class OutputReviewRepository extends BaseRepository {
     excludeOutputId: string;
     limit: number;
   }): Promise<string[]> {
-    const rows = await this.runQuery<{ brief: string }>(
-      `SELECT brief FROM output_review
-       WHERE reviewed_by_user_id = ? AND output_kind = ? AND output_id != ?
-         AND project_id IS ?
-       ORDER BY created_at DESC, id DESC LIMIT ?`,
-      [params.userId, params.outputKind, params.excludeOutputId, params.projectId, params.limit],
-    );
+    const rows = await this.database
+      .select({ brief: outputReview.brief })
+      .from(outputReview)
+      .where(
+        and(
+          eq(outputReview.reviewed_by_user_id, params.userId),
+          eq(outputReview.output_kind, params.outputKind),
+          ne(outputReview.output_id, params.excludeOutputId),
+          isSame(outputReview.project_id, params.projectId),
+        ),
+      )
+      .orderBy(desc(outputReview.created_at), desc(outputReview.id))
+      .limit(params.limit);
 
     return rows.map((row) => row.brief);
   }

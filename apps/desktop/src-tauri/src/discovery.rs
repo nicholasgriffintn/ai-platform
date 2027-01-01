@@ -183,6 +183,7 @@ pub fn models_path(endpoint: &DesktopEndpoint) -> &'static str {
     match endpoint.vendor.as_str() {
         "lmstudio" => "/api/v0/models",
         "llamacpp" => "/v1/models",
+        "atomic-chat" => "/v1/models",
         _ => "/api/tags",
     }
 }
@@ -195,6 +196,7 @@ pub fn parse_models(
     match endpoint.vendor.as_str() {
         "lmstudio" => parse_lmstudio(&endpoint.id, body, discovered_at),
         "llamacpp" => parse_openai_models(&endpoint.id, body, discovered_at),
+        "atomic-chat" => parse_openai_models(&endpoint.id, body, discovered_at),
         _ => parse_ollama(&endpoint.id, body, discovered_at),
     }
 }
@@ -479,9 +481,28 @@ mod tests {
     }
 
     #[test]
+    fn reads_atomic_chat_models_from_its_openai_listing() {
+        let body = json!({
+            "data": [
+                { "id": "qwen3-8b.gguf", "meta": { "n_ctx_train": 32_768, "size": 5_000_000_000_u64 } },
+                { "id": "no-meta.gguf" }
+            ]
+        });
+
+        let models = parse_models(&endpoint("atomic-chat"), &body, "2026-09-06T09:00:00Z");
+
+        assert_eq!(models.len(), 2);
+        assert_eq!(models[0].context_tokens, Some(32_768));
+        assert_eq!(models[0].parameter_size_bytes, Some(5_000_000_000));
+        assert!(models[0].loaded);
+        assert_eq!(models[1].context_tokens, None);
+    }
+
+    #[test]
     fn asks_each_vendor_for_models_at_its_own_path() {
         assert_eq!(models_path(&endpoint("ollama")), "/api/tags");
         assert_eq!(models_path(&endpoint("lmstudio")), "/api/v0/models");
         assert_eq!(models_path(&endpoint("llamacpp")), "/v1/models");
+        assert_eq!(models_path(&endpoint("atomic-chat")), "/v1/models");
     }
 }

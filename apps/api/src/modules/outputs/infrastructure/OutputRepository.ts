@@ -784,9 +784,14 @@ export class OutputRepository extends BaseRepository {
       await this.executeRun(deleteQuery, outputIds);
     }
 
-    await Promise.all(
-      outputIds.map((outputId) => this.cache?.delete(KVCache.createKey("output", outputId))),
-    );
+    const { cache } = this;
+
+    if (cache) {
+      await Promise.all(
+        outputIds.map((outputId) => cache.delete(KVCache.createKey("output", outputId))),
+      );
+    }
+
     await Promise.all(outputs.map((output) => publishOutputChanged({ env: this.env }, output)));
   }
 

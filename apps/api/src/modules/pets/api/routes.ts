@@ -1,8 +1,11 @@
 import {
+  createUserPetFormSchema,
+  deletedResponseSchema,
   generatedPetImageSchema,
   generatedPetPosesSchema,
   generatePetPosesSchema,
   importPetSchema,
+  PET_SHEET_MIME_TYPES,
   generateUserPetSchema,
   userPetSchema,
   userPetsQuerySchema,
@@ -44,6 +47,7 @@ defineResource(app, { idParam: "pet_id", tags: ["pets"] }, (pets) => {
       summary: "Create a pet",
       description:
         "Stores an uploaded or generated sprite sheet as a pet. Send multipart form data.",
+      requestBody: { mediaType: "multipart/form-data", schema: createUserPetFormSchema },
       responses: { 201: { description: "The pet", schema: userPetSchema } },
       handler: async ({ raw, serviceContext }) => {
         let formData: FormData;
@@ -98,6 +102,7 @@ defineResource(app, { idParam: "pet_id", tags: ["pets"] }, (pets) => {
       summary: "Delete a pet",
       description: "Deletes the pet and its sprite sheet.",
       paramSchema: petParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext }) => {
         await deletePet(serviceContext, params.pet_id);
 
@@ -109,7 +114,10 @@ defineResource(app, { idParam: "pet_id", tags: ["pets"] }, (pets) => {
     auth: true,
     summary: "Read a pet's sprite sheet",
     paramSchema: petParamsSchema,
-    responses: { 200: { description: "The sprite sheet image" } },
+    responses: {
+      200: { description: "The sprite sheet image", mediaTypes: PET_SHEET_MIME_TYPES },
+      304: { description: "The sheet has not changed" },
+    },
     handler: async ({ params, raw, serviceContext }) => {
       const { data, contentType, etag } = await readPetSheet(serviceContext, params.pet_id);
 

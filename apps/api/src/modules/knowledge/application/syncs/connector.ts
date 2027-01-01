@@ -73,7 +73,7 @@ async function executeRead(
     scope: {
       completionId: context.connectorRunId,
       conversationId: null,
-      projectId: sync.project_id,
+      projectId: sync.project_id ?? undefined,
       recipeId: sync.recipe_id,
     },
   });

@@ -1,18 +1,18 @@
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { and, desc, eq, getTableColumns, like, lt } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { workspaceAuditRecord } from "~/infrastructure/database/schema";
+import { typedColumn } from "~/infrastructure/database/sql";
 
-export interface WorkspaceAuditRecordRow {
-  id: string;
-  workspace_id: string;
-  actor_user_id: number | null;
-  action: string;
-  target_type: string;
-  target_id: string | null;
+export type WorkspaceAuditRecordRow = Omit<typeof workspaceAuditRecord.$inferSelect, "metadata"> & {
   metadata: string;
-  created_at: string;
-}
+};
+
+const auditRecordColumns = {
+  ...getTableColumns(workspaceAuditRecord),
+  metadata: typedColumn<string>(workspaceAuditRecord.metadata),
+};
 
 export interface CreateWorkspaceAuditRecordInput {
   workspaceId: string;
@@ -49,44 +49,30 @@ export function buildWorkspaceAuditRecordValues(
 
 export class AuditRepository extends BaseRepository {
   async createRecord(input: CreateWorkspaceAuditRecordInput): Promise<void> {
-    const insert = this.recordInsert(input);
-
-    await this.executeRun(insert.query, insert.values);
+    await this.prepareRecord(input);
   }
 
-  prepareRecord(input: CreateWorkspaceAuditRecordInput): D1PreparedStatement {
-    const insert = this.recordInsert(input);
-
-    return this.env.DB.prepare(insert.query).bind(...insert.values);
-  }
-
-  private recordInsert(input: CreateWorkspaceAuditRecordInput) {
-    const values = buildWorkspaceAuditRecordValues(input);
-    const insert = this.buildInsertQuery(
-      "workspace_audit_record",
-      { ...values },
-      { jsonFields: ["metadata"] },
-    );
-
-    if (!insert) {
-      throw new AssistantError("Failed to prepare audit record", ErrorType.INTERNAL_ERROR);
-    }
-
-    return insert;
+  prepareRecord(input: CreateWorkspaceAuditRecordInput) {
+    return this.database
+      .insert(workspaceAuditRecord)
+      .values(buildWorkspaceAuditRecordValues(input));
   }
 
   async listRecords(
     workspaceId: string,
     options: { limit: number; after?: string },
   ): Promise<WorkspaceAuditRecordRow[]> {
-    const afterClause = options.after ? "AND created_at < ?" : "";
-
-    return this.runQuery<WorkspaceAuditRecordRow>(
-      `SELECT * FROM workspace_audit_record
-			 WHERE workspace_id = ? ${afterClause}
-			 ORDER BY created_at DESC, id DESC LIMIT ?`,
-      options.after ? [workspaceId, options.after, options.limit] : [workspaceId, options.limit],
-    );
+    return this.database
+      .select(auditRecordColumns)
+      .from(workspaceAuditRecord)
+      .where(
+        and(
+          eq(workspaceAuditRecord.workspace_id, workspaceId),
+          options.after ? lt(workspaceAuditRecord.created_at, options.after) : undefined,
+        ),
+      )
+      .orderBy(desc(workspaceAuditRecord.created_at), desc(workspaceAuditRecord.id))
+      .limit(options.limit);
   }
 
   async lastActionAt(input: {
@@ -95,12 +81,19 @@ export class AuditRepository extends BaseRepository {
     targetId: string;
     action: string;
   }): Promise<string | null> {
-    const [record] = await this.runQuery<{ created_at: string }>(
-      `SELECT created_at FROM workspace_audit_record
-       WHERE workspace_id = ? AND target_type = ? AND target_id = ? AND action = ?
-       ORDER BY created_at DESC LIMIT 1`,
-      [input.workspaceId, input.targetType, input.targetId, input.action],
-    );
+    const [record] = await this.database
+      .select({ created_at: workspaceAuditRecord.created_at })
+      .from(workspaceAuditRecord)
+      .where(
+        and(
+          eq(workspaceAuditRecord.workspace_id, input.workspaceId),
+          eq(workspaceAuditRecord.target_type, input.targetType),
+          eq(workspaceAuditRecord.target_id, input.targetId),
+          eq(workspaceAuditRecord.action, input.action),
+        ),
+      )
+      .orderBy(desc(workspaceAuditRecord.created_at))
+      .limit(1);
 
     return record?.created_at ?? null;
   }
@@ -109,26 +102,18 @@ export class AuditRepository extends BaseRepository {
     workspaceId: string,
     filters: { targetType?: string; targetId?: string; limit: number },
   ): Promise<WorkspaceAuditRecordRow[]> {
-    const conditions = ["workspace_id = ?", "target_type LIKE 'model_%'"];
-    const params: Array<string | number> = [workspaceId];
-
-    if (filters.targetType) {
-      conditions.push("target_type = ?");
-      params.push(filters.targetType);
-    }
-
-    if (filters.targetId) {
-      conditions.push("target_id = ?");
-      params.push(filters.targetId);
-    }
-
-    params.push(filters.limit);
-
-    return this.runQuery<WorkspaceAuditRecordRow>(
-      `SELECT * FROM workspace_audit_record
-       WHERE ${conditions.join(" AND ")}
-       ORDER BY created_at DESC, id DESC LIMIT ?`,
-      params,
-    );
+    return this.database
+      .select(auditRecordColumns)
+      .from(workspaceAuditRecord)
+      .where(
+        and(
+          eq(workspaceAuditRecord.workspace_id, workspaceId),
+          like(workspaceAuditRecord.target_type, "model_%"),
+          filters.targetType ? eq(workspaceAuditRecord.target_type, filters.targetType) : undefined,
+          filters.targetId ? eq(workspaceAuditRecord.target_id, filters.targetId) : undefined,
+        ),
+      )
+      .orderBy(desc(workspaceAuditRecord.created_at), desc(workspaceAuditRecord.id))
+      .limit(filters.limit);
   }
 }

@@ -2,12 +2,14 @@ import { omitNullishValues } from "@ngriffin_uk/polychat-utility-server/objects"
 
 import { createFimParameters, isFimCompletionRequest } from "../../../parameters.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
 export class InceptionProvider extends BaseProvider {
   name = "inception";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = compatibleAdapter;
 
   protected getProviderKeyName(): string {
     return "INCEPTION_API_KEY";

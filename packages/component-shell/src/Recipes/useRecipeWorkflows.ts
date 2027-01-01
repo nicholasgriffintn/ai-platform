@@ -6,6 +6,7 @@ import {
   useDeleteRecipeInstallation,
   useInstallAssistantRecipe,
   useInvokeAssistantRecipe,
+  useMutationAction,
   useUpdateRecipeInstallation,
   createRecipeConversationActionPath,
 } from "@ngriffin_uk/polychat-library-react";
@@ -35,6 +36,14 @@ interface RecipeEventDialogState {
   providers: RecipeEventTriggerProvider[];
 }
 
+function describeFailure(message: string) {
+  return (error: Error) => {
+    console.error(error);
+
+    return { message };
+  };
+}
+
 export function useRecipeWorkflows({
   conversationPath,
   projectId,
@@ -42,6 +51,7 @@ export function useRecipeWorkflows({
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const { attempt } = useMutationAction();
   const [scheduleRecipe, setScheduleRecipe] = useState<AssistantRecipe | null>(null);
   const [scheduleInstallation, setScheduleInstallation] = useState<RecipeInstallation | null>(null);
   const [scheduleCronExpression, setScheduleCronExpression] = useState("0 9 * * *");
@@ -115,7 +125,7 @@ export function useRecipeWorkflows({
       },
     ];
 
-    try {
+    await attempt(describeFailure("Could not schedule recipe."), async () => {
       if (scheduleInstallation) {
         await updateInstallation.mutateAsync({
           installationId: scheduleInstallation.id,
@@ -134,10 +144,7 @@ export function useRecipeWorkflows({
       setScheduleNotifySms(false);
       setScheduleSmsTarget("");
       toast.success("Recipe scheduled.");
-    } catch (scheduleError) {
-      console.error(scheduleError);
-      toast.error("Could not schedule recipe.");
-    }
+    });
   };
 
   const openConfigurationDialog = (
@@ -169,7 +176,7 @@ export function useRecipeWorkflows({
       configurationValues,
     );
 
-    try {
+    await attempt(describeFailure("Could not save recipe configuration."), async () => {
       let savedInstallation: RecipeInstallation;
 
       if (configurationInstallation) {
@@ -210,10 +217,7 @@ export function useRecipeWorkflows({
       }
 
       toast.success("Recipe configuration saved.");
-    } catch (configurationError) {
-      console.error(configurationError);
-      toast.error("Could not save recipe configuration.");
-    }
+    });
   };
 
   const openScheduleDialog = (nextRecipe: AssistantRecipe, installation?: RecipeInstallation) => {
@@ -241,20 +245,17 @@ export function useRecipeWorkflows({
   };
 
   const toggleInstallationStatus = async (installation: RecipeInstallation) => {
-    try {
+    await attempt(describeFailure("Could not update recipe."), async () => {
       await updateInstallation.mutateAsync({
         installationId: installation.id,
         update: { status: installation.status === "paused" ? "active" : "paused" },
       });
       toast.success(installation.status === "paused" ? "Recipe resumed." : "Recipe paused.");
-    } catch (updateError) {
-      console.error(updateError);
-      toast.error("Could not update recipe.");
-    }
+    });
   };
 
   const setScheduleEnabled = async (installation: RecipeInstallation, enabled: boolean) => {
-    try {
+    await attempt(describeFailure("Could not update recipe schedule."), async () => {
       await updateInstallation.mutateAsync({
         installationId: installation.id,
         update: {
@@ -265,14 +266,11 @@ export function useRecipeWorkflows({
         },
       });
       toast.success(enabled ? "Recipe schedule resumed." : "Recipe schedule paused.");
-    } catch (updateError) {
-      console.error(updateError);
-      toast.error("Could not update recipe schedule.");
-    }
+    });
   };
 
   const stopSchedule = async (installation: RecipeInstallation) => {
-    try {
+    await attempt(describeFailure("Could not stop recipe schedule."), async () => {
       await updateInstallation.mutateAsync({
         installationId: installation.id,
         update: {
@@ -280,10 +278,7 @@ export function useRecipeWorkflows({
         },
       });
       toast.success("Recipe schedule stopped.");
-    } catch (updateError) {
-      console.error(updateError);
-      toast.error("Could not stop recipe schedule.");
-    }
+    });
   };
 
   const submitDeleteInstallation = async () => {
@@ -291,14 +286,11 @@ export function useRecipeWorkflows({
       return;
     }
 
-    try {
+    await attempt(describeFailure("Could not remove recipe."), async () => {
       await deleteInstallation.mutateAsync({ installationId: installationToDelete.id });
       setInstallationToDelete(null);
       toast.success("Recipe removed.");
-    } catch (deleteError) {
-      console.error(deleteError);
-      toast.error("Could not remove recipe.");
-    }
+    });
   };
 
   const configureProvider = async (providerId: string, setupUrl?: string) => {

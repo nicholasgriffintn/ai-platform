@@ -21,7 +21,7 @@ function taskSublabel(task: Task): string {
     parts.push(`Error: ${task.error_message}`);
   }
 
-  if (task.attempts !== undefined && task.attempts > 0) {
+  if (task.attempts) {
     parts.push(`Attempts: ${task.attempts}/${task.max_attempts || 3}`);
   }
 

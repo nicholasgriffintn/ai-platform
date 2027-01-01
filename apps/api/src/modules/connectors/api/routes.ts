@@ -1,4 +1,6 @@
 import {
+  listSchema,
+  succeededResponseSchema,
   listPageOf,
   placeSearchQuerySchema,
   placesResponseSchema,
@@ -62,6 +64,9 @@ defineResource(app, { idParam: "connector_id", tags: ["connectors"] }, (connecto
       summary: "List connectors",
       description: "Summaries without operations. Read a connector for its operations.",
       querySchema: recipeConnectorListQuerySchema,
+      responses: {
+        200: { description: "Connectors", schema: listSchema(recipeConnectorManifestSchema) },
+      },
       handler: async ({ query, serviceContext, user }) =>
         listPageOf(
           await listRecipeConnectorSummaries({
@@ -89,6 +94,7 @@ defineResource(app, { idParam: "connector_id", tags: ["connectors"] }, (connecto
       summary: "Complete a connector OAuth connection",
       description: "The browser lands here after the provider's authorisation screen.",
       querySchema: connectorOAuthCallbackQuerySchema,
+      responses: { 302: { description: "Back to Polychat" } },
       handler: async ({ raw, query, serviceContext }) => {
         const redirectUrl = await completeRecipeConnectorOAuth({
           context: serviceContext,
@@ -104,6 +110,7 @@ defineResource(app, { idParam: "connector_id", tags: ["connectors"] }, (connecto
       summary: "Complete a Composio connection",
       description: "The browser lands here after Composio authorisation and is redirected back.",
       querySchema: composioCallbackQuerySchema,
+      responses: { 302: { description: "Back to Polychat" } },
       handler: async ({ raw, query, serviceContext, user }) => {
         const redirectUrl = await verifyComposioConnectorAuthorization({
           context: serviceContext,
@@ -122,6 +129,7 @@ defineResource(app, { idParam: "connector_id", tags: ["connectors"] }, (connecto
       auth: true,
       summary: "Disconnect a connector",
       paramSchema: connectorParamsSchema,
+      responses: { 200: { description: "Done", schema: succeededResponseSchema } },
       handler: ({ params, serviceContext, user }) =>
         deleteRecipeConnectorConnection({
           context: serviceContext,
@@ -163,6 +171,7 @@ defineResource(app, { idParam: "connector_id", tags: ["connectors"] }, (connecto
     summary: "Store a connector API key",
     paramSchema: connectorParamsSchema,
     bodySchema: recipeConnectorApiKeyRequestSchema,
+    responses: { 200: { description: "Done", schema: succeededResponseSchema } },
     handler: ({ params, body, serviceContext, user }) =>
       storeRecipeConnectorApiKey({
         context: serviceContext,
@@ -178,6 +187,12 @@ defineResource(app, { idParam: "connector_id", tags: ["connectors"] }, (connecto
       auth: true,
       summary: "List connected accounts",
       paramSchema: connectorParamsSchema,
+      responses: {
+        200: {
+          description: "Connected accounts",
+          schema: listSchema(recipeConnectorAccountSchema),
+        },
+      },
       handler: async ({ params, serviceContext, user }) =>
         listPageOf(
           (

@@ -1,15 +1,20 @@
 import { apiService } from "@ngriffin_uk/polychat-library-client";
 import type { TeammateContext, TeammateContextScope } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 export const teammateContextQueryKey = (teammateId: string) =>
   ["teammate-contexts", teammateId] as const;
 
+export const teammateContextsQueryOptions = (teammateId: string | undefined) =>
+  queryOptions({
+    queryKey: teammateContextQueryKey(teammateId ?? ""),
+    queryFn: () => apiService.listTeammateContexts(teammateId ?? ""),
+  });
+
 export function useTeammateContexts(teammateId: string | undefined) {
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: teammateContextQueryKey(teammateId ?? ""),
-    queryFn: () => apiService.listTeammateContexts(teammateId ?? ""),
+    ...teammateContextsQueryOptions(teammateId),
     enabled: Boolean(teammateId),
   });
   const ensure = useMutation<

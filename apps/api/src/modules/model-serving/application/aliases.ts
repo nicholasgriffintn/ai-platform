@@ -338,13 +338,15 @@ export async function promoteAlias(
     };
   }
 
-  const isAuthorisedToApprove = authorise("model.approve", {
-    separationOfDuties: access.separationOfDuties,
-    actorId: String(access.userId),
-    requestedBy: String(latest.actor_user_id),
-  }).allowed;
+  const isAuthorisedToApprove =
+    !hasRequest ||
+    authorise("model.approve", {
+      separationOfDuties: access.separationOfDuties,
+      actorId: String(access.userId),
+      requestedBy: String(latest.actor_user_id),
+    }).allowed;
 
-  if (hasRequest && !isAuthorisedToApprove) {
+  if (!isAuthorisedToApprove) {
     throw conflict(
       "Separation of duties: someone other than the requester must approve this promotion",
     );

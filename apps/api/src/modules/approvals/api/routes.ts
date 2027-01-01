@@ -1,4 +1,5 @@
 import {
+  deletedResponseSchema,
   approvalListSchema,
   approvalParamsSchema,
   approvalSchema,
@@ -90,6 +91,7 @@ defineResource(app, { idParam: "approval_id", tags: ["approvals"] }, (approvals)
       summary: "Stop allowing an action ahead of time",
       paramSchema: standingApprovalParamsSchema,
       responses: {
+        200: { description: "Deleted", schema: deletedResponseSchema },
         404: { description: "Standing approval not found", schema: errorResponseSchema },
       },
       handler: ({ serviceContext, params }) =>

@@ -23,10 +23,10 @@
 		}
 	],
 	"toolkitSlug": "openweather_api",
-	"toolkitVersion": "20261014_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 21,
-	"readToolCount": 17,
-	"writeToolCount": 4,
+	"readToolCount": 16,
+	"writeToolCount": 5,
 	"scopes": [],
 	"operations": {
 		"read": [
@@ -45,11 +45,11 @@
 			"OPENWEATHER_API_GET_WEATHER_MAP_TILE",
 			"OPENWEATHER_API_GET_WEATHER_STATION",
 			"OPENWEATHER_API_GET_WEATHER_STATIONS",
-			"OPENWEATHER_API_GET_WEATHER_TRIGGERS",
 			"OPENWEATHER_API_GET5_DAY_FORECAST"
 		],
 		"write": [
 			"OPENWEATHER_API_DELETE_WEATHER_STATION",
+			"OPENWEATHER_API_GET_WEATHER_TRIGGERS",
 			"OPENWEATHER_API_POST_ADD_WEATHER_STATION",
 			"OPENWEATHER_API_POST_SUBMIT_STATION_MEASUREMENTS",
 			"OPENWEATHER_API_UPDATE_WEATHER_STATION"

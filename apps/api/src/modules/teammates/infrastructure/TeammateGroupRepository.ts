@@ -1,4 +1,11 @@
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import {
+  conversation,
+  teammateGroupMember,
+  userResourceState,
+} from "~/infrastructure/database/schema";
 
 export interface TeammateGroupRecord {
   conversationId: string;
@@ -43,13 +50,15 @@ function groupRows(rows: readonly TeammateGroupMemberJoin[]): TeammateGroupRecor
   return [...groups.values()];
 }
 
-const MEMBER_SELECT = `SELECT m.conversation_id, m.teammate_id, c.title, c.project_id, m.created_at,
-    COALESCE(c.last_message_at, c.updated_at, c.created_at) AS last_activity_at,
-    COALESCE(state.is_unread, 0) AS is_unread
-  FROM teammate_group_member m
-  JOIN conversation c ON c.id = m.conversation_id
-  LEFT JOIN user_resource_state state
-    ON state.conversation_id = c.id AND state.user_id = c.user_id`;
+const memberColumns = {
+  conversation_id: teammateGroupMember.conversation_id,
+  teammate_id: teammateGroupMember.teammate_id,
+  title: conversation.title,
+  project_id: conversation.project_id,
+  created_at: teammateGroupMember.created_at,
+  last_activity_at: sql<string>`COALESCE(${conversation.last_message_at}, ${conversation.updated_at}, ${conversation.created_at})`,
+  is_unread: sql<number>`COALESCE(${userResourceState.is_unread}, 0)`,
+};
 
 export class TeammateGroupRepository extends BaseRepository {
   async addMembers(params: {
@@ -57,35 +66,47 @@ export class TeammateGroupRepository extends BaseRepository {
     teammateIds: readonly string[];
     addedBy: number;
   }): Promise<void> {
-    await this.env.DB.batch(
+    await this.executeStatements(
       params.teammateIds.map((teammateId, position) =>
-        this.env.DB.prepare(
-          `INSERT INTO teammate_group_member (conversation_id, teammate_id, position, added_by)
-           VALUES (?, ?, ?, ?)`,
-        ).bind(params.conversationId, teammateId, position, params.addedBy),
+        this.database.insert(teammateGroupMember).values({
+          conversation_id: params.conversationId,
+          teammate_id: teammateId,
+          position,
+          added_by: params.addedBy,
+        }),
       ),
     );
   }
 
   async listForUser(userId: number): Promise<TeammateGroupRecord[]> {
-    const rows = await this.runQuery<TeammateGroupMemberJoin>(
-      `${MEMBER_SELECT}
-       WHERE c.user_id = ? AND COALESCE(c.is_archived, 0) = 0
-       ORDER BY c.updated_at DESC, m.position ASC`,
-      [userId],
-    );
+    const rows = await this.selectMembers()
+      .where(
+        and(eq(conversation.user_id, userId), sql`COALESCE(${conversation.is_archived}, 0) = 0`),
+      )
+      .orderBy(desc(conversation.updated_at), asc(teammateGroupMember.position));
 
     return groupRows(rows);
   }
 
   async getByConversationId(conversationId: string): Promise<TeammateGroupRecord | null> {
-    const rows = await this.runQuery<TeammateGroupMemberJoin>(
-      `${MEMBER_SELECT}
-       WHERE m.conversation_id = ?
-       ORDER BY m.position ASC`,
-      [conversationId],
-    );
+    const rows = await this.selectMembers()
+      .where(eq(teammateGroupMember.conversation_id, conversationId))
+      .orderBy(asc(teammateGroupMember.position));
 
     return groupRows(rows)[0] ?? null;
+  }
+
+  private selectMembers() {
+    return this.database
+      .select(memberColumns)
+      .from(teammateGroupMember)
+      .innerJoin(conversation, eq(conversation.id, teammateGroupMember.conversation_id))
+      .leftJoin(
+        userResourceState,
+        and(
+          eq(userResourceState.conversation_id, conversation.id),
+          eq(userResourceState.user_id, conversation.user_id),
+        ),
+      );
   }
 }

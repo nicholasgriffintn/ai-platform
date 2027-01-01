@@ -188,8 +188,8 @@ describe("inbound channel messages", () => {
       }),
     });
 
-    const [first] = mocks.startResponse.mock.calls[0];
-    const [second] = mocks.startResponse.mock.calls[1];
+    const [first] = mocks.startResponse.mock.calls[0] ?? [];
+    const [second] = mocks.startResponse.mock.calls[1] ?? [];
 
     expect(second.command.conversationId).not.toBe(first.command.conversationId);
   });

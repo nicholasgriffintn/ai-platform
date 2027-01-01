@@ -1,5 +1,6 @@
 import z from "zod/v4";
 
+import { listSchema } from "./platform/list.js";
 import { teachingRecordingIdSchema } from "./teammate-computers.js";
 
 export const SKILL_LOAD_TOOL_NAME = "load_skill";
@@ -232,8 +233,10 @@ export const authoredSkillImportInputSchema = z.object({
   }),
 });
 
-export const authoredSkillListResponseSchema = z.object({
-  skills: z.array(authoredSkillSchema),
+export const authoredSkillListSchema = listSchema(authoredSkillSchema);
+export const authoredSkillRevisionListSchema = listSchema(authoredSkillRevisionSchema).extend({
+  skill: authoredSkillSchema,
+  state: authoredSkillStateSchema,
 });
 
 export const loadSkillInputSchema = z.object({

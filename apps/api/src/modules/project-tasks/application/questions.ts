@@ -140,5 +140,5 @@ export async function answerProjectTaskQuestions(params: {
     }),
   });
 
-  return { toolCallId: resolved.toolCallId };
+  return { toolCallId: resolved.toolCallId ?? input.interactionId };
 }

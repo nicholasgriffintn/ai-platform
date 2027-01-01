@@ -3,7 +3,8 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import { redactSensitiveTokens } from "@ngriffin_uk/polychat-utility-server/redaction";
 
 import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../gateway.js";
-import type { ChatCompletionParameters } from "../types/index.js";
+import { isProviderPayload } from "../types/index.js";
+import type { ProviderResponse, ChatCompletionParameters } from "../types/index.js";
 
 export function validateAiGatewayToken(params: ChatCompletionParameters): void {
   if (!params.env.AI_GATEWAY_TOKEN) {
@@ -94,16 +95,6 @@ type AssetReference = {
   url?: string;
 };
 
-type AssetResponseShape = {
-  url?: unknown;
-  output?: unknown;
-  attachments?: unknown;
-  response?: unknown;
-  data?: {
-    attachments?: unknown;
-  };
-};
-
 const GENERATED_CONTENT_URL_KEYS = ["image_url", "video_url", "audio_url"] as const;
 
 function findGeneratedContentUrl(content: unknown): string | undefined {
@@ -129,8 +120,13 @@ function findGeneratedContentUrl(content: unknown): string | undefined {
   return undefined;
 }
 
-export function extractGeneratedAsset(response: AssetResponseShape): AssetReference {
-  const attachments = response?.data?.attachments ?? response?.attachments;
+export function extractGeneratedAsset(response: ProviderResponse): AssetReference {
+  if (!isProviderPayload(response)) {
+    return {};
+  }
+
+  const attachments =
+    (isRecord(response.data) ? response.data.attachments : undefined) ?? response.attachments;
 
   if (Array.isArray(attachments) && attachments.length > 0) {
     const [first] = attachments;
@@ -145,21 +141,21 @@ export function extractGeneratedAsset(response: AssetResponseShape): AssetRefere
     }
   }
 
-  const contentUrl = findGeneratedContentUrl(response?.response);
+  const contentUrl = findGeneratedContentUrl(response.response);
 
   if (contentUrl) {
     return { url: contentUrl };
   }
 
-  if (typeof response?.url === "string") {
+  if (typeof response.url === "string") {
     return { url: response.url };
   }
 
-  if (typeof response?.output === "string") {
+  if (typeof response.output === "string") {
     return { url: response.output };
   }
 
-  if (Array.isArray(response?.output) && response.output.length > 0) {
+  if (Array.isArray(response.output) && response.output.length > 0) {
     const [first] = response.output;
 
     if (typeof first === "string") {

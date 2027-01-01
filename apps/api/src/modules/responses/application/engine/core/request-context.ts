@@ -7,7 +7,7 @@ import {
 } from "@ngriffin_uk/polychat-utility-server/tool-names";
 
 import { withExecutionRunContext } from "~/infrastructure/context/serviceContext";
-import type { CoreChatOptions, IRequest, ChatMode, MemoryScope, NotebookRunScope } from "~/types";
+import type { ChatTurnOptions, IRequest, ChatMode, MemoryScope, NotebookRunScope } from "~/types";
 
 interface ToolDefinition extends ToolDefinitionLike {
   permissions?: unknown;
@@ -39,7 +39,7 @@ export function buildToolPermissionsMap(tools?: ToolDefinition[]): Record<string
 }
 
 export function buildToolRequestContext(params: {
-  chatOptions: CoreChatOptions;
+  chatOptions: ChatTurnOptions;
   input: string;
   mode: ChatMode;
   provenance?: RunProvenance | null;

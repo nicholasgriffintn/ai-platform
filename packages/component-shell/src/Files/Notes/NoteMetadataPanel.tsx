@@ -1,12 +1,16 @@
 import { DocumentMetadataPanel } from "@ngriffin_uk/polychat-component-content";
-import { useKnowledgeDocumentActions, useSourceEditing } from "@ngriffin_uk/polychat-library-react";
+import {
+  useKnowledgeDocumentActions,
+  useMutationAction,
+  useSourceEditing,
+} from "@ngriffin_uk/polychat-library-react";
 import {
   readSourceDocumentMetadata,
   SOURCE_SUMMARY_METADATA_KEY,
   sourceContentSummarySchema,
   type Source,
 } from "@ngriffin_uk/polychat-schemas";
-import { canonicalJson, getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
+import { canonicalJson } from "@ngriffin_uk/polychat-utility-core";
 import { toast } from "sonner";
 
 import {
@@ -25,6 +29,7 @@ export function NoteMetadataPanel({
   isEditable: boolean;
 }) {
   const { save } = useSourceEditing(source.id);
+  const { attempt } = useMutationAction();
   const { reprocess } = useKnowledgeDocumentActions(source.id);
   const generated = sourceContentSummarySchema.safeParse(
     source.metadata[SOURCE_SUMMARY_METADATA_KEY],
@@ -50,22 +55,17 @@ export function NoteMetadataPanel({
             : {}),
         };
 
-        save.mutate(
-          { document: kept },
-          { onError: (error) => toast.error(getErrorMessage(error, "The details didn't save")) },
-        );
+        void attempt("The details didn't save", () => save.mutateAsync({ document: kept }));
       }}
       onRegenerateMetadata={() =>
-        save.mutate(
-          { document: withoutGeneratedFields(readSourceDocumentMetadata(source.metadata)) },
-          {
-            onSuccess: () =>
-              reprocess.mutate(undefined, {
-                onSuccess: () => toast.success("Reading it again. The summary updates shortly."),
-              }),
-            onError: (error) => toast.error(getErrorMessage(error, "That didn't start")),
-          },
-        )
+        void attempt("That didn't start", async () => {
+          await save.mutateAsync({
+            document: withoutGeneratedFields(readSourceDocumentMetadata(source.metadata)),
+          });
+          reprocess.mutate(undefined, {
+            onSuccess: () => toast.success("Reading it again. The summary updates shortly."),
+          });
+        })
       }
     />
   );

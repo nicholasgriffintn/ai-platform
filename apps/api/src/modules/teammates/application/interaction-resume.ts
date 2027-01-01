@@ -20,7 +20,7 @@ export async function resumeStoredTeammateInteraction(params: {
 }) {
   const interactionId = readToolInteractionId(params.body.settings?.options);
 
-  if (!interactionId) {
+  if (!interactionId || !params.body.conversationId) {
     return null;
   }
 

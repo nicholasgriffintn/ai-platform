@@ -39,7 +39,7 @@ export class ModelGraderRepository extends BaseRepository<Pick<IEnv, "DB">> {
       )
       .returning(modelGrader);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async get(workspaceId: string, id: string): Promise<ModelGraderRecord | null> {
@@ -96,7 +96,7 @@ export class ModelGraderRepository extends BaseRepository<Pick<IEnv, "DB">> {
       .where(and(eq(modelConfiguration.kind, "grader"), eq(modelGrader.id, id)))
       .returning(modelGrader);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async delete(workspaceId: string, id: string): Promise<void> {

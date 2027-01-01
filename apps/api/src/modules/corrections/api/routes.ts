@@ -1,4 +1,4 @@
-import { correctionListResponseSchema } from "@ngriffin_uk/polychat-schemas";
+import { deletedResponseSchema, correctionListResponseSchema } from "@ngriffin_uk/polychat-schemas";
 import { Hono } from "hono";
 import z from "zod/v4";
 
@@ -23,6 +23,7 @@ defineResource(app, { idParam: "correction_id", tags: ["memory"] }, (corrections
       description:
         "Remove a rule from your list. The memory or skill text it changed stays until you edit it.",
       paramSchema: z.object({ correction_id: z.string().min(1) }),
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ serviceContext, params }) => {
         await dismissCorrection(serviceContext, params.correction_id);
 

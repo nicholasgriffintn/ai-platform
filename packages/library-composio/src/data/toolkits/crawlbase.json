@@ -27,14 +27,13 @@
 		}
 	],
 	"toolkitSlug": "crawlbase",
-	"toolkitVersion": "20261014_00",
+	"toolkitVersion": "20261030_00",
 	"toolCount": 8,
-	"readToolCount": 6,
-	"writeToolCount": 2,
+	"readToolCount": 5,
+	"writeToolCount": 3,
 	"scopes": [],
 	"operations": {
 		"read": [
-			"CRAWLBASE_GENERATE_USER_AGENTS",
 			"CRAWLBASE_GET_CRAWLING_USAGE",
 			"CRAWLBASE_GET_STORAGE_COUNT",
 			"CRAWLBASE_GET_STORED_PAGE",
@@ -43,7 +42,8 @@
 		],
 		"write": [
 			"CRAWLBASE_CRAWL_URL",
-			"CRAWLBASE_DELETE_STORED_PAGES"
+			"CRAWLBASE_DELETE_STORED_PAGES",
+			"CRAWLBASE_GENERATE_USER_AGENTS"
 		],
 		"important": [],
 		"destructive": [

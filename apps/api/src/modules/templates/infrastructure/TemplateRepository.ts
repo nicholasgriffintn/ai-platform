@@ -1,9 +1,11 @@
 import { templateKindSchema, type TemplateKind } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { generateId, hasDefinedValue } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import { TEMPLATE_COLUMNS } from "~/infrastructure/database/templateStorage";
+import { template as templateTable } from "~/infrastructure/database/schema";
+import { templateColumns } from "~/infrastructure/database/templateStorage";
 
 const TEMPLATE_KINDS = templateKindSchema.options;
 
@@ -31,31 +33,26 @@ export class TemplateRepository extends BaseRepository {
     capabilityId?: string | null;
     name: string;
     description?: string;
-    configuration?: unknown;
+    configuration?: object;
     status?: TemplateRecord["status"];
   }): Promise<TemplateRecord> {
-    const insert = this.buildInsertQuery(
-      "template",
-      {
-        id: generateId(),
-        created_by_user_id: input.createdByUserId,
-        workspace_id: input.workspaceId ?? null,
-        project_id: input.projectId ?? null,
-        kind: input.kind,
-        capability_id: input.capabilityId ?? null,
-        name: input.name,
-        description: input.description ?? "",
-        configuration: input.configuration ?? {},
-        status: input.status ?? "active",
-      },
-      { jsonFields: ["configuration"], returning: TEMPLATE_COLUMNS },
-    );
-
-    if (!insert) {
-      throw new AssistantError("Failed to build template", ErrorType.INTERNAL_ERROR);
-    }
-
-    const template = await this.runQuery<TemplateRecord>(insert.query, insert.values, true);
+    const template =
+      (await this.database
+        .insert(templateTable)
+        .values({
+          id: generateId(),
+          created_by_user_id: input.createdByUserId,
+          workspace_id: input.workspaceId ?? null,
+          project_id: input.projectId ?? null,
+          kind: input.kind,
+          capability_id: input.capabilityId ?? null,
+          name: input.name,
+          description: input.description ?? "",
+          configuration: { ...input.configuration },
+          status: input.status ?? "active",
+        })
+        .returning(templateColumns)
+        .get()) ?? null;
 
     if (!template) {
       throw new AssistantError("Failed to create template", ErrorType.DATABASE_ERROR);
@@ -65,13 +62,13 @@ export class TemplateRepository extends BaseRepository {
   }
 
   async getTemplateById(templateId: string): Promise<TemplateRecord | null> {
-    const { query, values } = this.buildSelectQuery(
-      "template",
-      { id: templateId, kind: TEMPLATE_KINDS },
-      { columns: TEMPLATE_COLUMNS.split(/,\s*/) },
+    return (
+      (await this.database
+        .select(templateColumns)
+        .from(templateTable)
+        .where(and(eq(templateTable.id, templateId), inArray(templateTable.kind, TEMPLATE_KINDS)))
+        .get()) ?? null
     );
-
-    return this.runQuery<TemplateRecord>(query, values, true);
   }
 
   async getPersonalTemplate(
@@ -79,19 +76,21 @@ export class TemplateRepository extends BaseRepository {
     kind: TemplateRecord["kind"],
     capabilityId: string,
   ): Promise<TemplateRecord | null> {
-    const { query, values } = this.buildSelectQuery(
-      "template",
-      {
-        created_by_user_id: userId,
-        workspace_id: null,
-        project_id: null,
-        kind,
-        capability_id: capabilityId,
-      },
-      { columns: TEMPLATE_COLUMNS.split(/,\s*/) },
+    return (
+      (await this.database
+        .select(templateColumns)
+        .from(templateTable)
+        .where(
+          and(
+            eq(templateTable.created_by_user_id, userId),
+            isNull(templateTable.workspace_id),
+            isNull(templateTable.project_id),
+            eq(templateTable.kind, kind),
+            eq(templateTable.capability_id, capabilityId),
+          ),
+        )
+        .get()) ?? null
     );
-
-    return this.runQuery<TemplateRecord>(query, values, true);
   }
 
   async getProjectTemplate(
@@ -100,73 +99,79 @@ export class TemplateRepository extends BaseRepository {
     kind: TemplateRecord["kind"],
     capabilityId: string,
   ): Promise<TemplateRecord | null> {
-    const { query, values } = this.buildSelectQuery(
-      "template",
-      {
-        created_by_user_id: userId,
-        workspace_id: null,
-        project_id: projectId,
-        kind,
-        capability_id: capabilityId,
-      },
-      { columns: TEMPLATE_COLUMNS.split(/,\s*/) },
+    return (
+      (await this.database
+        .select(templateColumns)
+        .from(templateTable)
+        .where(
+          and(
+            eq(templateTable.created_by_user_id, userId),
+            isNull(templateTable.workspace_id),
+            eq(templateTable.project_id, projectId),
+            eq(templateTable.kind, kind),
+            eq(templateTable.capability_id, capabilityId),
+          ),
+        )
+        .get()) ?? null
     );
-
-    return this.runQuery<TemplateRecord>(query, values, true);
   }
 
   async listPersonalTemplates(
     userId: number,
     kind?: TemplateRecord["kind"],
   ): Promise<TemplateRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "template",
-      {
-        created_by_user_id: userId,
-        workspace_id: null,
-        project_id: null,
-        kind: kind ?? TEMPLATE_KINDS,
-      },
-      { columns: TEMPLATE_COLUMNS.split(/,\s*/), orderBy: "updated_at DESC, created_at DESC" },
-    );
-
-    return this.runQuery<TemplateRecord>(query, values);
+    return this.database
+      .select(templateColumns)
+      .from(templateTable)
+      .where(
+        and(
+          eq(templateTable.created_by_user_id, userId),
+          isNull(templateTable.workspace_id),
+          isNull(templateTable.project_id),
+          inArray(templateTable.kind, kind ? [kind] : TEMPLATE_KINDS),
+        ),
+      )
+      .orderBy(desc(templateTable.updated_at), desc(templateTable.created_at));
   }
 
   async listProjectTemplates(
     projectId: string,
     kind?: TemplateRecord["kind"],
   ): Promise<TemplateRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "template",
-      { project_id: projectId, kind: kind ?? TEMPLATE_KINDS },
-      { columns: TEMPLATE_COLUMNS.split(/,\s*/), orderBy: "updated_at DESC, created_at DESC" },
-    );
-
-    return this.runQuery<TemplateRecord>(query, values);
+    return this.database
+      .select(templateColumns)
+      .from(templateTable)
+      .where(
+        and(
+          eq(templateTable.project_id, projectId),
+          inArray(templateTable.kind, kind ? [kind] : TEMPLATE_KINDS),
+        ),
+      )
+      .orderBy(desc(templateTable.updated_at), desc(templateTable.created_at));
   }
 
   async listTemplatesByKind(kind: TemplateRecord["kind"]): Promise<TemplateRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "template",
-      { kind },
-      { columns: TEMPLATE_COLUMNS.split(/,\s*/), orderBy: "updated_at DESC, created_at DESC" },
-    );
-
-    return this.runQuery<TemplateRecord>(query, values);
+    return this.database
+      .select(templateColumns)
+      .from(templateTable)
+      .where(eq(templateTable.kind, kind))
+      .orderBy(desc(templateTable.updated_at), desc(templateTable.created_at));
   }
 
   async listWorkspaceTemplates(
     workspaceId: string,
     kind?: TemplateRecord["kind"],
   ): Promise<TemplateRecord[]> {
-    const { query, values } = this.buildSelectQuery(
-      "template",
-      { workspace_id: workspaceId, kind: kind ?? TEMPLATE_KINDS },
-      { columns: TEMPLATE_COLUMNS.split(/,\s*/), orderBy: "updated_at DESC, created_at DESC" },
-    );
-
-    return this.runQuery<TemplateRecord>(query, values);
+    return this.database
+      .select(templateColumns)
+      .from(templateTable)
+      .where(
+        and(
+          eq(templateTable.workspace_id, workspaceId),
+          inArray(templateTable.kind, kind ? [kind] : TEMPLATE_KINDS),
+        ),
+      )
+      .orderBy(desc(templateTable.updated_at), desc(templateTable.created_at));
   }
 
   async updateTemplate(
@@ -175,33 +180,30 @@ export class TemplateRepository extends BaseRepository {
       name?: string;
       description?: string;
       capabilityId?: string;
-      configuration?: unknown;
+      configuration?: object;
       status?: TemplateRecord["status"];
     },
   ): Promise<TemplateRecord | null> {
-    const { capabilityId, ...rest } = updates;
-    const update = this.buildUpdateQuery(
-      "template",
-      { ...rest, ...(capabilityId !== undefined ? { capability_id: capabilityId } : {}) },
-      ["name", "description", "capability_id", "configuration", "status"],
-      "id = ? AND kind IN ('project', 'recipe', 'capability')",
-      [templateId],
-      { jsonFields: ["configuration"] },
-    );
+    const { capabilityId, configuration, ...rest } = updates;
+    const changes = {
+      ...rest,
+      capability_id: capabilityId,
+      configuration: configuration ? { ...configuration } : undefined,
+    };
 
-    if (update) {
-      await this.executeRun(update.query, update.values);
+    if (hasDefinedValue(changes)) {
+      await this.database
+        .update(templateTable)
+        .set(changes)
+        .where(and(eq(templateTable.id, templateId), inArray(templateTable.kind, TEMPLATE_KINDS)));
     }
 
     return this.getTemplateById(templateId);
   }
 
   async deleteTemplate(templateId: string): Promise<void> {
-    const { query, values } = this.buildDeleteQuery("template", {
-      id: templateId,
-      kind: TEMPLATE_KINDS,
-    });
-
-    await this.executeRun(query, values);
+    await this.database
+      .delete(templateTable)
+      .where(and(eq(templateTable.id, templateId), inArray(templateTable.kind, TEMPLATE_KINDS)));
   }
 }

@@ -1,6 +1,6 @@
-import { apiService } from "@ngriffin_uk/polychat-library-client";
+import { apiService, type SharedTeammateFilters } from "@ngriffin_uk/polychat-library-client";
 import type { SharedTeammateSummary } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { capabilityCatalogQueryKey } from "./useCapabilityCatalog.js";
@@ -17,29 +17,23 @@ export const SHARED_TEAMMATES_QUERY_KEYS = {
 const CATALOGUE_STALE_TIME = 1000 * 60 * 60;
 const MARKETPLACE_STALE_TIME = 1000 * 60;
 
-export interface SharedTeammateFilterInput {
-  category?: string;
-  tags?: string[];
-  search?: string;
-  featured?: boolean;
-  limit?: number;
-  offset?: number;
-  sort_by?: string;
-}
-
-export function useSharedTeammateCategories(enabled = true) {
-  const categoriesQuery = useQuery<string[]>({
+export const sharedTeammateCategoriesQueryOptions = () =>
+  queryOptions<string[]>({
     queryKey: SHARED_TEAMMATES_QUERY_KEYS.categories,
     queryFn: () => apiService.getSharedCategories(),
-    enabled,
     staleTime: CATALOGUE_STALE_TIME,
   });
-  const tagsQuery = useQuery<string[]>({
+
+export const sharedTeammateTagsQueryOptions = () =>
+  queryOptions<string[]>({
     queryKey: SHARED_TEAMMATES_QUERY_KEYS.tags,
     queryFn: () => apiService.getSharedTags(),
-    enabled,
     staleTime: CATALOGUE_STALE_TIME,
   });
+
+export function useSharedTeammateCategories(enabled = true) {
+  const categoriesQuery = useQuery({ ...sharedTeammateCategoriesQueryOptions(), enabled });
+  const tagsQuery = useQuery({ ...sharedTeammateTagsQueryOptions(), enabled });
 
   return {
     categories: categoriesQuery.data ?? [],
@@ -47,40 +41,48 @@ export function useSharedTeammateCategories(enabled = true) {
   };
 }
 
-export function useSharedTeammates(filters?: SharedTeammateFilterInput, enabled = true) {
-  const queryClient = useQueryClient();
-  const { categories, tags } = useSharedTeammateCategories(enabled);
-
-  const { data: sharedTeammates = [], isLoading: isLoadingSharedTeammates } = useQuery<
-    SharedTeammateSummary[]
-  >({
+export const sharedTeammatesQueryOptions = (filters?: SharedTeammateFilters) =>
+  queryOptions<SharedTeammateSummary[]>({
     queryKey: [...SHARED_TEAMMATES_QUERY_KEYS.all, filters],
     queryFn: () => apiService.listSharedTeammates(filters),
-    enabled,
     staleTime: MARKETPLACE_STALE_TIME,
   });
 
-  const { data: featuredTeammates = [], isLoading: isLoadingFeaturedTeammates } = useQuery<
-    SharedTeammateSummary[]
-  >({
+export const featuredTeammatesQueryOptions = (limit?: number) =>
+  queryOptions<SharedTeammateSummary[]>({
     queryKey: SHARED_TEAMMATES_QUERY_KEYS.featured,
-    queryFn: () => apiService.listFeaturedSharedTeammates(filters?.limit),
-    enabled,
+    queryFn: () => apiService.listFeaturedSharedTeammates(limit),
     staleTime: MARKETPLACE_STALE_TIME,
+  });
+
+export function useSharedTeammates(filters?: SharedTeammateFilters, enabled = true) {
+  const { categories, tags } = useSharedTeammateCategories(enabled);
+
+  const { data: sharedTeammates = [], isLoading: isLoadingSharedTeammates } = useQuery({
+    ...sharedTeammatesQueryOptions(filters),
+    enabled,
+  });
+
+  const { data: featuredTeammates = [], isLoading: isLoadingFeaturedTeammates } = useQuery({
+    ...featuredTeammatesQueryOptions(filters?.limit),
+    enabled,
   });
 
   const installMutation = useMutation<unknown, Error, string>({
     mutationFn: (sharedTeammateId) => apiService.installSharedTeammate(sharedTeammateId),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: TEAMMATES_QUERY_KEYS.all }),
-        queryClient.invalidateQueries({ queryKey: capabilityCatalogQueryKey() }),
-        queryClient.invalidateQueries({ queryKey: SHARED_TEAMMATES_QUERY_KEYS.all }),
-      ]);
-      toast.success("Teammate installed");
+    onSettled: (_result, error) => {
+      if (!error) {
+        toast.success("Teammate installed");
+      }
     },
-    onError: (error) => {
-      toast.error(`Failed to install teammate: ${error.message}`);
+    meta: {
+      errorToast: (error) => ({ message: `Failed to install teammate: ${error.message}` }),
+      invalidates: [
+        TEAMMATES_QUERY_KEYS.all,
+        capabilityCatalogQueryKey(),
+        SHARED_TEAMMATES_QUERY_KEYS.all,
+      ],
+      awaitInvalidation: true,
     },
   });
 
@@ -103,20 +105,20 @@ export interface ShareTeammateInput {
   tags?: string[];
 }
 
-export function useTeammateSharing(teammateId: string | null) {
-  const queryClient = useQueryClient();
-  const { categories } = useSharedTeammateCategories(teammateId !== null);
-
-  const listingQuery = useQuery<SharedTeammateSummary | null>({
+export const teammateSharingQueryOptions = (teammateId: string | null) =>
+  queryOptions<SharedTeammateSummary | null>({
     queryKey: SHARED_TEAMMATES_QUERY_KEYS.listing(teammateId ?? ""),
     queryFn: () => apiService.getSharedTeammateListingForTeammate(teammateId ?? ""),
-    enabled: teammateId !== null,
     staleTime: MARKETPLACE_STALE_TIME,
   });
 
-  const refreshMarketplace = async () => {
-    await queryClient.invalidateQueries({ queryKey: SHARED_TEAMMATES_QUERY_KEYS.all });
-  };
+export function useTeammateSharing(teammateId: string | null) {
+  const { categories } = useSharedTeammateCategories(teammateId !== null);
+
+  const listingQuery = useQuery({
+    ...teammateSharingQueryOptions(teammateId),
+    enabled: teammateId !== null,
+  });
 
   const shareMutation = useMutation<unknown, Error, ShareTeammateInput>({
     mutationFn: ({ name, description, category, tags }) => {
@@ -126,23 +128,29 @@ export function useTeammateSharing(teammateId: string | null) {
 
       return apiService.shareTeammate(teammateId, name, description, undefined, category, tags);
     },
-    onSuccess: async () => {
-      await refreshMarketplace();
-      toast.success("Teammate shared");
+    onSettled: (_result, error) => {
+      if (!error) {
+        toast.success("Teammate shared");
+      }
     },
-    onError: (error) => {
-      toast.error(`Failed to share teammate: ${error.message}`);
+    meta: {
+      errorToast: (error) => ({ message: `Failed to share teammate: ${error.message}` }),
+      invalidates: [SHARED_TEAMMATES_QUERY_KEYS.all],
+      awaitInvalidation: true,
     },
   });
 
   const unshareMutation = useMutation<void, Error, string>({
     mutationFn: (sharedTeammateId) => apiService.unshareTeammate(sharedTeammateId),
-    onSuccess: async () => {
-      await refreshMarketplace();
-      toast.success("Teammate removed from the marketplace");
+    onSettled: (_result, error) => {
+      if (!error) {
+        toast.success("Teammate removed from the marketplace");
+      }
     },
-    onError: (error) => {
-      toast.error(`Failed to stop sharing teammate: ${error.message}`);
+    meta: {
+      errorToast: (error) => ({ message: `Failed to stop sharing teammate: ${error.message}` }),
+      invalidates: [SHARED_TEAMMATES_QUERY_KEYS.all],
+      awaitInvalidation: true,
     },
   });
 

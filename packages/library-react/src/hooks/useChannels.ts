@@ -7,28 +7,33 @@ import {
   revokeChannelSender,
 } from "@ngriffin_uk/polychat-library-client";
 import type { ChannelPairingChallenge } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, queryOptions } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 import { useAuthStatus } from "./useAuth.js";
 
+export const channelBindingsQueryOptions = (userId?: number) =>
+  queryOptions({ queryKey: ["channel-bindings", userId], queryFn: listChannelBindings });
+
+export const channelSendersQueryOptions = (userId: number | undefined, bindingId: string) =>
+  queryOptions({
+    queryKey: ["channel-senders", userId, bindingId],
+    queryFn: () => listChannelSenders(bindingId),
+  });
+
 export function useChannelBindings(projectId?: string) {
   const { user, isAuthenticated } = useAuthStatus();
-  const client = useQueryClient();
-  const key = ["channel-bindings", user?.id];
-  const bindings = useQuery({
-    queryKey: key,
-    queryFn: listChannelBindings,
-    enabled: isAuthenticated,
-  });
+
+  const bindingsQuery = channelBindingsQueryOptions(user?.id);
+  const bindings = useQuery({ ...bindingsQuery, enabled: isAuthenticated });
   const create = useMutation({
     mutationFn: createChannelBinding,
-    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+    meta: { invalidates: [bindingsQuery.queryKey], awaitInvalidation: true },
   });
   const disconnect = useMutation({
     mutationFn: deleteChannelBinding,
-    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+    meta: { invalidates: [bindingsQuery.queryKey], awaitInvalidation: true },
   });
 
   return {
@@ -47,11 +52,10 @@ export function useChannelBindings(projectId?: string) {
 export function useChannelSenders(bindingId: string, linking = false) {
   const liveOrPoll = useLiveOrPoll();
   const { user, isAuthenticated } = useAuthStatus();
-  const client = useQueryClient();
-  const key = ["channel-senders", user?.id, bindingId];
+
+  const sendersQuery = channelSendersQueryOptions(user?.id, bindingId);
   const senders = useQuery({
-    queryKey: key,
-    queryFn: () => listChannelSenders(bindingId),
+    ...sendersQuery,
     enabled: isAuthenticated,
     refetchInterval: (query) =>
       liveOrPoll(query, linking ? 5_000 : false, "channel_senders.changed"),
@@ -59,7 +63,7 @@ export function useChannelSenders(bindingId: string, linking = false) {
   const revoke = useMutation({
     mutationFn: (input: { id: string; revision: number }) =>
       revokeChannelSender(bindingId, input.id, input.revision),
-    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+    meta: { invalidates: [sendersQuery.queryKey], awaitInvalidation: true },
   });
 
   return { senders, revoke };

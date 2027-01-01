@@ -10,8 +10,8 @@ import {
   rememberInScope,
 } from "~/modules/memory-documents/application/remember";
 import { requireRunMemoryDocument } from "~/modules/memory-documents/application/run-access";
-import type { MemoryDocumentScopeKey } from "~/modules/memory-documents/infrastructure/MemoryDocumentRepository";
 import { MemoryDocumentRepository } from "~/modules/memory-documents/infrastructure/MemoryDocumentRepository";
+import type { MemoryDocumentScopeKey } from "~/modules/memory-documents/infrastructure/MemoryDocumentRepository";
 import { publishConversationChanged } from "~/modules/sync/application/conversation-events";
 import { requireProjectAccess } from "~/modules/workspaces/application/access";
 import type { IEnv, IUser, IUserSettings, MemoryScope } from "~/types";
@@ -66,7 +66,7 @@ export class DocumentsMemoryProvider implements MemoryProvider {
       const selectedDocumentId =
         input.documentId ??
         memoryScope.teammateContext?.memoryDocumentId ??
-        (writable.length === 1 ? writable[0].documentId : undefined);
+        (writable.length === 1 ? writable[0]?.documentId : undefined);
       const selected = writable.find((binding) => binding.documentId === selectedDocumentId);
 
       if (!selected) {

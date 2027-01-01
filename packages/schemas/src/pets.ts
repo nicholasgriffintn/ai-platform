@@ -429,6 +429,15 @@ export const userPetsQuerySchema = listQuerySchema.extend({
   limit: z.coerce.number().int().min(1).max(50).default(PET_LIBRARY_PAGE_SIZE),
 });
 
+export const createUserPetFormSchema = z.object({
+  name: z.string().trim().min(1).max(PET_NAME_MAX_LENGTH),
+  description: z.string().trim().max(PET_DESCRIPTION_MAX_LENGTH).optional(),
+  prompt: z.string().trim().max(PET_DESCRIPTION_MAX_LENGTH).optional(),
+  layout_id: z.string().trim().max(PET_NAME_MAX_LENGTH).optional(),
+  origin: petOriginSchema.optional(),
+  sheet: z.file(),
+});
+
 export const generateUserPetSchema = z.object({
   name: z.string().trim().min(1).max(PET_NAME_MAX_LENGTH),
   description: z.string().trim().max(PET_DESCRIPTION_MAX_LENGTH).optional(),

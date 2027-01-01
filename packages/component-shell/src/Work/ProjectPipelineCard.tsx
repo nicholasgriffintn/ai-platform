@@ -38,11 +38,12 @@ export function ProjectPipelineCard({
   const save = async (next: ProjectFlow) => {
     try {
       await saveFlow.mutateAsync(next);
-      setIsEditing(false);
-      toast.success("Pipeline saved");
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Unable to save the pipeline"));
+    } catch {
+      return;
     }
+
+    setIsEditing(false);
+    toast.success("Pipeline saved");
   };
 
   return (

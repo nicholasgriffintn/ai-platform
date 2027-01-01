@@ -1,17 +1,21 @@
-import { desktopExecutionBackend } from "@ngriffin_uk/polychat-library-chat";
+import { desktopExecutionBackend, type DesktopBackend } from "@ngriffin_uk/polychat-library-chat";
 import { openBranchPullRequest } from "@ngriffin_uk/polychat-library-client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 const WORKTREE_QUERY_KEY = "agent-worktree";
 const WORKTREE_CHANGES_QUERY_KEY = "agent-worktree-changes";
 
-export function useAgentWorktree(conversationId: string | undefined, revision: number) {
-  const backend = desktopExecutionBackend();
-  const queryClient = useQueryClient();
-  const binding = useQuery({
+interface AgentWorkspace {
+  directoryId: string;
+  worktree: Awaited<ReturnType<DesktopBackend["agentWorktree"]>>;
+}
+
+export const agentWorktreeQueryOptions = (conversationId: string | undefined, revision: number) =>
+  queryOptions({
     queryKey: [WORKTREE_QUERY_KEY, conversationId, revision],
-    enabled: Boolean(backend && conversationId),
-    queryFn: async () => {
+    queryFn: async (): Promise<AgentWorkspace | null> => {
+      const backend = desktopExecutionBackend();
+
       if (!backend || !conversationId) {
         return null;
       }
@@ -26,11 +30,16 @@ export function useAgentWorktree(conversationId: string | undefined, revision: n
         : null;
     },
   });
-  const workspace = binding.data ?? null;
-  const changes = useQuery({
+
+export const agentWorktreeChangesQueryOptions = (
+  conversationId: string | undefined,
+  workspace: AgentWorkspace | null,
+  revision: number,
+) =>
+  queryOptions({
     queryKey: [WORKTREE_CHANGES_QUERY_KEY, conversationId, workspace?.worktree?.path, revision],
-    enabled: Boolean(backend && conversationId && workspace?.worktree),
     queryFn: async () => {
+      const backend = desktopExecutionBackend();
       const worktree = workspace?.worktree;
 
       if (!backend || !conversationId || !workspace || !worktree) {
@@ -49,8 +58,21 @@ export function useAgentWorktree(conversationId: string | undefined, revision: n
         : null;
     },
   });
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: [WORKTREE_CHANGES_QUERY_KEY, conversationId] });
+
+export function useAgentWorktree(conversationId: string | undefined, revision: number) {
+  const backend = desktopExecutionBackend();
+  const queryClient = useQueryClient();
+  const binding = useQuery({
+    ...agentWorktreeQueryOptions(conversationId, revision),
+    enabled: Boolean(backend && conversationId),
+  });
+  const workspace = binding.data ?? null;
+  const changes = useQuery({
+    ...agentWorktreeChangesQueryOptions(conversationId, workspace, revision),
+    enabled: Boolean(backend && conversationId && workspace?.worktree),
+  });
+  const changesKey = [WORKTREE_CHANGES_QUERY_KEY, conversationId];
+  const refresh = () => queryClient.invalidateQueries({ queryKey: changesKey });
   const commit = useMutation({
     mutationFn: async (message: string) => {
       if (!backend || !conversationId || !workspace) {
@@ -59,7 +81,7 @@ export function useAgentWorktree(conversationId: string | undefined, revision: n
 
       return backend.commitAgentWorktree(workspace.directoryId, conversationId, message);
     },
-    onSuccess: refresh,
+    meta: { invalidates: [changesKey], awaitInvalidation: true },
   });
   const pullRequest = useMutation({
     mutationFn: async (request: { title: string; body: string }) => {

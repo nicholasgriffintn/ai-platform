@@ -53,7 +53,7 @@ export const handleCheckChatCompletion = async (
     .join("\n");
 
   const userSettings = await getRequestUserSettings(context);
-  const guardrails = new Guardrails(context.env, user, userSettings);
+  const guardrails = new Guardrails(context.env, user, userSettings ?? undefined);
   const validation =
     role === "user"
       ? await guardrails.validateInput(messageHistoryAsString, user.id, completion_id)

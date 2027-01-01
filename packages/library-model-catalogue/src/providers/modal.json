@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://modal.com/docs/guide/endpoints"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://modal.com/docs/guide/endpoints"
+    }
+  }
+}

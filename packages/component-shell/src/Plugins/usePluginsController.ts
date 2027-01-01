@@ -1,6 +1,5 @@
 import {
   completeConnectorAuthPopup,
-  RECIPE_CONNECTORS_QUERY_KEY,
   useConnectorSetup,
   useDisconnectRecipeConnector,
   useRecipeConnectors,
@@ -11,13 +10,11 @@ import {
   type AssistantActionItem,
   type RecipeConnectorManifest,
 } from "@ngriffin_uk/polychat-schemas";
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 export function usePluginsController() {
-  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedConnector, setSelectedConnector] = useState<RecipeConnectorManifest | null>(null);
   const [connectorToDisconnect, setConnectorToDisconnect] =
@@ -80,7 +77,6 @@ export function usePluginsController() {
     }
 
     await disconnectConnector.mutateAsync(provider.data);
-    await queryClient.invalidateQueries({ queryKey: RECIPE_CONNECTORS_QUERY_KEY });
     setConnectorToDisconnect(null);
   };
 

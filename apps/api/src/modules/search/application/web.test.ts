@@ -4,8 +4,13 @@ import { getAuxiliarySearchProvider } from "~/modules/models/application/resolve
 import type { IEnv, IUser } from "~/types";
 
 const env: IEnv = {
+  ENV: "development",
   ACCOUNT_ID: "test-account",
-  ASSETS_BUCKET: undefined,
+  APP_BASE_URL: "http://localhost:5173",
+  API_BASE_URL: "http://localhost:8787",
+  JWT_SECRET: "",
+  PRIVATE_KEY: "",
+  EMBEDDING_SCOPE_SECRET: "",
   PRIVATE_ASSETS_BUCKET: undefined,
   PRIVATE_ASSETS_BUCKET_NAME: "private",
   ASSETS_BUCKET_ACCESS_KEY_ID: "",

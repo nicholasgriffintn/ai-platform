@@ -3,7 +3,10 @@ import { redactSensitiveTokens } from "@ngriffin_uk/polychat-utility-server/reda
 import { z } from "zod";
 
 import { createServiceContext } from "~/infrastructure/context/serviceContext";
-import { markComposioAccountExpired } from "~/modules/connectors/application/composio-account-mirror";
+import {
+  markComposioAccountActivated,
+  markComposioAccountExpired,
+} from "~/modules/connectors/application/composio-account-mirror";
 import {
   admitRecipeEvent,
   type RecipeEventSubscription,
@@ -39,9 +42,31 @@ const connectedAccountExpiredSchema = z.object({
   timestamp: z.string().max(80),
 });
 
+const connectedAccountActivatedSchema = z.object({
+  id: z.string().min(1).max(240),
+  type: z.literal("composio.connected_account.activated"),
+  data: z.object({
+    id: z.string().min(1).max(240),
+    status: z.literal("ACTIVE").optional(),
+  }),
+  timestamp: z.string().max(80),
+});
+
+const triggerDisabledSchema = z.object({
+  id: z.string().min(1).max(240),
+  type: z.literal("composio.trigger.disabled"),
+  data: z.object({
+    trigger_id: z.string().min(1).max(240),
+    reason: z.string().max(500).optional(),
+  }),
+  timestamp: z.string().max(80),
+});
+
 const webhookEventSchema = z.discriminatedUnion("type", [
   triggerMessageSchema,
   connectedAccountExpiredSchema,
+  connectedAccountActivatedSchema,
+  triggerDisabledSchema,
 ]);
 
 const MAX_WEBHOOK_PAYLOAD_BYTES = 1_000_000;
@@ -178,6 +203,25 @@ export async function handleComposioWebhook(request: Request, env: IEnv): Promis
         .markConnectedAccountError(result.data.data.id, "Connected account expired"),
       markComposioAccountExpired(context, result.data.data.id),
     ]);
+
+    return Response.json({ accepted: true });
+  }
+
+  if (result.data.type === "composio.connected_account.activated") {
+    const context = createServiceContext({ env });
+
+    await markComposioAccountActivated(context, result.data.data.id);
+
+    return Response.json({ accepted: true });
+  }
+
+  if (result.data.type === "composio.trigger.disabled") {
+    const context = createServiceContext({ env });
+    const reason = result.data.data.reason ?? "Disabled by Composio";
+
+    await context.repositories
+      .get(RecipeComposioTriggerRepository)
+      .markExternalTriggerError(result.data.data.trigger_id, reason);
 
     return Response.json({ accepted: true });
   }

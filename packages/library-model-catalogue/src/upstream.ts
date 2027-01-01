@@ -22,6 +22,19 @@ const costSchema = priceSchema.extend({
 
 const upstreamModelSchema = z.object({
   id: z.string().min(1),
+  canonical_model_id: z.string().optional(),
+  type: z
+    .enum([
+      "chat",
+      "embedding",
+      "image",
+      "realtime",
+      "reranking",
+      "speech",
+      "transcription",
+      "video",
+    ])
+    .optional(),
   name: z.string().optional(),
   description: z.string().optional(),
   family: z.string().optional(),
@@ -51,6 +64,7 @@ const upstreamModelSchema = z.object({
       npm: z.string().optional(),
       api: z.string().optional(),
       shape: z.string().optional(),
+      recommended_api: z.string().optional(),
     })
     .optional(),
 });

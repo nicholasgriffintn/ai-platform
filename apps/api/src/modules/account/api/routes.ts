@@ -32,7 +32,9 @@ defineSingleton(app, { path: "/export", tags: ["account"] }, (exported) => {
     summary: "Export account data",
     description:
       "Returns a ZIP archive of what the signed-in person made, with a manifest of every section and anything left out. When more files remain, the X-Export-Next-After header holds the cursor for GET /account/export/files.",
-    responses: { 200: { description: "ZIP archive of the person's data" } },
+    responses: {
+      200: { description: "ZIP archive of the person's data", mediaTypes: ["application/zip"] },
+    },
     handler: ({ serviceContext, user }) => exportAccountData(serviceContext, user),
   });
 });
@@ -44,7 +46,12 @@ defineSingleton(app, { path: "/export/files", tags: ["account"] }, (files) => {
     description:
       "Returns the next ZIP of files for a large account. Repeat with the X-Export-Next-After cursor until the header is absent.",
     querySchema: accountExportFilesQuerySchema,
-    responses: { 200: { description: "ZIP archive of the next batch of files" } },
+    responses: {
+      200: {
+        description: "ZIP archive of the next batch of files",
+        mediaTypes: ["application/zip"],
+      },
+    },
     handler: ({ query, serviceContext, user }) =>
       exportAccountFiles(serviceContext, user, query.after),
   });

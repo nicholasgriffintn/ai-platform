@@ -14,12 +14,14 @@ import {
   getGoogleSafetySettings,
   resolveGoogleStudioSystemPrompt,
 } from "../../../utils/googleStudio.js";
+import { googleAdapter } from "../adapters/google.js";
 import { BaseProvider } from "./base.js";
 
 export class GoogleStudioProvider extends BaseProvider {
   name = "google-ai-studio";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = googleAdapter;
 
   protected getProviderKeyName(): string {
     return "GOOGLE_STUDIO_API_KEY";

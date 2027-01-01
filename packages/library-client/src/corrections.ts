@@ -1,23 +1,13 @@
-import type { Correction, CorrectionListResponse } from "@ngriffin_uk/polychat-schemas";
+import type { Correction } from "@ngriffin_uk/polychat-schemas";
 
-import { apiService } from "./api-service.js";
-import { fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
-
-const BASE_PATH = "/memory/corrections";
+import { requestApi } from "./openapi-client.js";
 
 export async function listCorrections(): Promise<Correction[]> {
-  const response = await fetchApiOrThrow(BASE_PATH, {
-    method: "GET",
-    headers: await apiService.getHeaders(),
-  });
-
-  return (await returnFetchedData<CorrectionListResponse>(response)).data;
+  return (await requestApi("get", "/memory/corrections")).data;
 }
 
 export async function dismissCorrection(correctionId: string): Promise<void> {
-  await fetchApiOrThrow(`${BASE_PATH}/${encodeURIComponent(correctionId)}`, {
-    method: "DELETE",
-    headers: await apiService.getHeaders(),
+  await requestApi("delete", "/memory/corrections/{correction_id}", {
+    path: { correction_id: correctionId },
   });
 }

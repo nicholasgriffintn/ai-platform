@@ -19,7 +19,7 @@
 		}
 	],
 	"toolkitSlug": "googleslides",
-	"toolkitVersion": "20260826_00",
+	"toolkitVersion": "20261125_00",
 	"toolCount": 7,
 	"readToolCount": 3,
 	"writeToolCount": 4,
@@ -55,7 +55,9 @@
 			"GOOGLESLIDES_PRESENTATIONS_GET",
 			"GOOGLESLIDES_PRESENTATIONS_PAGES_GET"
 		],
-		"destructive": [],
+		"destructive": [
+			"GOOGLESLIDES_PRESENTATIONS_BATCH_UPDATE"
+		],
 		"idempotent": [],
 		"openWorld": [
 			"GOOGLESLIDES_CREATE_PRESENTATION",

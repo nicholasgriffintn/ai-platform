@@ -1,8 +1,6 @@
-import { SCHEDULES } from "~/config/schedules";
-
 import {
+  failStoppedWorkflowTasks,
   purgeSettledTasks,
-  recoverErroredWorkflowTasks,
   redispatchPendingTasks,
 } from "./scheduledTasks";
 import { defineSchedule, type AppWorkflows } from "./workflows";
@@ -18,17 +16,17 @@ export function registerQueueMaintenance(workflows: AppWorkflows): void {
   );
 
   workflows.every(
-    SCHEDULES.RECIPE_EXECUTION,
+    "*/15 * * * *",
     defineSchedule({
-      name: "errored-workflow-recovery",
+      name: "stopped-workflow-tasks",
       run: async ({ env }) => {
-        await recoverErroredWorkflowTasks(env);
+        await failStoppedWorkflowTasks(env);
       },
     }),
   );
 
   workflows.every(
-    SCHEDULES.RECIPE_EXECUTION,
+    "*/15 * * * *",
     defineSchedule({
       name: "settled-task-purge",
       run: async ({ env }) => {

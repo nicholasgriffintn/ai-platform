@@ -15,7 +15,13 @@ import {
   modelBudgetValues,
   modelBudgetChanges,
 } from "~/infrastructure/database/model-storage";
-import { modelConfiguration, approval, modelRecord } from "~/infrastructure/database/schema";
+import {
+  modelConfiguration,
+  approval,
+  modelRecord,
+  modelOperation,
+} from "~/infrastructure/database/schema";
+import { isSame } from "~/infrastructure/database/sql";
 import type { IEnv } from "~/types";
 
 export type { ModelBudgetRecord } from "~/infrastructure/database/model-storage";
@@ -73,7 +79,7 @@ export class ModelSpendRepository extends BaseRepository<Pick<IEnv, "DB">> {
       })
       .returning(modelBudget);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async deleteBudget(workspaceId: string, scopeKey: string): Promise<void> {
@@ -175,27 +181,22 @@ export class ModelSpendRepository extends BaseRepository<Pick<IEnv, "DB">> {
     periodEnd: string;
     usd: number;
   }): Promise<void> {
-    await this.executeBatch([
-      this.env.DB.prepare(`INSERT INTO model_record
+    await this.database.batch([
+      this.database.run(sql`INSERT INTO model_record
         (kind, id, workspace_id, project_id, subject_type, subject_id, provider, usd, data, period_start, period_end)
-        SELECT 'cost', ?, workspace_id, project_id, 'deployment', id, provider, ?, json_object('basis', 'estimate'), ?, ?
-        FROM model_operation WHERE kind = 'deployment' AND workspace_id = ? AND id = ? AND billed_until IS ? AND ? > 0`).bind(
-        generateId(),
-        input.usd,
-        input.periodStart,
-        input.periodEnd,
-        input.workspaceId,
-        input.deploymentId,
-        input.expectedBilledUntil,
-        input.usd,
-      ),
-      this.env.DB.prepare(`UPDATE model_operation SET billed_until = ?
-        WHERE kind = 'deployment' AND workspace_id = ? AND id = ? AND billed_until IS ?`).bind(
-        input.periodEnd,
-        input.workspaceId,
-        input.deploymentId,
-        input.expectedBilledUntil,
-      ),
+        SELECT 'cost', ${generateId()}, workspace_id, project_id, 'deployment', id, provider, ${input.usd}, json_object('basis', 'estimate'), ${input.periodStart}, ${input.periodEnd}
+        FROM model_operation WHERE kind = 'deployment' AND workspace_id = ${input.workspaceId} AND id = ${input.deploymentId} AND billed_until IS ${input.expectedBilledUntil} AND ${input.usd} > 0`),
+      this.database
+        .update(modelOperation)
+        .set({ billed_until: input.periodEnd })
+        .where(
+          and(
+            eq(modelOperation.kind, "deployment"),
+            eq(modelOperation.workspace_id, input.workspaceId),
+            eq(modelOperation.id, input.deploymentId),
+            isSame(modelOperation.billed_until, input.expectedBilledUntil),
+          ),
+        ),
     ]);
   }
 
@@ -260,7 +261,7 @@ export class ModelSpendRepository extends BaseRepository<Pick<IEnv, "DB">> {
       )
       .returning(modelSpendRequest);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async getSpendRequest(workspaceId: string, id: string): Promise<ModelSpendRequestRecord | null> {

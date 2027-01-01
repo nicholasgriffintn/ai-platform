@@ -189,49 +189,39 @@ export const taskExecutionStatusSchema = z.enum(["running", "completed", "failed
 export const taskSchema = z.object({
   id: z.string(),
   task_type: taskTypeSchema,
-  status: taskStatusSchema.optional(),
-  priority: z.number().min(1).max(10).optional(),
-  user_id: z.number().optional(),
-  task_data: z.record(z.string(), z.any()).optional(),
-  schedule_type: scheduleTypeSchema.optional(),
-  scheduled_at: z.string().optional(),
-  cron_expression: z.string().optional(),
+  status: taskStatusSchema,
+  priority: z.number().nullable(),
+  user_id: z.number().nullable(),
+  project_id: z.string().nullable(),
+  task_data: z.string().nullable(),
+  schedule_type: scheduleTypeSchema.nullable(),
+  scheduled_at: z.string().nullable(),
+  cron_expression: z.string().nullable(),
   created_by: z.enum(["system", "user"]),
-  attempts: z.number().optional(),
-  max_attempts: z.number().optional(),
-  last_attempted_at: z.string().optional(),
-  completed_at: z.string().optional(),
-  error_message: z.string().optional(),
-  metadata: z.record(z.string(), z.any()).optional(),
+  attempts: z.number().nullable(),
+  max_attempts: z.number().nullable(),
+  last_attempted_at: z.string().nullable(),
+  workflow_instance_id: z.string().nullable(),
+  completed_at: z.string().nullable(),
+  error_message: z.string().nullable(),
+  metadata: z.string().nullable(),
   created_at: z.string(),
-  updated_at: z.string().optional(),
-});
-
-export const taskExecutionSchema = z.object({
-  id: z.string(),
-  task_id: z.string(),
-  status: taskExecutionStatusSchema,
-  started_at: z.string(),
-  completed_at: z.string().optional(),
-  execution_time_ms: z.number().optional(),
-  error_message: z.string().optional(),
-  result_data: z.record(z.string(), z.any()).optional(),
-  created_at: z.string(),
+  updated_at: z.string().nullable(),
 });
 
 export const memorySynthesisSchema = z.object({
   id: z.string(),
   user_id: z.number(),
   synthesis_text: z.string(),
-  synthesis_version: z.number().optional(),
-  memory_ids: z.array(z.string()).optional(),
-  memory_count: z.number().optional(),
-  tokens_used: z.number().optional(),
-  namespace: z.string().optional(),
-  is_active: z.boolean().optional(),
-  superseded_by: z.string().optional(),
+  synthesis_version: z.number().nullable(),
+  memory_ids: z.string().nullable(),
+  memory_count: z.number().nullable(),
+  tokens_used: z.number().nullable(),
+  namespace: z.string().nullable(),
+  is_active: z.union([z.boolean(), z.number()]).nullable(),
+  superseded_by: z.string().nullable(),
   created_at: z.string(),
-  updated_at: z.string().optional(),
+  updated_at: z.string().nullable(),
 });
 
 const scheduledAtSchema = z.iso
@@ -342,6 +332,13 @@ export const adminTaskDetailSchema = z.object({
   steps: z.array(adminTaskStepSchema),
 });
 
+export const taskMessageSchema = z.object({ message: z.string() });
+
+export const taskDetailSchema = z.object({
+  task: taskSchema,
+  executions: z.array(adminTaskStepSchema),
+});
+
 export const memorySynthesisListSchema = listSchema(memorySynthesisSchema);
 
 export const getMemorySynthesisResponseSchema = z.object({
@@ -357,7 +354,6 @@ export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export type ScheduleType = z.infer<typeof scheduleTypeSchema>;
 export type TaskExecutionStatus = z.infer<typeof taskExecutionStatusSchema>;
 export type Task = z.infer<typeof taskSchema>;
-export type TaskExecution = z.infer<typeof taskExecutionSchema>;
 export type MemorySynthesis = z.infer<typeof memorySynthesisSchema>;
 export type CreateTaskRequest = z.infer<typeof createTaskRequestSchema>;
 export type CreateTaskResponse = z.infer<typeof createTaskResponseSchema>;
@@ -379,3 +375,5 @@ export const webhookDeliveryTaskDataSchema = z.object({
   userId: z.number().int().positive(),
   event: z.record(z.string(), z.unknown()),
 });
+export type TaskDetail = z.infer<typeof taskDetailSchema>;
+export type TaskMessage = z.infer<typeof taskMessageSchema>;

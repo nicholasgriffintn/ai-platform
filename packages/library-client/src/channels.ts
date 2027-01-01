@@ -5,49 +5,36 @@ import type {
   CreateChannelBindingInput,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { apiService } from "./api-service.js";
-import { fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
-import { resource } from "./resource.js";
+import { requestApi, listApiItems } from "./openapi-client.js";
 
 export function listChannelBindings(): Promise<ChannelBinding[]> {
-  return resource<ChannelBinding>("/channels/bindings").listAll();
+  return listApiItems("/channels/bindings");
 }
 
 export async function createChannelBinding(
   input: CreateChannelBindingInput,
 ): Promise<ChannelBinding> {
-  return returnFetchedData(
-    await fetchApiOrThrow("/channels/bindings", {
-      method: "POST",
-      headers: await apiService.getHeaders(),
-      body: input,
-    }),
-  );
+  return requestApi("post", "/channels/bindings", { body: input });
 }
 
 export async function deleteChannelBinding(bindingId: string): Promise<void> {
-  await fetchApiOrThrow(`/channels/bindings/${encodeURIComponent(bindingId)}`, {
-    method: "DELETE",
-    headers: await apiService.getHeaders(),
+  await requestApi("delete", "/channels/bindings/{binding_id}", {
+    path: { binding_id: bindingId },
   });
 }
 
 export function listChannelSenders(bindingId: string): Promise<ChannelSender[]> {
-  return resource<ChannelBinding>("/channels/bindings")
-    .sub<ChannelSender>(bindingId, "senders")
-    .listAll();
+  return listApiItems("/channels/bindings/{binding_id}/senders", {
+    path: { binding_id: bindingId },
+  });
 }
 
 export async function issueChannelPairingChallenge(
   bindingId: string,
 ): Promise<ChannelPairingChallenge> {
-  return returnFetchedData(
-    await fetchApiOrThrow(
-      `/channels/bindings/${encodeURIComponent(bindingId)}/pairing_challenges`,
-      { method: "POST", headers: await apiService.getHeaders() },
-    ),
-  );
+  return requestApi("post", "/channels/bindings/{binding_id}/pairing_challenges", {
+    path: { binding_id: bindingId },
+  });
 }
 
 export async function revokeChannelSender(
@@ -55,11 +42,8 @@ export async function revokeChannelSender(
   senderId: string,
   expectedRevision: number,
 ): Promise<void> {
-  await fetchApiOrThrow(
-    `/channels/bindings/${encodeURIComponent(bindingId)}/senders/${encodeURIComponent(senderId)}?expected_revision=${expectedRevision}`,
-    {
-      method: "DELETE",
-      headers: await apiService.getHeaders(),
-    },
-  );
+  await requestApi("delete", "/channels/bindings/{binding_id}/senders/{sender_id}", {
+    path: { binding_id: bindingId, sender_id: senderId },
+    query: { expected_revision: expectedRevision },
+  });
 }

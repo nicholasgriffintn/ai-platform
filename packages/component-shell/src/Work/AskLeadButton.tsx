@@ -1,6 +1,9 @@
 import { Button, FormDialog, FormTextarea } from "@ngriffin_uk/polychat-component-ui";
-import { getProjectTaskPath, useProjectTasks } from "@ngriffin_uk/polychat-library-react";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
+import {
+  getProjectTaskPath,
+  useMutationAction,
+  useProjectTasks,
+} from "@ngriffin_uk/polychat-library-react";
 import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -31,6 +34,7 @@ export function AskLeadButton({
   const [request, setRequest] = useState("");
   const { create, start } = useProjectTasks(projectId);
   const navigate = useNavigate();
+  const { attempt } = useMutationAction();
 
   if (!leadTeammateId) {
     return null;
@@ -55,7 +59,7 @@ export function AskLeadButton({
         isLoading={create.isPending || start.isPending}
         submitDisabled={!request.trim()}
         onSubmit={async () => {
-          try {
+          await attempt("The lead could not take this on", async () => {
             const { task } = await create.mutateAsync({
               objective: objective(request.trim()),
               description: `${request.trim()}\n\n${brief}`,
@@ -67,9 +71,7 @@ export function AskLeadButton({
             setIsOpen(false);
             toast.success("Handed to the lead");
             void navigate(getProjectTaskPath(workspaceId, projectId, task.id));
-          } catch (error) {
-            toast.error(getErrorMessage(error, "The lead could not take this on"));
-          }
+          });
         }}
       >
         <FormTextarea

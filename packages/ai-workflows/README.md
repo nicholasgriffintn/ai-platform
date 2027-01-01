@@ -44,12 +44,14 @@ export default {
 
 ## Tasks
 
-`on(type, { payload, handle })` parses `task_data` with the Zod schema and throws a `TaskError("invalid_payload")` when it does not match, so handlers never see a half-formed payload. `handle` receives the parsed payload and a `TaskContext` with `env`, the raw `message`, the `execution` lease details and `enqueue` for follow-up work. Returning nothing means success; throwing lets the host executor settle the retry. `on(type, { handle })` without a schema hands over the raw record for tasks that carry opaque data. `register(type, handler)` accepts a host-shaped `TaskHandler` for tasks that need the low-level contract.
+`on(type, { payload, handle })` parses `task_data` with the Zod schema and throws a `TaskError("invalid_payload")` when it does not match, so handlers never see a half-formed payload. `handle` receives the parsed payload and a `TaskContext` with `env`, the raw `message`, the `execution` details and `enqueue` for follow-up work. Returning nothing means success; throwing lets the host retry it. `on(type, { handle })` without a schema hands over the raw record for tasks that carry opaque data. `register(type, handler)` accepts a host-shaped `TaskHandler` for tasks that need the low-level contract.
+
+Set `durable: true` to run the handler as named steps. `execution.steps.run` and `execution.steps.value` store each step's outcome so a resumed run skips finished work, and `execution.steps.sleep` waits without holding the run open.
 
 ## Polling
 
-`poll(type, { payload, check, delaysSeconds?, maxAttempts?, onExhausted? })` calls `check` and, when it returns `PENDING`, re-queues the same task with the next attempt in `task_data.pollAttempt` and a `scheduled_at` from `pollingSchedule` in `library-tasks`. The default delay table is 5, 10, 20, 30, 30 seconds and the default cap is 60 attempts; once the cap is passed the task fails (or `onExhausted` decides) rather than polling forever.
+`poll(type, { payload, check, delaysSeconds?, maxAttempts?, onExhausted? })` calls `check` and, when it returns `PENDING`, returns a `pending` result whose `retryAfterSeconds` comes from `pollingSchedule` in `library-tasks`, and the host calls it again with the next `execution.pollAttempt`. The default delay table is 5, 10, 20, 30, 30 seconds and the default cap is 60 attempts; once the cap is passed the task fails (or `onExhausted` decides) rather than polling forever.
 
 ## Schedules
 
-`every(cron, { name, run, enabledWhen? })` registers a job for one cron expression; several jobs can share an expression. `always({ name, run })` registers a job that runs on every cron tick before the matching jobs. `runCron(env, event)` runs the `always` jobs, then the jobs for `event.cron`, isolates each failure, logs it, and returns a `CronRunReport` listing what matched, what was skipped by `enabledWhen`, and what failed.
+`every(cron, { name, run, enabledWhen? })` registers a job for one cron expression; several jobs can share an expression. Pass your cron expressions as the third type argument of `createWorkflows` to reject one the host does not trigger. `always({ name, run })` registers a job that runs on every cron tick before the matching jobs. `runCron(env, event)` runs the `always` jobs, then the jobs for `event.cron`, isolates each failure, logs it, and returns a `CronRunReport` listing what matched, what was skipped by `enabledWhen`, and what failed.

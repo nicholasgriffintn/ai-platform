@@ -11,7 +11,7 @@ import type {
   SandboxConnection,
   SandboxInstallConfig,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, queryOptions } from "@tanstack/react-query";
 
 import { useCanAccessProFeatures } from "./useCanAccessProFeatures.js";
 
@@ -22,11 +22,16 @@ export const SANDBOX_QUERY_KEYS = {
     [...SANDBOX_QUERY_KEYS.root, "connections", installationId, "repositories"] as const,
 };
 
+export const sandboxConnectionsQueryOptions = () =>
+  queryOptions({
+    queryKey: SANDBOX_QUERY_KEYS.connections(),
+    queryFn: () => fetchSandboxConnections(),
+  });
+
 export const useSandboxConnections = () => {
   const canAccessProFeatures = useCanAccessProFeatures();
   const query = useQuery({
-    queryKey: SANDBOX_QUERY_KEYS.connections(),
-    queryFn: () => fetchSandboxConnections(),
+    ...sandboxConnectionsQueryOptions(),
     enabled: canAccessProFeatures,
     select: (page): SandboxConnection[] => page.connections,
   });
@@ -40,11 +45,16 @@ export const useSandboxConnections = () => {
   };
 };
 
+export const sandboxInstallConfigQueryOptions = () =>
+  queryOptions({
+    queryKey: SANDBOX_QUERY_KEYS.connections(),
+    queryFn: () => fetchSandboxConnections(),
+  });
+
 export const useSandboxInstallConfig = () => {
   const canAccessProFeatures = useCanAccessProFeatures();
   const query = useQuery({
-    queryKey: SANDBOX_QUERY_KEYS.connections(),
-    queryFn: () => fetchSandboxConnections(),
+    ...sandboxInstallConfigQueryOptions(),
     enabled: canAccessProFeatures,
     select: (page): SandboxInstallConfig => page.installConfig,
   });
@@ -58,15 +68,20 @@ export const useSandboxInstallConfig = () => {
   };
 };
 
+export const sandboxConnectionRepositoriesQueryOptions = (installationId: number) =>
+  queryOptions({
+    queryKey: SANDBOX_QUERY_KEYS.connectionRepositories(installationId),
+    queryFn: () => fetchSandboxConnectionRepositories(installationId),
+    staleTime: 60_000,
+  });
+
 export function useSandboxRepositoryOptions(connections: SandboxConnection[]) {
   const canAccessProFeatures = useCanAccessProFeatures();
   const results = useQueries({
     queries: canAccessProFeatures
-      ? connections.map((connection) => ({
-          queryKey: SANDBOX_QUERY_KEYS.connectionRepositories(connection.installationId),
-          queryFn: () => fetchSandboxConnectionRepositories(connection.installationId),
-          staleTime: 60_000,
-        }))
+      ? connections.map((connection) =>
+          sandboxConnectionRepositoriesQueryOptions(connection.installationId),
+        )
       : [],
   });
 
@@ -133,46 +148,31 @@ export function useSandboxRepositoryOptions(connections: SandboxConnection[]) {
 }
 
 export const useUpsertSandboxConnection = () => {
-  const queryClient = useQueryClient();
-
   return useMutation<void, Error, CreateSandboxConnectionInput>({
     mutationFn: (input) => upsertSandboxConnection(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: SANDBOX_QUERY_KEYS.connections(),
-      });
+    meta: {
+      errorToast: "Failed to save connection",
+      invalidates: [SANDBOX_QUERY_KEYS.connections()],
     },
   });
 };
 
 export const useDeleteSandboxConnection = () => {
-  const queryClient = useQueryClient();
-
   return useMutation<void, Error, number>({
     mutationFn: (installationId) => deleteSandboxConnection(installationId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: SANDBOX_QUERY_KEYS.connections(),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: SANDBOX_QUERY_KEYS.root,
-      });
+    meta: {
+      errorToast: "Failed to delete connection",
+      invalidates: [SANDBOX_QUERY_KEYS.connections(), SANDBOX_QUERY_KEYS.root],
     },
   });
 };
 
 export const useConnectSandboxInstallation = () => {
-  const queryClient = useQueryClient();
-
   return useMutation<void, Error, ConnectSandboxInstallationInput>({
     mutationFn: (input) => connectSandboxInstallation(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: SANDBOX_QUERY_KEYS.connections(),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: SANDBOX_QUERY_KEYS.root,
-      });
+    meta: {
+      errorToast: "Failed to connect GitHub installation",
+      invalidates: [SANDBOX_QUERY_KEYS.connections(), SANDBOX_QUERY_KEYS.root],
     },
   });
 };

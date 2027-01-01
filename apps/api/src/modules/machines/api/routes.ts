@@ -1,4 +1,6 @@
 import {
+  machineRunClaimSchema,
+  machineRunSnapshotSchema,
   errorResponseSchema,
   machineActivityResponseSchema,
   machineActivitySchema,
@@ -68,6 +70,12 @@ defineResource(app, { idParam: "machine_id", tags: ["machines"] }, (machines) =>
     auth: true,
     summary: "Claim the next run for this machine",
     paramSchema: machineParamsSchema,
+    responses: {
+      200: {
+        description: "The claimed run, or null when none is waiting",
+        schema: machineRunClaimSchema,
+      },
+    },
     handler: ({ serviceContext, params }) =>
       callMachineRuns(serviceContext, params.machine_id, (runs) => runs.claimRun(), {
         ownerOnly: true,
@@ -79,6 +87,7 @@ defineResource(app, { idParam: "machine_id", tags: ["machines"] }, (machines) =>
     summary: "Report progress for a claimed run",
     paramSchema: machineParamsSchema,
     bodySchema: machineRunUpdateSchema,
+    responses: { 200: { description: "The run", schema: machineRunSnapshotSchema } },
     handler: async ({ serviceContext, params, body }) =>
       requireMachineRun(
         await callMachineRuns(serviceContext, params.machine_id, (runs) => runs.updateRun(body), {

@@ -1,3 +1,4 @@
+import { readCodeCompletion } from "~/modules/code/application/completion-text";
 import { handleCreateFimCompletions } from "~/modules/code/application/createFimCompletions";
 import type { ApiToolDefinition } from "~/types/functions";
 
@@ -61,14 +62,9 @@ export const fill_in_middle_completion: ApiToolDefinition = {
       stop: stopSequences,
     });
 
-    const generatedText =
-      typeof response === "string"
-        ? response
-        : typeof response?.response === "string"
-          ? response.response
-          : (response?.choices?.[0]?.text ?? "");
+    const completion = readCodeCompletion(response);
 
-    if (!generatedText) {
+    if (!completion.text) {
       return {
         status: "error",
         name: "fill_in_middle_completion",
@@ -80,12 +76,10 @@ export const fill_in_middle_completion: ApiToolDefinition = {
     return {
       status: "success",
       name: "fill_in_middle_completion",
-      content: generatedText,
+      content: completion.text,
       data: {
-        model:
-          (typeof response === "object" && response !== null ? response.model : undefined) ??
-          args.model,
-        text: generatedText,
+        model: completion.model ?? args.model,
+        text: completion.text,
         raw: response,
       },
     };

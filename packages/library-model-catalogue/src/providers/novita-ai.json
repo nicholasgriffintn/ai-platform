@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://novita.ai/docs/guides/introduction"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://novita.ai/docs/guides/introduction"
+    }
+  }
+}

@@ -27,6 +27,7 @@
   "dependencies": {
     "@ngriffin_uk/polychat-ai-telemetry": "workspace:^",
     "@ngriffin_uk/polychat-library-tasks": "workspace:^",
+    "@ngriffin_uk/polychat-utility-core": "workspace:^",
     "@ngriffin_uk/polychat-utility-server": "workspace:^",
     "zod": "catalog:"
   },

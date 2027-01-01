@@ -1,22 +1,9 @@
 import Foundation
+import PolychatAPI
 
-struct ProjectTaskInteraction: Codable, Equatable {
-    let protocolVersion: Int
-    let type: String
-    let projectId: String
-    let taskId: String
-    let runId: String?
-    let interactionId: String
-    let status: String
-    let requestedAt: String
-    let resolvedAt: String?
-    let detail: String?
-    let questions: [UserQuestion]?
-    let answers: [UserQuestionAnswer]?
-    let toolName: String?
-    let reason: String?
-    let resolution: String?
+typealias ProjectTaskInteraction = Components.Schemas.ProjectTaskInteraction
 
+extension ProjectTaskInteraction {
     var isPending: Bool {
         status == "pending"
     }
@@ -26,7 +13,7 @@ struct ProjectTaskInteraction: Codable, Equatable {
             return false
         }
 
-        switch type {
+        switch _type {
         case "question":
             return questions?.isEmpty == false
         case "approval":
@@ -37,116 +24,47 @@ struct ProjectTaskInteraction: Codable, Equatable {
     }
 }
 
-struct UserQuestion: Codable, Equatable, Identifiable {
-    let id: String
-    let prompt: String
-    let options: [UserQuestionOption]
-    let allowOther: Bool
+typealias UserQuestion = Components.Schemas.UserQuestion
+
+extension UserQuestion: @retroactive Identifiable {}
+
+typealias UserQuestionOption = Components.Schemas.UserQuestionOption
+
+extension UserQuestionOption: @retroactive Identifiable {
+    public var id: String { label }
 }
 
-struct UserQuestionOption: Codable, Equatable, Identifiable {
-    var id: String { label }
-    let label: String
-    let description: String?
-}
+typealias UserQuestionAnswer = Components.Schemas.UserQuestionAnswer
 
-struct UserQuestionAnswer: Codable, Equatable {
-    let questionId: String
-    let answer: String
-}
+typealias ProjectTaskDetailResponse = Components.Schemas.ProjectTaskDetailResponse
 
-struct ProjectTaskControlTask: Codable, Equatable {
-    let id: String
-    let projectId: String
-    let workspaceId: String
-    let objective: String
-    let status: String
-    let blockedReason: String?
-    let blockedDetail: String?
-    let conversationId: String?
-    let runId: String?
-}
+typealias ProjectTaskPlanEvidence = Components.Schemas.ProjectTaskPlanEvidence
 
-struct ProjectTaskDetailResponse: Codable, Equatable {
-    let task: ProjectTaskControlTask
-    let interaction: ProjectTaskInteraction?
-    let activity: ProjectTaskActivityTimeline
-    let plan: ProjectTaskPlanEvidence?
-}
+typealias ProjectTaskResumeCapability = Components.Schemas.ProjectTaskResumeCapability
 
-struct ProjectTaskPlanEvidence: Codable, Equatable {
-    let protocolVersion: Int
-    let id: String
-    let status: String
-    let stages: [ProjectTaskStageEvidence]
-    let resume: ProjectTaskResumeCapability
-}
+typealias ProjectTaskStageEvidence = Components.Schemas.ProjectTaskStageEvidence
 
-struct ProjectTaskResumeCapability: Codable, Equatable {
-    let supported: Bool
-    let reason: String?
-}
+extension ProjectTaskStageEvidence: @retroactive Identifiable {}
 
-struct ProjectTaskStageEvidence: Codable, Equatable, Identifiable {
-    let id: String
-    let flowStageId: String?
-    let name: String
-    let status: String
-    let attempts: [ProjectTaskStageAttempt]
-    let outputs: [ProjectTaskStageOutput]
-}
+typealias ProjectTaskStageAttempt = Components.Schemas.ProjectTaskStageAttempt
 
-struct ProjectTaskStageAttempt: Codable, Equatable, Identifiable {
-    let id: String
-    let runId: String
-    let conversationId: String
-    let attempt: Int
-    let status: String
-    let terminalReason: String?
-    let provenance: OutputProvenance
-    let outputs: [ProjectTaskStageOutput]
-    let usage: ResponseUsage?
-}
+extension ProjectTaskStageAttempt: @retroactive Identifiable {}
 
-struct ProjectTaskStageOutput: Codable, Equatable, Identifiable {
-    let id: String
-    let title: String
-    let kind: String
-    let status: String
-}
+typealias ProjectTaskStageOutput = Components.Schemas.ProjectTaskStageOutput
 
-struct ProjectTaskActivityTimeline: Codable, Equatable {
-    let protocolVersion: Int
-    let projectId: String
-    let taskId: String
-    let items: [ProjectTaskActivityItem]
-}
+extension ProjectTaskStageOutput: @retroactive Identifiable {}
 
-struct ProjectTaskActivityItem: Codable, Equatable, Identifiable {
-    let protocolVersion: Int
-    let id: String
-    let projectId: String
-    let taskId: String
-    let runId: String?
-    let type: String
-    let category: String
-    let status: String
-    let title: String
-    let detail: String?
-    let items: [String]
-    let occurredAt: String
-    let sourceId: String?
-    let actionable: Bool
-    let terminal: Bool
+typealias ProjectTaskActivityTimeline = Components.Schemas.ProjectTaskActivityTimeline
 
+typealias ProjectTaskActivityItem = Components.Schemas.ProjectTaskActivityItem
+
+extension ProjectTaskActivityItem: @retroactive Identifiable {
     var isSupported: Bool {
         protocolVersion == 1
     }
 }
 
-struct ProjectTaskResponse: Codable, Equatable {
-    let task: ProjectTaskControlTask
-}
+typealias ProjectTaskResponse = Components.Schemas.ProjectTaskResponse
 
 struct AnswerProjectTaskQuestionsRequest: Encodable {
     let interactionId: String

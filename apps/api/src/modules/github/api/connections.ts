@@ -4,6 +4,10 @@ import {
   getGitHubAppInstallUrl,
 } from "@ngriffin_uk/polychat-ai-integrations";
 import {
+  sandboxConnectionListSchema,
+  connectedResponseSchema,
+  deletedResponseSchema,
+  updatedResponseSchema,
   agentPullRequestRequestSchema,
   agentPullRequestSchema,
   autoConnectSchema,
@@ -45,6 +49,9 @@ defineResource(
         summary: "List GitHub App connections",
         description:
           "The page also carries install_config: the GitHub App install link and whether installations of the default app can be connected without credentials.",
+        responses: {
+          200: { description: "GitHub connections", schema: sandboxConnectionListSchema },
+        },
         handler: async ({ serviceContext, user }) => ({
           ...listPageOf(
             await listGitHubAppConnectionsForUser(serviceContext, user.id),
@@ -63,6 +70,7 @@ defineResource(
         description:
           "Send appId and privateKey for your own GitHub App, or only installationId to connect an installation of the default app.",
         bodySchema: z.union([githubConnectionSchema, autoConnectSchema]),
+        responses: { 200: { description: "Connected", schema: connectedResponseSchema } },
         handler: async ({ body, serviceContext, user }) => {
           if ("appId" in body) {
             await upsertGitHubConnectionForUser(serviceContext, user.id, body);
@@ -80,6 +88,7 @@ defineResource(
         auth: true,
         summary: "Remove a GitHub App connection",
         paramSchema: installationParamsSchema,
+        responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
         handler: async ({ params, serviceContext, user }) => {
           await deleteGitHubConnectionForUser(serviceContext, user.id, params.installation_id);
 
@@ -93,6 +102,9 @@ defineResource(
         auth: true,
         summary: "List repositories available to an installation",
         paramSchema: installationParamsSchema,
+        responses: {
+          200: { description: "Repositories", schema: sandboxConnectionRepositoriesSchema },
+        },
         handler: async ({ params, serviceContext, user }) => ({
           repositories: await listGitHubInstallationRepositoriesForUser(
             serviceContext,
@@ -106,6 +118,7 @@ defineResource(
         summary: "Replace the repositories a connection may use",
         paramSchema: installationParamsSchema,
         bodySchema: sandboxConnectionRepositoriesSchema,
+        responses: { 200: { description: "Updated", schema: updatedResponseSchema } },
         handler: async ({ body, params, serviceContext, user }) => {
           const existing = await getGitHubAppConnectionForUserInstallation(
             serviceContext,

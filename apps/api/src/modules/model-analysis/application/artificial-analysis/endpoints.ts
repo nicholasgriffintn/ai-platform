@@ -10,7 +10,10 @@ export type ArtificialAnalysisEndpoint = {
   paginated?: boolean;
 };
 
-export const ARTIFICIAL_ANALYSIS_FREE_MODEL_ENDPOINTS: readonly ArtificialAnalysisEndpoint[] = [
+export const ARTIFICIAL_ANALYSIS_FREE_MODEL_ENDPOINTS: readonly [
+  ArtificialAnalysisEndpoint,
+  ...ArtificialAnalysisEndpoint[],
+] = [
   {
     path: "/api/v2/language/models/free",
     modelType: ARTIFICIAL_ANALYSIS_LLM_MODEL_TYPE,

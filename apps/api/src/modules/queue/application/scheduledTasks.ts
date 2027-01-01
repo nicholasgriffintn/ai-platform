@@ -16,14 +16,7 @@ const WORKFLOW_CHECK_DELAY_MS = 15 * 60 * 1000;
 const WORKFLOW_CHECK_LIMIT = 100;
 const WORKFLOW_CHECK_CONCURRENCY = 6;
 
-function hasStoppedRunning(status: string, taskStatus: string): boolean {
-  return (
-    status === "errored" ||
-    status === "terminated" ||
-    status === "complete" ||
-    (status === "unavailable" && taskStatus === "queued")
-  );
-}
+const STOPPED_STATUSES = new Set(["errored", "terminated", "complete"]);
 
 export async function redispatchPendingTasks(env: IEnv, now = new Date()): Promise<number> {
   const taskService = new TaskService(env, new TaskRepository(env));
@@ -38,7 +31,7 @@ export async function redispatchPendingTasks(env: IEnv, now = new Date()): Promi
   return dispatched;
 }
 
-export async function recoverErroredWorkflowTasks(env: IEnv, now = new Date()): Promise<number> {
+export async function failStoppedWorkflowTasks(env: IEnv, now = new Date()): Promise<number> {
   const binding = env.TASK_WORKFLOW;
 
   if (!binding) {
@@ -57,31 +50,25 @@ export async function recoverErroredWorkflowTasks(env: IEnv, now = new Date()): 
     WORKFLOW_CHECK_CONCURRENCY,
     async (check) => ({ ...check, workflow: await readTaskWorkflow(binding, check.instanceId) }),
   );
-  let recovered = 0;
+  let failed = 0;
 
   for (const { task, instanceId, workflow } of checks) {
-    if (!hasStoppedRunning(workflow.status, task.status)) {
+    if (!STOPPED_STATUSES.has(workflow.status)) {
       continue;
     }
 
     const reason = `Workflow run ${workflow.status}${workflow.error ? `: ${workflow.error}` : ""}`;
-    const settled =
-      (await repository.requeueErroredWorkflowTask(task.id, instanceId)) ||
-      (await repository.failStoppedWorkflowTask(task.id, instanceId, reason));
 
-    if (!settled) {
-      continue;
+    if (await repository.failStoppedWorkflowTask(task.id, instanceId, reason)) {
+      failed += 1;
     }
-
-    await repository.failRunningTaskExecutions(task.id, reason);
-    recovered += 1;
   }
 
-  if (recovered > 0) {
-    logger.warn("Recovered tasks whose workflow run stopped", { recovered });
+  if (failed > 0) {
+    logger.warn("Failed tasks whose workflow run stopped without settling them", { failed });
   }
 
-  return recovered;
+  return failed;
 }
 
 export async function purgeSettledTasks(env: IEnv, now = new Date()): Promise<number> {

@@ -10,7 +10,7 @@ export type AnonymousUser = {
   created_at: string;
   updated_at: string;
   last_active_at?: string;
-  captcha_verified?: number;
+  captcha_verified?: boolean;
   age_check?: AgeCheckResult | null;
   age_checked_at?: string | null;
 };

@@ -10,6 +10,7 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { TaskService } from "~/modules/queue/application/TaskService";
 import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
+import { readTaskWorkflowSteps } from "~/modules/queue/infrastructure/workflow-history";
 import { readTaskWorkflow } from "~/modules/queue/infrastructure/workflow-instances";
 
 const ADMIN_TASK_LIMIT = 100;
@@ -53,12 +54,15 @@ export async function readAdminTask(
   taskId: string,
 ): Promise<AdminTaskDetail> {
   const task = await requireTask(context, taskId);
-  const [executions, workflow] = await Promise.all([
-    context.repositories.get(TaskRepository).getTaskExecutions(taskId),
-    task.workflow_instance_id && context.env.TASK_WORKFLOW
-      ? readTaskWorkflow(context.env.TASK_WORKFLOW, task.workflow_instance_id)
-      : null,
-  ]);
+  const binding = context.env.TASK_WORKFLOW;
+  const instanceId = task.workflow_instance_id;
+  const [steps, workflow] =
+    binding && instanceId
+      ? await Promise.all([
+          readTaskWorkflowSteps(binding, instanceId),
+          readTaskWorkflow(binding, instanceId),
+        ])
+      : [[], null];
 
   return {
     task: {
@@ -82,15 +86,7 @@ export async function readAdminTask(
       updated_at: task.updated_at,
     },
     workflow,
-    steps: executions.map((execution) => ({
-      id: execution.id,
-      step: execution.step,
-      status: execution.status,
-      started_at: execution.started_at,
-      completed_at: execution.completed_at,
-      execution_time_ms: execution.execution_time_ms,
-      error_message: execution.error_message,
-    })),
+    steps,
   };
 }
 

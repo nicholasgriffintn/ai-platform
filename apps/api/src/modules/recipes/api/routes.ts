@@ -1,7 +1,14 @@
 import {
+  assistantRecipeListSchema,
+  assistantRecipeSchema,
+  listSchema,
+  installedRecipeSchema,
+  deletedResponseSchema,
+  composioTriggerTypeListSchema,
+  installationTriggerCreatedSchema,
+  installationTriggerSchema,
+  rotatedRecipeWebhookTriggerSchema,
   assistantRecipeInstallResponseSchema,
-  assistantRecipesResponseSchema,
-  composioTriggerTypesResponseSchema,
   createInstallationTriggerRequestSchema,
   errorResponseSchema,
   listPageOf,
@@ -60,7 +67,7 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
       description:
         "One-tap setups for integrations and automations that can start from web, iOS or messaging.",
       cache: { maxAge: 60, staleWhileRevalidate: 300 },
-      responses: { 200: { description: "Recipes", schema: assistantRecipesResponseSchema } },
+      responses: { 200: { description: "Recipes", schema: assistantRecipeListSchema } },
       handler: async ({ raw, serviceContext, user }) => {
         const {
           recipes: items,
@@ -79,7 +86,10 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
       auth: "user-or-anonymous",
       summary: "Get a recipe",
       paramSchema: recipeParamsSchema,
-      responses: { 404: { description: "Recipe not found", schema: errorResponseSchema } },
+      responses: {
+        200: { description: "The recipe", schema: assistantRecipeSchema },
+        404: { description: "Recipe not found", schema: errorResponseSchema },
+      },
       handler: async ({ raw, params, serviceContext, user }) =>
         (await getAssistantRecipe(params.recipe_id, {
           context: serviceContext,
@@ -141,6 +151,9 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
       summary: "List installed recipes",
       description: "Each installation carries its recipe, so callers need not load the catalogue.",
       querySchema: projectScopeQuerySchema,
+      responses: {
+        200: { description: "Installed recipes", schema: listSchema(installedRecipeSchema) },
+      },
       handler: async ({ query, serviceContext, user }) =>
         listPageOf(
           await listInstalledRecipes({
@@ -173,6 +186,7 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
       auth: true,
       summary: "Remove an installed recipe",
       paramSchema: installationParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext, user }) =>
         (await deleteRecipeInstallation({
           context: serviceContext,
@@ -205,7 +219,7 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
     paramSchema: installationParamsSchema,
     querySchema: triggerTypesQuerySchema,
     responses: {
-      200: { description: "Trigger types", schema: composioTriggerTypesResponseSchema },
+      200: { description: "Trigger types", schema: composioTriggerTypeListSchema },
     },
     handler: async ({ params, query, serviceContext, user }) =>
       listPageOf(
@@ -239,6 +253,7 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
         "Subscribes to a Composio event or creates a signed webhook URL. Webhook triggers return their URL once.",
       paramSchema: installationParamsSchema,
       bodySchema: createInstallationTriggerRequestSchema,
+      responses: { 200: { description: "The trigger", schema: installationTriggerCreatedSchema } },
       handler: ({ params, body, serviceContext, user }) =>
         createRecipeTrigger(
           { context: serviceContext, userId: user.id },
@@ -251,6 +266,7 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
       summary: "Pause or resume a trigger",
       paramSchema: triggerParamsSchema,
       bodySchema: updateInstallationTriggerRequestSchema,
+      responses: { 200: { description: "The trigger", schema: installationTriggerSchema } },
       handler: async ({ params, body, serviceContext, user }) => {
         const scope = { context: serviceContext, userId: user.id };
 
@@ -263,6 +279,7 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
       auth: true,
       summary: "Remove a trigger",
       paramSchema: triggerParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext, user }) => {
         const scope = { context: serviceContext, userId: user.id };
 
@@ -275,6 +292,12 @@ defineResource(app, { idParam: "recipe_id", tags: ["recipes"] }, (recipes) => {
       auth: true,
       summary: "Rotate a webhook trigger's URL",
       paramSchema: triggerParamsSchema,
+      responses: {
+        200: {
+          description: "The trigger with its new URL",
+          schema: rotatedRecipeWebhookTriggerSchema,
+        },
+      },
       handler: async ({ params, serviceContext, user }) => {
         const scope = { context: serviceContext, userId: user.id };
 

@@ -19,7 +19,7 @@
 		}
 	],
 	"toolkitSlug": "npm",
-	"toolkitVersion": "20260615_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 12,
 	"readToolCount": 11,
 	"writeToolCount": 1,
@@ -49,9 +49,7 @@
 			"NPM_REGISTRY_GET_ROOT",
 			"NPM_REGISTRY_SEARCH_PACKAGES"
 		],
-		"destructive": [
-			"NPM_DELETE_USER_TOKEN_LEGACY"
-		],
+		"destructive": [],
 		"idempotent": [
 			"NPM_DELETE_USER_TOKEN_LEGACY",
 			"NPM_GET_ALL_PACKAGES_DOWNLOAD_POINT",

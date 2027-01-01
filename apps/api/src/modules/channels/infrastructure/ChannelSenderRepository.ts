@@ -1,9 +1,26 @@
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { and, eq, exists, getTableColumns, isNull, or, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { ChannelBindingRow, ChannelSenderRow } from "~/infrastructure/database/schema";
+import {
+  authenticationToken,
+  channelBinding,
+  type ChannelBindingRow,
+  channelSender,
+  type ChannelSenderRow,
+} from "~/infrastructure/database/schema";
+import { currentTimestamp } from "~/infrastructure/database/sql";
 
-import { CHANNEL_ADMIN_GUARD, CHANNEL_MEMBER_GUARD } from "./channel-access";
+import { channelAccess, channelAdminAccess } from "./channel-access";
+
+const isUnexpiredToken = sql`julianday(${authenticationToken.expires_at}) > julianday('now')`;
+
+function pairingToken(tokenHash: string) {
+  return and(
+    eq(authenticationToken.purpose, "channel_pairing"),
+    eq(authenticationToken.token_hash, tokenHash),
+  );
+}
 
 export class ChannelSenderRepository extends BaseRepository {
   async issueChallenge(
@@ -12,12 +29,17 @@ export class ChannelSenderRepository extends BaseRepository {
     tokenHash: string,
     expiresAt: string,
   ): Promise<boolean> {
-    const result = await this.executeRun(
-      `INSERT INTO authentication_token (purpose, token_hash, binding_id, user_id, expires_at)
-      SELECT 'channel_pairing', ?, id, ?, ? FROM channel_binding WHERE id = ? AND enabled = 1 AND (${CHANNEL_MEMBER_GUARD})
-      ON CONFLICT(binding_id, user_id) WHERE purpose = 'channel_pairing' DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at`,
-      [tokenHash, userId, expiresAt, bindingId, userId, userId],
+    const binding = and(
+      eq(channelBinding.id, bindingId),
+      eq(channelBinding.enabled, true),
+      channelAccess(this.database, userId),
     );
+    const result = await this.database.run(sql`
+      INSERT INTO ${authenticationToken} (purpose, token_hash, binding_id, user_id, expires_at)
+      SELECT 'channel_pairing', ${tokenHash}, ${channelBinding.id}, ${userId}, ${expiresAt}
+      FROM ${channelBinding} WHERE ${binding}
+      ON CONFLICT(binding_id, user_id) WHERE purpose = 'channel_pairing'
+      DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at`);
 
     return result.meta.changes === 1;
   }
@@ -28,54 +50,58 @@ export class ChannelSenderRepository extends BaseRepository {
     isDirect: boolean,
     tokenHash: string,
   ): Promise<ChannelSenderRow | null> {
-    const result = await this.env.DB.batch([
-      this.env.DB.prepare(`INSERT INTO channel_sender (id, binding_id, sender_id, user_id)
-        SELECT ?, channel_binding.id, ?, authentication_token.user_id FROM authentication_token
-        JOIN channel_binding ON channel_binding.id = authentication_token.binding_id
-        WHERE authentication_token.purpose = 'channel_pairing' AND token_hash = ? AND channel_binding.id = ? AND enabled = 1 AND julianday(expires_at) > julianday('now')
-          AND ? = 1 AND ((channel_binding.scope_type = 'personal' AND channel_binding.scope_id = CAST(authentication_token.user_id AS TEXT))
-            OR (channel_binding.scope_type = 'project' AND EXISTS (SELECT 1 FROM project JOIN resource_grant workspace_member
-              ON workspace_member.kind = 'membership' AND workspace_member.workspace_id = project.workspace_id WHERE project.id = channel_binding.scope_id
-              AND workspace_member.user_id = authentication_token.user_id)))
-        ON CONFLICT(binding_id, sender_id) DO UPDATE SET revision = channel_sender.revision + 1, revoked_at = NULL
-          WHERE channel_sender.user_id = excluded.user_id`).bind(
-        generateId(),
-        senderId,
-        tokenHash,
-        bindingId,
-        isDirect ? 1 : 0,
-      ),
-      this.env.DB.prepare(
-        "DELETE FROM authentication_token WHERE authentication_token.purpose = 'channel_pairing' AND token_hash = ? AND changes() = 1",
-      ).bind(tokenHash),
+    if (!isDirect) {
+      return null;
+    }
+
+    const pairing = and(
+      pairingToken(tokenHash),
+      eq(channelBinding.id, bindingId),
+      eq(channelBinding.enabled, true),
+      isUnexpiredToken,
+      channelAccess(this.database, authenticationToken.user_id),
+    );
+    const [paired] = await this.database.batch([
+      this.database.run(sql`
+        INSERT INTO ${channelSender} (id, binding_id, sender_id, user_id)
+        SELECT ${generateId()}, ${channelBinding.id}, ${senderId}, ${authenticationToken.user_id}
+        FROM ${authenticationToken}
+        JOIN ${channelBinding} ON ${channelBinding.id} = ${authenticationToken.binding_id}
+        WHERE ${pairing}
+        ON CONFLICT(binding_id, sender_id)
+        DO UPDATE SET revision = ${channelSender.revision} + 1, revoked_at = NULL
+        WHERE ${channelSender.user_id} = excluded.user_id`),
+      this.database
+        .delete(authenticationToken)
+        .where(and(pairingToken(tokenHash), sql`changes() = 1`)),
     ]);
 
-    return result[0]?.meta.changes === 1 ? this.getBySender(bindingId, senderId) : null;
+    return paired.meta.changes === 1 ? this.getBySender(bindingId, senderId) : null;
   }
 
   async challengeBinding(tokenHash: string): Promise<ChannelBindingRow | null> {
-    return this.runQuery<ChannelBindingRow>(
-      `SELECT channel_binding.* FROM channel_binding JOIN authentication_token
-      ON authentication_token.binding_id = channel_binding.id WHERE authentication_token.purpose = 'channel_pairing' AND token_hash = ? AND enabled = 1
-      AND julianday(expires_at) > julianday('now')`,
-      [tokenHash],
-      true,
-    );
+    const row = await this.database
+      .select(getTableColumns(channelBinding))
+      .from(channelBinding)
+      .innerJoin(authenticationToken, eq(authenticationToken.binding_id, channelBinding.id))
+      .where(and(pairingToken(tokenHash), eq(channelBinding.enabled, true), isUnexpiredToken))
+      .get();
+
+    return row ?? null;
   }
 
   async discardChallenge(tokenHash: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM authentication_token WHERE authentication_token.purpose = 'channel_pairing' AND token_hash = ?",
-      [tokenHash],
-    );
+    await this.database.delete(authenticationToken).where(pairingToken(tokenHash));
   }
 
   async getBySender(bindingId: string, senderId: string): Promise<ChannelSenderRow | null> {
-    return this.runQuery<ChannelSenderRow>(
-      "SELECT * FROM channel_sender WHERE binding_id = ? AND sender_id = ?",
-      [bindingId, senderId],
-      true,
-    );
+    const row = await this.database
+      .select()
+      .from(channelSender)
+      .where(and(eq(channelSender.binding_id, bindingId), eq(channelSender.sender_id, senderId)))
+      .get();
+
+    return row ?? null;
   }
 
   async eligibleSender(
@@ -83,15 +109,21 @@ export class ChannelSenderRepository extends BaseRepository {
     senderId: string,
     isDirect: boolean,
   ): Promise<ChannelSenderRow | null> {
-    return this.runQuery<ChannelSenderRow>(
-      `SELECT channel_sender.* FROM channel_sender JOIN channel_binding ON channel_binding.id = binding_id
-      WHERE binding_id = ? AND sender_id = ? AND revoked_at IS NULL AND enabled = 1
-        AND ((channel_binding.scope_type = 'personal' AND ? = 1 AND channel_binding.scope_id = CAST(channel_sender.user_id AS TEXT))
-          OR (channel_binding.scope_type = 'project' AND EXISTS (SELECT 1 FROM project JOIN resource_grant workspace_member
-            ON workspace_member.kind = 'membership' AND workspace_member.workspace_id = project.workspace_id WHERE project.id = channel_binding.scope_id AND workspace_member.user_id = channel_sender.user_id)))`,
-      [bindingId, senderId, isDirect ? 1 : 0],
-      true,
-    );
+    const row = await this.selectSenders()
+      .where(
+        and(
+          eq(channelSender.binding_id, bindingId),
+          eq(channelSender.sender_id, senderId),
+          isNull(channelSender.revoked_at),
+          eq(channelBinding.enabled, true),
+          channelAccess(this.database, channelSender.user_id, {
+            personalGuard: sql`${isDirect ? 1 : 0} = 1`,
+          }),
+        ),
+      )
+      .get();
+
+    return row ?? null;
   }
 
   async validateMapping(
@@ -100,21 +132,35 @@ export class ChannelSenderRepository extends BaseRepository {
     revision: number,
     userId: number,
   ): Promise<ChannelSenderRow | null> {
-    return this.runQuery<ChannelSenderRow>(
-      `SELECT channel_sender.* FROM channel_sender JOIN channel_binding ON channel_binding.id = binding_id
-      WHERE binding_id = ? AND channel_sender.id = ? AND revision = ? AND user_id = ? AND revoked_at IS NULL AND enabled = 1
-      AND (${CHANNEL_MEMBER_GUARD})`,
-      [bindingId, mappingId, revision, userId, userId, userId],
-      true,
-    );
+    const row = await this.selectSenders()
+      .where(
+        and(
+          eq(channelSender.binding_id, bindingId),
+          eq(channelSender.id, mappingId),
+          eq(channelSender.revision, revision),
+          eq(channelSender.user_id, userId),
+          isNull(channelSender.revoked_at),
+          eq(channelBinding.enabled, true),
+          channelAccess(this.database, userId),
+        ),
+      )
+      .get();
+
+    return row ?? null;
   }
 
   async list(bindingId: string, userId: number, canManage: boolean): Promise<ChannelSenderRow[]> {
-    return this.runQuery<ChannelSenderRow>(
-      `SELECT channel_sender.* FROM channel_sender JOIN channel_binding ON channel_binding.id = binding_id
-      WHERE binding_id = ? AND (${CHANNEL_MEMBER_GUARD}) AND (channel_sender.user_id = ? OR (? = 1 AND (${CHANNEL_ADMIN_GUARD}))) ORDER BY created_at`,
-      [bindingId, userId, userId, userId, canManage ? 1 : 0, userId, userId],
-    );
+    const ownSender = eq(channelSender.user_id, userId);
+
+    return this.selectSenders()
+      .where(
+        and(
+          eq(channelSender.binding_id, bindingId),
+          channelAccess(this.database, userId),
+          canManage ? or(ownSender, channelAdminAccess(this.database, userId)) : ownSender,
+        ),
+      )
+      .orderBy(channelSender.created_at);
   }
 
   async revoke(
@@ -123,14 +169,36 @@ export class ChannelSenderRepository extends BaseRepository {
     revision: number,
     userId: number,
   ): Promise<boolean> {
-    const result = await this.executeRun(
-      `UPDATE channel_sender SET revoked_at = CURRENT_TIMESTAMP, revision = revision + 1
-      WHERE binding_id = ? AND id = ? AND revision = ? AND revoked_at IS NULL AND EXISTS
-        (SELECT 1 FROM channel_binding WHERE channel_binding.id = channel_sender.binding_id AND (${CHANNEL_MEMBER_GUARD})
-          AND (channel_sender.user_id = ? OR (${CHANNEL_ADMIN_GUARD})))`,
-      [bindingId, mappingId, revision, userId, userId, userId, userId, userId],
-    );
+    const accessibleBinding = this.database
+      .select({ found: sql`1` })
+      .from(channelBinding)
+      .where(
+        and(
+          eq(channelBinding.id, channelSender.binding_id),
+          channelAccess(this.database, userId),
+          or(eq(channelSender.user_id, userId), channelAdminAccess(this.database, userId)),
+        ),
+      );
+    const result = await this.database
+      .update(channelSender)
+      .set({ revoked_at: currentTimestamp, revision: sql`${channelSender.revision} + 1` })
+      .where(
+        and(
+          eq(channelSender.binding_id, bindingId),
+          eq(channelSender.id, mappingId),
+          eq(channelSender.revision, revision),
+          isNull(channelSender.revoked_at),
+          exists(accessibleBinding),
+        ),
+      );
 
     return result.meta.changes === 1;
+  }
+
+  private selectSenders() {
+    return this.database
+      .select(getTableColumns(channelSender))
+      .from(channelSender)
+      .innerJoin(channelBinding, eq(channelBinding.id, channelSender.binding_id));
   }
 }

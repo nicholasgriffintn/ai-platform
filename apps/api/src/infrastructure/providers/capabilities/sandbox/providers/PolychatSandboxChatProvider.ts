@@ -89,7 +89,13 @@ export class PolychatSandboxChatProvider implements AIProvider {
     const options = sandboxRequestOptionsSchema.safeParse(params.options?.sandbox);
     const task = extractTextFromMessageContent(params.messages?.at(-1)?.content);
 
-    if (!user?.id || !options.success || !options.data.enabled || !options.data.repo) {
+    if (
+      !params.context ||
+      !user?.id ||
+      !options.success ||
+      !options.data.enabled ||
+      !options.data.repo
+    ) {
       throw new AssistantError(
         "Choose a connected repository before starting the coding run",
         ErrorType.PARAMS_ERROR,

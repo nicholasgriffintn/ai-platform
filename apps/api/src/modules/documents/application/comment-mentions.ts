@@ -1,5 +1,6 @@
 import type { DocumentComment } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import type { BatchItem } from "drizzle-orm/batch";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { AuditRepository } from "~/modules/audit/infrastructure/AuditRepository";
@@ -13,7 +14,7 @@ export async function prepareCommentMention(
   projectId: string | null,
   documentTitle: string,
   comment: DocumentComment,
-): Promise<D1PreparedStatement[]> {
+): Promise<BatchItem<"sqlite">[]> {
   if (!comment.mentionedTeammateId || !comment.taskId) {
     return [];
   }

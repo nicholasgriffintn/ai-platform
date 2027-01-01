@@ -1,4 +1,14 @@
 import type { AuthChallengeKind } from "@ngriffin_uk/auth-protocol";
+import {
+  AGE_CHECK_RESULTS,
+  CONVERSATION_SUBJECT_TYPES,
+  COST_SUBJECTS,
+  KNOWLEDGE_RELATIONS,
+  LINEAGE_RELATIONS,
+  MODEL_ASSET_KINDS,
+  MODEL_ASSET_SOURCES,
+  MODEL_PROVIDER_IDS,
+} from "@ngriffin_uk/polychat-schemas";
 import type {
   DocumentAnchor,
   TaskNotificationPreferences,
@@ -32,16 +42,7 @@ import type {
   BenchmarkEntrant,
   BenchmarkRating,
   ScoreSummary,
-} from "@ngriffin_uk/polychat-schemas";
-import {
-  AGE_CHECK_RESULTS,
-  CONVERSATION_SUBJECT_TYPES,
-  COST_SUBJECTS,
-  KNOWLEDGE_RELATIONS,
-  LINEAGE_RELATIONS,
-  MODEL_ASSET_KINDS,
-  MODEL_ASSET_SOURCES,
-  MODEL_PROVIDER_IDS,
+  UsageUnit,
 } from "@ngriffin_uk/polychat-schemas";
 import { sql } from "drizzle-orm";
 import {
@@ -832,6 +833,12 @@ export const resource = sqliteTable(
     synthesisActiveIdx: index("resource_synthesis_active_idx")
       .on(table.created_by_user_id, table.namespace, table.is_active, table.created_at)
       .where(sql`resource_type = 'synthesis'`),
+    sourceContentHashIdx: index("resource_source_content_hash_idx")
+      .on(table.scope_id, sql`json_extract(metadata, '$.enrichments.relate.contentHash')`)
+      .where(sql`resource_type = 'source'`),
+    sourceExternalUriIdx: index("resource_source_external_uri_idx")
+      .on(table.external_uri)
+      .where(sql`resource_type = 'source' AND external_uri IS NOT NULL`),
     scopeCheck: check("resource_scope_check", sql`scope_type IN ('personal', 'project')`),
     shapeCheck: check(
       "resource_shape_check",
@@ -1346,7 +1353,7 @@ export const conversation = sqliteTable(
     last_message_id: text(),
     last_message_at: text(),
     message_count: integer().default(0),
-    parent_conversation_id: text().references(() => conversation.id),
+    parent_conversation_id: text().references((): AnySQLiteColumn => conversation.id),
     parent_message_id: text(),
     project_id: text().references(() => project.id, { onDelete: "cascade" }),
     model_id: text(),
@@ -1361,7 +1368,7 @@ export const conversation = sqliteTable(
     }),
     group_assigned_by_user_id: integer().references(() => user.id),
     group_assigned_at: text(),
-    brief_document_id: text().references(() => resource.memory_id, {
+    brief_document_id: text().references((): AnySQLiteColumn => resource.memory_id, {
       onDelete: "set null",
     }),
     subject_type: text({ enum: CONVERSATION_SUBJECT_TYPES }),
@@ -1980,6 +1987,14 @@ export const sourceKnowledgeSync = sqliteTable(
     libraryIdx: index("source_knowledge_sync_library_idx")
       .on(table.user_id)
       .where(sql`project_id IS NULL AND collection_id IS NULL`),
+    scopeCheck: check(
+      "source_knowledge_sync_scope_check",
+      sql`project_id IS NULL OR collection_id IS NULL`,
+    ),
+    shapeCheck: check(
+      "source_knowledge_sync_shape_check",
+      sql`(kind = 'connector' AND (project_id IS NULL) <> (collection_id IS NULL) AND connection_id IS NOT NULL AND recipe_id IS NOT NULL AND integration_id IS NOT NULL AND resources IS NOT NULL AND feed IS NULL) OR (kind IN ('rss', 'news', 'web') AND connection_id IS NULL AND recipe_id IS NULL AND integration_id IS NULL AND resources IS NULL AND feed IS NOT NULL)`,
+    ),
   }),
 );
 
@@ -2552,8 +2567,12 @@ export const artificialAnalysisModels = sqliteTable(
     median_end_to_end_response_time_seconds: real(),
     derived_strengths: text(),
     derived_scores: text(),
-    source: text().notNull().default("artificial_analysis"),
-    source_url: text().notNull().default("https://artificialanalysis.ai/"),
+    source: text({ enum: ["artificial_analysis"] })
+      .notNull()
+      .default("artificial_analysis"),
+    source_url: text({ enum: ["https://artificialanalysis.ai/"] })
+      .notNull()
+      .default("https://artificialanalysis.ai/"),
     ingested_at: text().notNull(),
     created_at: text()
       .default(sql`(CURRENT_TIMESTAMP)`)
@@ -2917,6 +2936,7 @@ export const projectTask = sqliteTable(
       enum: [
         "awaiting_input",
         "awaiting_approval",
+        "awaiting_takeover",
         "stalled",
         "usage_limits",
         "token_budget",
@@ -2979,6 +2999,10 @@ export const projectTask = sqliteTable(
       .where(sql`${table.number} IS NOT NULL`),
     originConversationIdx: index("project_task_origin_conversation_idx").on(
       table.origin_conversation_id,
+    ),
+    pullRequestIdx: index("project_task_pull_request_idx").on(
+      sql`json_extract(details, '$.pullRequest.repository')`,
+      sql`json_extract(details, '$.pullRequest.number')`,
     ),
   }),
 );
@@ -3156,7 +3180,7 @@ export const usageEvent = sqliteTable(
     }).notNull(),
     vendor: text().notNull(),
     resource: text().notNull(),
-    unit: text().notNull(),
+    unit: text().$type<UsageUnit>().notNull(),
     quantity: real().notNull(),
     rate_version: text(),
     unit_cost_micros: real(),
@@ -3830,5 +3854,219 @@ export const providerSession = sqliteTable(
       "provider_session_shape",
       sql`(session_type = 'connector' AND remote_session_id IS NOT NULL AND kind IS NOT NULL AND kind IN ('tool','connection') AND toolkit_slug IS NOT NULL AND allowed_operation_ids IS NOT NULL AND run_id IS NOT NULL AND state IS NOT NULL AND state IN ('active','claimed','cleanup_pending') AND expires_at IS NOT NULL AND cleanup_attempts IS NOT NULL AND conversation_id IS NULL AND credential_source IS NULL) OR (session_type = 'browser' AND conversation_id IS NOT NULL AND credential_source IS NOT NULL AND credential_source IN ('user','workspace') AND tool_call_id IS NOT NULL AND input_hash IS NOT NULL AND creation_claimed IS NOT NULL AND model IS NOT NULL AND remote_session_id IS NULL AND kind IS NULL AND state IS NULL)`,
     ),
+  }),
+);
+
+export const story = sqliteTable(
+  "story",
+  {
+    id: text().primaryKey(),
+    slug: text().notNull(),
+    title: text().notNull(),
+    status: text({ enum: ["open", "closed"] })
+      .notNull()
+      .default("open"),
+    opened_at: text().notNull(),
+    last_article_at: text().notNull(),
+    closed_at: text(),
+    article_count: integer().notNull().default(0),
+    outlet_count: integer().notNull().default(0),
+    primary_topic_key: text(),
+    lead_entity_ids: text().notNull().default("[]"),
+    version: integer().notNull().default(0),
+    versioned_at: text(),
+    versioned_article_count: integer().notNull().default(0),
+    versioned_outlet_count: integer().notNull().default(0),
+  },
+  (table) => ({
+    statusLastArticleIdx: index("story_status_last_article_idx").on(
+      table.status,
+      table.last_article_at,
+    ),
+    statusCheck: check("story_status_check", sql`status IN ('open', 'closed')`),
+  }),
+);
+
+export const articleFact = sqliteTable(
+  "article_fact",
+  {
+    id: text().primaryKey(),
+    url: text().notNull(),
+    outlet_id: text().notNull(),
+    outlet_name: text().notNull(),
+    headline: text().notNull(),
+    standfirst: text().notNull().default(""),
+    published_at: text().notNull(),
+    first_seen_at: text().notNull(),
+    language: text(),
+    topic_key: text(),
+    story_id: text()
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    image_url: text(),
+  },
+  (table) => ({
+    storyPublishedIdx: index("article_fact_story_published_idx").on(
+      table.story_id,
+      table.published_at,
+    ),
+    publishedIdx: index("article_fact_published_idx").on(table.published_at),
+  }),
+);
+
+export const storyVersion = sqliteTable(
+  "story_version",
+  {
+    story_id: text()
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    version: integer().notNull(),
+    written_at: text().notNull(),
+    overview: text().notNull(),
+    agreed: text().notNull(),
+    disputed: text().notNull(),
+    gaps: text().notNull(),
+    outlet_angles: text().notNull(),
+    article_ids: text().notNull(),
+    model: text().notNull(),
+    input_tokens: integer().notNull().default(0),
+    output_tokens: integer().notNull().default(0),
+    cost_micros: integer().notNull().default(0),
+    body_count: integer().notNull().default(0),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.story_id, table.version] }),
+    writtenIdx: index("story_version_written_idx").on(table.written_at),
+  }),
+);
+
+export const entity = sqliteTable(
+  "entity",
+  {
+    id: text().primaryKey(),
+    key: text().notNull().unique(),
+    name: text().notNull(),
+    kind: text({ enum: ["person", "organisation", "place", "product"] }).notNull(),
+    aliases: text().notNull().default("[]"),
+    wikidata_id: text(),
+    first_seen_at: text().notNull(),
+    last_seen_at: text().notNull(),
+    mention_count: integer().notNull().default(0),
+  },
+  () => ({
+    kindCheck: check(
+      "entity_kind_check",
+      sql`kind IN ('person', 'organisation', 'place', 'product')`,
+    ),
+  }),
+);
+
+export const entityMention = sqliteTable(
+  "entity_mention",
+  {
+    entity_id: text()
+      .notNull()
+      .references(() => entity.id, { onDelete: "cascade" }),
+    story_id: text()
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    role: text({ enum: ["subject", "quoted", "mentioned"] }).notNull(),
+    first_seen_at: text().notNull(),
+    last_seen_at: text().notNull(),
+    mention_count: integer().notNull().default(1),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.entity_id, table.story_id] }),
+    storyIdx: index("entity_mention_story_idx").on(table.story_id),
+    entitySeenIdx: index("entity_mention_entity_seen_idx").on(table.entity_id, table.last_seen_at),
+    roleCheck: check("entity_mention_role_check", sql`role IN ('subject', 'quoted', 'mentioned')`),
+  }),
+);
+
+export const quote = sqliteTable(
+  "quote",
+  {
+    id: text().primaryKey(),
+    story_id: text()
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    article_id: text()
+      .notNull()
+      .references(() => articleFact.id, { onDelete: "cascade" }),
+    outlet_id: text().notNull(),
+    speaker: text().notNull(),
+    speaker_entity_id: text().references(() => entity.id, { onDelete: "set null" }),
+    context: text().notNull().default(""),
+    text: text().notNull(),
+    verified_at: text().notNull(),
+  },
+  (table) => ({
+    storyIdx: index("quote_story_idx").on(table.story_id, table.verified_at),
+    speakerIdx: index("quote_speaker_idx").on(table.speaker_entity_id, table.verified_at),
+  }),
+);
+
+export const storyEdge = sqliteTable(
+  "story_edge",
+  {
+    from_story_id: text()
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    to_story_id: text()
+      .notNull()
+      .references(() => story.id, { onDelete: "cascade" }),
+    kind: text({ enum: ["continues", "background", "contrast"] }).notNull(),
+    score: real().notNull(),
+    created_by: text({ enum: ["vector", "entity", "model"] }).notNull(),
+    created_at: text().notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.from_story_id, table.to_story_id] }),
+    toIdx: index("story_edge_to_idx").on(table.to_story_id),
+    kindCheck: check("story_edge_kind_check", sql`kind IN ('continues', 'background', 'contrast')`),
+    createdByCheck: check(
+      "story_edge_created_by_check",
+      sql`created_by IN ('vector', 'entity', 'model')`,
+    ),
+  }),
+);
+
+export const coverageDaily = sqliteTable(
+  "coverage_daily",
+  {
+    day: text().notNull(),
+    subject_kind: text({ enum: ["topic", "story"] }).notNull(),
+    subject_key: text().notNull(),
+    outlet_id: text().notNull(),
+    outlet_name: text().notNull(),
+    article_count: integer().notNull().default(0),
+    lead_count: integer().notNull().default(0),
+  },
+  (table) => ({
+    pk: primaryKey({
+      columns: [table.day, table.subject_kind, table.subject_key, table.outlet_id],
+    }),
+    subjectIdx: index("coverage_daily_subject_idx").on(table.subject_kind, table.day),
+    subjectKindCheck: check(
+      "coverage_daily_subject_kind_check",
+      sql`subject_kind IN ('topic', 'story')`,
+    ),
+  }),
+);
+
+export const termDaily = sqliteTable(
+  "term_daily",
+  {
+    day: text().notNull(),
+    term_kind: text({ enum: ["entity", "topic"] }).notNull(),
+    term_key: text().notNull(),
+    term: text().notNull(),
+    article_count: integer().notNull().default(0),
+    story_count: integer().notNull().default(0),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.day, table.term_kind, table.term_key] }),
+    kindDayIdx: index("term_daily_kind_day_idx").on(table.term_kind, table.day),
+    termKindCheck: check("term_daily_term_kind_check", sql`term_kind IN ('entity', 'topic')`),
   }),
 );

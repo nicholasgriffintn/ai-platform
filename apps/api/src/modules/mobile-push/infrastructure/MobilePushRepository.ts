@@ -1,7 +1,23 @@
 import type { RegisterMobilePushDevice } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
+import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { delivery, notificationEndpoint } from "~/infrastructure/database/schema";
+import {
+  currentTimestamp,
+  excluded,
+  keepValue,
+  requiredColumn,
+} from "~/infrastructure/database/sql";
+
+const mobilePushDeviceColumns = {
+  ...getTableColumns(notificationEndpoint),
+  token: requiredColumn(notificationEndpoint.token),
+  environment: requiredColumn(notificationEndpoint.environment),
+  app_bundle_id: requiredColumn(notificationEndpoint.app_bundle_id),
+  last_registered_at: requiredColumn(notificationEndpoint.last_registered_at),
+};
 
 export interface MobilePushDeviceRecord {
   id: string;
@@ -16,45 +32,66 @@ export interface MobilePushDeviceRecord {
 
 export class MobilePushRepository extends BaseRepository {
   async register(userId: number, input: RegisterMobilePushDevice): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO notification_endpoint (
-         id, user_id, token, environment, app_bundle_id, last_registered_at, invalidated_at
-       ) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, NULL)
-       ON CONFLICT(token) WHERE token IS NOT NULL DO UPDATE SET
-         user_id = excluded.user_id,
-         environment = excluded.environment,
-         app_bundle_id = excluded.app_bundle_id,
-         last_registered_at = CURRENT_TIMESTAMP,
-         invalidated_at = NULL`,
-      [generateId(), userId, input.token.toLowerCase(), input.environment, input.appBundleId],
-    );
+    await this.database
+      .insert(notificationEndpoint)
+      .values({
+        id: generateId(),
+        user_id: userId,
+        token: input.token.toLowerCase(),
+        environment: input.environment,
+        app_bundle_id: input.appBundleId,
+        last_registered_at: currentTimestamp,
+        invalidated_at: null,
+      })
+      .onConflictDoUpdate({
+        target: notificationEndpoint.token,
+        targetWhere: sql`token IS NOT NULL`,
+        set: {
+          user_id: excluded(notificationEndpoint.user_id),
+          environment: excluded(notificationEndpoint.environment),
+          app_bundle_id: excluded(notificationEndpoint.app_bundle_id),
+          last_registered_at: currentTimestamp,
+          invalidated_at: null,
+          updated_at: keepValue(notificationEndpoint.updated_at),
+        },
+      });
   }
 
   async unregister(userId: number, token: string): Promise<void> {
-    await this.executeRun(
-      "DELETE FROM notification_endpoint WHERE platform = 'ios' AND user_id = ? AND token = ?",
-      [userId, token.toLowerCase()],
-    );
+    await this.database
+      .delete(notificationEndpoint)
+      .where(
+        and(
+          eq(notificationEndpoint.platform, "ios"),
+          eq(notificationEndpoint.user_id, userId),
+          eq(notificationEndpoint.token, token.toLowerCase()),
+        ),
+      );
   }
 
   async listActiveForUser(userId: number): Promise<MobilePushDeviceRecord[]> {
-    return this.runQuery<MobilePushDeviceRecord>(
-      `SELECT * FROM notification_endpoint
-       WHERE platform = 'ios' AND user_id = ? AND invalidated_at IS NULL
-       ORDER BY last_registered_at DESC`,
-      [userId],
-    );
+    return this.database
+      .select(mobilePushDeviceColumns)
+      .from(notificationEndpoint)
+      .where(
+        and(
+          eq(notificationEndpoint.platform, "ios"),
+          eq(notificationEndpoint.user_id, userId),
+          isNull(notificationEndpoint.invalidated_at),
+        ),
+      )
+      .orderBy(desc(notificationEndpoint.last_registered_at));
   }
 
   async claimDelivery(deliveryId: string, deviceId: string): Promise<boolean> {
-    const result = await this.executeRun(
-      `INSERT INTO delivery (delivery_type, id, device_id, status)
-       VALUES ('mobile', ?, ?, 'sending')
-       ON CONFLICT(delivery_type, id) DO UPDATE SET status = 'sending', error_code = NULL,
-         updated_at = CURRENT_TIMESTAMP
-       WHERE delivery.delivery_type = 'mobile' AND delivery.status = 'failed'`,
-      [deliveryId, deviceId],
-    );
+    const result = await this.database
+      .insert(delivery)
+      .values({ delivery_type: "mobile", id: deliveryId, device_id: deviceId, status: "sending" })
+      .onConflictDoUpdate({
+        target: [delivery.delivery_type, delivery.id],
+        set: { status: "sending", error_code: null },
+        setWhere: and(eq(delivery.delivery_type, "mobile"), eq(delivery.status, "failed")),
+      });
 
     return Boolean(result.meta?.changes);
   }
@@ -64,18 +101,25 @@ export class MobilePushRepository extends BaseRepository {
     status: "sent" | "failed",
     errorCode?: string,
   ): Promise<void> {
-    await this.executeRun(
-      `UPDATE delivery
-       SET status = ?, error_code = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE delivery_type = 'mobile' AND id = ?`,
-      [status, errorCode ?? null, deliveryId],
-    );
+    await this.database
+      .update(delivery)
+      .set({ status: status, error_code: errorCode ?? null })
+      .where(and(eq(delivery.delivery_type, "mobile"), eq(delivery.id, deliveryId)));
   }
 
   async invalidateDevice(deviceId: string, userId?: number): Promise<void> {
-    await this.executeRun(
-      `UPDATE notification_endpoint SET invalidated_at = CURRENT_TIMESTAMP WHERE platform = 'ios' AND id = ?${userId === undefined ? "" : " AND user_id = ?"}`,
-      [deviceId, ...(userId === undefined ? [] : [userId])],
-    );
+    await this.database
+      .update(notificationEndpoint)
+      .set({
+        invalidated_at: currentTimestamp,
+        updated_at: keepValue(notificationEndpoint.updated_at),
+      })
+      .where(
+        and(
+          eq(notificationEndpoint.platform, "ios"),
+          eq(notificationEndpoint.id, deviceId),
+          userId === undefined ? undefined : eq(notificationEndpoint.user_id, userId),
+        ),
+      );
   }
 }

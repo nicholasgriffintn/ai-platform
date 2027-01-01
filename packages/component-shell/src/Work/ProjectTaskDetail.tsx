@@ -6,6 +6,7 @@ import {
   getProjectConversationPath,
   getProjectFilesPath,
   getProjectTaskPath,
+  useMutationAction,
   useProjectTask,
   useProjectTasks,
   useRaiseCase,
@@ -14,7 +15,6 @@ import {
   useWorkTaskActions,
 } from "@ngriffin_uk/polychat-library-react";
 import type { ProjectTask, UpdateProjectTaskInput } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ export function ProjectTaskDetail({
 }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const navigate = useNavigate();
+  const { attempt } = useMutationAction();
   const {
     tasks,
     flow,
@@ -92,14 +93,15 @@ export function ProjectTaskDetail({
     remove.isPending ||
     actions.assign.isPending ||
     actions.answerStandup.isPending;
-  const runAction = async (action: () => Promise<unknown>, message: string) => {
-    try {
+  const runAction = (
+    action: () => Promise<unknown>,
+    message: string,
+    failure = "That did not work",
+  ) =>
+    attempt(failure, async () => {
       await action();
       toast.success(message);
-    } catch (mutationError) {
-      toast.error(getErrorMessage(mutationError, "That did not work"));
-    }
-  };
+    });
 
   const patch = (input: UpdateProjectTaskInput, message: string) =>
     runAction(() => update.mutateAsync({ taskId: task.id, input }), message);
@@ -158,42 +160,35 @@ export function ProjectTaskDetail({
     onUnlink: (linkId) => void runAction(() => actions.unlink.mutateAsync(linkId), "Link removed"),
   };
 
-  const run = async () => {
-    try {
-      await start.mutateAsync(task.id);
-      toast.success("Task queued");
-    } catch (mutationError) {
-      toast.error(getErrorMessage(mutationError, "Unable to run this task"));
-    }
-  };
+  const run = () =>
+    runAction(() => start.mutateAsync(task.id), "Task queued", "Unable to run this task");
 
-  const setStatus = async (status: ProjectTask["status"], message: string) => {
-    try {
-      await update.mutateAsync({ taskId: task.id, input: { status } });
-      toast.success(message);
-    } catch (mutationError) {
-      toast.error(getErrorMessage(mutationError, "Unable to update this task"));
-    }
-  };
+  const setStatus = (status: ProjectTask["status"], message: string) =>
+    runAction(
+      () => update.mutateAsync({ taskId: task.id, input: { status } }),
+      message,
+      "Unable to update this task",
+    );
 
   const acceptTask = async () => {
     try {
       const { task: accepted } = await accept.mutateAsync(task.id);
 
       toast.success(accepted.status === "done" ? "Task accepted" : "Moved to the next stage");
-    } catch (mutationError) {
-      toast.error(getErrorMessage(mutationError, "Unable to accept this task"));
+    } catch {
+      return;
     }
   };
 
   const deleteTask = async () => {
     try {
       await remove.mutateAsync(task.id);
-      toast.success("Task deleted");
-      void navigate(`${basePath}/tasks`, { replace: true });
-    } catch (mutationError) {
-      toast.error(getErrorMessage(mutationError, "Unable to delete this task"));
+    } catch {
+      return;
     }
+
+    toast.success("Task deleted");
+    void navigate(`${basePath}/tasks`, { replace: true });
   };
 
   return (

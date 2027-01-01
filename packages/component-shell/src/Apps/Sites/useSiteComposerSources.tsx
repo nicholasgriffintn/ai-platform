@@ -50,8 +50,9 @@ export function useSiteComposerSources({
   const handleSaved = (saved: SiteRecord) => {
     onSaved(saved);
     queryClient.setQueryData(SITES_QUERY_KEYS.detail(projectId, saved.id), saved);
-    void queryClient.invalidateQueries({ queryKey: SITES_QUERY_KEYS.list(projectId) });
   };
+
+  const meta = { invalidates: [SITES_QUERY_KEYS.list(projectId)] };
 
   const detach = useMutation({
     mutationFn: (sourceId: string) => {
@@ -80,6 +81,7 @@ export function useSiteComposerSources({
       setSelectedSources((current) => current.filter((source) => source.id !== sourceId));
       handleSaved(saved);
     },
+    meta,
   });
   const refresh = useMutation({
     mutationFn: (bindingId: string) => {
@@ -93,6 +95,7 @@ export function useSiteComposerSources({
       });
     },
     onSuccess: handleSaved,
+    meta,
   });
   const isPending = detach.isPending || refresh.isPending;
   const isDisabled = disabled || isPending;

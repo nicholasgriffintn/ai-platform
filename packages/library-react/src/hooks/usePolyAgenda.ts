@@ -5,7 +5,7 @@ import type {
   TeammateContext,
 } from "@ngriffin_uk/polychat-schemas";
 import { readLocalTimeZone } from "@ngriffin_uk/polychat-utility-core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { liveOrPoll } from "../sync/live-or-poll.js";
 import { CORRECTIONS_QUERY_KEY } from "./useCorrections.js";
@@ -14,25 +14,25 @@ export const POLY_AGENDA_QUERY_KEY = ["poly-agenda"] as const;
 
 const AGENDA_POLL_MS = 30_000;
 
+export const polyAgendaQueryOptions = () =>
+  queryOptions({ queryKey: POLY_AGENDA_QUERY_KEY, queryFn: () => apiService.readPolyAgenda() });
+
 export function usePolyAgenda(enabled: boolean) {
   return useQuery({
-    queryKey: POLY_AGENDA_QUERY_KEY,
-    queryFn: () => apiService.readPolyAgenda(),
+    ...polyAgendaQueryOptions(),
     enabled,
     refetchInterval: (query) => liveOrPoll(query, AGENDA_POLL_MS, "delegation.changed"),
   });
 }
 
 export function useDisagreeWithPolyHandoff() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (handoffId: string) => apiService.disagreeWithPolyHandoff(handoffId),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: POLY_AGENDA_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: CORRECTIONS_QUERY_KEY }),
-      ]),
+    meta: {
+      errorToast: "Poly could not take that on board",
+      invalidates: [POLY_AGENDA_QUERY_KEY, CORRECTIONS_QUERY_KEY],
+      awaitInvalidation: true,
+    },
   });
 }
 
@@ -54,6 +54,7 @@ export function useSetPolyAutonomy(agenda: PolyAgenda | undefined) {
           : current,
       );
     },
+    meta: { errorToast: "Poly could not change how much it does alone" },
   });
 }
 
@@ -85,6 +86,7 @@ export function useSetPolyPause(agenda: PolyAgenda | undefined) {
         applyContextToAgenda(current, context),
       );
     },
+    meta: { errorToast: "Poly could not change its pause" },
   });
 }
 
@@ -102,20 +104,20 @@ export function useSetPolyLookAround() {
         current ? { ...current, look_around: lookAround } : current,
       );
     },
+    meta: { errorToast: "Poly could not change its morning look" },
   });
 }
 
 export function usePolyStandingApprovals() {
-  const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: POLY_AGENDA_QUERY_KEY });
+  const refreshKeys = [POLY_AGENDA_QUERY_KEY];
   const grant = useMutation({
     mutationFn: (interactionId: string) => apiService.grantPolyStandingApproval(interactionId),
-    onSuccess: refresh,
+    meta: { invalidates: refreshKeys, awaitInvalidation: true },
   });
   const revoke = useMutation({
     mutationFn: (approval: { toolName: string; destination: string }) =>
       apiService.revokePolyStandingApproval(approval.toolName, approval.destination),
-    onSuccess: refresh,
+    meta: { invalidates: refreshKeys, awaitInvalidation: true },
   });
 
   return { grant, revoke };

@@ -1,4 +1,5 @@
 import { Badge, Button } from "@ngriffin_uk/polychat-component-ui";
+import { useMutationAction } from "@ngriffin_uk/polychat-library-react";
 import { formatConnectorLabel, readConnectorApprovalRequest } from "@ngriffin_uk/polychat-schemas";
 import { describeValue } from "@ngriffin_uk/polychat-utility-core";
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
@@ -16,6 +17,7 @@ export function ConnectorApprovalCard({ data, onResolve }: ConnectorApprovalCard
     approvalId: string;
     state: "approved" | "rejected";
   } | null>(null);
+  const { attempt } = useMutationAction();
   const [isResolving, setIsResolving] = useState(false);
 
   if (!approval) {
@@ -45,15 +47,12 @@ export function ConnectorApprovalCard({ data, onResolve }: ConnectorApprovalCard
     }
 
     setIsResolving(true);
-    try {
+    await attempt("Failed to resolve connector approval", async () => {
       await onResolve(approval.approvalId, nextResolution);
       setResolution({ approvalId: approval.approvalId, state: nextResolution });
       toast.success(nextResolution === "approved" ? "Action approved" : "Action rejected");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to resolve connector approval");
-    } finally {
-      setIsResolving(false);
-    }
+    });
+    setIsResolving(false);
   };
 
   return (

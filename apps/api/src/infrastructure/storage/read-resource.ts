@@ -61,13 +61,13 @@ async function assertFileAccess(
     return;
   }
 
-  if (scope === "project") {
+  if (scope === "project" && record.project_id) {
     await requireProjectAccess(context, record.project_id);
 
     return;
   }
 
-  if (scope === "public-conversation") {
+  if (scope === "public-conversation" && record.conversation_id) {
     const conversation = await context.repositories
       .get(ConversationRepository)
       .getConversation(record.conversation_id);

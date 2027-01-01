@@ -48,10 +48,12 @@ function result(overrides: Partial<AgentLoopExecutionResult> = {}): AgentLoopExe
 }
 
 function createLifecycle() {
-  const transition = vi.fn(async (params: { status: ChatRun["status"] }) => ({
-    ...runningRun,
-    status: params.status,
-  }));
+  const transition = vi.fn(
+    async (params: { status: ChatRun["status"] }): Promise<ChatRun | null> => ({
+      ...runningRun,
+      status: params.status,
+    }),
+  );
   const repository = {
     transition,
     getById: vi.fn().mockResolvedValue(runningRun),

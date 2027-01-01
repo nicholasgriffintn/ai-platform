@@ -16,7 +16,7 @@ export async function createMemorySynthesisTask(context: ServiceContext, userId:
 
   return {
     task_id: taskId,
-    status: "queued",
+    status: "queued" as const,
     message: "Memory synthesis task queued successfully",
   };
 }

@@ -6,7 +6,7 @@ import {
   buildMessageParts,
   normaliseMessageParts,
 } from "~/modules/responses/application/engine/messages/parts";
-import type { Message } from "~/types";
+import type { Message, MessageContent } from "~/types";
 
 const logger = getLogger({ prefix: "services/conversations/stored-message" });
 
@@ -15,7 +15,7 @@ export function formatStoredMessage(dbMessage: Record<string, unknown>): Message
 
   try {
     if (typeof content === "string" && (content.startsWith("[") || content.startsWith("{"))) {
-      content = safeParseJson(content);
+      content = safeParseJson<MessageContent[] | Record<string, unknown>>(content) ?? content;
     }
   } catch (error) {
     logger.warn("Error parsing message content", { error });

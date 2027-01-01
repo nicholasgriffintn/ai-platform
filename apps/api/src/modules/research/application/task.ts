@@ -146,9 +146,10 @@ export const getResearchTaskStatus = async (
     provider,
   );
   const responseRepo = env.DB && user?.id ? new OutputRepository(env) : null;
-  const existingResponse = responseRepo
-    ? await responseRepo.getPersonalOutputByGroup(user.id, runId, "dynamic_app_response")
-    : null;
+  const existingResponse =
+    responseRepo && user?.id
+      ? await responseRepo.getPersonalOutputByGroup(user.id, runId, "dynamic_app_response")
+      : null;
 
   const parsePayload = (payload: string | null | undefined) => {
     if (!payload) {

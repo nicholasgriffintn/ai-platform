@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.sambanova.ai/cloud/docs/get-started/supported-models"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.sambanova.ai/cloud/docs/get-started/supported-models"
+    }
+  }
+}

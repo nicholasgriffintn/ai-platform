@@ -5,9 +5,9 @@ import {
   SharedSite,
 } from "@ngriffin_uk/polychat-component-shell";
 import { ButtonLink, LoadingSpinner, PageStatus } from "@ngriffin_uk/polychat-component-ui";
-import { API_BASE_URL, getSharedOutput } from "@ngriffin_uk/polychat-library-client";
-import type { SharedOutput } from "@ngriffin_uk/polychat-schemas";
-import { useEffect, useState } from "react";
+import { API_BASE_URL } from "@ngriffin_uk/polychat-library-client";
+import { useSharedOutput } from "@ngriffin_uk/polychat-library-react";
+import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useParams } from "react-router";
 
 export function meta() {
@@ -19,23 +19,10 @@ export function meta() {
 
 export default function SharedOutputPage() {
   const { token } = useParams<{ token: string }>();
-  const [output, setOutput] = useState<SharedOutput | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const missingTokenError = token ? null : "Invalid share link";
-
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
-
-    getSharedOutput(token)
-      .then(setOutput)
-      .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : "This output is unavailable");
-      });
-  }, [token]);
-
-  const displayError = error ?? missingTokenError;
+  const { data: output, error } = useSharedOutput(token);
+  const displayError = token
+    ? error && getErrorMessage(error, "This output is unavailable")
+    : "Invalid share link";
 
   if (displayError) {
     return (

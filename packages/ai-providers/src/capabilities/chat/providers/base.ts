@@ -6,7 +6,7 @@ import { detectStreaming } from "@ngriffin_uk/polychat-utility-server/streaming"
 import type { AsyncInvocationMetadata } from "../../../async-invocation.js";
 import { resolveHostProviderApiKey } from "../../../credentials.js";
 import { fetchAIResponse, type FetchAIResponseOptions } from "../../../fetch.js";
-import { ResponseFormatter } from "../../../formatter/index.js";
+import { formatProviderResponse, type ChatAdapter } from "../../../formatter/index.js";
 import type { ProviderStorage } from "../../../host.js";
 import { trackProviderMetrics } from "../../../metrics.js";
 import {
@@ -15,7 +15,11 @@ import {
   getToolsForProvider,
 } from "../../../parameters.js";
 import type { ProviderRuntime } from "../../../runtime.js";
-import type { ChatCompletionParameters } from "../../../types/index.js";
+import type {
+  ChatCompletionParameters,
+  ProviderAsyncInvocationResult,
+  ProviderResponse,
+} from "../../../types/index.js";
 import {
   validateAiGatewayToken,
   buildAiGatewayHeaders,
@@ -28,23 +32,21 @@ const logger = getLogger({ prefix: "lib/providers/base" });
 export interface AIProvider {
   name: string;
   supportsStreaming: boolean;
-  getResponse(params: ChatCompletionParameters, userId?: number): Promise<any>;
+  adapter?: ChatAdapter;
+  getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse>;
   countTokens?(params: ChatCompletionParameters, userId?: number): Promise<{ inputTokens: number }>;
   getAsyncInvocationStatus?(
     metadata: AsyncInvocationMetadata,
     params: ChatCompletionParameters,
     userId?: number,
-  ): Promise<{
-    status: "in_progress" | "completed" | "failed";
-    result?: any;
-    raw: Record<string, any>;
-  }>;
+  ): Promise<ProviderAsyncInvocationResult>;
 }
 
 export abstract class BaseProvider implements AIProvider {
   abstract name: string;
   abstract supportsStreaming: boolean;
   abstract isOpenAiCompatible: boolean;
+  adapter?: ChatAdapter;
 
   protected supportsStreamUsageOption = true;
 
@@ -56,7 +58,7 @@ export abstract class BaseProvider implements AIProvider {
     params: ChatCompletionParameters,
     storageService?: ProviderStorage | null,
     assetsUrl?: string,
-  ): Promise<Record<string, any>> {
+  ): Promise<Record<string, unknown>> {
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
       params.model || "",
       params.env,
@@ -106,7 +108,7 @@ export abstract class BaseProvider implements AIProvider {
     params: ChatCompletionParameters,
     storageService?: ProviderStorage | null,
     assetsUrl?: string,
-  ): Promise<Record<string, any>>;
+  ): Promise<Record<string, unknown>>;
 
   protected async getApiKey(params: ChatCompletionParameters, userId?: number): Promise<string> {
     return resolveHostProviderApiKey(this.runtime.host, {
@@ -144,7 +146,7 @@ export abstract class BaseProvider implements AIProvider {
     return buildAiGatewayHeaders(params, apiKey);
   }
 
-  protected buildMetricsSettings(params: ChatCompletionParameters): Record<string, any> {
+  protected buildMetricsSettings(params: ChatCompletionParameters): Record<string, unknown> {
     return buildMetricsSettings(params);
   }
 
@@ -165,10 +167,10 @@ export abstract class BaseProvider implements AIProvider {
   ): Promise<Record<string, string>> | Record<string, string>;
 
   protected async formatResponse(
-    data: any,
+    data: unknown,
     params: ChatCompletionParameters,
     userId?: number,
-  ): Promise<any> {
+  ): Promise<ProviderResponse> {
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
       params.model || "",
       params.env,
@@ -176,9 +178,7 @@ export abstract class BaseProvider implements AIProvider {
       params.context?.user?.id,
     );
 
-    const providerName = this.isOpenAiCompatible ? "compat" : this.name;
-
-    return await ResponseFormatter.formatResponse(data, providerName, {
+    return await formatProviderResponse(this, data, {
       model: params.model,
       modalities: modelConfig?.modalities,
       storage: this.runtime.host.storage.forContext({
@@ -195,7 +195,7 @@ export abstract class BaseProvider implements AIProvider {
     params: ChatCompletionParameters,
     storageService?: ProviderStorage | null,
     assetsUrl?: string,
-  ): Promise<Record<string, any>> {
+  ): Promise<Record<string, unknown>> {
     if (this.isOpenAiCompatible) {
       return await this.defaultMapParameters(params, storageService, assetsUrl);
     }
@@ -207,7 +207,7 @@ export abstract class BaseProvider implements AIProvider {
     return await this.defaultMapParameters(params, storageService, assetsUrl);
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     this.validateParams(params);
 
     const model = params.model;
@@ -245,7 +245,7 @@ export abstract class BaseProvider implements AIProvider {
     modelConfig: ModelConfigItem,
     headers: Record<string, string>,
     userId?: number,
-  ): Promise<any> {
+  ): Promise<ProviderResponse> {
     const storageService = this.runtime.host.storage.forEnv(params.env);
     const assetsUrl = params.env.API_BASE_URL || "";
     const body = await this.getParameterMapping(params, storageService, assetsUrl);

@@ -23,10 +23,10 @@
 		}
 	],
 	"toolkitSlug": "figma",
-	"toolkitVersion": "20261010_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 52,
-	"readToolCount": 41,
-	"writeToolCount": 11,
+	"readToolCount": 40,
+	"writeToolCount": 12,
 	"scopes": [
 		"file_comments:write",
 		"file_content:read",
@@ -49,7 +49,6 @@
 	],
 	"operations": {
 		"read": [
-			"FIGMA_DESIGN_TOKENS_TO_TAILWIND",
 			"FIGMA_DETECT_BACKGROUND",
 			"FIGMA_DISCOVER_FIGMA_RESOURCES",
 			"FIGMA_DOWNLOAD_FIGMA_IMAGES",
@@ -101,6 +100,7 @@
 			"FIGMA_DELETE_A_REACTION",
 			"FIGMA_DELETE_A_WEBHOOK",
 			"FIGMA_DELETE_DEV_RESOURCE",
+			"FIGMA_DESIGN_TOKENS_TO_TAILWIND",
 			"FIGMA_UPDATE_A_WEBHOOK",
 			"FIGMA_UPDATE_DEV_RESOURCES"
 		],
@@ -125,7 +125,6 @@
 		"destructive": [
 			"FIGMA_CREATE_MODIFY_DELETE_VARIABLES",
 			"FIGMA_DELETE_A_COMMENT",
-			"FIGMA_DELETE_A_REACTION",
 			"FIGMA_DELETE_A_WEBHOOK",
 			"FIGMA_DELETE_DEV_RESOURCE"
 		],

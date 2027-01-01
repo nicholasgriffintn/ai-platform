@@ -277,12 +277,12 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
       data: { retry },
       expectedAttempt: attempt,
     };
-    const [result] = await this.env.DB.batch([
+    const [result] = await this.env.DB.batch<ConversationRunRow>([
       update,
       buildInsertRetryRunEventStatement(this.env.DB, event, retryJson),
       buildTrimRunEventsStatement(this.env.DB, runId),
     ]);
-    const row = result.results[0] as ConversationRunRow | undefined;
+    const row = result?.results[0];
 
     return row ? formatRun(row) : null;
   }
@@ -521,13 +521,13 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
     };
 
     try {
-      const [runResult] = await this.env.DB.batch([
+      const [runResult] = await this.env.DB.batch<ConversationRunRow>([
         runStatement,
         commandStatement,
         buildInsertRunEventStatement(this.env.DB, event),
         buildTrimRunEventsStatement(this.env.DB, runId),
       ]);
-      const row = runResult.results[0] as ConversationRunRow | undefined;
+      const row = runResult?.results[0];
 
       if (!row) {
         throw new AssistantError("Failed to accept the run", ErrorType.DATABASE_ERROR);
@@ -662,15 +662,15 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
              WHERE id = ? AND attempt = ? AND status = 'running'
            )`,
       ).bind(params.runId, params.interactionId, params.runId, nextAttempt);
-      const [commandResult, runResult] = await this.env.DB.batch([
+      const [commandResult, runResult] = await this.env.DB.batch<ConversationRunRow>([
         commandStatement,
         runStatement,
         consumeAnswerStatement,
         buildInsertRunEventStatement(this.env.DB, event, { ignoreSequenceConflict: true }),
         buildTrimRunEventsStatement(this.env.DB, params.runId),
       ]);
-      const command = commandResult.results[0];
-      const row = runResult.results[0] as ConversationRunRow | undefined;
+      const command = commandResult?.results[0];
+      const row = runResult?.results[0];
 
       if (!command || !row) {
         throw new AssistantError(
@@ -825,9 +825,9 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
         buildTrimRunEventsStatement(this.env.DB, params.runId),
       ];
 
-      const [commandResult, runResult] = await this.env.DB.batch(statements);
+      const [commandResult, runResult] = await this.env.DB.batch<ConversationRunRow>(statements);
 
-      if (!commandResult.results[0]) {
+      if (!commandResult?.results[0]) {
         throw new AssistantError(
           "The run attempt changed before cancellation was accepted",
           ErrorType.CONFLICT_ERROR,
@@ -835,7 +835,7 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
         );
       }
 
-      const transitioned = runResult.results[0] as ConversationRunRow | undefined;
+      const transitioned = runResult?.results[0];
       const settled = transitioned ? formatRun(transitioned) : await this.getById(params.runId);
 
       if (!settled || settled.attempt !== params.expectedAttempt) {
@@ -962,13 +962,13 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
       params.runId,
       params.attempt,
     );
-    const [runResult] = await this.env.DB.batch([
+    const [runResult] = await this.env.DB.batch<ConversationRunRow>([
       updateStatement,
       buildInsertRunEventStatement(this.env.DB, event, { ignoreSequenceConflict: true }),
       reconciliationTask,
       buildTrimRunEventsStatement(this.env.DB, params.runId),
     ]);
-    const transitioned = runResult.results[0] as ConversationRunRow | undefined;
+    const transitioned = runResult?.results[0];
 
     if (!transitioned) {
       return null;

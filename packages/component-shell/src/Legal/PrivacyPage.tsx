@@ -212,11 +212,12 @@ export function PrivacyPage() {
           <li>Error reporting: Sentry</li>
         </ul>
         <p>
-          Your prompts and files go to the model provider that handles your request. Features such
-          as Second opinion also send your question, the answer and related tool results to other
-          models. The model picker shows where each model handles your data and links to the
-          provider's own policy for location and retention. Where a provider does not document this,
-          the label says unknown.
+          Your prompts and files go to the model provider that handles your request. If you are
+          signed in, your approximate location, worked out from your IP address, may be shared with
+          that provider too. Features such as Second opinion also send your question, the answer and
+          related tool results to other models. The model picker shows where each model handles your
+          data and links to the provider's own policy for location and retention. Where a provider
+          does not document this, the label says unknown.
         </p>
 
         <h3>5.2 Legal Requirements</h3>

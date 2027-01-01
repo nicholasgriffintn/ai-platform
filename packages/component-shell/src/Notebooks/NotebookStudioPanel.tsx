@@ -2,10 +2,8 @@ import { isStudyOutputKind } from "@ngriffin_uk/polychat-component-content";
 import { Button } from "@ngriffin_uk/polychat-component-ui";
 import { type NotebookActions, useUIStore } from "@ngriffin_uk/polychat-library-react";
 import type { NotebookDetail, NotebookStudioRequestInput } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { StickyNote } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { AddNoteDialog } from "./AddNoteDialog.js";
 import { NotebookStudioDialog } from "./NotebookStudioDialog.js";
@@ -39,10 +37,11 @@ export function NotebookStudioPanel({
   const start = async (request: NotebookStudioRequestInput) => {
     try {
       await actions.studio.mutateAsync({ ...request, sourceIds: [...selectedSourceIds] });
-      setCustomising(null);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "That could not be started"));
+    } catch {
+      return;
     }
+
+    setCustomising(null);
   };
 
   const openEntry = (entry: StudioEntry) => {
@@ -117,11 +116,7 @@ export function NotebookStudioPanel({
             onOpen={() => openEntry(entry)}
             onPromote={
               entry.type === "source" && entry.isNote
-                ? () =>
-                    actions.promoteNote.mutate(entry.source.id, {
-                      onError: (error) =>
-                        toast.error(getErrorMessage(error, "That note could not become a source")),
-                    })
+                ? () => actions.promoteNote.mutate(entry.source.id)
                 : undefined
             }
           />

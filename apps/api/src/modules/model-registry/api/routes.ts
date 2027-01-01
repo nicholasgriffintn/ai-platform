@@ -128,6 +128,7 @@ addRoute(app, "patch", `${base}/uploads/:upload_id/files/:file_id/parts/:part_id
   tags,
   summary: "Upload one part of a file",
   paramSchema: modelUploadPartParamsSchema,
+  requestBody: { mediaType: "application/octet-stream", schema: z.file() },
   responses: { 200: { description: "Stored part", schema: uploadPartResponseSchema } },
   handler: ({ serviceContext, params, raw }) =>
     uploadPart(

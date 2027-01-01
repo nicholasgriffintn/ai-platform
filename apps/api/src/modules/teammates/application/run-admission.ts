@@ -11,6 +11,7 @@ import {
   type TeammateInvocation,
   type TeammateRunConfiguration,
 } from "@ngriffin_uk/polychat-schemas";
+import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { intersectEnabledTools } from "@ngriffin_uk/polychat-utility-server/enabled-tools";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
@@ -70,7 +71,7 @@ export interface TeammateRunAdmissionInput {
 export async function enqueueTeammateRun({
   env,
   context,
-  body,
+  body: requestBody,
   teammateId,
   user,
   anonymousUser,
@@ -84,6 +85,10 @@ export async function enqueueTeammateRun({
   executionPolicy,
   continuationRun,
 }: TeammateRunAdmissionInput) {
+  const body = {
+    ...requestBody,
+    conversationId: requestBody.conversationId || `chat_${generateId()}`,
+  };
   const serviceContext =
     context ??
     createServiceContext({
@@ -385,8 +390,9 @@ export async function enqueueTeammateRun({
 
 export async function resumeTeammateRun(input: TeammateRunAdmissionInput) {
   const interactionId = readToolInteractionId(input.body.settings?.options);
+  const { conversationId } = input.body;
 
-  if (!interactionId) {
+  if (!interactionId || !conversationId) {
     throw new AssistantError(
       "A teammate run can only resume from a stored interaction response",
       ErrorType.PARAMS_ERROR,
@@ -404,12 +410,12 @@ export async function resumeTeammateRun(input: TeammateRunAdmissionInput) {
   serviceContext.ensureDatabase();
   const run = await serviceContext.repositories
     .get(ConversationRunRepository)
-    .getForInteraction(input.body.conversationId, interactionId);
+    .getForInteraction(conversationId, interactionId);
 
   if (isPolyTeammateId(input.teammateId)) {
     await recordPolyApprovalOutcome({
       context: serviceContext,
-      conversationId: input.body.conversationId,
+      conversationId,
       interactionId,
       options: input.body.settings?.options,
     });

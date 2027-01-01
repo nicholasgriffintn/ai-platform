@@ -3,7 +3,7 @@ import {
   createComposioConnectLink,
   deleteComposioToolSession,
   disconnectComposioAccount,
-  getConnectorProviderOperationAccess,
+  getConnectorProviderOperationAccessAsync,
   isComposioConfigured,
   createPkcePair,
   isComposioOAuthAuthConfig,
@@ -33,8 +33,8 @@ import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { OAuthStateRepository } from "~/modules/auth/infrastructure/OAuthStateRepository";
 import { ComposioConnectorSessionRepository } from "~/modules/connectors/infrastructure/ComposioConnectorSessionRepository";
-import type { ProviderConnectionRecord } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
 import { ProviderConnectionRepository } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
+import type { ProviderConnectionRecord } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
 import { ApiKeyRepository } from "~/modules/user/infrastructure/ApiKeyRepository";
 
 import { ensureRecipeConnectorAccountReference } from "./accounts";
@@ -197,7 +197,10 @@ async function decryptStoredToken(
       scope: typeof decrypted.scope === "string" ? decrypted.scope : undefined,
       connectedAt:
         typeof decrypted.connectedAt === "string" ? decrypted.connectedAt : record.created_at,
-      updatedAt: typeof decrypted.updatedAt === "string" ? decrypted.updatedAt : record.updated_at,
+      updatedAt:
+        typeof decrypted.updatedAt === "string"
+          ? decrypted.updatedAt
+          : (record.updated_at ?? record.created_at),
     },
   };
 }
@@ -347,7 +350,7 @@ export async function listRecipeConnectors(params: {
       readToolCount: provider.operations.filter((operation) => operation.access === "read").length,
       writeToolCount: provider.operations.filter((operation) => operation.access === "write")
         .length,
-      operationAccess: getConnectorProviderOperationAccess(provider),
+      operationAccess: await getConnectorProviderOperationAccessAsync(params.context.env, provider),
       authConfigs:
         provider.auth.authType === "composio"
           ? provider.auth.authConfigs.map((authConfig) => ({

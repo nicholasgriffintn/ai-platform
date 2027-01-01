@@ -1,0 +1,12 @@
+{
+  "defaults": {
+    "dataRetention": {
+      "maxDays": "unknown",
+      "source": "https://docs.phala.com/phala-cloud/confidential-ai/confidential-model/confidential-ai-api"
+    },
+    "dataLocation": {
+      "kind": "unknown",
+      "source": "https://docs.phala.com/phala-cloud/confidential-ai/confidential-model/confidential-ai-api"
+    }
+  }
+}

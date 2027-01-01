@@ -1,4 +1,5 @@
 import { responseSettingsSchema, type EngineRequest } from "@ngriffin_uk/polychat-schemas";
+import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 
 import type {
   ResponseAuthority,
@@ -41,12 +42,18 @@ function contentFromParts(parts: IncomingMessage["parts"]): string {
   );
 }
 
+function readToolCallArguments(value: unknown): Message["tool_call_arguments"] {
+  return typeof value === "string" || isRecord(value) ? value : undefined;
+}
+
 function normaliseMessages(
   messages: IncomingChatCompletionRequest["messages"],
 ): Message[] | undefined {
   return messages?.map((message): Message => ({
     ...message,
     content: message.content ?? contentFromParts(message.parts),
+    data: isRecord(message.data) ? message.data : undefined,
+    tool_call_arguments: readToolCallArguments(message.tool_call_arguments),
   }));
 }
 

@@ -4,6 +4,7 @@ import {
   type ShareableContentType,
 } from "@ngriffin_uk/polychat-component-content";
 import type { ButtonCollapse } from "@ngriffin_uk/polychat-component-ui";
+import { useMutationAction } from "@ngriffin_uk/polychat-library-react";
 import { capitaliseFirst } from "@ngriffin_uk/polychat-utility-core";
 import { useCopyToClipboard } from "@ngriffin_uk/polychat-utility-react";
 import { useState } from "react";
@@ -45,6 +46,7 @@ export function ShareDialog({
   const [prevShareId, setPrevShareId] = useState(shareId);
   const [prevIsPublic, setPrevIsPublic] = useState(isPublic);
   const { copied, copy } = useCopyToClipboard();
+  const { attempt } = useMutationAction();
 
   if (prevShareId !== shareId || prevIsPublic !== isPublic) {
     setPrevShareId(shareId);
@@ -54,46 +56,46 @@ export function ShareDialog({
   }
 
   const share = async () => {
-    try {
-      setIsSharing(true);
-      const result = await onShare(itemId);
+    setIsSharing(true);
+    await attempt(
+      () => ({ message: `Failed to share ${type}` }),
+      async () => {
+        const result = await onShare(itemId);
 
-      setCurrentShareId(result.share_id);
-      setCurrentIsPublic(true);
-      toast.success(`${labelFor(type)} shared successfully`);
-    } catch {
-      toast.error(`Failed to share ${type}`);
-    } finally {
-      setIsSharing(false);
-    }
+        setCurrentShareId(result.share_id);
+        setCurrentIsPublic(true);
+        toast.success(`${labelFor(type)} shared successfully`);
+      },
+    );
+    setIsSharing(false);
   };
 
   const update = async () => {
-    try {
-      setIsUpdating(true);
-      const result = await onShare(itemId);
+    setIsUpdating(true);
+    await attempt(
+      () => ({ message: "Failed to update the link" }),
+      async () => {
+        const result = await onShare(itemId);
 
-      setCurrentShareId(result.share_id);
-      toast.success("Link updated to include everything so far");
-    } catch {
-      toast.error("Failed to update the link");
-    } finally {
-      setIsUpdating(false);
-    }
+        setCurrentShareId(result.share_id);
+        toast.success("Link updated to include everything so far");
+      },
+    );
+    setIsUpdating(false);
   };
 
   const unshare = async () => {
-    try {
-      setIsUnsharing(true);
-      await onUnshare(itemId);
-      setCurrentShareId(undefined);
-      setCurrentIsPublic(false);
-      toast.success(`${labelFor(type)} unshared`);
-    } catch {
-      toast.error(`Failed to unshare ${type}`);
-    } finally {
-      setIsUnsharing(false);
-    }
+    setIsUnsharing(true);
+    await attempt(
+      () => ({ message: `Failed to unshare ${type}` }),
+      async () => {
+        await onUnshare(itemId);
+        setCurrentShareId(undefined);
+        setCurrentIsPublic(false);
+        toast.success(`${labelFor(type)} unshared`);
+      },
+    );
+    setIsUnsharing(false);
   };
 
   return (

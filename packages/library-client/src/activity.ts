@@ -1,6 +1,6 @@
 import type { ActivityRecord, ActivityStatus, ListPage } from "@ngriffin_uk/polychat-schemas";
 
-import { resource } from "./resource.js";
+import { requestApi } from "./openapi-client.js";
 
 export function listActivity(
   filters: {
@@ -12,12 +12,14 @@ export function listActivity(
     after?: string;
   } = {},
 ): Promise<ListPage<ActivityRecord>> {
-  return resource<ActivityRecord>("/activity").list({
-    project_id: filters.projectId,
-    conversation_id: filters.conversationId,
-    capability_id: filters.capabilityId,
-    status: filters.status,
-    limit: filters.limit,
-    after: filters.after,
+  return requestApi("get", "/activity", {
+    query: {
+      project_id: filters.projectId,
+      conversation_id: filters.conversationId,
+      capability_id: filters.capabilityId,
+      status: filters.status,
+      limit: filters.limit,
+      after: filters.after,
+    },
   });
 }

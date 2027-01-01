@@ -212,3 +212,11 @@ export async function markComposioAccountExpired(context: ServiceContext, accoun
       status: "EXPIRED",
     });
 }
+
+export async function markComposioAccountActivated(context: ServiceContext, accountId: string) {
+  await context.repositories
+    .get(ProviderConnectionRepository)
+    .markExternalConnectionValid(CONNECTOR_ACCOUNT_REFERENCE_KIND, accountId, {
+      status: "ACTIVE",
+    });
+}

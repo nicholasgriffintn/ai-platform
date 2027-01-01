@@ -9,7 +9,7 @@ import {
   sandboxRunDataSchema,
   type SandboxRunData,
 } from "@ngriffin_uk/polychat-schemas";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 
@@ -23,17 +23,11 @@ function isActiveRun(run: SandboxRunData): boolean {
   return run.status === "queued" || run.status === "running" || run.status === "paused";
 }
 
-export function useProjectWorkbenchRuns({
-  projectId,
-  conversationId,
-  conversationIsStreaming,
-}: {
-  projectId: string;
-  conversationId?: string | null;
-  conversationIsStreaming: boolean;
-}) {
-  const liveOrPoll = useLiveOrPoll();
-  const query = useQuery({
+export const projectWorkbenchRunsQueryOptions = (
+  projectId: string,
+  conversationId?: string | null,
+) =>
+  queryOptions({
     queryKey: projectWorkbenchRunsQueryKey(projectId, conversationId),
     queryFn: async () => {
       const response = await listActivity({
@@ -84,6 +78,20 @@ export function useProjectWorkbenchRuns({
         detailError: detailError?.status === "rejected" ? detailError.reason : undefined,
       };
     },
+  });
+
+export function useProjectWorkbenchRuns({
+  projectId,
+  conversationId,
+  conversationIsStreaming,
+}: {
+  projectId: string;
+  conversationId?: string | null;
+  conversationIsStreaming: boolean;
+}) {
+  const liveOrPoll = useLiveOrPoll();
+  const query = useQuery({
+    ...projectWorkbenchRunsQueryOptions(projectId, conversationId),
     enabled: Boolean(projectId && conversationId),
     refetchInterval: (activeQuery) =>
       liveOrPoll(

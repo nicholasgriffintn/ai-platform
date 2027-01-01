@@ -4,6 +4,7 @@ import {
   isTerminalGoalStatus,
   planGoalIteration,
   type GoalActor,
+  type AwaitedUserAction,
 } from "@ngriffin_uk/polychat-library-goals";
 import { hasProEntitlement } from "@ngriffin_uk/polychat-library-policy";
 import type {
@@ -27,7 +28,7 @@ export interface RecordIterationParams {
   tokens?: number;
   producedEvidence: boolean;
   calledTool: boolean;
-  awaitingUserAction?: "approval" | "question";
+  awaitingUserAction?: AwaitedUserAction;
   usageLimitsExhausted?: boolean;
 }
 
@@ -267,11 +268,6 @@ export class GoalService {
     return updated;
   }
 
-  /**
-   * Records one unit of work against the goal and decides what happens next.
-   * The continuation policy lives in library-goals so the client dispatcher and
-   * the sandbox coordinator apply exactly the same rule.
-   */
   async recordIteration(params: {
     goalId: string;
     iteration: RecordIterationParams;

@@ -14,75 +14,64 @@ import {
   type PublishPullRequestReviewInput,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { apiService } from "./api-service.js";
-import { fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
+import { requestApi } from "./openapi-client.js";
 
 export async function previewProjectIssue(projectId: string, locator: IssueLocator) {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/imports`, {
-    method: "POST",
-    headers: await apiService.getHeaders(),
-    body: { locator },
-  });
-
-  return issuePreviewResponseSchema.parse(await returnFetchedData(response));
+  return issuePreviewResponseSchema.parse(
+    await requestApi("post", "/projects/{project_id}/imports", {
+      path: { project_id: projectId },
+      body: { locator },
+    }),
+  );
 }
 
 export async function importProjectIssue(projectId: string, input: ImportProjectIssueInput) {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/imports`, {
-    method: "POST",
-    headers: await apiService.getHeaders(),
-    body: input,
-  });
-
-  return projectIssueImportResponseSchema.parse(await returnFetchedData(response));
+  return projectIssueImportResponseSchema.parse(
+    await requestApi("post", "/projects/{project_id}/imports", {
+      path: { project_id: projectId },
+      body: input,
+    }),
+  );
 }
 
 export async function listProjectReviews(projectId: string) {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/reviews`, {
-    method: "GET",
-    headers: await apiService.getHeaders(),
-  });
-
-  return projectReviewListResponseSchema.parse(await returnFetchedData(response));
+  return projectReviewListResponseSchema.parse(
+    await requestApi("get", "/projects/{project_id}/reviews", { path: { project_id: projectId } }),
+  );
 }
 
 export async function getProjectTaskReview(projectId: string, taskId: string) {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/tasks/${taskId}/review`, {
-    method: "GET",
-    headers: await apiService.getHeaders(),
-  });
-
-  return projectTaskReviewResponseSchema.parse(await returnFetchedData(response));
+  return projectTaskReviewResponseSchema.parse(
+    await requestApi("get", "/projects/{project_id}/tasks/{task_id}/review", {
+      path: { project_id: projectId, task_id: taskId },
+    }),
+  );
 }
 
 export async function setProjectReviewPolicy(projectId: string, input: ReviewPolicyInput) {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/review_policy`, {
-    method: "PATCH",
-    headers: await apiService.getHeaders(),
-    body: input,
-  });
-
-  return reviewPolicyResponseSchema.parse(await returnFetchedData(response));
+  return reviewPolicyResponseSchema.parse(
+    await requestApi("patch", "/projects/{project_id}/review_policy", {
+      path: { project_id: projectId },
+      body: input,
+    }),
+  );
 }
 
 export async function startPullRequestReview(projectId: string, locator: PullRequestLocator) {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/reviews`, {
-    method: "POST",
-    headers: await apiService.getHeaders(),
-    body: locator,
-  });
-
-  return createPullRequestReviewResponseSchema.parse(await returnFetchedData(response));
+  return createPullRequestReviewResponseSchema.parse(
+    await requestApi("post", "/projects/{project_id}/reviews", {
+      path: { project_id: projectId },
+      body: locator,
+    }),
+  );
 }
 
 export async function prepareReviewPublication(projectId: string, reviewId: string) {
-  const response = await fetchApiOrThrow(
-    `/projects/${projectId}/reviews/${reviewId}/prepare_publication`,
-    { method: "POST", headers: await apiService.getHeaders() },
+  return preparedReviewPublicationSchema.parse(
+    await requestApi("post", "/projects/{project_id}/reviews/{review_id}/prepare_publication", {
+      path: { project_id: projectId, review_id: reviewId },
+    }),
   );
-
-  return preparedReviewPublicationSchema.parse(await returnFetchedData(response));
 }
 
 export async function publishPullRequestReview(
@@ -90,20 +79,18 @@ export async function publishPullRequestReview(
   reviewId: string,
   input: PublishPullRequestReviewInput,
 ) {
-  const response = await fetchApiOrThrow(`/projects/${projectId}/reviews/${reviewId}/publish`, {
-    method: "POST",
-    headers: await apiService.getHeaders(),
-    body: input,
-  });
-
-  return publishedReviewResponseSchema.parse(await returnFetchedData(response));
+  return publishedReviewResponseSchema.parse(
+    await requestApi("post", "/projects/{project_id}/reviews/{review_id}/publish", {
+      path: { project_id: projectId, review_id: reviewId },
+      body: input,
+    }),
+  );
 }
 
 export async function reconcileReviewPublication(projectId: string, reviewId: string) {
-  const response = await fetchApiOrThrow(
-    `/projects/${projectId}/reviews/${reviewId}/check_publication`,
-    { method: "POST", headers: await apiService.getHeaders() },
+  return publishedReviewResponseSchema.parse(
+    await requestApi("post", "/projects/{project_id}/reviews/{review_id}/check_publication", {
+      path: { project_id: projectId, review_id: reviewId },
+    }),
   );
-
-  return publishedReviewResponseSchema.parse(await returnFetchedData(response));
 }

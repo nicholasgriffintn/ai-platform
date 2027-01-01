@@ -29,6 +29,7 @@ import {
 } from "../../../utils/anthropicTools.js";
 import { formatProviderError } from "../../../utils/errors.js";
 import { resolvePrivateAssetUrls } from "../../../utils/privateAssets.js";
+import { anthropicAdapter } from "../adapters/anthropic.js";
 import { BaseProvider } from "./base.js";
 
 const ANTHROPIC_SAMPLING_PARAMETERS = ["temperature", "top_p", "top_k"] as const;
@@ -79,6 +80,7 @@ export class AnthropicProvider extends BaseProvider {
   name = "anthropic";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = anthropicAdapter;
 
   protected getProviderKeyName(): string {
     return "ANTHROPIC_API_KEY";
@@ -155,7 +157,11 @@ export class AnthropicProvider extends BaseProvider {
 
     const toolChoice =
       allTools.length > 0 && modelConfig?.supportsToolChoice !== false
-        ? buildAnthropicToolChoice(providerParams.tool_choice, providerParams.parallel_tool_calls)
+        ? buildAnthropicToolChoice(
+            providerParams.tool_choice,
+            providerParams.parallel_tool_calls,
+            modelConfig,
+          )
         : undefined;
 
     const thinking = buildAnthropicThinkingParameters(

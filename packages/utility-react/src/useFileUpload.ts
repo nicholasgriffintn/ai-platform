@@ -8,6 +8,7 @@ import {
   type InputHTMLAttributes,
   useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -84,12 +85,9 @@ export const useFileUpload = (
   });
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const onFilesChangeRef = useRef(onFilesChange);
   const notifiedFilesRef = useRef(state.files);
 
-  useEffect(() => {
-    onFilesChangeRef.current = onFilesChange;
-  }, [onFilesChange]);
+  const notifyFilesChange = useEffectEvent((files: FileWithPreview[]) => onFilesChange?.(files));
 
   useEffect(() => {
     if (notifiedFilesRef.current === state.files) {
@@ -97,7 +95,7 @@ export const useFileUpload = (
     }
 
     notifiedFilesRef.current = state.files;
-    onFilesChangeRef.current?.(state.files);
+    notifyFilesChange(state.files);
   }, [state.files]);
 
   const validateFile = useCallback(

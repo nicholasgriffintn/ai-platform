@@ -21,106 +21,27 @@ import { createSamplingParameters, resolveEffectiveMaxTokens } from "../paramete
 import type { ChatCompletionParameters, Message } from "../types/index.js";
 import { buildOpenAIResponsesTools } from "./openaiResponsesTools.js";
 
-function requiresOpenAIResponsesApi(modelConfig: ModelConfigItem): boolean {
-  return modelConfig.requiresResponsesApi === true;
-}
-
-const OPENAI_HOSTED_TOOL_NAMES = new Set([
-  "code_execution",
-  "code_interpreter",
-  "computer_use",
-  "file_search",
-  "hosted_shell",
-  "image_generation",
-  "mcp",
-  "remote_mcp",
-  "search_grounding",
-  "shell",
-  "tool_search",
-  "web_search",
-]);
-
-function requestsSupportedHostedTool(
-  params: ChatCompletionParameters,
-  modelConfig: ModelConfigItem,
-): boolean {
-  const enabledTools = coerceStringArray(params.enabled_tools);
-
-  return Boolean(
-    (modelConfig.supportsSearchGrounding &&
-      enabledTools.some((tool) => tool === "search_grounding" || tool === "web_search")) ||
-    (modelConfig.supportsCodeExecution &&
-      enabledTools.some((tool) => tool === "code_execution" || tool === "code_interpreter")) ||
-    (modelConfig.supportsFileSearch && enabledTools.includes("file_search")) ||
-    (modelConfig.supportsMcp &&
-      enabledTools.some((tool) => tool === "mcp" || tool === "remote_mcp")) ||
-    (modelConfig.supportsComputerUse && enabledTools.includes("computer_use")) ||
-    (modelConfig.supportsImageGenerationTool && enabledTools.includes("image_generation")) ||
-    (modelConfig.supportsHostedShell &&
-      enabledTools.some((tool) => tool === "hosted_shell" || tool === "shell")) ||
-    (modelConfig.supportsToolSearch && enabledTools.includes("tool_search")),
-  );
-}
-
-function requestsFunctionToolsWithReasoning(
-  params: ChatCompletionParameters,
-  modelConfig: ModelConfigItem,
-): boolean {
-  if (
-    !params.reasoning_effort ||
-    (params.reasoning_effort === "none" && modelConfig.prefersResponsesApiForReasoning !== true)
-  ) {
-    return false;
-  }
-
-  const hasEnabledFunctionTool = coerceStringArray(params.enabled_tools).some(
-    (tool) => !OPENAI_HOSTED_TOOL_NAMES.has(tool),
-  );
-  const hasExplicitFunctionTool =
-    (params.available_functions?.length ?? 0) > 0 ||
-    (params.tools ?? []).some((tool) => tool?.type === "function");
-
-  return hasEnabledFunctionTool || hasExplicitFunctionTool || isAgentExecutionMode(params.mode);
-}
-
-function requestsPreferredReasoningApi(
-  params: ChatCompletionParameters,
-  modelConfig: ModelConfigItem,
-): boolean {
-  return (
-    modelConfig.prefersResponsesApiForReasoning === true &&
-    params.reasoning_effort !== undefined &&
-    params.reasoning_effort !== "none"
-  );
-}
-
-function containsDocumentInput(params: ChatCompletionParameters): boolean {
-  return (params.messages || []).some(
-    (message) =>
-      Array.isArray(message.content) &&
-      message.content.some((part) => isRecord(part) && part.type === "document_url"),
-  );
-}
-
 export function shouldUseOpenAIResponsesApi(
   params: ChatCompletionParameters,
   modelConfig: ModelConfigItem,
 ): boolean {
-  if (requiresOpenAIResponsesApi(modelConfig)) {
+  if (modelConfig.requiresResponsesApi === true) {
     return true;
+  }
+
+  if (modelConfig.requiresChatCompletionsApi === true) {
+    return false;
   }
 
   if (!hasModelTextOutput(modelConfig) || producesNonTextPrimaryOutput(modelConfig)) {
     return false;
   }
 
-  return (
-    params.use_responses === true ||
-    requestsPreferredReasoningApi(params, modelConfig) ||
-    containsDocumentInput(params) ||
-    requestsSupportedHostedTool(params, modelConfig) ||
-    requestsFunctionToolsWithReasoning(params, modelConfig)
-  );
+  if (params.use_responses === false) {
+    return false;
+  }
+
+  return true;
 }
 
 function getOpenAIResponseId(message: Message): string | undefined {

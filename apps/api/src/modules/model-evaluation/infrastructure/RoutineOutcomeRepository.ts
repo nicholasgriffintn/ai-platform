@@ -1,6 +1,9 @@
 import type { RoutineKind, RunVerificationStatus } from "@ngriffin_uk/polychat-schemas";
+import { and, count, desc, eq, gte, max, ne, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { routineOutcome } from "~/infrastructure/database/schema";
+import { excluded } from "~/infrastructure/database/sql";
 
 export type RoutineOutcomeStatus = RunVerificationStatus | "pending";
 
@@ -16,6 +19,10 @@ export interface RoutineOutcomeSummaryRow {
   last_run_at: string;
 }
 
+function countStatus(status: RunVerificationStatus) {
+  return sql<number>`SUM(${eq(routineOutcome.status, status)})`;
+}
+
 export class RoutineOutcomeRepository extends BaseRepository {
   public async record(input: {
     id: string;
@@ -27,25 +34,26 @@ export class RoutineOutcomeRepository extends BaseRepository {
     status: RoutineOutcomeStatus;
     occurredAt: string;
   }): Promise<void> {
-    await this.executeRun(
-      `INSERT INTO routine_outcome (
-         id, user_id, project_id, routine_kind, routine_id, run_id, status, occurred_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
-         run_id = excluded.run_id,
-         status = excluded.status,
-         occurred_at = excluded.occurred_at`,
-      [
-        input.id,
-        input.userId,
-        input.projectId,
-        input.kind,
-        input.routineId,
-        input.runId,
-        input.status,
-        input.occurredAt,
-      ],
-    );
+    await this.database
+      .insert(routineOutcome)
+      .values({
+        id: input.id,
+        user_id: input.userId,
+        project_id: input.projectId,
+        routine_kind: input.kind,
+        routine_id: input.routineId,
+        run_id: input.runId,
+        status: input.status,
+        occurred_at: input.occurredAt,
+      })
+      .onConflictDoUpdate({
+        target: routineOutcome.id,
+        set: {
+          run_id: excluded(routineOutcome.run_id),
+          status: excluded(routineOutcome.status),
+          occurred_at: excluded(routineOutcome.occurred_at),
+        },
+      });
   }
 
   public async settle(input: {
@@ -54,35 +62,41 @@ export class RoutineOutcomeRepository extends BaseRepository {
     status: RunVerificationStatus;
     occurredAt: string;
   }): Promise<void> {
-    await this.executeRun(
-      "UPDATE routine_outcome SET run_id = ?, status = ?, occurred_at = ? WHERE id = ?",
-      [input.runId, input.status, input.occurredAt, input.id],
-    );
+    await this.database
+      .update(routineOutcome)
+      .set({ run_id: input.runId, status: input.status, occurred_at: input.occurredAt })
+      .where(eq(routineOutcome.id, input.id));
   }
 
   public async markFalseCompletion(id: string): Promise<void> {
-    await this.executeRun(
-      "UPDATE routine_outcome SET false_completion = 1 WHERE id = ? AND status = 'verified'",
-      [id],
-    );
+    await this.database
+      .update(routineOutcome)
+      .set({ false_completion: true })
+      .where(and(eq(routineOutcome.id, id), eq(routineOutcome.status, "verified")));
   }
 
   public async summarise(userId: number, since: string): Promise<RoutineOutcomeSummaryRow[]> {
-    return this.runQuery<RoutineOutcomeSummaryRow>(
-      `SELECT routine_id,
-              routine_kind,
-              COUNT(*) AS runs,
-              SUM(status = 'verified') AS verified,
-              SUM(status = 'unverified') AS unverified,
-              SUM(status = 'failed') AS failed,
-              SUM(false_completion) AS false_completions,
-              status AS last_status,
-              MAX(occurred_at) AS last_run_at
-       FROM routine_outcome
-       WHERE user_id = ? AND occurred_at >= ? AND status != 'pending'
-       GROUP BY routine_id, routine_kind
-       ORDER BY last_run_at DESC`,
-      [userId, since],
-    );
+    return this.database
+      .select({
+        routine_id: routineOutcome.routine_id,
+        routine_kind: routineOutcome.routine_kind,
+        runs: count(),
+        verified: countStatus("verified"),
+        unverified: countStatus("unverified"),
+        failed: countStatus("failed"),
+        false_completions: sql<number>`SUM(${routineOutcome.false_completion})`,
+        last_status: sql<RunVerificationStatus>`${routineOutcome.status}`,
+        last_run_at: sql<string>`MAX(${routineOutcome.occurred_at})`,
+      })
+      .from(routineOutcome)
+      .where(
+        and(
+          eq(routineOutcome.user_id, userId),
+          gte(routineOutcome.occurred_at, since),
+          ne(routineOutcome.status, "pending"),
+        ),
+      )
+      .groupBy(routineOutcome.routine_id, routineOutcome.routine_kind)
+      .orderBy(desc(max(routineOutcome.occurred_at)));
   }
 }

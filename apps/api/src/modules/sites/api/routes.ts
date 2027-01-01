@@ -1,5 +1,6 @@
 import { generateSiteFiles } from "@ngriffin_uk/polychat-library-sites";
 import {
+  deletedResponseSchema,
   listPageOf,
   siteBrowserEvidenceSchema,
   siteBrowserVerificationRequestSchema,
@@ -97,7 +98,9 @@ defineResource(app, { idParam: "site_id", tags: ["sites"] }, (sites) => {
       description:
         "Classifies the brief with Jev, then streams site changes as JSON patch events. High-confidence single visual edits to a selected element are applied directly by Jev; broader or uncertain work uses a tiered coding model. Pass siteId to refine an existing site instead of starting fresh. Ends with the saved record.",
       bodySchema: siteGenerateRequestSchema,
-      responses: { 200: { description: "Server-sent site events" } },
+      responses: {
+        200: { description: "Server-sent site events", mediaTypes: ["text/event-stream"] },
+      },
       handler: async ({ body, serviceContext, user, raw }) => {
         await requireSitesAccess(serviceContext, body.projectId);
 
@@ -114,7 +117,7 @@ defineResource(app, { idParam: "site_id", tags: ["sites"] }, (sites) => {
         auth: false,
         summary: "Serve an image referenced by a publicly shared site",
         paramSchema: sharedImageParamsSchema,
-        responses: { 200: { description: "Image file" } },
+        responses: { 200: { description: "Image file", mediaTypes: ["image/*"] } },
         handler: ({ params, serviceContext }) =>
           readSharedSiteImage(serviceContext, params.token, params.image_id),
       },
@@ -163,6 +166,7 @@ defineResource(app, { idParam: "site_id", tags: ["sites"] }, (sites) => {
       summary: "Delete a site",
       paramSchema: siteParamsSchema,
       querySchema: projectScopeQuerySchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, query, serviceContext, user }) => {
         await requireSitesAccess(serviceContext, query.project_id);
         await deleteSite(
@@ -208,7 +212,10 @@ defineResource(app, { idParam: "site_id", tags: ["sites"] }, (sites) => {
       paramSchema: siteParamsSchema,
       bodySchema: siteImagesRequestSchema,
       responses: {
-        200: { description: "Server-sent image progress and the site with generated images" },
+        200: {
+          description: "Server-sent image progress and the site with generated images",
+          mediaTypes: ["text/event-stream"],
+        },
       },
       handler: async ({ params, body, serviceContext, user }) => {
         await requireSitesAccess(serviceContext, body.projectId);

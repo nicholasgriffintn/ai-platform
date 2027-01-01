@@ -50,13 +50,6 @@ function isBotUserAgent(userAgent: string): boolean {
   }
 }
 
-/**
- * Authentication middleware that supports session, API-key, and JWT auth
- * Also handles anonymous user tracking for unauthenticated requests
- * @param context - The context of the request
- * @param next - The next middleware function
- * @returns The next middleware function
- */
 export async function authMiddleware(context: Context, next: Next) {
   const path = context.req.path;
 
@@ -266,12 +259,6 @@ export async function authMiddleware(context: Context, next: Next) {
   return next();
 }
 
-/**
- * Middleware that requires authentication
- * @param context - The context of the request
- * @param next - The next middleware function
- * @returns The next middleware function
- */
 export async function requireAuth(context: Context, next: Next) {
   const user = context.get("user");
   const anonymousUser = context.get("anonymousUser");
@@ -305,12 +292,6 @@ function requestsCustomTools(body: unknown): boolean {
   );
 }
 
-/**
- * Middleware that allows restricted access to certain paths with model validation
- * @param context - The context of the request
- * @param next - The next middleware function
- * @returns The next middleware function
- */
 export async function allowRestrictedPaths(context: Context, next: Next) {
   const user = context.get("user");
   const isProUser = hasProEntitlement(user);

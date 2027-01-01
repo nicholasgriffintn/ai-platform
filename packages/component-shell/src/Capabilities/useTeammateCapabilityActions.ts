@@ -106,20 +106,11 @@ export function useTeammateCapabilityActions(
     canManageTeammate: (teammateId: string) => manageableTeammateIds.has(teammateId),
     canShareTeammate: (teammateId: string) => shareableTeammateIds.has(teammateId),
     createPath: getTeammateSettingsPath(surface, NEW_TEAMMATE_ID),
-    deleteTeammate: async (teammateId: string) => {
-      await deleteTeammateAsync(teammateId);
-      await refreshCatalogue();
-    },
+    deleteTeammate: deleteTeammateAsync,
     deletionError: deleteTeammateError,
     editPath: (teammateId: string) => getTeammateSettingsPath(surface, teammateId),
     homePath: (teammateId: string) => getTeammateHomePath(surface, teammateId),
-    hireTeammate: async (input: HireTeammateInput) => {
-      const hired = await hireTeammateMutation(input);
-
-      await refreshCatalogue();
-
-      return hired;
-    },
+    hireTeammate: hireTeammateMutation,
     hireError: hireTeammateError,
     isHiring: isHiringTeammate,
     findTeammate: (teammateId: string) => teammateById.get(teammateId),

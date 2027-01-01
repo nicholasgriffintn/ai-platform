@@ -1,7 +1,8 @@
 {
   "defaults": {
     "dataRetention": {
-      "maxDays": 1,
+      "maxDays": 0,
+      "zeroRetention": "default",
       "source": "https://replicate.com/docs/topics/predictions/data-retention"
     },
     "dataLocation": {
@@ -2027,9 +2028,15 @@
           {
             "name": "safety_filter_level",
             "type": "string",
-            "description": "Output format.",
+            "description": "Safety filter level for input and output moderation.",
             "default": "block_only_high",
             "enum": ["block_only_high", "block_medium_and_above", "block_low_and_above"]
+          },
+          {
+            "name": "allow_fallback_model",
+            "type": "boolean",
+            "description": "Fall back to a backup model (currently ByteDance Seedream 5.0 lite) when Google's API is at capacity, instead of failing with a rate limit error.",
+            "default": false
           }
         ],
         "reference": "https://replicate.com/google/nano-banana-pro"
@@ -4130,6 +4137,621 @@
       },
       "matchingModel": "datacte/proteus-v0.3",
       "family": "replicate/datacte/proteus-v0.3"
+    },
+    "replicate-bytedance-seedance-2-6": {
+      "name": "Seedance 2.6",
+      "description": "ByteDance's newest flagship video model, with native audio, 30-second clips, steadier motion, and 10-bit 4K output.",
+      "modalities": {
+        "input": ["text", "image", "video", "audio"],
+        "output": ["video"]
+      },
+      "strengths": ["creative", "video", "vision", "audio", "document"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsStreaming": false,
+      "inputSchema": {
+        "fields": [
+          {
+            "name": "prompt",
+            "type": "string",
+            "description": "Text prompt for video generation. Optional when a media input (image, reference images/videos/audios) is supplied. Works best with detailed, structured 'production brief' style prompts.",
+            "required": true
+          },
+          {
+            "name": "image",
+            "type": ["file", "string"],
+            "description": "First-frame image for image-to-video or first/last-frame generation. Cannot be combined with reference images, videos, or audios."
+          },
+          {
+            "name": "last_frame_image",
+            "type": ["file", "string"],
+            "description": "Last-frame image. Requires a first-frame image. Cannot be combined with reference images, videos, or audios."
+          },
+          {
+            "name": "reference_images",
+            "type": "array",
+            "description": "Reference images (up to 30) for character consistency, style guidance, and scene composition. Cannot be combined with first/last frame images. Reference them in your prompt as [Image1], [Image2], etc.",
+            "default": []
+          },
+          {
+            "name": "reference_videos",
+            "type": "array",
+            "description": "Reference videos (up to 10, combined duration max 30s) for motion transfer, style reference, editing, and extension. Reference them in your prompt as [Video1], [Video2], etc.",
+            "default": []
+          },
+          {
+            "name": "reference_audios",
+            "type": "array",
+            "description": "Reference audio files (up to 10, combined duration max 30s) for audio-driven generation and lip-sync. Requires at least one reference image or video. Reference them in your prompt as [Audio1], [Audio2], etc.",
+            "default": []
+          },
+          {
+            "name": "duration",
+            "type": "integer",
+            "description": "Video duration in seconds. Set to -1 for intelligent duration (the model picks the best length). Editing mode requires -1. Allowed range: -1 to 30.",
+            "default": 5
+          },
+          {
+            "name": "resolution",
+            "type": "string",
+            "description": "Video resolution.",
+            "default": "720p",
+            "enum": ["720p", "4k"]
+          },
+          {
+            "name": "aspect_ratio",
+            "type": "string",
+            "description": "Video aspect ratio. Set to 'adaptive' to let the model choose the best ratio based on inputs. First/last-frame, editing, and extension modes require 'adaptive'.",
+            "default": "16:9",
+            "enum": ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "adaptive"]
+          },
+          {
+            "name": "generate_audio",
+            "type": "boolean",
+            "description": "Generate synchronized audio with the video, including dialogue (use double quotes in prompt), sound effects, and background music.",
+            "default": true
+          },
+          {
+            "name": "watermark",
+            "type": "boolean",
+            "description": "Add a watermark to the generated video.",
+            "default": false
+          },
+          {
+            "name": "output_format",
+            "type": "string",
+            "description": "Output video container format.",
+            "default": "mp4",
+            "enum": ["mp4", "mov"]
+          },
+          {
+            "name": "seed",
+            "type": "integer",
+            "description": "Random seed. Set for reproducible generation. Reproducibility is not guaranteed."
+          }
+        ],
+        "reference": "https://replicate.com/bytedance/seedance-2.6"
+      },
+      "matchingModel": "bytedance/seedance-2.6",
+      "family": "seed"
+    },
+    "replicate-google-nano-banana-3": {
+      "name": "Google Nano Banana 3",
+      "description": "Google's image generation and editing model with native transparent backgrounds, object cutouts, and output up to 8K.",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["image"]
+      },
+      "strengths": ["creative", "vision", "image"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsStreaming": false,
+      "supportsImageEdits": true,
+      "inputSchema": {
+        "fields": [
+          {
+            "name": "prompt",
+            "type": "string",
+            "description": "A text description of the image you want to generate or the edit you want to make.",
+            "required": true
+          },
+          {
+            "name": "image_input",
+            "type": "array",
+            "description": "Input images to edit or use as reference.",
+            "default": []
+          },
+          {
+            "name": "aspect_ratio",
+            "type": "string",
+            "description": "Aspect ratio of the generated image.",
+            "default": "match_input_image",
+            "enum": [
+              "match_input_image",
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9",
+              "21:9"
+            ]
+          },
+          {
+            "name": "resolution",
+            "type": "string",
+            "description": "Resolution of the generated image. Higher resolutions take longer to generate.",
+            "default": "1K",
+            "enum": ["1K", "2K", "4K", "8K"]
+          },
+          {
+            "name": "transparent_background",
+            "type": "boolean",
+            "description": "Generate a PNG with a transparent background. Also works for removing the background from an input image.",
+            "default": false
+          },
+          {
+            "name": "thinking_level",
+            "type": "string",
+            "description": "How much the model reasons before generating. Lower levels are faster.",
+            "default": "medium",
+            "enum": ["high", "medium", "minimal"]
+          },
+          {
+            "name": "output_format",
+            "type": "string",
+            "description": "Format of the output image. Transparent backgrounds are always returned as png.",
+            "default": "jpg",
+            "enum": ["jpg", "png"]
+          }
+        ],
+        "reference": "https://replicate.com/google/nano-banana-3"
+      },
+      "matchingModel": "google/nano-banana-3",
+      "family": "replicate/google/nano-banana-3"
+    },
+    "replicate-black-forest-labs-flux-3-1-image": {
+      "name": "FLUX 3.1 Image",
+      "description": "Black Forest Labs' fastest frontier image generation and editing model. Generate and edit images up to 4K with quality and fast modes, painted masks, up to 10 reference images, bounding-box layout control, and web grounding.",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["image"]
+      },
+      "strengths": ["creative", "vision", "image"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsStreaming": false,
+      "supportsImageEdits": true,
+      "inputSchema": {
+        "fields": [
+          {
+            "name": "prompt",
+            "type": "string",
+            "description": "Text description of the image to generate, or of the edit to apply to the input images. Refer to input images by position (\"image 1\", \"image 2\") and to bounding boxes by id, e.g. <apple_1>.",
+            "required": true
+          },
+          {
+            "name": "images",
+            "type": "array",
+            "description": "Up to 10 input images to edit or draw from (9 when you also pass a mask). Must be jpeg, png, gif, or webp.",
+            "default": []
+          },
+          {
+            "name": "mask",
+            "type": ["file", "string"],
+            "description": "Black-and-white mask for a local edit of the first input image: white areas may change, black areas are kept. Must have the same aspect ratio as the first image."
+          },
+          {
+            "name": "aspect_ratio",
+            "type": "string",
+            "description": "Aspect ratio of the output. 'auto' picks one from the prompt and inputs. 'match_first_image' uses the first input image's. Ignored when width and height are set.",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "match_first_image",
+              "21:9",
+              "2:1",
+              "16:9",
+              "3:2",
+              "7:5",
+              "4:3",
+              "5:4",
+              "1:1",
+              "4:5",
+              "3:4",
+              "5:7",
+              "2:3",
+              "9:16",
+              "1:2",
+              "9:21"
+            ]
+          },
+          {
+            "name": "resolution",
+            "type": "string",
+            "description": "Output size. 1MP to 16MP are megapixels. 1k/2k/4k are the pixels of a 1024/2048/4096 square. hd/fhd/qhd/uhd are 1280x720/1920x1080/2560x1440/3840x2160 and also set a 16:9 frame. 'match_first_image' uses the first input image's pixel count. 'auto' picks from the prompt and inputs.",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "match_first_image",
+              "1MP",
+              "2MP",
+              "4MP",
+              "8MP",
+              "12MP",
+              "16MP",
+              "1k",
+              "2k",
+              "4k",
+              "hd",
+              "fhd",
+              "qhd",
+              "uhd"
+            ]
+          },
+          {
+            "name": "width",
+            "type": "integer",
+            "description": "Exact output width in pixels. Set together with height; overrides aspect_ratio and resolution. Width x height must be 0.25 to 16.8 megapixels, with an aspect ratio within 8:1."
+          },
+          {
+            "name": "height",
+            "type": "integer",
+            "description": "Exact output height in pixels. Set together with width."
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "description": "'quality' is best for typography, fine detail, multi-image consistency, and 4K. 'fast' is quicker for high-volume work and previews.",
+            "default": "quality",
+            "enum": ["quality", "fast"]
+          },
+          {
+            "name": "bounding_boxes",
+            "type": ["string", "array"],
+            "description": "JSON list of up to 32 boxes that place objects in the output. Coordinates are [y_min, x_min, y_max, x_max] from 0 to 1, from the top-left corner."
+          },
+          {
+            "name": "grounding",
+            "type": "string",
+            "description": "Web lookups for reference images and facts about named people, places, and things. 'auto' lets the model decide, 'force' always looks things up, 'off' never does.",
+            "default": "off",
+            "enum": ["off", "auto", "force"]
+          },
+          {
+            "name": "safety_tolerance",
+            "type": "integer",
+            "description": "Moderation tolerance for inputs and outputs. 0 is the strictest, 4 is the most permissive.",
+            "default": 2
+          },
+          {
+            "name": "output_format",
+            "type": "string",
+            "description": "Format of the output images.",
+            "default": "webp",
+            "enum": ["webp", "jpg", "png"]
+          },
+          {
+            "name": "output_quality",
+            "type": "integer",
+            "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs.",
+            "default": 80
+          }
+        ],
+        "reference": "https://replicate.com/black-forest-labs/flux-3.1-image"
+      },
+      "matchingModel": "black-forest-labs/flux-3.1-image",
+      "family": "flux"
+    },
+    "replicate-kwaivgi-kling-v4-5-preview": {
+      "name": "Kling 4.5 Preview",
+      "description": "A first look at Kling 4.5. Generate up to 45 seconds of video with dialogue, music and sound in one pass, from a text prompt or from start and end frames. Draft at 480p, then finish at 1080p.",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["video"]
+      },
+      "strengths": ["creative", "video", "vision", "audio"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsStreaming": false,
+      "inputSchema": {
+        "fields": [
+          {
+            "name": "prompt",
+            "type": "string",
+            "description": "Text prompt describing the video. Refer to images as @image_1 and @image_2, numbered in the order start_image, end_image. Up to 52,000 English characters or 22,000 non-English characters.",
+            "required": true
+          },
+          {
+            "name": "start_image",
+            "type": ["file", "string"],
+            "description": "First frame of the video. Supports .jpg/.jpeg/.png, max 30MB, min 300px, aspect ratio between 2:5 and 5:2."
+          },
+          {
+            "name": "end_image",
+            "type": ["file", "string"],
+            "description": "Last frame of the video. Requires start_image. Same format requirements as start_image."
+          },
+          {
+            "name": "resolution",
+            "type": "string",
+            "description": "Output resolution.",
+            "default": "1080p",
+            "enum": ["480p", "1080p"]
+          },
+          {
+            "name": "aspect_ratio",
+            "type": "string",
+            "description": "Aspect ratio of the output video. Ignored when start_image or end_image is set, since the aspect ratio then comes from the input.",
+            "default": "16:9",
+            "enum": ["16:9", "9:16", "1:1", "21:9"]
+          },
+          {
+            "name": "duration",
+            "type": "integer",
+            "description": "Video duration in seconds. Allowed range: 3 to 45.",
+            "default": 5
+          }
+        ],
+        "reference": "https://replicate.com/kwaivgi/kling-v4.5-preview"
+      },
+      "matchingModel": "kwaivgi/kling-v4.5-preview",
+      "family": "kling"
+    },
+    "replicate-google-lyria-4": {
+      "name": "Lyria 4",
+      "description": "Google DeepMind's newest music model. Generate full songs up to 5 minutes in 48 kHz stereo from a text prompt, with your own lyrics and structure, or build a song around an instrumental audio clip.",
+      "modalities": {
+        "input": ["text", "audio"],
+        "output": ["audio"]
+      },
+      "strengths": ["creative", "audio"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsStreaming": false,
+      "inputSchema": {
+        "fields": [
+          {
+            "name": "prompt",
+            "type": "string",
+            "description": "Text prompt for the song. Can include lyrics, section tags like [Verse] and [Chorus], and timestamps like [0:00 - 0:30].",
+            "required": true
+          },
+          {
+            "name": "audio",
+            "type": ["file", "string"],
+            "description": "Optional instrumental audio (WAV or MP3, no vocals) to build the song around or use as a style reference."
+          },
+          {
+            "name": "seed",
+            "type": "integer",
+            "description": "Random seed. Omit for random generations."
+          },
+          {
+            "name": "output_format",
+            "type": "string",
+            "description": "Format of the output audio.",
+            "default": "mp3",
+            "enum": ["mp3", "wav"]
+          }
+        ],
+        "reference": "https://replicate.com/google/lyria-4"
+      },
+      "matchingModel": "google/lyria-4",
+      "family": "replicate/google/lyria-4"
+    },
+    "replicate-black-forest-labs-flux-video-upscale-v2": {
+      "name": "FLUX Video Upscale V2",
+      "description": "Upscale videos up to 5x, toward 4K, with Black Forest Labs' FLUX Video Upscale V2. Precise mode stays faithful to the source; creative mode restores and invents fine detail. Clips up to 60 seconds.",
+      "modalities": {
+        "input": ["text", "video"],
+        "output": ["video"]
+      },
+      "strengths": ["video", "vision"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsStreaming": false,
+      "inputSchema": {
+        "fields": [
+          {
+            "name": "input_video",
+            "type": ["file", "string"],
+            "description": "The video to upscale. Must be an mp4, at most 50MB, 60 seconds, and 2560x1440 (2K). The output keeps the source frame rate up to 30 fps.",
+            "required": true
+          },
+          {
+            "name": "upscale_factor",
+            "type": "number",
+            "description": "How much to scale the output relative to the source resolution: 1 to 5 in creative mode, 1 to 3 in precise mode. 1 refines the clip at its own size. Output frames are capped at 13.75 megapixels (about 4K), so large sources are upscaled by less.",
+            "default": 2
+          },
+          {
+            "name": "creativity",
+            "type": "integer",
+            "description": "0 (precise) stays faithful to the source. Use it for faces, products, and real people. 1 (creative) restores and invents fine detail. Use it for generated footage, textures, and scenery.",
+            "default": 1,
+            "enum": [0, 1]
+          },
+          {
+            "name": "prompt",
+            "type": "string",
+            "description": "Optional description of the scene, in full sentences, to steer the enhanced detail. Leave empty for a neutral upscale.",
+            "default": ""
+          },
+          {
+            "name": "safety_tolerance",
+            "type": "integer",
+            "description": "Moderation tolerance, 0 (strictest) to 4 (most permissive).",
+            "default": 2
+          }
+        ],
+        "reference": "https://replicate.com/black-forest-labs/flux-video-upscale-v2"
+      },
+      "matchingModel": "black-forest-labs/flux-video-upscale-v2",
+      "family": "replicate/black-forest-labs/flux-video-upscale-v2"
+    },
+    "replicate-bytedance-seedream-4-5": {
+      "name": "Seedream 4.5",
+      "description": "ByteDance's image generation model with cinematic aesthetics, strong spatial understanding, and precise instruction following.",
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["image"]
+      },
+      "strengths": ["creative", "vision", "image"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsStreaming": false,
+      "supportsImageEdits": true,
+      "inputSchema": {
+        "fields": [
+          {
+            "name": "prompt",
+            "type": "string",
+            "description": "Text prompt for image generation. Maximum 4000 characters. BytePlus recommends keeping prompts under 600 English words for best results.",
+            "required": true
+          },
+          {
+            "name": "image_input",
+            "type": "array",
+            "description": "Input image(s) for image-to-image generation. List of 1-14 images for single or multi-reference generation.",
+            "default": []
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "description": "Image resolution: 2K (2048px), 4K (4096px), or 'custom' for specific dimensions. 1K resolution is not supported.",
+            "default": "2K",
+            "enum": ["2K", "4K", "custom"]
+          },
+          {
+            "name": "aspect_ratio",
+            "type": "string",
+            "description": "Image aspect ratio. Only used when size is not 'custom'. Use 'match_input_image' to automatically match the input image's aspect ratio.",
+            "default": "match_input_image",
+            "enum": [
+              "match_input_image",
+              "1:1",
+              "4:3",
+              "3:4",
+              "4:5",
+              "5:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3",
+              "21:9",
+              "9:21"
+            ]
+          },
+          {
+            "name": "width",
+            "type": "integer",
+            "description": "Custom image width (only used when size='custom'). Range: 1024-4096 pixels.",
+            "default": 2048
+          },
+          {
+            "name": "height",
+            "type": "integer",
+            "description": "Custom image height (only used when size='custom'). Range: 1024-4096 pixels.",
+            "default": 2048
+          },
+          {
+            "name": "sequential_image_generation",
+            "type": "string",
+            "description": "Group image generation mode. 'disabled' generates a single image. 'auto' lets the model decide whether to generate multiple related images (e.g., story scenes, character variations).",
+            "default": "disabled",
+            "enum": ["disabled", "auto"]
+          },
+          {
+            "name": "max_images",
+            "type": "integer",
+            "description": "Maximum number of images to generate when sequential_image_generation='auto'. Range: 1-15. Total images (input + generated) cannot exceed 15.",
+            "default": 1
+          },
+          {
+            "name": "disable_safety_checker",
+            "type": "boolean",
+            "description": "Disable the safety checker for generated images. When enabled, input moderation is relaxed to only block illegal content (CSAM). Use responsibly.",
+            "default": false
+          }
+        ],
+        "reference": "https://replicate.com/bytedance/seedream-4.5"
+      },
+      "matchingModel": "bytedance/seedream-4.5",
+      "family": "replicate/bytedance/seedream-4.5"
+    },
+    "replicate-google-gemini-transcribe-1": {
+      "name": "Gemini Transcribe 1",
+      "description": "Transcribe up to 8 hours of audio in 93 languages, with a timestamp for every word and labels for up to 8 speakers.",
+      "modalities": {
+        "input": ["audio"],
+        "output": ["text"]
+      },
+      "strengths": ["ocr", "audio", "analysis", "document", "transcription"],
+      "supportsToolCalls": false,
+      "supportsAttachments": true,
+      "supportsTemperature": false,
+      "supportsStreaming": false,
+      "inputSchema": {
+        "fields": [
+          {
+            "name": "audio",
+            "type": ["file", "string"],
+            "description": "Audio file to transcribe, up to 8 hours long. Supports WAV, MP3, AIFF, AAC, OGG, FLAC, M4A, Opus and WebM.",
+            "required": true
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "description": "'verbatim' returns a literal transcript, with optional word timestamps and speaker labels. 'smart' removes filler words, applies spoken corrections and formats the text into paragraphs and lists; it also applies spoken editing instructions to source_text if given.",
+            "default": "verbatim",
+            "enum": ["verbatim", "smart"]
+          },
+          {
+            "name": "word_timestamps",
+            "type": "boolean",
+            "description": "Return start and end times for every word. Verbatim mode only; ignored in smart mode.",
+            "default": true
+          },
+          {
+            "name": "speaker_labels",
+            "type": "boolean",
+            "description": "Label who is speaking (up to 8 speakers). Verbatim mode only, for audio up to 15 minutes.",
+            "default": false
+          },
+          {
+            "name": "language_codes",
+            "type": "string",
+            "description": "Languages spoken in the audio, as comma-separated BCP-47 codes (for example en-US or es-ES,en-US). Leave empty to detect the language automatically.",
+            "default": ""
+          },
+          {
+            "name": "custom_vocabulary",
+            "type": "string",
+            "description": "Uncommon words, names, acronyms or product names to recognize, separated by commas or new lines. Up to 1,000 terms.",
+            "default": ""
+          },
+          {
+            "name": "source_text",
+            "type": "string",
+            "description": "Existing text to edit with spoken instructions in the audio (for example 'make it more formal'). Smart mode only, up to 64 KiB.",
+            "default": ""
+          }
+        ],
+        "reference": "https://replicate.com/google/gemini-transcribe-1"
+      },
+      "matchingModel": "google/gemini-transcribe-1",
+      "family": "replicate/google/gemini-transcribe-1"
     }
   }
 }

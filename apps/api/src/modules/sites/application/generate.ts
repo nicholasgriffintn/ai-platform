@@ -19,6 +19,7 @@ import {
   validateSiteProject,
   type ResolvedRefineIntent,
 } from "@ngriffin_uk/polychat-library-sites";
+import { decisionConfidenceBand } from "@ngriffin_uk/polychat-schemas";
 import type {
   ModelTier,
   SiteDecisionTraceEntry,
@@ -32,7 +33,6 @@ import type {
   SiteTraceEntry,
   SiteTurn,
 } from "@ngriffin_uk/polychat-schemas";
-import { decisionConfidenceBand } from "@ngriffin_uk/polychat-schemas";
 import {
   encodeServerSentEvent,
   encodeServerSentEventDone,
@@ -467,7 +467,7 @@ export async function runSiteGeneration(
       user,
       tier: prepared.tier,
       requestedModel: request.model,
-      availableModels: loadedModels.availableModels,
+      availableModels: loadedModels.availableModels ?? undefined,
     });
 
     plan = {

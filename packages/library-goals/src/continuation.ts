@@ -72,11 +72,13 @@ export function evaluateGoalContinuation(input: GoalContinuationInput): GoalCont
   return { shouldContinue: true, reason: "continue", nextStallStreak };
 }
 
+export type AwaitedUserAction = "approval" | "question" | "takeover";
+
 export interface GoalIterationInput {
   producedEvidence: boolean;
   calledTool: boolean;
   aborted?: boolean;
-  awaitingUserAction?: "approval" | "question";
+  awaitingUserAction?: AwaitedUserAction;
   usageLimitsExhausted?: boolean;
   queuedInstructionCount?: number;
   otherWorkInFlight?: boolean;
@@ -136,10 +138,7 @@ function goalStatusForReason(reason: GoalContinuationReason): GoalStatus | undef
   return undefined;
 }
 
-function stoppedReasonFor(
-  status: GoalStatus,
-  awaitingUserAction?: "approval" | "question",
-): string {
+function stoppedReasonFor(status: GoalStatus, awaitingUserAction?: AwaitedUserAction): string {
   if (status === "stalled") {
     return "Consecutive continuations produced no new evidence.";
   }
@@ -148,7 +147,11 @@ function stoppedReasonFor(
     return "The account's usage limits were reached.";
   }
 
-  return awaitingUserAction === "question"
-    ? "The work is waiting for your answers."
+  if (awaitingUserAction === "question") {
+    return "The work is waiting for your answers.";
+  }
+
+  return awaitingUserAction === "takeover"
+    ? "The work is waiting for you to take over."
     : "The work is waiting for your approval.";
 }

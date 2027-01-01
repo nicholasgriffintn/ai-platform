@@ -40,6 +40,7 @@ const task = {
   createdByUserId: 7,
   assigneeUserId: null,
   runnerIdentityUserId: 7,
+  originConversationId: null,
   conversationId: "conversation-run-2",
   goalId: "goal-2",
   completions: [

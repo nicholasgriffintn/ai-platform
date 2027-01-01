@@ -222,11 +222,6 @@ export async function failSourceGeneration(
   });
 }
 
-/**
- * Moves what a model produced into the source itself. Media the provider already persisted as
- * transient outputs is copied into the source's own file and the transient output removed, so
- * generated media lives only in Sources. Extra media beyond the first becomes sibling sources.
- */
 export async function finaliseSourceGeneration(
   context: ServiceContext,
   source: SourceRecord,
@@ -303,7 +298,7 @@ async function adoptGeneration(
     }
   }
 
-  await Promise.all(media.map((item) => item.release?.()));
+  await Promise.all(media.flatMap((item) => (item.release ? [item.release()] : [])));
 
   return stored;
 }

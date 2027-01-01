@@ -8,9 +8,10 @@ import type {
   ListPage,
   ListTasksResponse,
   MemorySynthesis,
+  TaskMessage,
   TriggerMemorySynthesisRequest,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { liveOrPoll } from "../sync/live-or-poll.js";
 
@@ -24,17 +25,20 @@ export const TASK_QUERY_KEYS = {
 const ACTIVE_TASK_STATUSES = new Set(["pending", "queued", "running"]);
 const ADMIN_TASK_REFRESH_MS = 10_000;
 
-export function useTasks({ shouldRefetch = true }) {
-  const queryClient = useQueryClient();
+export const tasksQueryOptions = () =>
+  queryOptions<ListTasksResponse>({
+    queryKey: TASK_QUERY_KEYS.tasks,
+    queryFn: () => taskService.listTasks(),
+    staleTime: 1000 * 10,
+  });
 
+export function useTasks({ shouldRefetch = true }) {
   const {
     data: tasksData,
     isLoading: isLoadingTasks,
     error: tasksError,
-  } = useQuery<ListTasksResponse>({
-    queryKey: TASK_QUERY_KEYS.tasks,
-    queryFn: () => taskService.listTasks(),
-    staleTime: 1000 * 10, // 10 seconds
+  } = useQuery({
+    ...tasksQueryOptions(),
     refetchInterval: (query) =>
       liveOrPoll(
         query,
@@ -67,18 +71,14 @@ export function useTasks({ shouldRefetch = true }) {
     mutationFn: async (data) => {
       return await taskService.triggerMemorySynthesis(data);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: TASK_QUERY_KEYS.tasks });
-    },
+    meta: { errorToast: "Could not queue memory synthesis", invalidates: [TASK_QUERY_KEYS.tasks] },
   });
 
-  const cancelTaskMutation = useMutation<{ success: boolean }, Error, string>({
+  const cancelTaskMutation = useMutation<TaskMessage, Error, string>({
     mutationFn: async (taskId: string) => {
       return await taskService.cancelTask(taskId);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: TASK_QUERY_KEYS.tasks });
-    },
+    meta: { invalidates: [TASK_QUERY_KEYS.tasks] },
   });
 
   return {
@@ -95,21 +95,30 @@ export function useTasks({ shouldRefetch = true }) {
   };
 }
 
+export const memorySynthesisQueryOptions = () =>
+  queryOptions<GetMemorySynthesisResponse>({
+    queryKey: TASK_QUERY_KEYS.synthesis(),
+    queryFn: () => taskService.getActiveSynthesis(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+export const memorySynthesisHistoryQueryOptions = () =>
+  queryOptions<ListPage<MemorySynthesis>>({
+    queryKey: TASK_QUERY_KEYS.synthesisHistory(),
+    queryFn: () => taskService.getSynthesisHistory(10),
+    staleTime: 1000 * 60 * 5,
+  });
+
 export function useMemorySynthesis() {
   const queryClient = useQueryClient();
 
-  const { data: synthesisData, isLoading: isLoadingSynthesis } =
-    useQuery<GetMemorySynthesisResponse>({
-      queryKey: TASK_QUERY_KEYS.synthesis(),
-      queryFn: () => taskService.getActiveSynthesis(),
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      refetchInterval: (query) => liveOrPoll(query, 1000 * 30, "task.changed"),
-    });
+  const { data: synthesisData, isLoading: isLoadingSynthesis } = useQuery({
+    ...memorySynthesisQueryOptions(),
+    refetchInterval: (query) => liveOrPoll(query, 1000 * 30, "task.changed"),
+  });
 
-  const { data: historyData, isLoading: isLoadingHistory } = useQuery<ListPage<MemorySynthesis>>({
-    queryKey: TASK_QUERY_KEYS.synthesisHistory(),
-    queryFn: () => taskService.getSynthesisHistory(10),
-    staleTime: 1000 * 60 * 5, // 5 minutes
+  const { data: historyData, isLoading: isLoadingHistory } = useQuery({
+    ...memorySynthesisHistoryQueryOptions(),
     refetchInterval: (query) => liveOrPoll(query, 1000 * 30, "task.changed"),
   });
 
@@ -131,19 +140,29 @@ export function useMemorySynthesis() {
   };
 }
 
-export function useAdminTasks(view: AdminTaskView, taskType: string | undefined, enabled: boolean) {
-  return useQuery<AdminTasksResponse>({
+export const adminTasksQueryOptions = (view: AdminTaskView, taskType: string | undefined) =>
+  queryOptions<AdminTasksResponse>({
     queryKey: ["admin-tasks", view, taskType ?? null],
     queryFn: () => taskService.listAdminTasks(view, taskType),
+  });
+
+export function useAdminTasks(view: AdminTaskView, taskType: string | undefined, enabled: boolean) {
+  return useQuery({
+    ...adminTasksQueryOptions(view, taskType),
     enabled,
     refetchInterval: ADMIN_TASK_REFRESH_MS,
   });
 }
 
-export function useAdminTask(taskId: string | undefined, enabled: boolean) {
-  return useQuery<AdminTaskDetail>({
+export const adminTaskQueryOptions = (taskId: string | undefined) =>
+  queryOptions<AdminTaskDetail>({
     queryKey: ["admin-tasks", "detail", taskId],
     queryFn: () => taskService.getAdminTask(taskId ?? ""),
+  });
+
+export function useAdminTask(taskId: string | undefined, enabled: boolean) {
+  return useQuery({
+    ...adminTaskQueryOptions(taskId),
     enabled: enabled && Boolean(taskId),
     refetchInterval: ADMIN_TASK_REFRESH_MS,
   });
@@ -156,7 +175,7 @@ export function useAdminTaskAction() {
     mutationFn: ({ taskId, action }) => taskService.actOnAdminTask(taskId, action),
     onSuccess: (detail) => {
       queryClient.setQueryData(["admin-tasks", "detail", detail.task.id], detail);
-      void queryClient.invalidateQueries({ queryKey: ["admin-tasks"] });
     },
+    meta: { invalidates: [["admin-tasks"]] },
   });
 }

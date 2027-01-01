@@ -2,6 +2,7 @@ export {
   configuredComposioToolkits,
   getConfiguredComposioToolkit,
   listConfiguredComposioToolkits,
+  requireConfiguredComposioToolkit,
 } from "./catalogue.js";
 export {
   COMPOSIO_CONNECTOR_SESSION_HANDLE_PATTERN,

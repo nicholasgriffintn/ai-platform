@@ -3,7 +3,7 @@
 Use Node.js 26 (pinned in `.node-version`) and the pnpm version pinned in the root `package.json`. Run commands from the repository root.
 
 1. Install dependencies with `pnpm install`.
-2. Create `apps/api/.dev.vars` from `apps/api/.dev.vars.example` if it does not already exist. Keep the tracked Wrangler manifest; do not replace it with the example manifest.
+2. Create `apps/api/.dev.vars` from `apps/api/.dev.vars.example` if it does not already exist. Fill in the required secrets; `apps/api/wrangler.json` supplies the other local settings.
 3. If you need a local worker, create its `.dev.vars` from the matching example in `apps/sandbox-worker` or `apps/agent-worker`.
 4. Apply the local API migrations with `pnpm --filter @assistant/api db:migrate:local`.
 5. Start the web app and API with `pnpm dev`. Use `pnpm dev:api` or `pnpm dev:app` for one surface, and `pnpm dev:mobile` for iOS.

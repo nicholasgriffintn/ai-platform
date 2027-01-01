@@ -1,0 +1,467 @@
+{
+  "main": "src/index.ts",
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.md"],
+      "fallthrough": true
+    }
+  ],
+  "compatibility_date": "2026-08-28",
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "placement": {
+    "region": "gcp:europe-southwest1"
+  },
+  "cache": {
+    "enabled": false
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 0.1,
+      "invocation_logs": false
+    }
+  },
+  "dev": {
+    "port": 8787
+  },
+  "migrations": [
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["SandboxRunCoordinator"]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": ["ConversationCoordinator"]
+    },
+    {
+      "tag": "v4-machine-runs",
+      "new_sqlite_classes": ["MachineRunCoordinator"]
+    },
+    {
+      "tag": "v5-user-sync",
+      "new_sqlite_classes": ["UserSyncCoordinator"]
+    },
+    {
+      "tag": "v6-sites-runtime",
+      "new_sqlite_classes": ["SiteRuntime"]
+    },
+    {
+      "tag": "v7-realtime-proxy",
+      "new_sqlite_classes": ["RealtimeProxyCoordinator"]
+    }
+  ],
+  "triggers": {
+    "crons": ["*/15 * * * *", "0 2 * * *", "0 3 * * *", "30 3 * * *", "0 4 * * *"]
+  },
+  "env": {
+    "development": {
+      "name": "assistant",
+      "vars": {
+        "ACCOUNT_ID": "95afa6fa9aba1181119ed0aeeac7bfb8",
+        "API_BASE_URL": "http://localhost:8787",
+        "APP_BASE_URL": "http://localhost:5173",
+        "APPLE_IOS_CLIENT_ID": "com.polychat-app.app",
+        "APPLE_WEB_CLIENT_ID": "com.polychat.web",
+        "APNS_TOPIC": "com.polychat-app.app",
+        "SES_EMAIL_FROM": "noreply@email.polychat.app",
+        "EMAIL_INBOUND_ADDRESS": "poly@in.polychat.app",
+        "PRIVATE_ASSETS_BUCKET_NAME": "assistant-private-assets",
+        "REQUIRE_CAPTCHA_SECRET_KEY": "false",
+        "AGE_GATE_ENABLED": "true",
+        "LOG_LEVEL": "error",
+        "SENTRY_DSN": "https://9e373e20ea0288290945b266240e45dd@o4512330606247936.ingest.de.sentry.io/4512330625777744",
+        "ENV": "development",
+        "MEMORY_SYNTHESIS_ENABLED": "true",
+        "SANDBOX_PREVIEW_HOST": "localhost:8788",
+        "COMPOSIO_USER_NAMESPACE": "local",
+        "AI_OBSERVABILITY_ENABLED": "true",
+        "DESKTOP_RELEASES_REPOSITORY": "nicholasgriffintn/ai-platform"
+      },
+      "ai": {
+        "binding": "AI",
+        "remote": true
+      },
+      "vectorize": [
+        {
+          "binding": "VECTOR_DB",
+          "index_name": "polychat",
+          "remote": true
+        },
+        {
+          "binding": "WATCHING_VECTORS",
+          "index_name": "polychat-film-and-tv",
+          "remote": true
+        },
+        {
+          "binding": "DISCOVER_ARTICLE_VECTORS",
+          "index_name": "polychat-discover-articles",
+          "remote": true
+        },
+        {
+          "binding": "DISCOVER_STORY_VECTORS",
+          "index_name": "polychat-discover-stories",
+          "remote": true
+        }
+      ],
+      "send_email": [
+        {
+          "name": "SEND_EMAIL"
+        }
+      ],
+      "flagship": [
+        {
+          "binding": "FLAGS",
+          "app_id": "ada8d12c-5634-4fcc-ac38-9d4a717656ec"
+        }
+      ],
+      "worker_loaders": [
+        {
+          "binding": "LOADER"
+        }
+      ],
+      "services": [
+        {
+          "binding": "SANDBOX_WORKER",
+          "service": "assistant-sandbox-worker"
+        },
+        {
+          "binding": "AGENT_WORKER",
+          "service": "assistant-agent-worker"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "MACHINE_RUN_COORDINATOR",
+            "class_name": "MachineRunCoordinator"
+          },
+          {
+            "name": "SANDBOX_RUN_COORDINATOR",
+            "class_name": "SandboxRunCoordinator"
+          },
+          {
+            "name": "CONVERSATION_COORDINATOR",
+            "class_name": "ConversationCoordinator"
+          },
+          {
+            "name": "USER_SYNC_COORDINATOR",
+            "class_name": "UserSyncCoordinator"
+          },
+          {
+            "name": "SITES_RUNTIME",
+            "class_name": "SiteRuntime"
+          },
+          {
+            "name": "REALTIME_PROXY_COORDINATOR",
+            "class_name": "RealtimeProxyCoordinator"
+          }
+        ]
+      },
+      "pipelines": [
+        {
+          "binding": "TELEMETRY_STREAM",
+          "stream": "018ca831498d4cc9aa0b613b837368ef",
+          "remote": false
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "PRIVATE_ASSETS_BUCKET",
+          "bucket_name": "assistant-private-assets",
+          "remote": true
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "personal-assistant",
+          "database_id": "dae2060a-9df0-48cf-b597-924f86a192fa",
+          "remote": false
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "CACHE",
+          "id": "43c42a997c8a4791aff4416031a8c0f5",
+          "remote": false
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "FREE_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": {
+            "limit": 60,
+            "period": 60
+          }
+        },
+        {
+          "name": "PRO_RATE_LIMITER",
+          "namespace_id": "1002",
+          "simple": {
+            "limit": 240,
+            "period": 60
+          }
+        },
+        {
+          "name": "IP_RATE_LIMITER",
+          "namespace_id": "1003",
+          "simple": {
+            "limit": 600,
+            "period": 60
+          }
+        },
+        {
+          "name": "PROVENANCE_RATE_LIMITER",
+          "namespace_id": "1004",
+          "simple": {
+            "limit": 30,
+            "period": 60
+          }
+        }
+      ],
+      "workflows": [
+        {
+          "name": "polychat-tasks",
+          "binding": "TASK_WORKFLOW",
+          "class_name": "TaskWorkflow"
+        }
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "USAGE_QUEUE",
+            "queue": "polychat-usage-queue"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "polychat-usage-queue",
+            "max_batch_size": 100,
+            "max_batch_timeout": 10,
+            "dead_letter_queue": "polychat-usage-queue-dlq"
+          }
+        ]
+      }
+    },
+    "preview": {
+      "name": "assistant-preview",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "personal-assistant-preview",
+          "database_id": "dae2060a-9df0-48cf-b597-924f86a192fa"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "PRIVATE_ASSETS_BUCKET",
+          "bucket_name": "assistant-private-assets",
+          "remote": true
+        }
+      ]
+    },
+    "production": {
+      "name": "assistant",
+      "routes": [
+        {
+          "pattern": "api.polychat.app",
+          "zone_name": "polychat.app",
+          "custom_domain": true
+        }
+      ],
+      "vars": {
+        "ACCOUNT_ID": "95afa6fa9aba1181119ed0aeeac7bfb8",
+        "API_BASE_URL": "https://api.polychat.app",
+        "APP_BASE_URL": "https://polychat.app",
+        "APPLE_IOS_CLIENT_ID": "com.polychat-app.app",
+        "APPLE_WEB_CLIENT_ID": "com.polychat.web",
+        "APNS_TOPIC": "com.polychat-app.app",
+        "SES_EMAIL_FROM": "noreply@email.polychat.app",
+        "EMAIL_INBOUND_ADDRESS": "poly@in.polychat.app",
+        "PRIVATE_ASSETS_BUCKET_NAME": "assistant-private-assets",
+        "REQUIRE_CAPTCHA_SECRET_KEY": "false",
+        "AGE_GATE_ENABLED": "true",
+        "LOG_LEVEL": "error",
+        "SENTRY_DSN": "https://9e373e20ea0288290945b266240e45dd@o4512330606247936.ingest.de.sentry.io/4512330625777744",
+        "ENV": "production",
+        "MEMORY_SYNTHESIS_ENABLED": "true",
+        "SANDBOX_PREVIEW_HOST": "preview.polychat.app",
+        "COMPOSIO_USER_NAMESPACE": "production",
+        "AI_OBSERVABILITY_ENABLED": "true",
+        "DESKTOP_RELEASES_REPOSITORY": "nicholasgriffintn/ai-platform"
+      },
+      "ai": {
+        "binding": "AI",
+        "remote": true
+      },
+      "vectorize": [
+        {
+          "binding": "VECTOR_DB",
+          "index_name": "polychat",
+          "remote": true
+        },
+        {
+          "binding": "WATCHING_VECTORS",
+          "index_name": "polychat-film-and-tv",
+          "remote": true
+        },
+        {
+          "binding": "DISCOVER_ARTICLE_VECTORS",
+          "index_name": "polychat-discover-articles",
+          "remote": true
+        },
+        {
+          "binding": "DISCOVER_STORY_VECTORS",
+          "index_name": "polychat-discover-stories",
+          "remote": true
+        }
+      ],
+      "send_email": [
+        {
+          "name": "SEND_EMAIL"
+        }
+      ],
+      "flagship": [
+        {
+          "binding": "FLAGS",
+          "app_id": "ada8d12c-5634-4fcc-ac38-9d4a717656ec"
+        }
+      ],
+      "worker_loaders": [
+        {
+          "binding": "LOADER"
+        }
+      ],
+      "services": [
+        {
+          "binding": "SANDBOX_WORKER",
+          "service": "assistant-sandbox-worker"
+        },
+        {
+          "binding": "AGENT_WORKER",
+          "service": "assistant-agent-worker"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "MACHINE_RUN_COORDINATOR",
+            "class_name": "MachineRunCoordinator"
+          },
+          {
+            "name": "SANDBOX_RUN_COORDINATOR",
+            "class_name": "SandboxRunCoordinator"
+          },
+          {
+            "name": "CONVERSATION_COORDINATOR",
+            "class_name": "ConversationCoordinator"
+          },
+          {
+            "name": "USER_SYNC_COORDINATOR",
+            "class_name": "UserSyncCoordinator"
+          },
+          {
+            "name": "SITES_RUNTIME",
+            "class_name": "SiteRuntime"
+          },
+          {
+            "name": "REALTIME_PROXY_COORDINATOR",
+            "class_name": "RealtimeProxyCoordinator"
+          }
+        ]
+      },
+      "pipelines": [
+        {
+          "binding": "TELEMETRY_STREAM",
+          "stream": "018ca831498d4cc9aa0b613b837368ef",
+          "remote": false
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "PRIVATE_ASSETS_BUCKET",
+          "bucket_name": "assistant-private-assets",
+          "remote": true
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "personal-assistant",
+          "database_id": "c533ebfa-34c7-4c9d-9fb8-eef82e141056",
+          "remote": false
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "CACHE",
+          "id": "307f2685c02a482898ec3bd2fb3cb2d1",
+          "remote": false
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "FREE_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": {
+            "limit": 60,
+            "period": 60
+          }
+        },
+        {
+          "name": "PRO_RATE_LIMITER",
+          "namespace_id": "1002",
+          "simple": {
+            "limit": 240,
+            "period": 60
+          }
+        },
+        {
+          "name": "IP_RATE_LIMITER",
+          "namespace_id": "1003",
+          "simple": {
+            "limit": 600,
+            "period": 60
+          }
+        },
+        {
+          "name": "PROVENANCE_RATE_LIMITER",
+          "namespace_id": "1004",
+          "simple": {
+            "limit": 30,
+            "period": 60
+          }
+        }
+      ],
+      "workflows": [
+        {
+          "name": "polychat-tasks",
+          "binding": "TASK_WORKFLOW",
+          "class_name": "TaskWorkflow"
+        }
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "USAGE_QUEUE",
+            "queue": "polychat-usage-queue"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "polychat-usage-queue",
+            "max_batch_size": 100,
+            "max_batch_timeout": 10,
+            "dead_letter_queue": "polychat-usage-queue-dlq"
+          }
+        ]
+      }
+    }
+  }
+}

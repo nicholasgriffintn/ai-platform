@@ -20,7 +20,7 @@ import { DATASET_SHAPES, LAWFUL_BASES } from "@ngriffin_uk/polychat-schemas";
 import { formatBytes, getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useCallback, useEffect, useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import {
   buildDatasetRequest,
@@ -235,7 +235,8 @@ export function CreateDatasetDialog({
   const problem = datasetDraftProblem(draft);
 
   const submit = async () => {
-    const dataset = await runWithToast("Dataset queued for processing", () =>
+    const dataset = await toastOnSuccess(
+      "Dataset queued for processing",
       mutations.createDataset.mutateAsync(buildDatasetRequest(draft, projectId ?? null)),
     );
 

@@ -23,19 +23,23 @@
 		}
 	],
 	"toolkitSlug": "gamma",
-	"toolkitVersion": "20260615_00",
-	"toolCount": 5,
-	"readToolCount": 3,
-	"writeToolCount": 2,
+	"toolkitVersion": "20261101_00",
+	"toolCount": 9,
+	"readToolCount": 5,
+	"writeToolCount": 4,
 	"scopes": [],
 	"operations": {
 		"read": [
+			"GAMMA_GET_GAMMA",
 			"GAMMA_GET_GAMMA_FILE_URLS",
 			"GAMMA_LIST_FOLDERS",
-			"GAMMA_LIST_THEMES"
+			"GAMMA_LIST_THEMES",
+			"GAMMA_SEARCH_GAMMAS"
 		],
 		"write": [
 			"GAMMA_CREATE_FROM_TEMPLATE",
+			"GAMMA_EDIT_GAMMA",
+			"GAMMA_EXPORT_GAMMA",
 			"GAMMA_GENERATE_GAMMA"
 		],
 		"important": [
@@ -47,7 +51,9 @@
 		"destructive": [],
 		"idempotent": [
 			"GAMMA_CREATE_FROM_TEMPLATE",
-			"GAMMA_GENERATE_GAMMA"
+			"GAMMA_GENERATE_GAMMA",
+			"GAMMA_GET_GAMMA",
+			"GAMMA_SEARCH_GAMMAS"
 		],
 		"openWorld": [
 			"GAMMA_CREATE_FROM_TEMPLATE",

@@ -9,8 +9,7 @@ import type {
   AuthoredSkillDocument,
   AuthoredSkillHistoryResponse,
 } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 export interface SkillEditorControllerOptions {
@@ -51,7 +50,7 @@ export function useSkillEditorController({
   const rollback = useRollbackSkill(skillId, projectId);
   const [content, setContent] = useState<string | null>(null);
   const [changeNote, setChangeNote] = useState("");
-  const lastServerContentRef = useRef<string | null>(null);
+  const [previousServerContent, setPreviousServerContent] = useState(skillQuery.data?.content);
 
   const serverContent = skillQuery.data?.content ?? "";
   const resolvedContent = content ?? serverContent;
@@ -59,14 +58,10 @@ export function useSkillEditorController({
   const hasUnpublishedDraft = Boolean(state && state.draftRevisionId !== state.stableRevisionId);
   const isDirty = resolvedContent !== serverContent;
 
-  useEffect(() => {
-    const nextContent = skillQuery.data?.content;
-
-    if (nextContent !== undefined && lastServerContentRef.current !== nextContent) {
-      lastServerContentRef.current = nextContent;
-      setContent(nextContent);
-    }
-  }, [skillQuery.data?.content]);
+  if (skillQuery.data && skillQuery.data.content !== previousServerContent) {
+    setPreviousServerContent(skillQuery.data.content);
+    setContent(null);
+  }
 
   const save = async () => {
     if (!state) {
@@ -79,11 +74,12 @@ export function useSkillEditorController({
         expectedStateVersion: state.stateVersion,
         ...(changeNote.trim() ? { changeNote: changeNote.trim() } : {}),
       });
-      setChangeNote("");
-      toast.success("Draft saved");
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Could not save the draft."));
+    } catch {
+      return;
     }
+
+    setChangeNote("");
+    toast.success("Draft saved");
   };
 
   const publish = async () => {
@@ -96,10 +92,11 @@ export function useSkillEditorController({
         revisionId: state.draftRevisionId,
         expectedStateVersion: state.stateVersion,
       });
-      toast.success("Revision published");
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Could not publish the revision."));
+    } catch {
+      return;
     }
+
+    toast.success("Revision published");
   };
 
   const restore = async (revisionId: string) => {
@@ -112,10 +109,11 @@ export function useSkillEditorController({
         revisionId,
         expectedStateVersion: state.stateVersion,
       });
-      toast.success("Revision restored");
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Could not restore the revision."));
+    } catch {
+      return;
     }
+
+    toast.success("Revision restored");
   };
 
   return {

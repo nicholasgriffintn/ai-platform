@@ -1,7 +1,9 @@
 import {
+  memoryDocumentListSchema,
+  deletedResponseSchema,
+  memoryDocumentRevisionListSchema,
   createMemoryDocumentSchema,
   listPageOf,
-  memoryDocumentHistoryResponseSchema,
   memoryDocumentNameSchema,
   memoryDocumentSchema,
   updateMemoryDocumentSchema,
@@ -55,6 +57,7 @@ defineResource(app, { idParam: "document_id", tags: ["memory"] }, (documents) =>
       description:
         "Personal or project memory, or one teammate context's private memory when teammate_context_id is set.",
       querySchema: scopeQuerySchema,
+      responses: { 200: { description: "Memory documents", schema: memoryDocumentListSchema } },
       handler: async ({ serviceContext, query }) =>
         query.teammate_context_id
           ? listPageOf(
@@ -106,6 +109,7 @@ defineResource(app, { idParam: "document_id", tags: ["memory"] }, (documents) =>
       summary: "Delete a memory document",
       paramSchema: documentParamsSchema,
       querySchema: scopeQuerySchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ serviceContext, params, query }) => {
         await deleteMemoryDocument(serviceContext, params.document_id, query.project_id);
 
@@ -119,7 +123,7 @@ defineResource(app, { idParam: "document_id", tags: ["memory"] }, (documents) =>
       paramSchema: documentParamsSchema,
       querySchema: scopeQuerySchema,
       responses: {
-        200: { description: "Revisions", schema: memoryDocumentHistoryResponseSchema },
+        200: { description: "Revisions", schema: memoryDocumentRevisionListSchema },
       },
       handler: async ({ serviceContext, params, query }) => {
         const history = await listMemoryDocumentRevisions(

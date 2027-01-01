@@ -5,8 +5,7 @@
     "src/**/*",
     "src/**/.server/**/*",
     "src/**/.client/**/*",
-    "workers/**/*",
-    "worker-configuration.d.ts"
+    "workers/**/*"
   ],
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.cloudflare.tsbuildinfo",

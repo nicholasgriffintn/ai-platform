@@ -18,10 +18,6 @@ export interface StartedSourceGenerations {
   rejected: SourceGenerationRejection[];
 }
 
-/**
- * Starts image, video and model generations whose results land in Sources. Each started
- * generation is a source that stays `processing` until its media arrives.
- */
 export async function startSourceGeneration(
   context: ServiceContext,
   input: GenerateSourceMediaInput,

@@ -1,4 +1,5 @@
 import {
+  deletedResponseSchema,
   councilReviewListResponseSchema,
   councilReviewSchema,
   createOutputSchema,
@@ -101,6 +102,7 @@ defineResource(app, { idParam: "output_id", tags: ["outputs"] }, (outputs) => {
       auth: true,
       summary: "Delete an output",
       paramSchema: outputParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext, user }) => {
         await deleteOutput(serviceContext, user.id, params.output_id);
 
@@ -143,7 +145,7 @@ defineResource(app, { idParam: "output_id", tags: ["outputs"] }, (outputs) => {
         auth: false,
         summary: "Download a shared output's file",
         paramSchema: sharedParamsSchema,
-        responses: { 200: { description: "Shared output file" } },
+        responses: { 200: { description: "Shared output file", mediaTypes: ["*/*"] } },
         handler: async ({ params, raw, serviceContext }) => {
           const record = await getSharedOutputRecord(serviceContext, params.token);
 
@@ -171,7 +173,7 @@ defineResource(app, { idParam: "output_id", tags: ["outputs"] }, (outputs) => {
     summary: "Download an output's content",
     description: "Returns the stored file, or a document output as Markdown.",
     paramSchema: outputParamsSchema,
-    responses: { 200: { description: "Output file or Markdown document" } },
+    responses: { 200: { description: "Output file or Markdown document", mediaTypes: ["*/*"] } },
     handler: async ({ params, raw, serviceContext, user }) => {
       const record = await serviceContext.repositories
         .get(OutputRepository)
@@ -271,6 +273,7 @@ defineResource(app, { idParam: "output_id", tags: ["outputs"] }, (outputs) => {
       auth: true,
       summary: "Revoke a share link",
       paramSchema: shareParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: async ({ params, serviceContext, user }) => {
         await revokeOutputShare(serviceContext, user.id, params.output_id, params.share_id);
 

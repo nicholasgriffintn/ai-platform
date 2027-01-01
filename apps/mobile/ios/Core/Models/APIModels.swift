@@ -1,4 +1,5 @@
 import Foundation
+import PolychatAPI
 
 public struct ModelTiersResponse: Codable {
     public let runtimes: [String: ModelTierLineup]
@@ -53,7 +54,6 @@ public struct MachineModelCapabilities: Codable {
     public let thinking: Bool
 }
 
-
 public struct ModelTierLineup: Codable {
     public let low: ModelTierRoleSelection
     public let medium: ModelTierRoleSelection
@@ -90,56 +90,7 @@ public struct RunProvenance: Codable, Equatable {
     public let machineId: String?
 }
 
-public struct ResponseUsage: Codable, Equatable {
-    public let protocolVersion: Int
-    public let runId: String
-    public let currentAttempt: Int
-    public let measurement: String
-    public let reservation: ResponseUsageReservation?
-    public let consumption: ResponseUsageConsumption
-    public let attempts: [ResponseUsageAttempt]
-    public let settlement: ResponseUsageSettlement
-}
-
-public struct ResponseUsageReservation: Codable, Equatable {
-    public let creditMicros: Int
-    public let status: String
-    public let expiresAt: String?
-    public let createdAt: String
-    public let updatedAt: String?
-}
-
-public struct ResponseUsageConsumption: Codable, Equatable {
-    public let status: String
-    public let eventCount: Int
-    public let costMicros: Int?
-    public let creditMicros: Int?
-    public let estimatedPriceEventCount: Int
-    public let bySource: [ResponseUsageSourceSummary]
-}
-
-public struct ResponseUsageSourceSummary: Codable, Equatable {
-    public let source: String
-    public let eventCount: Int
-    public let costMicros: Int
-    public let creditMicros: Int
-    public let estimatedPriceEventCount: Int
-}
-
-public struct ResponseUsageAttempt: Codable, Equatable {
-    public let attempt: Int
-    public let measurement: String
-    public let inputTokens: Int?
-    public let eventCount: Int
-    public let costMicros: Int?
-    public let creditMicros: Int?
-    public let estimatedPriceEventCount: Int
-}
-
-public struct ResponseUsageSettlement: Codable, Equatable {
-    public let status: String
-    public let at: String?
-}
+public typealias ResponseUsage = Components.Schemas.ChatRunUsage
 
 public struct ChatRetrySnapshot: Codable, Equatable {
     public let protocolVersion: Int
@@ -709,5 +660,3 @@ public typealias ModelsResponse = [String: ModelConfigItem]
 public struct ModelListResponse: Decodable {
     public let data: [ModelConfigItem]
 }
-
-

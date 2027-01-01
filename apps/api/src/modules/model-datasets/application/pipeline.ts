@@ -25,6 +25,7 @@ import {
   type DatasetStats,
 } from "@ngriffin_uk/polychat-schemas";
 import { getErrorMessage, sha256Hex } from "@ngriffin_uk/polychat-utility-core";
+import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import {
   fetchFollowingSafeRedirects,
   parsePublicHttpUrl,
@@ -328,6 +329,10 @@ async function generateSyntheticBatch(
 
   for (let index = 0; index < batch; index += 1) {
     const seed = request.seedPrompts[(generated + index) % request.seedPrompts.length];
+
+    if (!seed) {
+      throw new AssistantError("Synthetic data needs a seed prompt", ErrorType.PARAMS_ERROR, 400);
+    }
 
     try {
       const completion = await completeWorkspaceRoute(

@@ -1,7 +1,7 @@
 import { Button, Checkbox, FormSelect } from "@ngriffin_uk/polychat-component-ui";
-import type { NotebookActions } from "@ngriffin_uk/polychat-library-react";
+import { type NotebookActions, useMutationAction } from "@ngriffin_uk/polychat-library-react";
 import type { NotebookResearchDepth, NotebookResearchResult } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage, toggleSetMember } from "@ngriffin_uk/polychat-utility-core";
+import { toggleSetMember } from "@ngriffin_uk/polychat-utility-core";
 import { Globe, LoaderCircle, Send, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ const DEPTH_OPTIONS = [
 ] as const;
 
 export function NotebookResearchBox({ actions }: { actions: NotebookActions }) {
+  const { attempt } = useMutationAction();
   const [query, setQuery] = useState("");
   const [depth, setDepth] = useState<NotebookResearchDepth>("fast");
   const [results, setResults] = useState<NotebookResearchResult[] | null>(null);
@@ -36,24 +37,22 @@ export function NotebookResearchBox({ actions }: { actions: NotebookActions }) {
           "Deep research is under way. The report lands in your sources when it is done.",
         );
       }
-    } catch (error) {
-      toast.error(getErrorMessage(error, "The search did not come back"));
+    } catch {
+      return;
     }
   };
 
   const importChosen = async () => {
     const picked = (results ?? []).filter((result) => chosen.has(result.url));
 
-    try {
+    await attempt("Those pages could not be added", async () => {
       await actions.addSources.mutateAsync({
         results: picked.map(({ title, url }) => ({ title, url })),
       });
       setResults(null);
       setQuery("");
       toast.success(picked.length === 1 ? "Page added" : `${picked.length} pages added`);
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Those pages could not be added"));
-    }
+    });
   };
 
   return (

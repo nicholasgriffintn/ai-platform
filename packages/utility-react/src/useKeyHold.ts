@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import { isTextEntryTarget } from "./dom.js";
 
@@ -10,13 +10,8 @@ interface UseKeyHoldOptions {
 }
 
 export function useKeyHold({ code, enabled, onPress, onRelease }: UseKeyHoldOptions): void {
-  const onPressRef = useRef(onPress);
-  const onReleaseRef = useRef(onRelease);
-
-  useEffect(() => {
-    onPressRef.current = onPress;
-    onReleaseRef.current = onRelease;
-  }, [onPress, onRelease]);
+  const notifyPress = useEffectEvent(onPress);
+  const notifyRelease = useEffectEvent(onRelease);
 
   useEffect(() => {
     if (!enabled) {
@@ -31,7 +26,7 @@ export function useKeyHold({ code, enabled, onPress, onRelease }: UseKeyHoldOpti
       }
 
       holding = false;
-      onReleaseRef.current();
+      notifyRelease();
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -52,7 +47,7 @@ export function useKeyHold({ code, enabled, onPress, onRelease }: UseKeyHoldOpti
       }
 
       holding = true;
-      onPressRef.current();
+      notifyPress();
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {

@@ -42,6 +42,7 @@ export interface TaskExecutionFence {
 export interface TaskSteps {
   run(name: string, work: () => Promise<void>): Promise<void>;
   value<T>(name: string, schema: PayloadSchema<T>, work: () => Promise<T>): Promise<T>;
+  sleep(name: string, seconds: number): Promise<void>;
 }
 
 export interface TaskExecutionContext {

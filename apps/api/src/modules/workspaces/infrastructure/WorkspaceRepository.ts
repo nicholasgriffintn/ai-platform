@@ -1,14 +1,14 @@
 import { authorise } from "@ngriffin_uk/polychat-library-policy";
+import {
+  LISTED_CONVERSATION_TYPES,
+  sandboxDeliveryPolicyCreatesCommit,
+} from "@ngriffin_uk/polychat-schemas";
 import type {
   ConversationType,
   ModelTier,
   ProjectCapabilityKind,
   ProjectCodingEnvironment,
   WorkspaceRole,
-} from "@ngriffin_uk/polychat-schemas";
-import {
-  LISTED_CONVERSATION_TYPES,
-  sandboxDeliveryPolicyCreatesCommit,
 } from "@ngriffin_uk/polychat-schemas";
 import { deriveTaskPrefix } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
@@ -545,7 +545,7 @@ export class WorkspaceRepository extends BaseRepository {
         .bind(userId, invitation.id, userId),
     ]);
 
-    if (!acceptResult.success || acceptResult.meta.changes !== 1 || !membershipResult.success) {
+    if (!acceptResult?.success || acceptResult.meta.changes !== 1 || !membershipResult?.success) {
       throw new AssistantError(
         "Invitation is invalid or has already been used",
         ErrorType.CONFLICT_ERROR,

@@ -1,9 +1,17 @@
 import { ConversationThreadsButton } from "@ngriffin_uk/polychat-component-conversation";
 import { getConversationBranches, useChatStore } from "@ngriffin_uk/polychat-library-client";
 import { useChat } from "@ngriffin_uk/polychat-library-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, queryOptions } from "@tanstack/react-query";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+
+const conversationThreadsQueryOptions = (userId: number | undefined, conversationId: string) =>
+  queryOptions({
+    queryKey: ["conversation-threads", userId, conversationId],
+    queryFn: () => getConversationBranches(conversationId),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
 
 function BranchPicker({
   conversationId,
@@ -16,11 +24,8 @@ function BranchPicker({
 }) {
   const [open, setOpen] = useState(false);
   const query = useQuery({
-    queryKey: ["conversation-threads", userId, conversationId],
-    queryFn: () => getConversationBranches(conversationId),
+    ...conversationThreadsQueryOptions(userId, conversationId),
     enabled: open,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
   });
 
   return (

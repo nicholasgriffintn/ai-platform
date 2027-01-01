@@ -34,7 +34,9 @@ export function WorkInitiativesPage({ workspaceId }: { workspaceId: string }) {
   const workspace = useWorkspace(workspaceId);
   const initiatives = useInitiatives(workspaceId);
   const actions = useInitiativeActions(workspaceId);
-  const organisation = useUpdateWorkspaceOrganisation(workspaceId);
+  const organisation = useUpdateWorkspaceOrganisation(workspaceId, {
+    errorToast: "Could not save",
+  });
   const canManage = Boolean(workspace.data && canManageWorkspace(workspace.data));
   const projects = (workspace.data?.projects ?? []).map((project) => ({
     id: project.id,
@@ -73,10 +75,10 @@ export function WorkInitiativesPage({ workspaceId }: { workspaceId: string }) {
           canManage={canManage}
           isSaving={organisation.isPending || actions.create.isPending || actions.update.isPending}
           onSaveMission={(mission) =>
-            void organisation
-              .mutateAsync({ mission })
-              .then(() => toast.success("Mission saved"))
-              .catch((error: unknown) => toast.error(getErrorMessage(error, "Could not save")))
+            void organisation.mutateAsync({ mission }).then(
+              () => toast.success("Mission saved"),
+              () => undefined,
+            )
           }
           onToggleProject={(initiative, projectId) =>
             void actions.update.mutateAsync({
@@ -222,12 +224,10 @@ export function WorkSetupPage({ workspaceId }: { workspaceId: string }) {
                 actions.approve.isPending || actions.archive.isPending || actions.revise.isPending
               }
               onApprove={(revision) =>
-                void actions.approve
-                  .mutateAsync(revision)
-                  .then(() => toast.success("Approved. The team is starting."))
-                  .catch((error: unknown) =>
-                    toast.error(getErrorMessage(error, "The plan could not be applied")),
-                  )
+                void actions.approve.mutateAsync(revision).then(
+                  () => toast.success("Approved. The team is starting."),
+                  () => undefined,
+                )
               }
               onArchive={() =>
                 void actions.archive
@@ -238,10 +238,6 @@ export function WorkSetupPage({ workspaceId }: { workspaceId: string }) {
                 actions.revise
                   .mutateAsync({ plan, expectedRevision })
                   .then((next) => toast.success(`Saved as revision ${next.revision}`))
-                  .catch((error: unknown) => {
-                    toast.error(getErrorMessage(error, "The plan could not be saved"));
-                    throw error;
-                  })
               }
             />
           )}

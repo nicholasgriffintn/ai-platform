@@ -108,8 +108,10 @@ export async function getSystemModelChoices(
         user,
       );
 
-      for (const [id, config] of Object.entries(accessible)) {
-        models[id] = toOption(id, config);
+      const options = Object.entries(accessible).map(([id, config]) => toOption(id, config));
+
+      for (const option of options) {
+        models[option.id] = option;
       }
 
       for (const entry of [...choices, ...defaults]) {
@@ -124,9 +126,9 @@ export async function getSystemModelChoices(
         role: definition.id,
         choices,
         defaults,
-        options: Object.keys(accessible).sort((left, right) =>
-          models[left].name.localeCompare(models[right].name),
-        ),
+        options: options
+          .toSorted((left, right) => left.name.localeCompare(right.name))
+          .map((option) => option.id),
         active: active ? { id: active.id, source: active.source } : null,
       };
     }),

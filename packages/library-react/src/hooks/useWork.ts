@@ -57,8 +57,9 @@ import type {
   UpdateWorkspaceTeammateInput,
   WorkActor,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
+import { type MutationErrorToast, typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 import {
   projectTaskDetailQueryKey,
@@ -97,372 +98,402 @@ function useWorkEnabled(): boolean {
   return isAuthenticated && isPro;
 }
 
-function invalidateAllWork(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: [WORK_QUERY_ROOT] });
-  void queryClient.invalidateQueries({ queryKey: TASK_ATTENTION_QUERY_KEY });
-}
+const ALL_WORK_KEYS = [[WORK_QUERY_ROOT], TASK_ATTENTION_QUERY_KEY];
 
-function invalidateTaskWork(queryClient: QueryClient, projectId: string, taskId?: string) {
-  for (const queryKey of [
-    workInboxQueryKey,
-    myTasksQueryKey,
-    WORKSPACE_TASKS_QUERY_PREFIX,
-    [WORK_QUERY_ROOT, "initiatives"],
-    TASK_ATTENTION_QUERY_KEY,
-    projectTasksQueryKey(projectId),
-  ]) {
-    void queryClient.invalidateQueries({ queryKey });
-  }
+const taskWorkKeys = (projectId: string, taskId?: string) => [
+  workInboxQueryKey,
+  myTasksQueryKey,
+  WORKSPACE_TASKS_QUERY_PREFIX,
+  [WORK_QUERY_ROOT, "initiatives"],
+  TASK_ATTENTION_QUERY_KEY,
+  projectTasksQueryKey(projectId),
+  ...(taskId ? [projectTaskDetailQueryKey(projectId, taskId)] : []),
+];
 
-  if (taskId) {
-    void queryClient.invalidateQueries({ queryKey: projectTaskDetailQueryKey(projectId, taskId) });
-  }
-}
+const teamWorkKeys = (workspaceId: string) => [
+  workInboxQueryKey,
+  workspaceTeamQueryKey(workspaceId),
+  [WORK_QUERY_ROOT, "rails", workspaceId],
+];
 
-function invalidateTeamWork(queryClient: QueryClient, workspaceId: string) {
-  for (const queryKey of [
-    workInboxQueryKey,
-    workspaceTeamQueryKey(workspaceId),
-    [WORK_QUERY_ROOT, "rails", workspaceId],
-  ]) {
-    void queryClient.invalidateQueries({ queryKey });
-  }
-}
+export const workInboxQueryOptions = () =>
+  queryOptions({ queryKey: workInboxQueryKey, queryFn: getWorkInbox });
 
 export function useWorkInbox() {
   const enabled = useChatStore((state) => state.isAuthenticated);
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: workInboxQueryKey,
-    queryFn: getWorkInbox,
+    ...workInboxQueryOptions(),
     enabled,
     refetchInterval: (query) => liveOrPoll(query, WORK_REFETCH_MS, "attention.changed"),
   });
 }
+
+export const myTasksQueryOptions = (includeDone: boolean) =>
+  queryOptions({
+    queryKey: [...myTasksQueryKey, includeDone],
+    queryFn: () => listMyTasks({ include_done: includeDone }),
+  });
 
 export function useMyTasks(includeDone = false) {
   const enabled = useWorkEnabled();
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: [...myTasksQueryKey, includeDone],
-    queryFn: () => listMyTasks({ include_done: includeDone }),
+    ...myTasksQueryOptions(includeDone),
     enabled,
     refetchInterval: (query) => liveOrPoll(query, WORK_REFETCH_MS, "project_task.changed"),
   });
 }
 
+export const workspaceTeamQueryOptions = (workspaceId: string) =>
+  queryOptions({
+    queryKey: workspaceTeamQueryKey(workspaceId),
+    queryFn: () => getWorkspaceTeam(workspaceId),
+  });
+
 export function useWorkspaceTeam(workspaceId: string) {
   const enabled = useWorkEnabled();
 
   return useQuery({
-    queryKey: workspaceTeamQueryKey(workspaceId),
-    queryFn: () => getWorkspaceTeam(workspaceId),
+    ...workspaceTeamQueryOptions(workspaceId),
     enabled: enabled && Boolean(workspaceId),
     refetchInterval: WORK_REFETCH_MS,
   });
 }
+
+export const taskThreadQueryOptions = (projectId: string, taskId: string) =>
+  queryOptions({
+    queryKey: [...projectTaskDetailQueryKey(projectId, taskId), "thread"],
+    queryFn: () => getProjectTaskThread(projectId, taskId),
+  });
 
 export function useTaskThread(projectId: string, taskId: string) {
   const enabled = useWorkEnabled();
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: [...projectTaskDetailQueryKey(projectId, taskId), "thread"],
-    queryFn: () => getProjectTaskThread(projectId, taskId),
+    ...taskThreadQueryOptions(projectId, taskId),
     enabled: enabled && Boolean(projectId && taskId),
     refetchInterval: (query) => liveOrPoll(query, WORK_REFETCH_MS / 3, "project_task.changed"),
   });
 }
 
+export const workspaceTeamDirectoryQueryOptions = (workspaceId: string) =>
+  queryOptions({
+    queryKey: [...workspaceTeamQueryKey(workspaceId), "directory"],
+    queryFn: () => getWorkspaceTeamDirectory(workspaceId),
+    staleTime: WORK_REFETCH_MS * 2,
+  });
+
 export function useWorkspaceTeamDirectory(workspaceId: string) {
   const enabled = useWorkEnabled();
 
   return useQuery({
-    queryKey: [...workspaceTeamQueryKey(workspaceId), "directory"],
-    queryFn: () => getWorkspaceTeamDirectory(workspaceId),
+    ...workspaceTeamDirectoryQueryOptions(workspaceId),
     enabled: enabled && Boolean(workspaceId),
-    staleTime: WORK_REFETCH_MS * 2,
   });
 }
+
+export const workspaceTasksQueryOptions = (workspaceId: string, teammateId?: string) =>
+  queryOptions({
+    queryKey: workspaceTasksQueryKey(workspaceId, teammateId),
+    queryFn: () =>
+      listWorkspaceTasks(workspaceId, teammateId ? { owner_teammate_id: teammateId } : {}),
+  });
 
 export function useWorkspaceTasks(workspaceId: string, teammateId?: string) {
   const enabled = useWorkEnabled();
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: workspaceTasksQueryKey(workspaceId, teammateId),
-    queryFn: () =>
-      listWorkspaceTasks(workspaceId, teammateId ? { owner_teammate_id: teammateId } : {}),
+    ...workspaceTasksQueryOptions(workspaceId, teammateId),
     enabled: enabled && Boolean(workspaceId),
     refetchInterval: (query) => liveOrPoll(query, WORK_REFETCH_MS, "project_task.changed"),
   });
 }
 
+export const initiativesQueryOptions = (workspaceId: string) =>
+  queryOptions({
+    queryKey: initiativesQueryKey(workspaceId),
+    queryFn: () => listInitiatives(workspaceId),
+  });
+
 export function useInitiatives(workspaceId: string) {
   const enabled = useWorkEnabled();
 
   return useQuery({
-    queryKey: initiativesQueryKey(workspaceId),
-    queryFn: () => listInitiatives(workspaceId),
+    ...initiativesQueryOptions(workspaceId),
     enabled: enabled && Boolean(workspaceId),
   });
 }
+
+export const workCostsQueryOptions = (workspaceId: string, period?: string) =>
+  queryOptions({
+    queryKey: workCostsQueryKey(workspaceId, period),
+    queryFn: () => getWorkCosts(workspaceId, period),
+  });
 
 export function useWorkCosts(workspaceId: string, period?: string) {
   const enabled = useWorkEnabled();
 
   return useQuery({
-    queryKey: workCostsQueryKey(workspaceId, period),
-    queryFn: () => getWorkCosts(workspaceId, period),
+    ...workCostsQueryOptions(workspaceId, period),
     enabled: enabled && Boolean(workspaceId),
   });
 }
+
+export const workRailsQueryOptions = (workspaceId: string, hours: number) =>
+  queryOptions({
+    queryKey: workRailsQueryKey(workspaceId, hours),
+    queryFn: () => getWorkRails(workspaceId, hours),
+  });
 
 export function useWorkRails(workspaceId: string, hours = 24) {
   const enabled = useWorkEnabled();
 
   return useQuery({
-    queryKey: workRailsQueryKey(workspaceId, hours),
-    queryFn: () => getWorkRails(workspaceId, hours),
+    ...workRailsQueryOptions(workspaceId, hours),
     enabled: enabled && Boolean(workspaceId),
     refetchInterval: WORK_REFETCH_MS,
   });
 }
 
+export const workspaceSetupQueryOptions = (workspaceId: string) =>
+  queryOptions({
+    queryKey: workspaceSetupQueryKey(workspaceId),
+    queryFn: () => getWorkspaceSetup(workspaceId),
+    retry: false,
+  });
+
 export function useWorkspaceSetup(workspaceId: string, enabledByCaller = true) {
   const enabled = useWorkEnabled();
 
   return useQuery({
-    queryKey: workspaceSetupQueryKey(workspaceId),
-    queryFn: () => getWorkspaceSetup(workspaceId),
+    ...workspaceSetupQueryOptions(workspaceId),
     enabled: enabled && enabledByCaller && Boolean(workspaceId),
-    retry: false,
     refetchInterval: (query) => (query.state.data?.setup?.appliedAt ? false : WORK_REFETCH_MS / 3),
   });
 }
+
+export const standupSettingsQueryOptions = (projectId: string) =>
+  queryOptions({
+    queryKey: standupSettingsQueryKey(projectId),
+    queryFn: () => getStandupSettings(projectId),
+  });
 
 export function useStandupSettings(projectId: string) {
   const enabled = useWorkEnabled();
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: standupSettingsQueryKey(projectId),
-    queryFn: () => getStandupSettings(projectId),
+    ...standupSettingsQueryOptions(projectId),
     enabled: enabled && Boolean(projectId),
   });
   const save = useMutation({
     mutationFn: (settings: StandupSettings) => setStandupSettings(projectId, settings),
     onSuccess: (settings) => queryClient.setQueryData(standupSettingsQueryKey(projectId), settings),
+    meta: { errorToast: "Standup could not be saved" },
   });
 
   return { ...query, save };
 }
 
+export const standupDraftQueryOptions = (projectId: string, taskId: string) =>
+  queryOptions({
+    queryKey: [WORK_QUERY_ROOT, "standup-draft", projectId, taskId],
+    queryFn: () => getStandupDraft(projectId, taskId),
+    staleTime: Infinity,
+  });
+
 export function useStandupDraft(projectId: string, taskId: string, enabledByCaller: boolean) {
   const enabled = useWorkEnabled();
 
   return useQuery({
-    queryKey: [WORK_QUERY_ROOT, "standup-draft", projectId, taskId],
-    queryFn: () => getStandupDraft(projectId, taskId),
+    ...standupDraftQueryOptions(projectId, taskId),
     enabled: enabled && enabledByCaller && Boolean(projectId && taskId),
-    staleTime: Infinity,
   });
 }
 
 export function useWorkTaskActions(projectId: string, taskId: string) {
-  const queryClient = useQueryClient();
-  const settle = () => invalidateTaskWork(queryClient, projectId, taskId);
+  const settleKeys = taskWorkKeys(projectId, taskId);
 
   return {
     comment: useMutation({
       mutationFn: (body: string) => commentOnTask(projectId, taskId, body),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     assign: useMutation({
       mutationFn: (owner: WorkActor) => assignTask(projectId, taskId, owner),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     requestReview: useMutation({
       mutationFn: (input: { reviewer: WorkActor; note: string | null }) =>
         requestTaskReview(projectId, taskId, input.reviewer, input.note),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     review: useMutation({
       mutationFn: (input: { decision: "accept" | "changes"; note: string }) =>
         reviewTask(projectId, taskId, input.decision, input.note),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     block: useMutation({
       mutationFn: (input: { reason: string; unblocker: WorkActor }) =>
         blockTask(projectId, taskId, input.reason, input.unblocker),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     escalate: useMutation({
       mutationFn: (reason: string) => escalateTask(projectId, taskId, reason),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     clearEscalation: useMutation({
       mutationFn: () => clearTaskEscalation(projectId, taskId),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     acceptBreakdown: useMutation({
       mutationFn: (revision: number) => acceptTaskBreakdown(projectId, taskId, revision),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     sendAgain: useMutation({
       mutationFn: () => sendTaskAgain(projectId, taskId),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     resolve: useMutation({
       mutationFn: (resolution: string) => resolveCase(projectId, taskId, resolution),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     sendReply: useMutation({
       mutationFn: (body: string) => sendCaseReply(projectId, taskId, body),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     answerStandup: useMutation({
       mutationFn: (input: AnswerStandupInput) => answerStandup(projectId, taskId, input),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     link: useMutation({
       mutationFn: (input: { toTaskId: string; kind: ProjectTaskLinkKind }) =>
         linkTasks(projectId, taskId, input.toTaskId, input.kind),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     unlink: useMutation({
       mutationFn: (linkId: string) => unlinkTasks(projectId, taskId, linkId),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
   };
 }
 
 export function useRaiseCase(projectId: string) {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (input: RaiseCaseInput) => raiseCase(projectId, input),
-    onSuccess: () => invalidateTaskWork(queryClient, projectId),
+    meta: { invalidates: taskWorkKeys(projectId) },
   });
 }
 
 export function useTeamActions(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const settle = () => invalidateTeamWork(queryClient, workspaceId);
+  const settleKeys = teamWorkKeys(workspaceId);
 
   return {
     update: useMutation({
       mutationFn: (input: { teammateId: string; changes: UpdateWorkspaceTeammateInput }) =>
         updateWorkspaceTeammate(workspaceId, input.teammateId, input.changes),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     decide: useMutation({
       mutationFn: (input: { teammateId: string; decision: "approve" | "reject" }) =>
         decideHire(workspaceId, input.teammateId, input.decision),
-      onSuccess: settle,
+      meta: { errorToast: "That did not work", invalidates: settleKeys },
     }),
     propose: useMutation({
       mutationFn: (input: ProposeHireInput) => proposeHire(workspaceId, input),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
   };
 }
 
 export function useInitiativeActions(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const settle = () =>
-    void queryClient.invalidateQueries({ queryKey: initiativesQueryKey(workspaceId) });
+  const settleKeys = [initiativesQueryKey(workspaceId)];
 
   return {
     create: useMutation({
       mutationFn: (input: CreateInitiativeInput) => createInitiative(workspaceId, input),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     update: useMutation({
       mutationFn: (input: { initiativeId: string; changes: UpdateInitiativeInput }) =>
         updateInitiative(workspaceId, input.initiativeId, input.changes),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
     remove: useMutation({
       mutationFn: (initiativeId: string) => deleteInitiative(workspaceId, initiativeId),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
   };
 }
 
 export function useSetupActions(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const settle = () => {
-    invalidateAllWork(queryClient);
-    void queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
-    void queryClient.invalidateQueries({ queryKey: workspaceQueryKey(workspaceId) });
-  };
+  const settleKeys = [...ALL_WORK_KEYS, WORKSPACES_QUERY_KEY, workspaceQueryKey(workspaceId)];
 
   return {
     start: useMutation({
       mutationFn: () => startWorkspaceSetup(workspaceId),
-      onSuccess: settle,
+      meta: { errorToast: "The lead could not be hired", invalidates: settleKeys },
     }),
     revise: useMutation({
       mutationFn: (input: { plan: SetupPlan; expectedRevision: number | null }) =>
         reviseSetupPlan(workspaceId, input.plan, input.expectedRevision),
-      onSuccess: settle,
+      meta: { errorToast: "The plan could not be saved", invalidates: settleKeys },
     }),
     approve: useMutation({
       mutationFn: (revision: number) => approveSetupPlan(workspaceId, revision),
-      onSuccess: settle,
+      meta: { errorToast: "The plan could not be applied", invalidates: settleKeys },
     }),
     archive: useMutation({
       mutationFn: () => archiveSetup(workspaceId),
-      onSuccess: settle,
+      meta: { invalidates: settleKeys },
     }),
   };
 }
 
 export function useStartOnboarding() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (input: StartOnboardingInput) => startOnboarding(input),
-    onSuccess: () => {
-      invalidateAllWork(queryClient);
-      void queryClient.invalidateQueries({ queryKey: WORKSPACES_QUERY_KEY });
-    },
+    meta: { invalidates: [...ALL_WORK_KEYS, WORKSPACES_QUERY_KEY] },
   });
 }
 
 export function useSaveTeamTemplate(workspaceId: string) {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (input: SaveTeamTemplateInput) => saveTeamTemplate(workspaceId, input),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["team-templates"] }),
+    meta: { errorToast: "The template could not be saved", invalidates: [["team-templates"]] },
   });
 }
 
-export function useUpdateWorkspaceOrganisation(workspaceId: string) {
-  const queryClient = useQueryClient();
-
+export function useUpdateWorkspaceOrganisation(
+  workspaceId: string,
+  { errorToast }: { errorToast?: MutationErrorToast } = {},
+) {
   return useMutation({
     mutationFn: (input: UpdateWorkspaceInput) => updateWorkspace(workspaceId, input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: workspaceQueryKey(workspaceId) });
-      void queryClient.invalidateQueries({ queryKey: initiativesQueryKey(workspaceId) });
-      void queryClient.invalidateQueries({ queryKey: workCostsQueryKey(workspaceId) });
+    meta: {
+      errorToast,
+      invalidates: [
+        workspaceQueryKey(workspaceId),
+        initiativesQueryKey(workspaceId),
+        workCostsQueryKey(workspaceId),
+      ],
     },
   });
 }
 
 export function useDecideInboxHire() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: {
-      workspaceId: string;
-      teammateId: string;
-      decision: "approve" | "reject";
-    }) => decideHire(input.workspaceId, input.teammateId, input.decision),
-    onSuccess: (_result, input) => invalidateTeamWork(queryClient, input.workspaceId),
-  });
+  return useMutation(
+    typedMutationOptions({
+      mutationFn: (input: {
+        workspaceId: string;
+        teammateId: string;
+        decision: "approve" | "reject";
+      }) => decideHire(input.workspaceId, input.teammateId, input.decision),
+      meta: { invalidates: ({ workspaceId }) => teamWorkKeys(workspaceId) },
+    }),
+  );
 }

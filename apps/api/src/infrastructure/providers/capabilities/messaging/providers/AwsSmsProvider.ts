@@ -43,20 +43,20 @@ interface SnsEnvelope {
 }
 
 function normaliseAwsMediaInput(mediaUrls: string[] | undefined): string | null {
-  const urls = (mediaUrls ?? []).map((url) => url.trim()).filter(Boolean);
+  const [url, ...extraUrls] = (mediaUrls ?? []).map((value) => value.trim()).filter(Boolean);
 
-  if (urls.length === 0) {
+  if (!url) {
     return null;
   }
 
-  if (urls.length !== 1) {
+  if (extraUrls.length > 0) {
     throw new AssistantError(
       "AWS End User Messaging MMS supports exactly one media URL",
       ErrorType.PARAMS_ERROR,
     );
   }
 
-  return urls[0];
+  return url;
 }
 
 function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -221,12 +221,13 @@ interface DerElement {
 }
 
 function readDerElement(bytes: Uint8Array, offset: number): DerElement {
-  if (offset + 2 > bytes.length) {
+  const tag = bytes[offset];
+  const lengthByte = bytes[offset + 1];
+
+  if (tag === undefined || lengthByte === undefined) {
     throw new AssistantError("Invalid AWS SNS signing certificate", ErrorType.AUTHENTICATION_ERROR);
   }
 
-  const tag = bytes[offset];
-  const lengthByte = bytes[offset + 1];
   let length = 0;
   let headerLength = 2;
 
@@ -243,8 +244,8 @@ function readDerElement(bytes: Uint8Array, offset: number): DerElement {
     }
 
     headerLength += lengthBytes;
-    for (let index = 0; index < lengthBytes; index += 1) {
-      length = (length << 8) | bytes[offset + 2 + index];
+    for (const byte of bytes.subarray(offset + 2, offset + 2 + lengthBytes)) {
+      length = (length << 8) | byte;
     }
   }
 

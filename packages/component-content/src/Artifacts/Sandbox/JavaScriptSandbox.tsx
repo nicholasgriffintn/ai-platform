@@ -37,48 +37,46 @@ const JS_SANDBOX_TEMPLATE = `
 </head>
 <body>
   <div id="output"></div>
-  
+
   <script>
     (function() {
-      // Capture console output
       const output = document.getElementById('output');
-      
+
       const originalConsole = {
         log: console.log,
         error: console.error,
         warn: console.warn,
         info: console.info
       };
-      
+
       function appendToOutput(message, type = 'log') {
         const line = document.createElement('div');
         line.className = type;
         line.textContent = typeof message === 'object' ? JSON.stringify(message, null, 2) : message;
         output.appendChild(line);
       }
-      
+
       console.log = function(...args) {
         originalConsole.log(...args);
         args.forEach(arg => appendToOutput(arg, 'log'));
       };
-      
+
       console.error = function(...args) {
         originalConsole.error(...args);
         args.forEach(arg => appendToOutput(arg, 'error'));
       };
-      
+
       console.warn = function(...args) {
         originalConsole.warn(...args);
         args.forEach(arg => appendToOutput(arg, 'warn'));
       };
-      
+
       console.info = function(...args) {
         originalConsole.info(...args);
         args.forEach(arg => appendToOutput(arg, 'info'));
       };
-      
+
       try {
-        // Mock storage APIs
         class MockStorage {
           constructor() {
             this.store = {};
@@ -102,8 +100,7 @@ const JS_SANDBOX_TEMPLATE = `
             return Object.keys(this.store).length;
           }
         }
-        
-        // Safely assign mocks
+
         try {
           window.localStorage = window.localStorage || new MockStorage();
           window.sessionStorage = window.sessionStorage || new MockStorage();
@@ -111,16 +108,15 @@ const JS_SANDBOX_TEMPLATE = `
           Object.defineProperty(window, 'localStorage', { value: new MockStorage() });
           Object.defineProperty(window, 'sessionStorage', { value: new MockStorage() });
         }
-        
-        // Execute JS code
+
         <CONTENT_PLACEHOLDER>
-        
+
       } catch (error) {
         console.error('Error executing JavaScript:', error);
         const errorElement = document.createElement('div');
         errorElement.className = 'error-container';
         errorElement.textContent = 'Error executing JavaScript: ' + error.message;
-        
+
         const body = document.body;
         if (body.firstChild) {
           body.insertBefore(errorElement, body.firstChild);

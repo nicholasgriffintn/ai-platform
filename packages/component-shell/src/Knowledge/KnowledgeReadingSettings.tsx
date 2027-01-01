@@ -6,8 +6,6 @@ import {
   useKnowledgeSettingsUpdate,
 } from "@ngriffin_uk/polychat-library-react";
 import type { KnowledgeEnricherSettings } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
-import { toast } from "sonner";
 
 const ENRICHERS: readonly {
   key: keyof KnowledgeEnricherSettings;
@@ -39,10 +37,7 @@ export function KnowledgeReadingSettings({ projectId }: { projectId?: string }) 
     return null;
   }
 
-  const save = (input: Parameters<typeof update.mutate>[0]) =>
-    update.mutate(input, {
-      onError: (error) => toast.error(getErrorMessage(error, "That setting did not stick.")),
-    });
+  const save = (input: Parameters<typeof update.mutate>[0]) => update.mutate(input);
   const disabled = !settings.canManage || update.isPending;
 
   return (

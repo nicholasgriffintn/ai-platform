@@ -1,5 +1,5 @@
 import type { CreateTaskInput, CreateTaskIntent } from "@ngriffin_uk/polychat-component-workspaces";
-import { useProjectTasks } from "@ngriffin_uk/polychat-library-react";
+import { useMutationAction, useProjectTasks } from "@ngriffin_uk/polychat-library-react";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { toast } from "sonner";
 
@@ -12,6 +12,7 @@ export function useProjectTaskBoardActions({
 }) {
   const tasks = useProjectTasks(projectId);
   const { create, start } = tasks;
+  const { attempt } = useMutationAction();
 
   const addTask = async (input: CreateTaskInput, intent: CreateTaskIntent) => {
     const { task } = await create.mutateAsync(input);
@@ -23,14 +24,15 @@ export function useProjectTaskBoardActions({
       return;
     }
 
-    try {
-      await start.mutateAsync(task.id);
-      toast.success("Task added and queued");
-    } catch (error) {
-      toast.error(
-        `Task saved, but could not be started: ${getErrorMessage(error, "Try running it from the task board.")}`,
-      );
-    }
+    await attempt(
+      (error) => ({
+        message: `Task saved, but could not be started: ${getErrorMessage(error, "Try running it from the task board.")}`,
+      }),
+      async () => {
+        await start.mutateAsync(task.id);
+        toast.success("Task added and queued");
+      },
+    );
 
     onTaskCreated();
   };

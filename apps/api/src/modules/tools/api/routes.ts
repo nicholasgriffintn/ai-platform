@@ -1,4 +1,5 @@
 import {
+  succeededResponseSchema,
   browserScopeQuerySchema,
   listPageOf,
   savedToolConfigurationSchema,
@@ -126,7 +127,10 @@ defineResource(app, { idParam: "tool_id", tags: ["tools"] }, (tools) => {
     description:
       "A fixed page on its own origin that receives an app view's HTML from Polychat and runs it under a policy built from the view's declared domains, so views never inherit Polychat's own page policy. It only renders inside a frame on Polychat.",
     querySchema: mcpAppFrameQuerySchema,
-    responses: { 200: { description: "The sandbox page" }, 403: { description: "Not framed" } },
+    responses: {
+      200: { description: "The sandbox page", mediaTypes: ["text/html"] },
+      403: { description: "Not framed" },
+    },
     handler: async ({ query, raw, serviceContext }) => {
       if (!isFramedRequest(raw.req.header("Sec-Fetch-Dest"))) {
         return raw.text("This page only opens inside Polychat.", 403);
@@ -195,6 +199,7 @@ defineResource(app, { idParam: "tool_id", tags: ["tools"] }, (tools) => {
       cache: "no-store",
       summary: "Remove an MCP connection",
       paramSchema: connectionParamsSchema,
+      responses: { 200: { description: "Done", schema: succeededResponseSchema } },
       handler: ({ serviceContext, params }) =>
         deleteMcpConnection(serviceContext, params.connection_id),
     })

@@ -10,10 +10,10 @@ import {
 } from "~/modules/responses/application/engine/messages/goal-marker-history";
 import { hasSnapshotPart } from "~/modules/responses/application/engine/messages/parts";
 import { buildUserMessageData } from "~/modules/responses/domain/mode-metadata";
-import type { ChatMode, CoreChatOptions, Message, Platform } from "~/types";
+import type { ChatMode, ChatTurnOptions, Message, Platform } from "~/types";
 
 export interface StoreUserTurnParams {
-  options: CoreChatOptions;
+  options: ChatTurnOptions;
   conversationManager: ConversationManager;
   lastMessage: Message;
   finalMessage: string;

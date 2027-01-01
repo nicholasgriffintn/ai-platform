@@ -9,10 +9,6 @@ import { listSkillDefinitions } from "./catalog";
 export type SkillScopeKind = "personal" | "project";
 
 export interface SkillAvailabilityInput {
-  /**
-   * Personal scope treats skills as curation: everything is on until the user turns it off.
-   * Project scope treats them as authorisation: nothing is on until the project enables it.
-   */
   scope: SkillScopeKind;
   modelCapabilities: Record<string, boolean | undefined>;
   enabledToolIds?: ReadonlySet<string>;

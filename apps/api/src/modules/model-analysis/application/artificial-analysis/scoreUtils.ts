@@ -6,10 +6,10 @@ export function scoreHigherIsBetter(
     return undefined;
   }
 
-  for (let index = 0; index < thresholds.length; index += 1) {
-    if (value >= thresholds[index]) {
-      return thresholds.length - index + 1;
-    }
+  const index = thresholds.findIndex((threshold) => value >= threshold);
+
+  if (index >= 0) {
+    return thresholds.length - index + 1;
   }
 
   return value > 0 ? 1 : undefined;
@@ -23,10 +23,10 @@ export function scoreLowerIsBetter(
     return undefined;
   }
 
-  for (let index = 0; index < thresholds.length; index += 1) {
-    if (value <= thresholds[index]) {
-      return thresholds.length - index + 1;
-    }
+  const index = thresholds.findIndex((threshold) => value <= threshold);
+
+  if (index >= 0) {
+    return thresholds.length - index + 1;
   }
 
   return value > 0 ? 1 : undefined;

@@ -14,7 +14,7 @@ export interface MemorySynthesisRecord {
   id: string;
   synthesis_text: string;
   synthesis_version?: number | null;
-  memory_count?: number;
+  memory_count?: number | null;
   created_at: string;
 }
 

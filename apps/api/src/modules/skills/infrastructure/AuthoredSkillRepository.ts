@@ -100,36 +100,62 @@ function auditMetadata(
   return { ...audit.metadata, revisionId };
 }
 
-const mapSkill = (record: typeof resource.$inferSelect): AuthoredSkillRecord => ({
-  id: record.id,
-  scopeType: record.scope_type,
-  scopeId: record.scope_id,
-  name: record.title,
-  createdByUserId: record.created_by_user_id,
-  draftRevisionId: record.draft_revision_id,
-  stableRevisionId: record.stable_revision_id,
-  stateVersion: record.state_version,
-  archivedAt: record.archived_at,
-  createdAt: record.created_at,
-  updatedAt: record.updated_at,
-});
+function incompleteSkillRecord(id: string): AssistantError {
+  return new AssistantError(`Stored skill ${id} is incomplete`, ErrorType.DATABASE_ERROR);
+}
 
-const mapRevision = (
-  record: typeof resourceRevision.$inferSelect,
-): AuthoredSkillRevisionRecord => ({
-  id: record.id,
-  skillId: record.skill_id,
-  revision: record.revision,
-  description: record.description,
-  changeNote: record.change_note,
-  digest: record.digest,
-  storageKey: record.storage_key,
-  size: record.size,
-  sourceSkillId: record.source_skill_id,
-  sourceRevisionId: record.source_revision_id,
-  createdByUserId: record.created_by,
-  createdAt: record.created_at,
-});
+function mapSkill(record: typeof resource.$inferSelect): AuthoredSkillRecord {
+  if (
+    record.title === null ||
+    record.draft_revision_id === null ||
+    record.stable_revision_id === null ||
+    record.state_version === null
+  ) {
+    throw incompleteSkillRecord(record.id);
+  }
+
+  return {
+    id: record.id,
+    scopeType: record.scope_type,
+    scopeId: record.scope_id,
+    name: record.title,
+    createdByUserId: record.created_by_user_id,
+    draftRevisionId: record.draft_revision_id,
+    stableRevisionId: record.stable_revision_id,
+    stateVersion: record.state_version,
+    archivedAt: record.archived_at,
+    createdAt: record.created_at,
+    updatedAt: record.updated_at ?? record.created_at,
+  };
+}
+
+function mapRevision(record: typeof resourceRevision.$inferSelect): AuthoredSkillRevisionRecord {
+  if (
+    record.skill_id === null ||
+    record.description === null ||
+    record.digest === null ||
+    record.storage_key === null ||
+    record.size === null ||
+    record.created_by === null
+  ) {
+    throw incompleteSkillRecord(record.skill_id ?? record.id);
+  }
+
+  return {
+    id: record.id,
+    skillId: record.skill_id,
+    revision: record.revision,
+    description: record.description,
+    changeNote: record.change_note,
+    digest: record.digest,
+    storageKey: record.storage_key,
+    size: record.size,
+    sourceSkillId: record.source_skill_id,
+    sourceRevisionId: record.source_revision_id,
+    createdByUserId: record.created_by,
+    createdAt: record.created_at,
+  };
+}
 
 export class AuthoredSkillRepository extends BaseRepository {
   async create(input: CreateAuthoredSkillInput): Promise<AuthoredSkillWithRevision> {

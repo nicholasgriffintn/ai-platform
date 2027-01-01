@@ -13,56 +13,36 @@ import type {
   SiteGenerateRequest,
   SiteImageStreamEvent,
   SiteImagesRequest,
-  SiteListResponse,
   SitePullRequestRequest,
   SitePullRequestResponse,
   SiteRecord,
-  SiteResponse,
   SiteStreamEvent,
   SiteSummary,
 } from "@ngriffin_uk/polychat-schemas";
 import { readServerSentEvents } from "@ngriffin_uk/polychat-utility-core";
 
-import { fetchApi, fetchApiOrThrow } from "./fetch-wrapper.js";
-import { createApiErrorFromResponse, returnFetchedData } from "./http.js";
-import { withProjectScope } from "./project-scope.js";
+import { fetchApi } from "./fetch-wrapper.js";
+import { createApiErrorFromResponse } from "./http.js";
+import { requestApi } from "./openapi-client.js";
 
 const SITES_BASE_PATH = "/sites";
 
 export const sitesService = {
-  async data(id: string, request: SiteIntegrationScope): Promise<SiteDataResponse> {
-    const query = new URLSearchParams({ expected_revision: String(request.expectedRevision) });
-
-    if (request.projectId) {
-      query.set("project_id", request.projectId);
-    }
-
-    const response = await fetchApiOrThrow(`${SITES_BASE_PATH}/${id}/data?${query}`, {
-      method: "GET",
+  data(id: string, request: SiteIntegrationScope): Promise<SiteDataResponse> {
+    return requestApi("get", "/sites/{site_id}/data", {
+      path: { site_id: id },
+      query: { expected_revision: request.expectedRevision, project_id: request.projectId },
     });
-
-    return returnFetchedData<SiteDataResponse>(response);
   },
   async dataAction(id: string, request: SiteDataRequest): Promise<SiteDataResponse> {
-    const response = await fetchApiOrThrow(`${SITES_BASE_PATH}/${id}/data`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: request,
-    });
-
-    return returnFetchedData<SiteDataResponse>(response);
+    return requestApi("patch", "/sites/{site_id}/data", { path: { site_id: id }, body: request });
   },
   async activateStorage(id: string, request: SiteIntegrationScope): Promise<void> {
-    await fetchApiOrThrow(`${SITES_BASE_PATH}/${id}/runtime`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: request,
-    });
+    await requestApi("post", "/sites/{site_id}/runtime", { path: { site_id: id }, body: request });
   },
   async disableStorage(id: string, request: SiteIntegrationScope): Promise<void> {
-    await fetchApiOrThrow(`${SITES_BASE_PATH}/${id}/runtime`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
+    await requestApi("delete", "/sites/{site_id}/runtime", {
+      path: { site_id: id },
       body: request,
     });
   },
@@ -71,16 +51,12 @@ export const sitesService = {
     bindingId: string,
     request: SiteBindingSyncRequest,
   ): Promise<SiteRecord> {
-    const response = await fetchApiOrThrow(
-      `${SITES_BASE_PATH}/${id}/bindings/${encodeURIComponent(bindingId)}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+    return (
+      await requestApi("patch", "/sites/{site_id}/bindings/{binding_id}", {
+        path: { site_id: id, binding_id: bindingId },
         body: request,
-      },
-    );
-
-    return (await returnFetchedData<SiteResponse>(response)).site;
+      })
+    ).site;
   },
 
   async verify(
@@ -88,76 +64,55 @@ export const sitesService = {
     request: SiteBrowserVerificationRequest,
     signal?: AbortSignal,
   ): Promise<SiteBrowserEvidence> {
-    const response = await fetchApiOrThrow(`${SITES_BASE_PATH}/${id}/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    return requestApi("post", "/sites/{site_id}/verify", {
+      path: { site_id: id },
       body: request,
       timeoutMs: null,
       signal,
     });
-
-    return returnFetchedData<SiteBrowserEvidence>(response);
   },
   async list(projectId?: string): Promise<SiteSummary[]> {
-    const response = await fetchApiOrThrow(withProjectScope(SITES_BASE_PATH, projectId), {
-      method: "GET",
-    });
-    const payload = await returnFetchedData<SiteListResponse>(response);
-
-    return payload.data;
+    return (await requestApi("get", "/sites", { query: { project_id: projectId } })).data;
   },
 
   async get(id: string, projectId?: string): Promise<SiteRecord> {
-    const response = await fetchApiOrThrow(
-      withProjectScope(`${SITES_BASE_PATH}/${id}`, projectId),
-      {
-        method: "GET",
-      },
-    );
-    const payload = await returnFetchedData<SiteResponse>(response);
+    const payload = await requestApi("get", "/sites/{site_id}", {
+      path: { site_id: id },
+      query: { project_id: projectId },
+    });
 
     return payload.site;
   },
 
   async delete(id: string, projectId?: string): Promise<void> {
-    await fetchApiOrThrow(withProjectScope(`${SITES_BASE_PATH}/${id}`, projectId), {
-      method: "DELETE",
+    await requestApi("delete", "/sites/{site_id}", {
+      path: { site_id: id },
+      query: { project_id: projectId },
     });
   },
 
-  async files(
-    id: string,
-    projectId?: string,
-    target?: SiteExportTarget,
-  ): Promise<SiteFilesResponse> {
-    const path = target
-      ? `${SITES_BASE_PATH}/${id}/files?target=${encodeURIComponent(target)}`
-      : `${SITES_BASE_PATH}/${id}/files`;
-    const response = await fetchApiOrThrow(withProjectScope(path, projectId), { method: "GET" });
-
-    return returnFetchedData<SiteFilesResponse>(response);
+  files(id: string, projectId?: string, target?: SiteExportTarget): Promise<SiteFilesResponse> {
+    return requestApi("get", "/sites/{site_id}/files", {
+      path: { site_id: id },
+      query: { target, project_id: projectId },
+    });
   },
 
   async edit(id: string, request: SiteEditRequest): Promise<SiteRecord> {
-    const response = await fetchApiOrThrow(`${SITES_BASE_PATH}/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+    const payload = await requestApi("patch", "/sites/{site_id}", {
+      path: { site_id: id },
       body: request,
     });
-    const payload = await returnFetchedData<SiteResponse>(response);
 
     return payload.site;
   },
 
   async build(id: string, request: SiteBuildRequest): Promise<SiteBuildResponse> {
-    const response = await fetchApiOrThrow(`${SITES_BASE_PATH}/${id}/build`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    return requestApi("post", "/sites/{site_id}/build", {
+      path: { site_id: id },
       body: request,
       timeoutMs: null,
     });
-
-    return returnFetchedData<SiteBuildResponse>(response);
   },
 
   async images(
@@ -180,14 +135,11 @@ export const sitesService = {
   },
 
   async pullRequest(id: string, request: SitePullRequestRequest): Promise<SitePullRequestResponse> {
-    const response = await fetchApiOrThrow(`${SITES_BASE_PATH}/${id}/pull_request`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+    return requestApi("post", "/sites/{site_id}/pull_request", {
+      path: { site_id: id },
       body: request,
       timeoutMs: null,
     });
-
-    return returnFetchedData<SitePullRequestResponse>(response);
   },
 
   async generate(

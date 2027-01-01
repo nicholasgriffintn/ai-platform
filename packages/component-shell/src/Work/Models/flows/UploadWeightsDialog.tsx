@@ -15,7 +15,7 @@ import {
 import { formatBytes, getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 
 const PICKLE_PATTERN = /\.(bin|pt|pth|pkl|pickle|ckpt)$/i;
@@ -85,7 +85,8 @@ export function UploadWeightsDialog({
   };
 
   const register = (uploadId: string) =>
-    runWithToast("Uploaded and queued for review", () =>
+    toastOnSuccess(
+      "Uploaded and queued for review",
       mutations.registerUpload.mutateAsync({
         uploadId,
         projectId: projectId ?? null,

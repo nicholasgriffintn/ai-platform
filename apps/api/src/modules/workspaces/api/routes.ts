@@ -1,4 +1,6 @@
 import {
+  succeededResponseSchema,
+  templateSchema,
   acceptWorkspaceInvitationSchema,
   approveSetupPlanSchema,
   createInitiativeSchema,
@@ -120,6 +122,7 @@ defineResource(app, { idParam: "workspace_id", tags: ["workspaces"] }, (workspac
       auth: true,
       summary: "Delete a workspace",
       paramSchema: workspaceParamsSchema,
+      responses: { 200: { description: "Done", schema: succeededResponseSchema } },
       handler: ({ serviceContext, params }) => deleteWorkspace(serviceContext, params.workspace_id),
     })
     .action("save_team_template", {
@@ -129,6 +132,7 @@ defineResource(app, { idParam: "workspace_id", tags: ["workspaces"] }, (workspac
         "Saves the projects, initiatives, teammates, reporting lines and routines as a personal team template. New workspaces can start from it.",
       paramSchema: workspaceParamsSchema,
       bodySchema: saveTeamTemplateSchema,
+      responses: { 200: { description: "The template", schema: templateSchema } },
       handler: ({ serviceContext, params, body }) =>
         saveTeamTemplate(serviceContext, params.workspace_id, body),
     })
@@ -136,6 +140,7 @@ defineResource(app, { idParam: "workspace_id", tags: ["workspaces"] }, (workspac
       auth: true,
       summary: "Leave a workspace",
       paramSchema: workspaceParamsSchema,
+      responses: { 200: { description: "Done", schema: succeededResponseSchema } },
       handler: ({ serviceContext, params }) => leaveWorkspace(serviceContext, params.workspace_id),
     })
     .action("transfer_ownership", {
@@ -233,6 +238,7 @@ defineResource(app, { idParam: "workspace_id", tags: ["workspaces"] }, (workspac
       auth: true,
       summary: "Delete an initiative",
       paramSchema: initiativeParamsSchema,
+      responses: { 204: { description: "The initiative is deleted" } },
       handler: ({ serviceContext, params }) =>
         deleteInitiative(serviceContext, params.workspace_id, params.initiative_id),
     });
@@ -312,6 +318,7 @@ defineResource(app, { idParam: "workspace_id", tags: ["workspaces"] }, (workspac
       auth: true,
       summary: "Undo what the setup plan created",
       paramSchema: workspaceParamsSchema,
+      responses: { 204: { description: "The setup is undone" } },
       handler: ({ serviceContext, params }) => archiveSetup(serviceContext, params.workspace_id),
     });
 
@@ -352,6 +359,7 @@ defineResource(app, { idParam: "workspace_id", tags: ["workspaces"] }, (workspac
       auth: true,
       summary: "Revoke a workspace invitation",
       paramSchema: workspaceParamsSchema.extend({ invitation_id: z.string().min(1) }),
+      responses: { 200: { description: "Done", schema: succeededResponseSchema } },
       handler: ({ serviceContext, params }) =>
         revokeWorkspaceInvitation(serviceContext, params.workspace_id, params.invitation_id),
     });

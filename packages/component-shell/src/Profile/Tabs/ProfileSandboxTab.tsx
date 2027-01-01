@@ -101,12 +101,8 @@ export function ProfileSandboxTab() {
       try {
         await connectInstallationMutation.mutateAsync({ installationId });
         toast.success(`Connected GitHub installation ${installationId}`);
-      } catch (connectError) {
-        toast.error(
-          connectError instanceof Error
-            ? connectError.message
-            : "Failed to connect GitHub installation",
-        );
+      } catch {
+        return;
       } finally {
         clearInstallParams();
       }
@@ -127,13 +123,9 @@ export function ProfileSandboxTab() {
     try {
       await deleteConnectionMutation.mutateAsync(installationIdToDelete);
       toast.success("Connection deleted");
-    } catch (mutationError) {
-      toast.error(
-        mutationError instanceof Error ? mutationError.message : "Failed to delete connection",
-      );
+    } finally {
+      setInstallationIdToDelete(null);
     }
-
-    setInstallationIdToDelete(null);
   };
 
   return (

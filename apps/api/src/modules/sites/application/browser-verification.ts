@@ -92,9 +92,9 @@ export async function verifySiteInBrowser(
   }
 
   const pageId = request.pageId ?? Object.keys(site.project.pages)[0];
-  const page = site.project.pages[pageId];
+  const page = pageId ? site.project.pages[pageId] : undefined;
 
-  if (!page) {
+  if (!pageId || !page) {
     throw new AssistantError("Site page not found", ErrorType.NOT_FOUND, 404);
   }
 

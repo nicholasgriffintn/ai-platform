@@ -1,4 +1,5 @@
 import {
+  deletedResponseSchema,
   benchmarkArenaResponseSchema,
   benchmarkBoardSchema,
   benchmarkEntrantParamsSchema,
@@ -197,6 +198,7 @@ defineResource(app, { path: "/runs", idParam: "run_id", tags }, (runs) => {
       auth: true,
       summary: "Delete a benchmark run",
       paramSchema: benchmarkRunParamsSchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: ({ serviceContext, params }) => deleteBenchmarkRun(serviceContext, params.run_id),
     });
 });
@@ -280,6 +282,7 @@ defineResource(app, { idParam: "benchmark_id", tags }, (benchmarks) => {
     summary: "Read a benchmark photo",
     description: "Serves a cached copy of the photo with its metadata stripped.",
     paramSchema: benchmarkPhotoParamsSchema,
+    responses: { 200: { description: "The photo", mediaTypes: ["image/jpeg"] } },
     handler: async ({ serviceContext, params }) =>
       new Response(
         await loadBenchmarkPhoto(serviceContext.env, params.benchmark_id, params.photo_id),

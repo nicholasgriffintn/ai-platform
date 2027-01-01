@@ -1,5 +1,7 @@
 import z from "zod/v4";
 
+import { listSchema } from "./platform/list.js";
+
 export const MEMORY_DOCUMENT_MAX_CONTENT = 64 * 1024;
 
 export const memoryDocumentNameSchema = z
@@ -97,9 +99,10 @@ export const listMemoryDocumentsResponseSchema = z.object({
   documents: z.array(memoryDocumentSummarySchema),
 });
 
-export const memoryDocumentHistoryResponseSchema = z.object({
-  revisions: z.array(memoryDocumentRevisionSchema),
-});
+export const memoryDocumentListSchema = listSchema(
+  z.union([memoryDocumentSummarySchema, memoryDocumentSchema]),
+);
+export const memoryDocumentRevisionListSchema = listSchema(memoryDocumentRevisionSchema);
 
 export type MemoryDocument = z.infer<typeof memoryDocumentSchema>;
 

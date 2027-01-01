@@ -15,6 +15,7 @@ export const RUNTIME_VENDOR_OPTIONS: Array<{ value: ModelRuntimeVendor; label: s
   { value: "ollama", label: "Ollama" },
   { value: "lmstudio", label: "LM Studio" },
   { value: "llamacpp", label: "llama.cpp" },
+  { value: "atomic-chat", label: "Atomic Chat" },
 ];
 
 export const KNOWN_RUNTIME_CANDIDATES: readonly KnownRuntimeCandidate[] = [
@@ -50,6 +51,17 @@ export const KNOWN_RUNTIME_CANDIDATES: readonly KnownRuntimeCandidate[] = [
       transport: "loopback",
     },
     description: "Local models served by llama.cpp.",
+  },
+  {
+    candidate: {
+      id: "atomic-chat-loopback",
+      kind: "model",
+      vendor: "atomic-chat",
+      label: "Atomic Chat",
+      url: "http://127.0.0.1:1337",
+      transport: "loopback",
+    },
+    description: "Local models served by Atomic Chat.",
   },
 ];
 

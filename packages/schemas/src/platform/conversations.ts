@@ -70,6 +70,15 @@ export const conversationSummarySchema = z
     user_id: z.union([z.string(), z.number()]).nullable().optional(),
     share_id: z.string().nullable().optional(),
     subject: conversationSubjectSchema.nullable().optional(),
+    last_message_at: z.string().nullable().optional(),
+    model_tier: modelTierSchema.nullable().optional(),
+    permission_mode: permissionModeSchema.nullable().optional(),
+    parent_conversation_id: z.string().nullable().optional(),
+    parent_message_id: z.string().nullable().optional(),
+    is_pinned: z.number().optional(),
+    is_unread: z.number().optional(),
+    next_response_arrived: z.number().optional(),
+    group: z.unknown(),
   })
   .passthrough();
 
@@ -173,7 +182,6 @@ export const generateConversationTitleRequestSchema = z.object({
 });
 
 export const generateConversationTitleResponseSchema = z.object({
-  success: z.boolean(),
   title: z.string(),
 });
 
@@ -232,3 +240,5 @@ export type CompactConversationResponse = z.infer<typeof compactConversationResp
 export const deleteConversationResponseSchema = z.object({
   success: z.boolean(),
 });
+
+export type ConversationSummary = z.infer<typeof conversationSummarySchema>;

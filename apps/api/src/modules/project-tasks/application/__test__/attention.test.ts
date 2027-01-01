@@ -45,6 +45,7 @@ function projectTask(overrides: Partial<ProjectTask> = {}): ProjectTask {
     createdByUserId: 7,
     assigneeUserId: null,
     runnerIdentityUserId: null,
+    originConversationId: null,
     conversationId: null,
     goalId: null,
     dispatchTaskId: null,

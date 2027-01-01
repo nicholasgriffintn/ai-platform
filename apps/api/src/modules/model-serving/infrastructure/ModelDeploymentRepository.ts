@@ -145,7 +145,7 @@ export class ModelDeploymentRepository extends BaseRepository<Pick<IEnv, "DB">> 
 
     await publishModelPlatformChanged(this.env, record?.workspace_id);
 
-    return record;
+    return this.requireWrittenRow(record);
   }
 
   async get(workspaceId: string, id: string): Promise<ModelDeploymentRecord | null> {

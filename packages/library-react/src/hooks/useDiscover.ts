@@ -31,8 +31,9 @@ import type {
   Source,
   UpdateDiscoverSettings,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 import { NOTEBOOKS_QUERY_KEY } from "./useNotebooks.js";
 import { SOURCE_QUERY_KEYS } from "./useSources.js";
@@ -64,6 +65,9 @@ function isAwaitingMedia(data: DiscoverResponse | undefined, mediaRequestedAt: n
   );
 }
 
+export const discoverQueryOptions = () =>
+  queryOptions({ queryKey: DISCOVER_QUERY_KEY, queryFn: getDiscover });
+
 export function useDiscover(
   enabled: boolean,
   requestedAt: number | null = null,
@@ -71,8 +75,7 @@ export function useDiscover(
 ) {
   const liveOrPoll = useLiveOrPoll();
   const query = useQuery({
-    queryKey: DISCOVER_QUERY_KEY,
-    queryFn: getDiscover,
+    ...discoverQueryOptions(),
     enabled,
     refetchInterval: (current) =>
       liveOrPoll(
@@ -94,13 +97,15 @@ export const HOUSE_DISCOVER_QUERY_KEY = ["discover", "house"] as const;
 
 const HOUSE_EDITION_STALE_MS = 60 * 60 * 1000;
 
-export function useHouseDiscoverEdition(enabled: boolean) {
-  return useQuery({
+export const houseDiscoverEditionQueryOptions = () =>
+  queryOptions({
     queryKey: HOUSE_DISCOVER_QUERY_KEY,
     queryFn: getHouseDiscoverEdition,
-    enabled,
     staleTime: HOUSE_EDITION_STALE_MS,
   });
+
+export function useHouseDiscoverEdition(enabled: boolean) {
+  return useQuery({ ...houseDiscoverEditionQueryOptions(), enabled });
 }
 
 export function useUpdateDiscoverSettings() {
@@ -123,83 +128,81 @@ export function useRefreshDiscover() {
 export function useDiscoverFeedback() {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: DiscoverFeedbackRequest) => sendDiscoverFeedback(input),
-    onSuccess: (result, input) => {
-      queryClient.setQueryData<DiscoverResponse>(DISCOVER_QUERY_KEY, (current) =>
-        current?.edition?.id === input.editionId
-          ? {
-              ...current,
-              edition: {
-                ...current.edition,
-                feedback: { ...current.edition.feedback, [result.cardId]: result.signals },
-              },
-            }
-          : current,
-      );
-      if (input.editionId.startsWith("discover_live_")) {
-        void queryClient.invalidateQueries({ queryKey: DISCOVER_QUERY_KEY });
-      }
-    },
-  });
+  return useMutation(
+    typedMutationOptions({
+      mutationFn: (input: DiscoverFeedbackRequest) => sendDiscoverFeedback(input),
+      onSuccess: (result, input) => {
+        queryClient.setQueryData<DiscoverResponse>(DISCOVER_QUERY_KEY, (current) =>
+          current?.edition?.id === input.editionId
+            ? {
+                ...current,
+                edition: {
+                  ...current.edition,
+                  feedback: { ...current.edition.feedback, [result.cardId]: result.signals },
+                },
+              }
+            : current,
+        );
+      },
+      meta: {
+        invalidates: ({ editionId }) =>
+          editionId.startsWith("discover_live_") ? [DISCOVER_QUERY_KEY] : [],
+      },
+    }),
+  );
 }
 
 const DISCOVER_MEDIA_QUERY_KEY = ["discover-media"] as const;
 
-export function useDiscoverCover(coverId: string | undefined) {
-  return useQuery({
+export const discoverCoverQueryOptions = (coverId: string | undefined) =>
+  queryOptions({
     queryKey: [...DISCOVER_MEDIA_QUERY_KEY, "cover", coverId],
     queryFn: () => getDiscoverCover(coverId ?? ""),
-    enabled: Boolean(coverId),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
+
+export function useDiscoverCover(coverId: string | undefined) {
+  return useQuery({ ...discoverCoverQueryOptions(coverId), enabled: Boolean(coverId) });
 }
 
-export function useDiscoverItemImage(itemId: string | undefined) {
-  return useQuery({
+export const discoverItemImageQueryOptions = (itemId: string | undefined) =>
+  queryOptions({
     queryKey: [...DISCOVER_MEDIA_QUERY_KEY, "item-image", itemId],
     queryFn: () => getDiscoverItemImage(itemId ?? ""),
-    enabled: Boolean(itemId),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
+
+export function useDiscoverItemImage(itemId: string | undefined) {
+  return useQuery({ ...discoverItemImageQueryOptions(itemId), enabled: Boolean(itemId) });
 }
 
 export function useDiscoverFollows() {
-  const queryClient = useQueryClient();
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: DISCOVER_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: [NOTEBOOKS_QUERY_KEY] }),
-    ]);
+  const refreshKeys = [DISCOVER_QUERY_KEY, [NOTEBOOKS_QUERY_KEY]];
   const follow = useMutation({
     mutationFn: (topic: string) => followDiscoverTopic(topic),
-    onSuccess: refresh,
+    meta: { invalidates: refreshKeys, awaitInvalidation: true },
   });
   const unfollow = useMutation({
     mutationFn: (notebookId: string) => unfollowDiscoverTopic(notebookId),
-    onSuccess: refresh,
+    meta: { invalidates: refreshKeys, awaitInvalidation: true },
   });
 
   return { follow, unfollow };
 }
 
 export function useRequestDiscoverWeek() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (editionId: string) => requestDiscoverWeek(editionId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: DISCOVER_QUERY_KEY }),
+    meta: { invalidates: [DISCOVER_QUERY_KEY], awaitInvalidation: true },
   });
 }
 
 export function useRequestDiscoverListen() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (editionId: string) => requestDiscoverListen(editionId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: DISCOVER_QUERY_KEY }),
+    meta: { invalidates: [DISCOVER_QUERY_KEY], awaitInvalidation: true },
   });
 }
 
@@ -231,12 +234,17 @@ function isWindDownInProgress(windDown: DiscoverWindDown | undefined): boolean {
   return windDown?.status === "pending" || windDown?.status === "speaking";
 }
 
+export const discoverEpisodeQueryOptions = (episodeId: string | undefined) =>
+  queryOptions({
+    queryKey: [...DISCOVER_QUERY_KEY, "episode", episodeId],
+    queryFn: () => getDiscoverEpisode(episodeId ?? ""),
+  });
+
 export function useDiscoverEpisode(episodeId: string | undefined) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: [...DISCOVER_QUERY_KEY, "episode", episodeId],
-    queryFn: () => getDiscoverEpisode(episodeId ?? ""),
+    ...discoverEpisodeQueryOptions(episodeId),
     enabled: Boolean(episodeId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -255,12 +263,9 @@ export function useRecordDiscoverEpisodeProgress(episodeId: string) {
 }
 
 export function useRetryDiscoverEpisodeChapter(episodeId: string) {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (chapter: number) => retryDiscoverEpisodeChapter(episodeId, chapter),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: [...DISCOVER_QUERY_KEY, "episode", episodeId] }),
+    meta: { invalidates: [[...DISCOVER_QUERY_KEY, "episode", episodeId]], awaitInvalidation: true },
   });
 }
 
@@ -268,12 +273,17 @@ export function useRequestDiscoverEpisode() {
   return useMutation({ mutationFn: (editionId: string) => requestDiscoverEpisode(editionId) });
 }
 
+export const discoverWindDownQueryOptions = (windDownId: string | null | undefined) =>
+  queryOptions({
+    queryKey: [...DISCOVER_QUERY_KEY, "wind-down", windDownId],
+    queryFn: () => getDiscoverWindDown(windDownId ?? ""),
+  });
+
 export function useDiscoverWindDown(windDownId: string | null | undefined) {
   const liveOrPoll = useLiveOrPoll();
 
   return useQuery({
-    queryKey: [...DISCOVER_QUERY_KEY, "wind-down", windDownId],
-    queryFn: () => getDiscoverWindDown(windDownId ?? ""),
+    ...discoverWindDownQueryOptions(windDownId),
     enabled: Boolean(windDownId),
     refetchInterval: (query) =>
       liveOrPoll(
@@ -284,12 +294,14 @@ export function useDiscoverWindDown(windDownId: string | null | undefined) {
   });
 }
 
-export function useDiscoverWindDownTonight(enabled: boolean) {
-  return useQuery({
+export const discoverWindDownTonightQueryOptions = () =>
+  queryOptions({
     queryKey: [...DISCOVER_QUERY_KEY, "wind-down", "tonight"],
     queryFn: getDiscoverWindDownTonight,
-    enabled,
   });
+
+export function useDiscoverWindDownTonight(enabled: boolean) {
+  return useQuery({ ...discoverWindDownTonightQueryOptions(), enabled });
 }
 
 export function useStartDiscoverWindDown() {
@@ -301,10 +313,8 @@ export function useStartDiscoverWindDown() {
       queryClient.setQueryData<DiscoverResponse>(DISCOVER_QUERY_KEY, (current) =>
         current ? { ...current, windDownId: windDown.id } : current,
       );
-      void queryClient.invalidateQueries({
-        queryKey: [...DISCOVER_QUERY_KEY, "wind-down", "tonight"],
-      });
     },
+    meta: { invalidates: [[...DISCOVER_QUERY_KEY, "wind-down", "tonight"]] },
   });
 }
 

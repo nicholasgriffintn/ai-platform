@@ -5,8 +5,13 @@ import {
   getWorkspaceUsageSummary,
   useChatStore,
 } from "@ngriffin_uk/polychat-library-client";
-import { nextPageCursor } from "@ngriffin_uk/polychat-schemas";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { nextPageCursor, type UsageSource } from "@ngriffin_uk/polychat-schemas";
+import {
+  useInfiniteQuery,
+  useQuery,
+  queryOptions,
+  infiniteQueryOptions,
+} from "@tanstack/react-query";
 
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 
@@ -35,16 +40,21 @@ export function getUsageBalanceRefreshInterval(
   );
 }
 
+export const usageBalanceQueryOptions = () =>
+  queryOptions({
+    queryKey: USAGE_QUERY_KEYS.balance,
+    queryFn: () => getUsageBalance(),
+    staleTime: USAGE_STALE_TIME,
+    gcTime: 30 * 60 * 1_000,
+  });
+
 export function useUsageBalance(enabled = true) {
   const liveOrPoll = useLiveOrPoll();
   const isAuthenticationLoading = useChatStore((state) => state.isAuthenticationLoading);
 
   return useQuery({
-    queryKey: USAGE_QUERY_KEYS.balance,
-    queryFn: () => getUsageBalance(),
+    ...usageBalanceQueryOptions(),
     enabled: enabled && !isAuthenticationLoading,
-    staleTime: USAGE_STALE_TIME,
-    gcTime: 30 * 60 * 1_000,
     refetchInterval: (query) =>
       Math.min(
         getUsageBalanceRefreshInterval(query.state.data?.resets_at),
@@ -53,26 +63,30 @@ export function useUsageBalance(enabled = true) {
   });
 }
 
+export const usageSummaryQueryOptions = (options: { period?: string; enabled?: boolean }) =>
+  queryOptions({
+    queryKey: ["usage", "summary", options.period ?? "current"],
+    queryFn: () => getUsageSummary(options.period),
+    staleTime: USAGE_STALE_TIME,
+  });
+
 export function useUsageSummary(options: { period?: string; enabled?: boolean } = {}) {
   const liveOrPoll = useLiveOrPoll();
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
 
   return useQuery({
-    queryKey: ["usage", "summary", options.period ?? "current"],
-    queryFn: () => getUsageSummary(options.period),
+    ...usageSummaryQueryOptions(options),
     refetchInterval: (query) => liveOrPoll(query, USAGE_STALE_TIME, "usage.changed"),
-    staleTime: USAGE_STALE_TIME,
     enabled: (options.enabled ?? true) && isAuthenticated,
   });
 }
 
-export function useUsageEvents(
-  options: { period?: string; enabled?: boolean; source?: string } = {},
-) {
-  const liveOrPoll = useLiveOrPoll();
-  const isAuthenticated = useChatStore((state) => state.isAuthenticated);
-
-  return useInfiniteQuery({
+export const usageEventsQueryOptions = (options: {
+  period?: string;
+  enabled?: boolean;
+  source?: UsageSource;
+}) =>
+  infiniteQueryOptions({
     queryKey: ["usage", "events", options.period ?? "current", options.source ?? "all"],
     queryFn: ({ pageParam }) =>
       listUsageEvents({
@@ -83,21 +97,36 @@ export function useUsageEvents(
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: nextPageCursor,
-    refetchInterval: (query) => liveOrPoll(query, USAGE_STALE_TIME, "usage.changed"),
     staleTime: USAGE_STALE_TIME,
+  });
+
+export function useUsageEvents(
+  options: { period?: string; enabled?: boolean; source?: UsageSource } = {},
+) {
+  const liveOrPoll = useLiveOrPoll();
+  const isAuthenticated = useChatStore((state) => state.isAuthenticated);
+
+  return useInfiniteQuery({
+    ...usageEventsQueryOptions(options),
+    refetchInterval: (query) => liveOrPoll(query, USAGE_STALE_TIME, "usage.changed"),
     enabled: (options.enabled ?? true) && isAuthenticated,
   });
 }
+
+export const workspaceUsageQueryOptions = (workspaceId: string, period: string) =>
+  queryOptions({
+    queryKey: ["usage", "workspace", workspaceId, period],
+    queryFn: () => getWorkspaceUsageSummary(workspaceId, period),
+    staleTime: USAGE_STALE_TIME,
+  });
 
 export function useWorkspaceUsage(workspaceId: string, period: string, enabled: boolean) {
   const liveOrPoll = useLiveOrPoll();
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
 
   return useQuery({
-    queryKey: ["usage", "workspace", workspaceId, period],
-    queryFn: () => getWorkspaceUsageSummary(workspaceId, period),
+    ...workspaceUsageQueryOptions(workspaceId, period),
     refetchInterval: (query) => liveOrPoll(query, USAGE_STALE_TIME, "workspace_usage.changed"),
     enabled: enabled && isAuthenticated,
-    staleTime: USAGE_STALE_TIME,
   });
 }

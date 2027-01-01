@@ -40,13 +40,12 @@ export const SandboxAddGitHubConnection = ({
       onSave={async (connection) => {
         try {
           await upsertConnectionMutation.mutateAsync(connection);
-          toast.success("GitHub connection saved");
-          onClose();
-        } catch (mutationError) {
-          toast.error(
-            mutationError instanceof Error ? mutationError.message : "Failed to save connection",
-          );
+        } catch {
+          return;
         }
+
+        toast.success("GitHub connection saved");
+        onClose();
       }}
     />
   );

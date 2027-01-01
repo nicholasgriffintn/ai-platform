@@ -1,10 +1,12 @@
 import {
+  listSchema,
+  authoredSkillListSchema,
+  deletedResponseSchema,
+  authoredSkillRevisionListSchema,
   authoredSkillDocumentSchema,
   authoredSkillDraftInputSchema,
-  authoredSkillHistoryResponseSchema,
   authoredSkillImportInputSchema,
   authoredSkillInputSchema,
-  authoredSkillListResponseSchema,
   authoredSkillPromotionInputSchema,
   authoredSkillRollbackInputSchema,
   authoredSkillVersionedDocumentSchema,
@@ -55,6 +57,7 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       summary: "List skills available to your own conversations",
       description:
         "Every skill with whether it is ready for this user's own conversations. Project skills are managed through project capabilities.",
+      responses: { 200: { description: "Skills", schema: listSchema(skillAvailabilitySchema) } },
       handler: async ({ serviceContext, user }) =>
         listPageOf(
           await getPersonalSkillAvailability(serviceContext, user.id),
@@ -90,7 +93,7 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       description: "Personal authored skills, or a project's skills when project_id is set.",
       querySchema: projectScopeQuerySchema,
       responses: {
-        200: { description: "Authored skills", schema: authoredSkillListResponseSchema },
+        200: { description: "Authored skills", schema: authoredSkillListSchema },
       },
       handler: async ({ query, serviceContext, user }) =>
         listPageOf(
@@ -169,6 +172,7 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       summary: "Delete an authored skill",
       paramSchema: documentParamsSchema,
       querySchema: projectScopeQuerySchema,
+      responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: ({ params, query, serviceContext, user }) =>
         deleteScopedSkill(
           { context: serviceContext, user, projectId: query.project_id },
@@ -182,7 +186,7 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       paramSchema: documentParamsSchema,
       querySchema: projectScopeQuerySchema,
       responses: {
-        200: { description: "Revision history", schema: authoredSkillHistoryResponseSchema },
+        200: { description: "Revision history", schema: authoredSkillRevisionListSchema },
       },
       handler: async ({ params, query, serviceContext, user }) => {
         const history = await getScopedSkillHistory(
@@ -218,6 +222,9 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       paramSchema: documentParamsSchema,
       querySchema: projectScopeQuerySchema,
       bodySchema: authoredSkillDraftInputSchema,
+      responses: {
+        200: { description: "The skill", schema: authoredSkillVersionedDocumentSchema },
+      },
       handler: ({ body, params, query, serviceContext, user }) =>
         saveScopedSkillDraft(
           { context: serviceContext, user, projectId: query.project_id },
@@ -231,6 +238,9 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       paramSchema: documentParamsSchema,
       querySchema: projectScopeQuerySchema,
       bodySchema: authoredSkillPromotionInputSchema,
+      responses: {
+        200: { description: "The skill", schema: authoredSkillVersionedDocumentSchema },
+      },
       handler: ({ body, params, query, serviceContext, user }) =>
         promoteScopedSkillDraft(
           { context: serviceContext, user, projectId: query.project_id },
@@ -244,6 +254,9 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       paramSchema: documentParamsSchema,
       querySchema: projectScopeQuerySchema,
       bodySchema: authoredSkillRollbackInputSchema,
+      responses: {
+        200: { description: "The skill", schema: authoredSkillVersionedDocumentSchema },
+      },
       handler: ({ body, params, query, serviceContext, user }) =>
         rollbackScopedSkill(
           { context: serviceContext, user, projectId: query.project_id },

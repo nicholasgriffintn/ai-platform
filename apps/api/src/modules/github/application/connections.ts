@@ -5,8 +5,8 @@ import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { getGitHubAppInstallationToken } from "~/infrastructure/github";
 import { githubApiRequest } from "~/infrastructure/github/api-client";
-import type { ProviderConnectionRecord } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
 import { ProviderConnectionRepository } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
+import type { ProviderConnectionRecord } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
 
 import {
   decryptGitHubConnectionPayload,
@@ -211,7 +211,7 @@ export async function listGitHubAppConnectionsForUser(
       repositories: parsed.data.repositories ?? [],
       hasWebhookSecret: Boolean(parsed.connection.webhookSecret),
       createdAt: record.created_at,
-      updatedAt: record.updated_at,
+      updatedAt: record.updated_at ?? record.created_at,
     });
   }
 

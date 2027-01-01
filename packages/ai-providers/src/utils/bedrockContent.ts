@@ -1,3 +1,4 @@
+import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ChatCompletionParameters, Message, MessageContent } from "../types/index.js";
@@ -7,22 +8,32 @@ export type BedrockContentBlock =
   | { image: { format: string; source: Record<string, any> } }
   | { video: { format: string; source: Record<string, any> } }
   | { audio: { format: string; source: Record<string, any> } }
-  | { document: { format: string; source: Record<string, any> } };
+  | { document: { format: string; source: Record<string, any> } }
+  | { reasoningContent: unknown }
+  | { toolUse: Record<string, unknown> }
+  | { toolResult: Record<string, unknown> };
+
+interface BedrockMessageOptions {
+  includeReasoning?: boolean;
+  includeTools?: boolean;
+}
 
 type MediaKind = "image" | "audio" | "video" | "document";
 
 export function formatBedrockMessages(
   params: ChatCompletionParameters,
+  options: BedrockMessageOptions = {},
 ): { role: Message["role"]; content: BedrockContentBlock[] }[] {
   return (params.messages ?? []).map((message) => ({
     role: message.role,
-    content: formatBedrockContentBlocks(message, params),
+    content: formatBedrockContentBlocks(message, params, options),
   }));
 }
 
 function formatBedrockContentBlocks(
   message: Message,
   params: ChatCompletionParameters,
+  options: BedrockMessageOptions,
 ): BedrockContentBlock[] {
   const { content } = message;
 
@@ -34,15 +45,47 @@ function formatBedrockContentBlocks(
     return [{ text: "" }];
   }
 
-  const blocks = content
-    .map((item) => toBedrockContentBlock(item, params))
-    .filter((item): item is BedrockContentBlock => item !== null);
+  const blocks = content.flatMap(
+    (item) => toNativeBlocks(item, params, options) ?? toBedrockContentBlock(item, params) ?? [],
+  );
 
   if (blocks.length === 0) {
     return [{ text: "" }];
   }
 
   return blocks;
+}
+
+function toNativeBlocks(
+  item: unknown,
+  params: ChatCompletionParameters,
+  { includeReasoning = false, includeTools = false }: BedrockMessageOptions,
+): BedrockContentBlock[] | null {
+  if (!isRecord(item)) {
+    return null;
+  }
+
+  if ("reasoningContent" in item) {
+    return includeReasoning ? [{ reasoningContent: item.reasoningContent }] : [];
+  }
+
+  if (isRecord(item.toolUse)) {
+    const { name, input } = item.toolUse;
+
+    return includeTools
+      ? [{ toolUse: item.toolUse }]
+      : [{ text: `[Tool Call: ${String(name)}] ${JSON.stringify(input)}` }];
+  }
+
+  if (isRecord(item.toolResult) && Array.isArray(item.toolResult.content)) {
+    const content = item.toolResult.content.flatMap(
+      (part) => toBedrockContentBlock(part, params) ?? [],
+    );
+
+    return includeTools ? [{ toolResult: { ...item.toolResult, content } }] : content;
+  }
+
+  return null;
 }
 
 function toBedrockContentBlock(

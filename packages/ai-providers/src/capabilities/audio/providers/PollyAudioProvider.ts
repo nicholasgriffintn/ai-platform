@@ -1,4 +1,5 @@
 import { SPEECH_PROVIDER_VOICES } from "@ngriffin_uk/polychat-schemas";
+import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { PollyProvider } from "../../chat/providers/polly.js";
 import { BaseAudioProvider } from "../base.js";
@@ -49,10 +50,12 @@ export class PollyAudioProvider extends BaseAudioProvider implements AudioProvid
       };
     }
 
-    const key = response as string;
+    if (typeof response !== "string") {
+      throw new AssistantError("Polly returned an unexpected payload", ErrorType.PROVIDER_ERROR);
+    }
 
     return {
-      key,
+      key: response,
       metadata: {
         voice: request.voice ?? SPEECH_PROVIDER_VOICES.polly.roles.narrator,
         engine: "amazon-polly",

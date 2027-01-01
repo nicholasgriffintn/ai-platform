@@ -130,8 +130,10 @@ export function matchInstalledRecipe({
   }
 
   if (isGenericTrigger(queryTokens)) {
-    if (installedRecipes.length === 1) {
-      const [{ recipe, installation }] = installedRecipes;
+    const [onlyInstalled, ...otherInstalled] = installedRecipes;
+
+    if (onlyInstalled && otherInstalled.length === 0) {
+      const { recipe, installation } = onlyInstalled;
 
       return {
         status: "matched",

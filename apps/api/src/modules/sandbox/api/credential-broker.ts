@@ -23,6 +23,7 @@ export function registerSandboxCredentialBrokerRoutes(app: Hono<{ Bindings: IEnv
   addRoute(app, "get", `${SANDBOX_CREDENTIAL_BROKER_PATH_PREFIX}/:runId/git/info/refs`, {
     tags: [INTERNAL_ROUTE_TAG],
     paramSchema: sandboxBrokerParamsSchema,
+    responses: { 200: { description: "Git references", mediaTypes: ["*/*"] } },
     handler: ({ raw, params, serviceContext }) =>
       proxySandboxGitInfoRefs({
         context: serviceContext,
@@ -34,6 +35,7 @@ export function registerSandboxCredentialBrokerRoutes(app: Hono<{ Bindings: IEnv
   addRoute(app, "post", `${SANDBOX_CREDENTIAL_BROKER_PATH_PREFIX}/:runId/git/:operation`, {
     tags: [INTERNAL_ROUTE_TAG],
     paramSchema: sandboxBrokerGitOperationParamsSchema,
+    responses: { 200: { description: "Git response", mediaTypes: ["*/*"] } },
     handler: ({ raw, params, serviceContext }) =>
       proxySandboxGitOperation({
         context: serviceContext,
@@ -45,6 +47,7 @@ export function registerSandboxCredentialBrokerRoutes(app: Hono<{ Bindings: IEnv
   addRoute(app, "get", `${SANDBOX_CREDENTIAL_BROKER_PATH_PREFIX}/:runId/github/repository`, {
     tags: [INTERNAL_ROUTE_TAG],
     paramSchema: sandboxBrokerParamsSchema,
+    responses: { 200: { description: "The repository", mediaTypes: ["*/*"] } },
     handler: ({ raw, params, serviceContext }) =>
       proxySandboxRepository({
         context: serviceContext,
@@ -56,6 +59,7 @@ export function registerSandboxCredentialBrokerRoutes(app: Hono<{ Bindings: IEnv
   addRoute(app, "get", `${SANDBOX_CREDENTIAL_BROKER_PATH_PREFIX}/:runId/github/branches/:branch`, {
     tags: [INTERNAL_ROUTE_TAG],
     paramSchema: sandboxBrokerBranchParamsSchema,
+    responses: { 200: { description: "The branch", mediaTypes: ["*/*"] } },
     handler: ({ raw, params, serviceContext }) =>
       proxySandboxBranch({
         context: serviceContext,
@@ -68,6 +72,7 @@ export function registerSandboxCredentialBrokerRoutes(app: Hono<{ Bindings: IEnv
     tags: [INTERNAL_ROUTE_TAG],
     paramSchema: sandboxBrokerParamsSchema,
     bodySchema: sandboxBrokerDeliveryBodySchema,
+    responses: { 200: { description: "The delivery", mediaTypes: ["*/*"] } },
     handler: ({ raw, params, body, serviceContext }) =>
       proxySandboxBranchDelivery({
         context: serviceContext,
@@ -81,6 +86,7 @@ export function registerSandboxCredentialBrokerRoutes(app: Hono<{ Bindings: IEnv
     tags: [INTERNAL_ROUTE_TAG],
     paramSchema: sandboxBrokerParamsSchema,
     querySchema: sandboxBrokerPullRequestQuerySchema,
+    responses: { 200: { description: "Pull requests", mediaTypes: ["*/*"] } },
     handler: ({ raw, params, query, serviceContext }) =>
       proxySandboxPullRequestList({
         context: serviceContext,
@@ -94,6 +100,7 @@ export function registerSandboxCredentialBrokerRoutes(app: Hono<{ Bindings: IEnv
     tags: [INTERNAL_ROUTE_TAG],
     paramSchema: sandboxBrokerParamsSchema,
     bodySchema: sandboxBrokerPullRequestBodySchema,
+    responses: { 200: { description: "The pull request", mediaTypes: ["*/*"] } },
     handler: ({ raw, params, body, serviceContext }) =>
       proxySandboxPullRequestCreate({
         context: serviceContext,

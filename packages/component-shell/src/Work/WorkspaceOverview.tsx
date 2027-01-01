@@ -15,10 +15,8 @@ import {
   useTaskAttention,
   useWorkInbox,
 } from "@ngriffin_uk/polychat-library-react";
-import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { toast } from "sonner";
 
 import { PageShell } from "../Shell/PageShell.js";
 import { CreateProjectDialog } from "./CreateProjectDialog.js";
@@ -68,13 +66,8 @@ export function WorkspaceOverview({ workspaceId }: { workspaceId: string }) {
   const view =
     requestedView === "auto" ? (needsYouCount > 0 ? "needs" : "projects") : requestedView;
   const canManage = canManageWorkspace(workspace);
-  const updateReceipt = async (id: string, action: "read" | "dismiss") => {
-    try {
-      await (action === "read" ? tasks.markRead([id]) : tasks.dismiss([id]));
-    } catch (receiptError) {
-      toast.error(getErrorMessage(receiptError, "Unable to update this notification."));
-    }
-  };
+  const updateReceipt = (id: string, action: "read" | "dismiss") =>
+    action === "read" ? tasks.markRead([id]) : tasks.dismiss([id]);
 
   return (
     <>
@@ -127,8 +120,8 @@ export function WorkspaceOverview({ workspaceId }: { workspaceId: string }) {
                   });
                 }
               }}
-              onRead={(item) => void updateReceipt(item.id, "read")}
-              onDismiss={(item) => void updateReceipt(item.id, "dismiss")}
+              onRead={(item) => updateReceipt(item.id, "read")}
+              onDismiss={(item) => updateReceipt(item.id, "dismiss")}
             />
           ) : (
             <WorkspaceProjectsSection

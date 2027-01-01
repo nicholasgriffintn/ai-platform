@@ -2,6 +2,7 @@ import { Button, cn } from "@ngriffin_uk/polychat-component-ui";
 import {
   getFilesPath,
   useAddOutputToCollection,
+  useMutationAction,
   useOutputMutations,
   useSources,
 } from "@ngriffin_uk/polychat-library-react";
@@ -14,7 +15,7 @@ import {
   type SourceCollection,
   type SourceSummary,
 } from "@ngriffin_uk/polychat-schemas";
-import { formatCsv, getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
+import { formatCsv } from "@ngriffin_uk/polychat-utility-core";
 import { downloadTextFile } from "@ngriffin_uk/polychat-utility-react";
 import { Download, Table2 } from "lucide-react";
 import { useNavigate } from "react-router";
@@ -46,6 +47,7 @@ export function FolderLedger({
   const { data: files = [] } = useSources({ projectId, collectionId: folder.id });
   const outputs = useOutputMutations();
   const addToFolder = useAddOutputToCollection();
+  const { attempt } = useMutationAction();
   const form = READING_FORMS[folder.readAs];
   const entries = files
     .filter((file) => file.kind !== "memory" && file.kind !== "podcast")
@@ -62,8 +64,8 @@ export function FolderLedger({
     (count, { answers }) => count + readRows(form, answers).filter((row) => row.needsLook).length,
     0,
   );
-  const saveSheet = async () => {
-    try {
+  const saveSheet = () =>
+    attempt("The sheet didn't save", async () => {
       const sheet = await outputs.create.mutateAsync({
         projectId: projectId ?? null,
         capabilityId: SHEET_CAPABILITY_ID,
@@ -76,10 +78,7 @@ export function FolderLedger({
       await addToFolder.mutateAsync({ collectionId: folder.id, outputId: sheet.id });
       toast.success("Saved as a sheet in this folder");
       void navigate(getFilesPath(basePath, "made", encodeURIComponent(sheet.id)));
-    } catch (error) {
-      toast.error(getErrorMessage(error, "The sheet didn't save"));
-    }
-  };
+    });
 
   if (entries.length === 0) {
     return null;

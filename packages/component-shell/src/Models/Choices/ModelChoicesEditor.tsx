@@ -1,5 +1,9 @@
 import { EmptyState, Skeleton } from "@ngriffin_uk/polychat-component-ui";
-import { useModelChoices, useUpdateModelChoices } from "@ngriffin_uk/polychat-library-react";
+import {
+  useModelChoices,
+  useMutationAction,
+  useUpdateModelChoices,
+} from "@ngriffin_uk/polychat-library-react";
 import {
   SYSTEM_MODEL_LINEUP,
   SYSTEM_MODEL_ROLE_GROUPS,
@@ -69,6 +73,7 @@ function OutdatedNotice({ notes }: { notes: string[] }) {
 export function ModelChoicesEditor({ workspaceId }: ModelChoicesEditorProps) {
   const { data, isLoading, error } = useModelChoices(workspaceId);
   const update = useUpdateModelChoices(workspaceId);
+  const { attempt } = useMutationAction();
 
   if (isLoading) {
     return (
@@ -110,12 +115,12 @@ export function ModelChoicesEditor({ workspaceId }: ModelChoicesEditorProps) {
           providers={listProviders(data)}
           applying={update.isPending}
           onApply={(choices) =>
-            update.mutateAsync({ choices }).then(
-              () => toast.success("Choices applied"),
-              (mutationError: Error) =>
-                toast.error("Couldn't apply those choices", {
-                  description: mutationError.message,
-                }),
+            attempt(
+              ({ message }) => ({
+                message: "Couldn't apply those choices",
+                description: message,
+              }),
+              () => update.mutateAsync({ choices }).then(() => toast.success("Choices applied")),
             )
           }
         />
@@ -153,14 +158,12 @@ export function ModelChoicesEditor({ workspaceId }: ModelChoicesEditorProps) {
                           update.isPending && update.variables?.choices[definition.id] !== undefined
                         }
                         onChange={(choices) =>
-                          update.mutate(
-                            { choices: { [definition.id]: choices } },
-                            {
-                              onError: (mutationError) =>
-                                toast.error("Couldn't save that choice", {
-                                  description: mutationError.message,
-                                }),
-                            },
+                          void attempt(
+                            ({ message }) => ({
+                              message: "Couldn't save that choice",
+                              description: message,
+                            }),
+                            () => update.mutateAsync({ choices: { [definition.id]: choices } }),
                           )
                         }
                       />,

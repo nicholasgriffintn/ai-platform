@@ -5,7 +5,7 @@ import type { AudioResponseFormat } from "./formats.js";
 export interface AudioSynthesisRequest {
   input: string;
   env: ProviderEnv;
-  user: ProviderUser;
+  user?: ProviderUser;
   slug?: string;
   storage?: ProviderStorage;
   store?: boolean;
@@ -20,7 +20,7 @@ export interface AudioSynthesisRequest {
 
 export interface AudioVoiceCreateRequest {
   env: ProviderEnv;
-  user: ProviderUser;
+  user?: ProviderUser;
   name: string;
   sample: Blob;
   sampleFilename: string;
@@ -28,7 +28,7 @@ export interface AudioVoiceCreateRequest {
 
 export interface AudioVoiceDeleteRequest {
   env: ProviderEnv;
-  user: ProviderUser;
+  user?: ProviderUser;
   voiceId: string;
 }
 

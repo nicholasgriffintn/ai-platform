@@ -30,7 +30,7 @@ pub enum StreamChunk {
 
 pub fn chat_path(endpoint: &DesktopEndpoint) -> &'static str {
     match endpoint.vendor.as_str() {
-        "lmstudio" | "llamacpp" => "/v1/chat/completions",
+        "lmstudio" | "llamacpp" | "atomic-chat" => "/v1/chat/completions",
         _ => "/api/chat",
     }
 }
@@ -43,7 +43,7 @@ pub fn chat_body(endpoint: &DesktopEndpoint, request: &ModelRunRequest) -> Value
         .collect();
 
     match endpoint.vendor.as_str() {
-        "lmstudio" | "llamacpp" => {
+        "lmstudio" | "llamacpp" | "atomic-chat" => {
             let mut body = json!({
                 "model": request.native_model_id,
                 "messages": messages,
@@ -74,7 +74,7 @@ pub fn chat_body(endpoint: &DesktopEndpoint, request: &ModelRunRequest) -> Value
 
 pub fn parse_stream_line(endpoint: &DesktopEndpoint, line: &str) -> StreamChunk {
     match endpoint.vendor.as_str() {
-        "lmstudio" | "llamacpp" => parse_server_sent_line(line),
+        "lmstudio" | "llamacpp" | "atomic-chat" => parse_server_sent_line(line),
         _ => parse_newline_delimited_line(line),
     }
 }
@@ -247,12 +247,39 @@ mod tests {
     }
 
     #[test]
+    fn reads_atomic_chat_server_sent_deltas_and_the_terminator() {
+        let atomic_chat = endpoint("atomic-chat");
+
+        assert_eq!(
+            parse_stream_line(
+                &atomic_chat,
+                r#"data: {"choices":[{"delta":{"content":"Hel"}}]}"#
+            ),
+            StreamChunk::Text("Hel".to_string())
+        );
+        assert_eq!(
+            parse_stream_line(&atomic_chat, "data: [DONE]"),
+            StreamChunk::Done
+        );
+        assert_eq!(
+            parse_stream_line(&atomic_chat, r#"data: {"choices":[{"delta":{}}]}"#),
+            StreamChunk::Ignored
+        );
+        assert_eq!(
+            parse_stream_line(&atomic_chat, ": keep-alive"),
+            StreamChunk::Ignored
+        );
+    }
+
+    #[test]
     fn asks_each_vendor_at_its_own_path_with_its_own_output_limit() {
         let ollama = endpoint("ollama");
         let lmstudio = endpoint("lmstudio");
+        let atomic_chat = endpoint("atomic-chat");
 
         assert_eq!(chat_path(&ollama), "/api/chat");
         assert_eq!(chat_path(&lmstudio), "/v1/chat/completions");
+        assert_eq!(chat_path(&atomic_chat), "/v1/chat/completions");
 
         let ollama_body = chat_body(&ollama, &request());
         assert_eq!(ollama_body["stream"], json!(true));
@@ -261,6 +288,10 @@ mod tests {
         let lmstudio_body = chat_body(&lmstudio, &request());
         assert_eq!(lmstudio_body["max_tokens"], json!(256));
         assert_eq!(lmstudio_body["messages"][0]["content"], json!("hello"));
+
+        let atomic_chat_body = chat_body(&atomic_chat, &request());
+        assert_eq!(atomic_chat_body["max_tokens"], json!(256));
+        assert_eq!(atomic_chat_body["messages"][0]["content"], json!("hello"));
     }
 
     #[test]
@@ -272,6 +303,9 @@ mod tests {
             .get("options")
             .is_none());
         assert!(chat_body(&endpoint("lmstudio"), &unbounded)
+            .get("max_tokens")
+            .is_none());
+        assert!(chat_body(&endpoint("atomic-chat"), &unbounded)
             .get("max_tokens")
             .is_none());
     }

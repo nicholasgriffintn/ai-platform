@@ -15,7 +15,7 @@ import {
 import { canBatchModelRoute, type EvalSuite } from "@ngriffin_uk/polychat-schemas";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { CreateSuiteDialog } from "../flows/CreateSuiteDialog.js";
 import { GraderDialog } from "../flows/GraderDialog.js";
 import { useModelsScope } from "../ModelsScope.js";
@@ -72,7 +72,8 @@ function GradersSection({ onCreate }: { onCreate: () => void }) {
                     size="xs"
                     variant="outline"
                     onClick={() =>
-                      void runWithToast("Grader deleted", () =>
+                      void toastOnSuccess(
+                        "Grader deleted",
                         mutations.deleteGrader.mutateAsync(grader.id),
                       )
                     }
@@ -182,7 +183,8 @@ function SuiteRunner({
             variant="primary"
             disabled={selectedRouteIds.length === 0 || mutations.startEvalRuns.isPending}
             onClick={() =>
-              void runWithToast(`Queued ${selectedRouteIds.length} run(s)`, () =>
+              void toastOnSuccess(
+                `Queued ${selectedRouteIds.length} run(s)`,
                 mutations.startEvalRuns.mutateAsync({
                   suiteId: suite.id,
                   routeIds: selectedRouteIds,

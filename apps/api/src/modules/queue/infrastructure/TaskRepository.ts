@@ -4,7 +4,7 @@ import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
-import type { Task, TaskExecution } from "~/infrastructure/database/schema";
+import type { Task } from "~/infrastructure/database/schema";
 import { publishUserEvent } from "~/modules/sync/application/conversation-events";
 import type { IEnv } from "~/types";
 
@@ -96,6 +96,7 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
         metadata: params.metadata ? JSON.stringify(params.metadata) : null,
         created_by: params.created_by,
         status: params.status ?? "pending",
+        workflow_instance_id: params.status === "suspended" ? null : generateId(),
         attempts: 0,
         max_attempts: 3,
       },
@@ -123,8 +124,9 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     const [inserted] = await this.runQuery<Task>(
       `INSERT OR IGNORE INTO tasks (
 				id, task_type, user_id, project_id, task_data, schedule_type, scheduled_at,
-				cron_expression, priority, metadata, created_by, status, attempts, max_attempts
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 3)
+				cron_expression, priority, metadata, created_by, workflow_instance_id, status, attempts,
+				max_attempts
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 3)
 			RETURNING *`,
       [
         params.id,
@@ -138,6 +140,7 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
         params.priority ?? 5,
         params.metadata ? JSON.stringify(params.metadata) : null,
         params.created_by,
+        generateId(),
       ],
     );
 
@@ -219,22 +222,6 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
        LIMIT ?`,
       [...params.statuses, params.taskType ?? null, params.taskType ?? null, params.limit],
     );
-  }
-
-  public async resetTaskForRetry(taskId: string): Promise<Task | null> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'pending', attempts = 0, error_message = NULL, completed_at = NULL,
-           execution_owner_token = NULL, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND status IN ('failed', 'cancelled')
-       RETURNING *`,
-      [taskId],
-      true,
-    );
-
-    this.announce(task);
-
-    return task ? this.parseTask(task) : null;
   }
 
   public async getPendingTasks(limit: number, updatedBefore: Date): Promise<Task[]> {
@@ -358,7 +345,8 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
   }): Promise<Task | null> {
     const task = await this.runQuery<Task>(
       `UPDATE tasks
-       SET status = 'pending', updated_at = CURRENT_TIMESTAMP
+       SET status = 'pending', workflow_instance_id = ?, attempts = 0,
+           updated_at = CURRENT_TIMESTAMP
        WHERE id = (
          SELECT id FROM tasks
          WHERE task_type = ? AND status = 'suspended'
@@ -372,7 +360,13 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
            AND json_extract(task_data, '$.conversationId') = ?
        )
        RETURNING *`,
-      [params.taskType, params.conversationId, params.taskType, params.conversationId],
+      [
+        generateId(),
+        params.taskType,
+        params.conversationId,
+        params.taskType,
+        params.conversationId,
+      ],
       true,
     );
 
@@ -381,27 +375,84 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     return task ? this.parseTask(task) : null;
   }
 
-  public async claimTaskForExecution(
-    taskId: string,
-    options: { ownerToken: string; instanceId: string },
-  ): Promise<Task | null> {
-    const instancePrefix = `${options.instanceId}:`;
+  public async assignWorkflowInstance(taskId: string): Promise<Task | null> {
     const task = await this.runQuery<Task>(
       `UPDATE tasks
-       SET status = 'running',
-           last_attempted_at = ?,
-           execution_owner_token = ?
-       WHERE id = ?
-         AND (
-           status IN ('pending', 'queued')
-           OR (status = 'running' AND substr(execution_owner_token, 1, length(?)) = ?)
-         )
+       SET workflow_instance_id = COALESCE(workflow_instance_id, ?)
+       WHERE id = ? AND status = 'pending'
        RETURNING *`,
-      [new Date().toISOString(), options.ownerToken, taskId, instancePrefix, instancePrefix],
+      [generateId(), taskId],
       true,
     );
 
     return task ? this.parseTask(task) : null;
+  }
+
+  public async markTaskQueued(taskId: string, instanceId: string): Promise<void> {
+    const task = await this.runQuery<Task>(
+      `UPDATE tasks
+       SET status = 'queued', updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND workflow_instance_id = ? AND status = 'pending'
+       RETURNING *`,
+      [taskId, instanceId],
+      true,
+    );
+
+    this.announce(task);
+  }
+
+  public async reopenTask(
+    taskId: string,
+    fromStatuses: readonly TaskStatus[],
+  ): Promise<Task | null> {
+    const task = await this.runQuery<Task>(
+      `UPDATE tasks
+       SET status = 'pending', workflow_instance_id = ?, execution_owner_token = NULL,
+           attempts = 0, error_message = NULL, completed_at = NULL, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND status IN (${fromStatuses.map(() => "?").join(", ")})
+       RETURNING *`,
+      [generateId(), taskId, ...fromStatuses],
+      true,
+    );
+
+    this.announce(task);
+
+    return task ? this.parseTask(task) : null;
+  }
+
+  public async beginAttempt(params: {
+    taskId: string;
+    instanceId: string;
+    ownerToken: string;
+  }): Promise<Task | null> {
+    const task = await this.runQuery<Task>(
+      `UPDATE tasks
+       SET status = 'running', execution_owner_token = ?, attempts = attempts + 1,
+           last_attempted_at = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND workflow_instance_id = ? AND status IN ('pending', 'queued', 'running')
+       RETURNING *`,
+      [params.ownerToken, new Date().toISOString(), params.taskId, params.instanceId],
+      true,
+    );
+
+    return task ? this.parseTask(task) : null;
+  }
+
+  public async takeOwnership(params: {
+    taskId: string;
+    instanceId: string;
+    ownerToken: string;
+  }): Promise<boolean> {
+    const row = await this.runQuery<{ id: string }>(
+      `UPDATE tasks
+       SET status = 'running', execution_owner_token = ?
+       WHERE id = ? AND workflow_instance_id = ? AND status IN ('pending', 'queued', 'running')
+       RETURNING id`,
+      [params.ownerToken, params.taskId, params.instanceId],
+      true,
+    );
+
+    return row !== null;
   }
 
   public async isTaskExecutionOwner(params: {
@@ -444,39 +495,6 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     return task ? this.parseTask(task) : null;
   }
 
-  public async claimTaskForDispatch(params: {
-    taskId: string;
-    instanceId: string;
-    expectedStatus: string;
-    expectedInstanceId: string | null;
-  }): Promise<boolean> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'queued', workflow_instance_id = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND status = ? AND workflow_instance_id IS ?
-       RETURNING *`,
-      [params.instanceId, params.taskId, params.expectedStatus, params.expectedInstanceId],
-      true,
-    );
-
-    this.announce(task);
-
-    return task !== null;
-  }
-
-  public async releaseDispatchClaim(taskId: string, instanceId: string): Promise<void> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'pending', workflow_instance_id = NULL, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND workflow_instance_id = ? AND status = 'queued'
-       RETURNING *`,
-      [taskId, instanceId],
-      true,
-    );
-
-    this.announce(task);
-  }
-
   public async cancelOpenTask(taskId: string): Promise<Task | null> {
     const task = await this.runQuery<Task>(
       `UPDATE tasks
@@ -501,7 +519,7 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
       `UPDATE tasks
        SET status = 'failed', execution_owner_token = NULL, error_message = ?, completed_at = ?,
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND workflow_instance_id = ? AND status IN ('queued', 'running')
+       WHERE id = ? AND workflow_instance_id = ? AND status IN ('pending', 'queued', 'running')
        RETURNING *`,
       [errorMessage, new Date().toISOString(), taskId, instanceId],
       true,
@@ -510,20 +528,6 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     this.announce(task);
 
     return task !== null;
-  }
-
-  public async failOpenTask(taskId: string, errorMessage: string): Promise<void> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'failed', execution_owner_token = NULL, error_message = ?, completed_at = ?,
-           updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND status IN ('pending', 'queued', 'running')
-       RETURNING *`,
-      [errorMessage, new Date().toISOString(), taskId],
-      true,
-    );
-
-    this.announce(task);
   }
 
   public async listOpenWorkflowTasksUpdatedBefore(cutoff: Date): Promise<Task[]> {
@@ -554,57 +558,6 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     return result.map((task) => this.parseTask(task));
   }
 
-  public async requeueErroredWorkflowTask(taskId: string, instanceId: string): Promise<boolean> {
-    const task = await this.runQuery<Task>(
-      `UPDATE tasks
-       SET status = 'pending', attempts = attempts + 1, execution_owner_token = NULL,
-           workflow_instance_id = NULL, updated_at = CURRENT_TIMESTAMP
-       WHERE id = ? AND workflow_instance_id = ? AND status IN ('queued', 'running')
-         AND attempts + 1 < max_attempts
-       RETURNING *`,
-      [taskId, instanceId],
-      true,
-    );
-
-    this.announce(task);
-
-    return task !== null;
-  }
-
-  public async findRunningExecutionStep(taskId: string): Promise<string | null> {
-    const row = await this.runQuery<{ step: string | null }>(
-      `SELECT step FROM task_executions
-       WHERE task_id = ? AND status = 'running'
-       ORDER BY started_at DESC
-       LIMIT 1`,
-      [taskId],
-      true,
-    );
-
-    return row?.step ?? null;
-  }
-
-  public async failRunningTaskExecutions(taskId: string, reason: string): Promise<void> {
-    await this.executeRun(
-      `UPDATE task_executions
-       SET status = 'failed',
-           completed_at = ?,
-           error_message = ?
-       WHERE task_id = ? AND status = 'running'`,
-      [new Date().toISOString(), reason, taskId],
-    );
-  }
-
-  public async deleteTask(taskId: string): Promise<boolean> {
-    const task = await this.getTaskById(taskId);
-    const { query, values } = this.buildDeleteQuery("tasks", { id: taskId });
-
-    await this.executeRun(query, values);
-    this.announce(task);
-
-    return true;
-  }
-
   public async deleteSettledTasksBefore(cutoff: Date, limit: number): Promise<number> {
     const selection = `SELECT id FROM tasks
        WHERE status IN ('completed', 'cancelled')
@@ -623,83 +576,5 @@ export class TaskRepository extends BaseRepository<Pick<IEnv, "DB">> {
     recordD1ResultMeta(tasksDeleted?.meta);
 
     return tasksDeleted?.meta?.changes ?? 0;
-  }
-
-  public async createTaskExecution(taskId: string, step: string): Promise<TaskExecution | null> {
-    const insert = this.buildInsertQuery(
-      "task_executions",
-      {
-        id: generateId(),
-        task_id: taskId,
-        status: "running",
-        step,
-        started_at: new Date().toISOString(),
-        completed_at: null,
-        execution_time_ms: null,
-        error_message: null,
-        result_data: null,
-      },
-      { jsonFields: ["result_data"], returning: "*" },
-    );
-
-    if (!insert) {
-      return null;
-    }
-
-    return this.runQuery<TaskExecution>(insert.query, insert.values, true);
-  }
-
-  public async updateTaskExecution(
-    executionId: string,
-    status: "running" | "completed" | "failed",
-    executionTimeMs?: number,
-    errorMessage?: string,
-    resultData?: Record<string, any>,
-  ): Promise<TaskExecution | null> {
-    const now = new Date().toISOString();
-
-    const updates = {
-      status,
-      completed_at: now,
-      execution_time_ms: executionTimeMs ?? null,
-      error_message: errorMessage ?? null,
-      result_data: resultData ? JSON.stringify(resultData) : null,
-    };
-
-    const fieldsToUpdate = Object.keys(updates);
-
-    const update = this.buildUpdateQuery(
-      "task_executions",
-      updates,
-      fieldsToUpdate,
-      "id = ?",
-      [executionId],
-      { jsonFields: ["result_data"], returning: "*" },
-    );
-
-    if (!update) {
-      return null;
-    }
-
-    return this.runQuery<TaskExecution>(update.query, update.values, true);
-  }
-
-  public async getTaskExecutions(taskId: string): Promise<TaskExecution[]> {
-    const { query, values } = this.buildSelectQuery(
-      "task_executions",
-      { task_id: taskId },
-      { orderBy: "created_at DESC" },
-    );
-    const result = await this.runQuery<TaskExecution>(query, values);
-
-    return result || [];
-  }
-
-  public async getTaskExecutionById(executionId: string): Promise<TaskExecution | null> {
-    const { query, values } = this.buildSelectQuery("task_executions", {
-      id: executionId,
-    });
-
-    return this.runQuery<TaskExecution>(query, values, true);
   }
 }

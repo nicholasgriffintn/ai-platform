@@ -23,7 +23,7 @@ import { QUANTISATIONS } from "@ngriffin_uk/polychat-schemas";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 
-import { runWithToast } from "../../../utils/toast-action.js";
+import { toastOnSuccess } from "../../../utils/toast-action.js";
 import { useModelsScope } from "../ModelsScope.js";
 import {
   createDeploymentRequest,
@@ -63,12 +63,12 @@ export function DeployDialog({
       return;
     }
 
-    const result = await runWithToast(
+    const result = await toastOnSuccess(
       (started) =>
         started.deployment
           ? "Deployment requested. Promote its route to an alias once healthy and approved."
           : "Spend request filed for approval",
-      () => mutations.createDeployment.mutateAsync(request),
+      mutations.createDeployment.mutateAsync(request),
     );
 
     if (result) {

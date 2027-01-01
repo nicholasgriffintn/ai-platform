@@ -60,11 +60,13 @@ export async function getAccessibleRealtimeModel({
       config.provider === provider && matchesRequestedModel(model, modelId, config),
   );
 
-  if (matchingEntries.length !== 1) {
+  const [match, ...otherMatches] = matchingEntries;
+
+  if (!match || otherMatches.length > 0) {
     return undefined;
   }
 
-  const [id, config] = matchingEntries[0];
+  const [id, config] = match;
 
   return {
     id,

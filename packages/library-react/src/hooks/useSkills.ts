@@ -18,7 +18,7 @@ import type {
   SkillAvailabilityResponse,
   TeachingSkillDraftInput,
 } from "@ngriffin_uk/polychat-schemas";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { capabilityCatalogQueryKey } from "../hooks/useCapabilityCatalog.js";
 import { projectQueryKey } from "../hooks/useWorkspaces.js";
@@ -31,33 +31,22 @@ export const authoredSkillQueryKey = (skillId: string, projectId?: string) =>
 export const authoredSkillHistoryQueryKey = (skillId: string, projectId?: string) =>
   ["authoredSkillHistory", projectId ?? "personal", skillId] as const;
 
-function useInvalidateSkillScope(projectId?: string) {
-  const queryClient = useQueryClient();
+const skillScopeKeys = (projectId?: string) => [
+  capabilityCatalogQueryKey(projectId),
+  projectId ? projectQueryKey(projectId) : PERSONAL_SKILLS_QUERY_KEY,
+];
 
-  return async () => {
-    const invalidations = [
-      queryClient.invalidateQueries({ queryKey: capabilityCatalogQueryKey(projectId) }),
-    ];
-
-    if (projectId) {
-      invalidations.push(queryClient.invalidateQueries({ queryKey: projectQueryKey(projectId) }));
-    } else {
-      invalidations.push(queryClient.invalidateQueries({ queryKey: PERSONAL_SKILLS_QUERY_KEY }));
-    }
-
-    await Promise.all(invalidations);
-  };
-}
+export const personalSkillsQueryOptions = () =>
+  queryOptions({
+    queryKey: PERSONAL_SKILLS_QUERY_KEY,
+    queryFn: fetchPersonalSkills,
+    staleTime: 1000 * 60 * 5,
+  });
 
 export function usePersonalSkills(enabled = true) {
   const queryClient = useQueryClient();
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
-  const query = useQuery({
-    queryKey: PERSONAL_SKILLS_QUERY_KEY,
-    queryFn: fetchPersonalSkills,
-    staleTime: 1000 * 60 * 5,
-    enabled: enabled && isAuthenticated,
-  });
+  const query = useQuery({ ...personalSkillsQueryOptions(), enabled: enabled && isAuthenticated });
   const setEnabled = useMutation({
     mutationFn: ({ skillId, enabled: nextEnabled }: { skillId: string; enabled: boolean }) =>
       setPersonalSkillEnabled(skillId, nextEnabled),
@@ -76,93 +65,94 @@ export function usePersonalSkills(enabled = true) {
 }
 
 export function useAddSkill(projectId?: string) {
-  const invalidateSkillScope = useInvalidateSkillScope(projectId);
-
   return useMutation({
     mutationFn: (content: string) => createSkill(content, projectId),
-    onSuccess: invalidateSkillScope,
+    meta: { invalidates: skillScopeKeys(projectId), awaitInvalidation: true },
   });
 }
 
 export function useCreateTeachingSkillDraft() {
-  const invalidateSkillScope = useInvalidateSkillScope();
-
   return useMutation({
     mutationFn: (input: TeachingSkillDraftInput) => createTeachingSkillDraft(input),
-    onSuccess: invalidateSkillScope,
+    meta: { invalidates: skillScopeKeys(), awaitInvalidation: true },
   });
 }
 
 export function useDeleteSkill(projectId?: string) {
-  const invalidateSkillScope = useInvalidateSkillScope(projectId);
-
   return useMutation({
     mutationFn: (skillId: string) => deleteSkill(skillId, projectId),
-    onSuccess: invalidateSkillScope,
+    meta: { invalidates: skillScopeKeys(projectId), awaitInvalidation: true },
   });
 }
+
+export const authoredSkillQueryOptions = (skillId: string, projectId?: string) =>
+  queryOptions({
+    queryKey: authoredSkillQueryKey(skillId, projectId),
+    queryFn: () => getSkill(skillId, projectId),
+    staleTime: 1000 * 30,
+  });
 
 export function useAuthoredSkill(skillId: string, projectId?: string) {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
 
   return useQuery({
-    queryKey: authoredSkillQueryKey(skillId, projectId),
-    queryFn: () => getSkill(skillId, projectId),
+    ...authoredSkillQueryOptions(skillId, projectId),
     enabled: isAuthenticated && Boolean(skillId),
-    staleTime: 1000 * 30,
   });
 }
+
+export const authoredSkillHistoryQueryOptions = (skillId: string, projectId?: string) =>
+  queryOptions({
+    queryKey: authoredSkillHistoryQueryKey(skillId, projectId),
+    queryFn: () => getSkillHistory(skillId, projectId),
+    staleTime: 1000 * 30,
+  });
 
 export function useAuthoredSkillHistory(skillId: string, projectId?: string) {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
 
   return useQuery({
-    queryKey: authoredSkillHistoryQueryKey(skillId, projectId),
-    queryFn: () => getSkillHistory(skillId, projectId),
+    ...authoredSkillHistoryQueryOptions(skillId, projectId),
     enabled: isAuthenticated && Boolean(skillId),
-    staleTime: 1000 * 30,
   });
 }
 
-function useInvalidateAuthoredSkill(skillId: string, projectId?: string) {
-  const queryClient = useQueryClient();
-  const invalidateSkillScope = useInvalidateSkillScope(projectId);
-
-  return async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: authoredSkillQueryKey(skillId, projectId) }),
-      queryClient.invalidateQueries({
-        queryKey: authoredSkillHistoryQueryKey(skillId, projectId),
-      }),
-      invalidateSkillScope(),
-    ]);
-  };
-}
+const authoredSkillChangeKeys = (skillId: string, projectId?: string) => [
+  authoredSkillQueryKey(skillId, projectId),
+  authoredSkillHistoryQueryKey(skillId, projectId),
+  ...skillScopeKeys(projectId),
+];
 
 export function useSaveSkillDraft(skillId: string, projectId?: string) {
-  const invalidate = useInvalidateAuthoredSkill(skillId, projectId);
-
   return useMutation({
     mutationFn: (input: AuthoredSkillDraftInput) => saveSkillDraft(skillId, input, projectId),
-    onSuccess: invalidate,
+    meta: {
+      errorToast: "Could not save the draft.",
+      invalidates: authoredSkillChangeKeys(skillId, projectId),
+      awaitInvalidation: true,
+    },
   });
 }
 
 export function usePromoteSkillDraft(skillId: string, projectId?: string) {
-  const invalidate = useInvalidateAuthoredSkill(skillId, projectId);
-
   return useMutation({
     mutationFn: (input: AuthoredSkillPromotionInput) =>
       promoteSkillDraft(skillId, input, projectId),
-    onSuccess: invalidate,
+    meta: {
+      errorToast: "Could not publish the revision.",
+      invalidates: authoredSkillChangeKeys(skillId, projectId),
+      awaitInvalidation: true,
+    },
   });
 }
 
 export function useRollbackSkill(skillId: string, projectId?: string) {
-  const invalidate = useInvalidateAuthoredSkill(skillId, projectId);
-
   return useMutation({
     mutationFn: (input: AuthoredSkillRollbackInput) => rollbackSkill(skillId, input, projectId),
-    onSuccess: invalidate,
+    meta: {
+      errorToast: "Could not restore the revision.",
+      invalidates: authoredSkillChangeKeys(skillId, projectId),
+      awaitInvalidation: true,
+    },
   });
 }

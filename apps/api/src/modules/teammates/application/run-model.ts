@@ -71,9 +71,11 @@ export async function resolveTeammateRunModel({
     reasoningEffort ??= selected.effort;
   }
 
-  const config = await findModelConfig(modelId, context.env, provider, context.user?.id);
+  const config = modelId
+    ? await findModelConfig(modelId, context.env, provider, context.user?.id)
+    : null;
 
-  if (!config) {
+  if (!modelId || !config) {
     throw new AssistantError("Invalid model", ErrorType.PARAMS_ERROR);
   }
 

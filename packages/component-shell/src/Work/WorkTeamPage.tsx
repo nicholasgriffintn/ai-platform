@@ -11,6 +11,7 @@ import {
   WorkTaskList,
 } from "@ngriffin_uk/polychat-component-workspaces";
 import {
+  useMutationAction,
   canManageWorkspace,
   getProjectTaskPath,
   useSetupActions,
@@ -105,8 +106,6 @@ export function WorkTeamPage({ workspaceId }: { workspaceId: string }) {
                 onClick={() =>
                   setup.start.mutate(undefined, {
                     onSuccess: () => void navigate(`/work/${workspaceId}/setup`),
-                    onError: (error) =>
-                      toast.error(getErrorMessage(error, "The lead could not be hired")),
                   })
                 }
               >
@@ -161,10 +160,6 @@ export function WorkTeamPage({ workspaceId }: { workspaceId: string }) {
           saveTemplate
             .mutateAsync(input)
             .then(() => toast.success("Saved. New workspaces can start from it."))
-            .catch((error: unknown) => {
-              toast.error(getErrorMessage(error, "The template could not be saved"));
-              throw error;
-            })
         }
       />
       <ProposeHireDialog
@@ -198,7 +193,10 @@ export function WorkTeammatePage({
   const tasks = useWorkspaceTasks(workspaceId, teammateId);
   const rails = useWorkRails(workspaceId);
   const actions = useTeamActions(workspaceId);
-  const updateOrganisation = useUpdateWorkspaceOrganisation(workspaceId);
+  const updateOrganisation = useUpdateWorkspaceOrganisation(workspaceId, {
+    errorToast: "Could not save the routines",
+  });
+  const { attempt } = useMutationAction();
   const teammate = team.find((candidate) => candidate.teammateId === teammateId);
   const workspace = workspaceQuery.data;
   const canManage = Boolean(workspace && canManageWorkspace(workspace));
@@ -227,19 +225,18 @@ export function WorkTeammatePage({
 
   const manager = team.find((candidate) => candidate.teammateId === teammate.reportsToTeammateId);
   const decide = (decision: "approve" | "reject") =>
-    void actions.decide
-      .mutateAsync({ teammateId, decision })
-      .then(() =>
+    void actions.decide.mutateAsync({ teammateId, decision }).then(
+      () =>
         toast.success(decision === "approve" ? `${teammate.name} is on the team` : "Hire rejected"),
-      )
-      .catch((error: unknown) => toast.error(getErrorMessage(error, "That did not work")));
+      () => undefined,
+    );
   const togglePause = () =>
-    void actions.update
-      .mutateAsync({
+    void attempt("That did not work", () =>
+      actions.update.mutateAsync({
         teammateId,
         changes: { status: teammate.status === "paused" ? "active" : "paused" },
-      })
-      .catch((error: unknown) => toast.error(getErrorMessage(error, "That did not work")));
+      }),
+    );
 
   return (
     <PageShell.Content className="max-w-6xl space-y-8">
@@ -316,12 +313,10 @@ export function WorkTeammatePage({
                 canManage={canManage}
                 isSaving={actions.update.isPending}
                 onSave={(changes) =>
-                  void actions.update
-                    .mutateAsync({ teammateId, changes })
-                    .then(() => toast.success("Saved"))
-                    .catch((error: unknown) =>
-                      toast.error(getErrorMessage(error, "Could not save those changes")),
-                    )
+                  void attempt("Could not save those changes", async () => {
+                    await actions.update.mutateAsync({ teammateId, changes });
+                    toast.success("Saved");
+                  })
                 }
               />
             </section>
@@ -341,12 +336,10 @@ export function WorkTeammatePage({
                   canManage={canManage}
                   isSaving={updateOrganisation.isPending}
                   onSave={(leadRoutines) =>
-                    void updateOrganisation
-                      .mutateAsync({ leadRoutines })
-                      .then(() => toast.success("Routines saved"))
-                      .catch((error: unknown) =>
-                        toast.error(getErrorMessage(error, "Could not save the routines")),
-                      )
+                    void updateOrganisation.mutateAsync({ leadRoutines }).then(
+                      () => toast.success("Routines saved"),
+                      () => undefined,
+                    )
                   }
                 />
               </section>

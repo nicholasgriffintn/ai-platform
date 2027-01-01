@@ -12,7 +12,7 @@ export const APPROVAL_DECLINED_NEXT =
 export function createPendingToolApprovalMessage(params: {
   toolName: string;
   toolCallId: string;
-  toolCallArguments: unknown;
+  toolCallArguments: Message["tool_call_arguments"];
   reason: string;
   logId: string;
   timestamp: number;

@@ -1,7 +1,6 @@
 import type {
   CreateMemoryDocumentInput,
   CreateMemoryImportInput,
-  ListPage,
   MemoryDocument,
   MemoryDocumentRevision,
   MemoryDocumentSummary,
@@ -9,57 +8,56 @@ import type {
   UpdateMemoryDocumentInput,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, resource, withQuery } from "./resource.js";
-
-const documents = resource<MemoryDocument, CreateMemoryDocumentInput, UpdateMemoryDocumentInput>(
-  "/memory/documents",
-);
+import { requestApi } from "./openapi-client.js";
 
 export async function listMemoryDocuments(projectId?: string): Promise<MemoryDocumentSummary[]> {
-  const page = await requestJson<ListPage<MemoryDocumentSummary>>(
-    withQuery(documents.path, { project_id: projectId }),
-    "GET",
-  );
+  const page = await requestApi("get", "/memory/documents", { query: { project_id: projectId } });
 
-  return page.data;
+  return page.data.filter((document) => "excerpt" in document);
 }
 
 export function fetchMemoryDocument(name: string, projectId?: string): Promise<MemoryDocument> {
-  return documents.get(name, { project_id: projectId });
+  return requestApi("get", "/memory/documents/{document_id}", {
+    path: { document_id: name },
+    query: { project_id: projectId },
+  });
 }
 
 export function createMemoryDocument(input: CreateMemoryDocumentInput): Promise<MemoryDocument> {
-  return documents.create(input);
+  return requestApi("post", "/memory/documents", { body: input });
 }
 
 export function updateMemoryDocument(
   name: string,
   input: UpdateMemoryDocumentInput,
 ): Promise<MemoryDocument> {
-  return documents.update(name, input);
+  return requestApi("patch", "/memory/documents/{document_id}", {
+    path: { document_id: name },
+    body: input,
+  });
 }
 
 export async function deleteMemoryDocument(name: string, projectId?: string): Promise<void> {
-  await requestJson<unknown>(
-    withQuery(`${documents.path}/${encodeURIComponent(name)}`, { project_id: projectId }),
-    "DELETE",
-  );
+  await requestApi("delete", "/memory/documents/{document_id}", {
+    path: { document_id: name },
+    query: { project_id: projectId },
+  });
 }
 
 export async function listMemoryDocumentRevisions(
   name: string,
   projectId?: string,
 ): Promise<MemoryDocumentRevision[]> {
-  const page = await requestJson<ListPage<MemoryDocumentRevision>>(
-    withQuery(`${documents.path}/${encodeURIComponent(name)}/revisions`, {
+  const page = await requestApi("get", "/memory/documents/{document_id}/revisions", {
+    path: { document_id: name },
+    query: {
       project_id: projectId,
-    }),
-    "GET",
-  );
+    },
+  });
 
   return page.data;
 }
 
 export function importMemory(input: CreateMemoryImportInput): Promise<MemoryImportResponse> {
-  return requestJson<MemoryImportResponse>("/memory/imports", "POST", input);
+  return requestApi("post", "/memory/imports", { body: input });
 }

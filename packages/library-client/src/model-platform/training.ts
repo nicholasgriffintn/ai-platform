@@ -8,16 +8,15 @@ import type {
   TrainingRunSummary,
   TrainingStartResult,
 } from "@ngriffin_uk/polychat-schemas";
-import { toQueryString } from "@ngriffin_uk/polychat-utility-core";
 
-import { platformRequest, segment, workspacePath } from "./request.js";
+import { requestApi } from "../openapi-client.js";
 
 export function recommendTraining(
   workspaceId: string,
   input: TrainingRecommendationRequest,
 ): Promise<TrainingRecommendation> {
-  return platformRequest(workspacePath(workspaceId, "/training/recommend"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/training/recommend", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
@@ -26,8 +25,8 @@ export function planTraining(
   workspaceId: string,
   input: TrainingPlanRequest,
 ): Promise<TrainingPlan> {
-  return platformRequest(workspacePath(workspaceId, "/training/plan"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/training/plan", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
@@ -37,9 +36,10 @@ export async function listTrainingRuns(
   projectId?: string,
 ): Promise<TrainingRunSummary[]> {
   return (
-    await platformRequest<{ runs: TrainingRunSummary[] }>(
-      workspacePath(workspaceId, `/training/runs${toQueryString({ project_id: projectId })}`),
-    )
+    await requestApi("get", "/model_platform/workspaces/{workspace_id}/training/runs", {
+      path: { workspace_id: workspaceId },
+      query: { project_id: projectId },
+    })
   ).runs;
 }
 
@@ -47,18 +47,22 @@ export function startTrainingRun(
   workspaceId: string,
   input: StartTrainingRunRequest,
 ): Promise<TrainingStartResult> {
-  return platformRequest(workspacePath(workspaceId, "/training/runs"), {
-    method: "POST",
+  return requestApi("post", "/model_platform/workspaces/{workspace_id}/training/runs", {
+    path: { workspace_id: workspaceId },
     body: input,
   });
 }
 
 export function getTrainingRun(workspaceId: string, runId: string): Promise<TrainingRun> {
-  return platformRequest(workspacePath(workspaceId, `/training/runs/${segment(runId)}`));
+  return requestApi("get", "/model_platform/workspaces/{workspace_id}/training/runs/{run_id}", {
+    path: { workspace_id: workspaceId, run_id: runId },
+  });
 }
 
 export function cancelTrainingRun(workspaceId: string, runId: string): Promise<TrainingRun> {
-  return platformRequest(workspacePath(workspaceId, `/training/runs/${segment(runId)}/cancel`), {
-    method: "POST",
-  });
+  return requestApi(
+    "post",
+    "/model_platform/workspaces/{workspace_id}/training/runs/{run_id}/cancel",
+    { path: { workspace_id: workspaceId, run_id: runId } },
+  );
 }

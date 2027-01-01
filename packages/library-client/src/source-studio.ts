@@ -18,8 +18,7 @@ import type {
   GuessResponse,
 } from "@ngriffin_uk/polychat-schemas/experiences";
 
-import { withProjectScope } from "./project-scope.js";
-import { requestJson, resource } from "./resource.js";
+import { listApiItems, requestApi } from "./openapi-client.js";
 import { getSource, getSourceContentUrl, listSources } from "./sources.js";
 
 interface StartedSourceGenerations {
@@ -53,9 +52,7 @@ export function getGeneratedSourceOutput(source: SourceSummary | Source): unknow
 }
 
 function startGenerations(request: GenerateSourceMediaRequest): Promise<StartedSourceGenerations> {
-  return requestJson<StartedSourceGenerations>("/sources/generations", "POST", request, {
-    timeoutMs: null,
-  });
+  return requestApi("post", "/sources/generations", { body: request, timeoutMs: null });
 }
 
 export function toCanvasGeneration(source: SourceSummary): CanvasGeneration {
@@ -106,7 +103,7 @@ export function toDrawing(source: SourceSummary): Drawing {
 }
 
 export function fetchStudioModels(mode: CanvasMode): Promise<CanvasModel[]> {
-  return resource<CanvasModel>("/sources/generations/models").listAll({ mode });
+  return listApiItems("/sources/generations/models", { query: { mode } });
 }
 
 export async function startStudioGeneration(
@@ -149,7 +146,7 @@ export async function listStudioGenerations(
 }
 
 export const fetchReplicateModels = (): Promise<ReplicateModel[]> =>
-  resource<ReplicateModel>("/sources/generations/replicate_models").listAll();
+  listApiItems("/sources/generations/replicate_models");
 
 export async function runReplicateModel(
   request: { modelId: string; input: Record<string, unknown> },
@@ -192,18 +189,16 @@ function drawingForm(drawing: File): FormData {
 }
 
 export function paintDrawing(drawing: File, projectId?: string): Promise<Source> {
-  return requestJson<Source>(
-    withProjectScope("/sources/drawings", projectId),
-    "POST",
-    drawingForm(drawing),
-    { timeoutMs: null },
-  );
+  return requestApi("post", "/sources/drawings", {
+    query: { project_id: projectId },
+    body: drawingForm(drawing),
+    timeoutMs: null,
+  });
 }
 
 export function guessDrawing(drawing: File, projectId?: string): Promise<GuessResponse> {
-  return requestJson<GuessResponse>(
-    withProjectScope("/sources/drawings/guess", projectId),
-    "POST",
-    drawingForm(drawing),
-  );
+  return requestApi("post", "/sources/drawings/guess", {
+    query: { project_id: projectId },
+    body: drawingForm(drawing),
+  });
 }

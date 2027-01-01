@@ -160,7 +160,11 @@ async function grantConnectors(
   projectIds: KeyedIds,
 ): Promise<void> {
   for (const connector of application.plan.connectors) {
-    const operations = providerOperationsForAccess(connector.provider, connector.access);
+    const operations = await providerOperationsForAccess(
+      context.env,
+      connector.provider,
+      connector.access,
+    );
 
     for (const key of connector.projects) {
       const projectId = projectIds.get(key);

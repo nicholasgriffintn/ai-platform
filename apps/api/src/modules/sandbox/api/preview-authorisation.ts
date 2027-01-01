@@ -1,4 +1,5 @@
 import {
+  sandboxPreviewAuthorisationResponseSchema,
   SANDBOX_PREVIEW_AUTHORISATION_PATH,
   sandboxPreviewAuthorisationRequestSchema,
 } from "@ngriffin_uk/polychat-schemas";
@@ -14,6 +15,12 @@ export function registerSandboxPreviewAuthorisationRoute(app: Hono<{ Bindings: I
     auth: "service",
     serviceScope: "sandbox-preview:authorise",
     bodySchema: sandboxPreviewAuthorisationRequestSchema,
+    responses: {
+      200: {
+        description: "Preview authorisation",
+        schema: sandboxPreviewAuthorisationResponseSchema,
+      },
+    },
     handler: async ({ body, raw, serviceContext }) => {
       const response = await authoriseSandboxPreview({
         env: serviceContext.env,

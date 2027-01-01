@@ -1,5 +1,6 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import type { ModelConfigItem } from "@ngriffin_uk/polychat-schemas";
+import { readTrimmedString } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { AwsClient } from "aws4fetch";
 
@@ -9,15 +10,24 @@ import {
 } from "../../../async-invocation.js";
 import { resolveAiGatewayId } from "../../../gateway.js";
 import type { ProviderStorage } from "../../../host.js";
-import { extractTextFromMessageContent, requireMessages } from "../../../messages.js";
+import {
+  extractTextFromMessageContent,
+  formatMessages,
+  requireMessages,
+} from "../../../messages.js";
 import { trackProviderMetrics } from "../../../metrics.js";
 import { createCommonParameters, getToolsForProvider } from "../../../parameters.js";
-import type { ChatCompletionParameters } from "../../../types/index.js";
+import type {
+  ProviderResponse,
+  ProviderAsyncInvocationResult,
+  ChatCompletionParameters,
+} from "../../../types/index.js";
 import { createEventStreamParser } from "../../../utils/awsEventStream.js";
 import { formatBedrockMessages } from "../../../utils/bedrockContent.js";
 import { buildBedrockReasoningRequest } from "../../../utils/bedrockReasoning.js";
 import { formatProviderError } from "../../../utils/errors.js";
 import { parseAwsCredentials } from "../../../utils/helpers.js";
+import { bedrockAdapter } from "../adapters/bedrock.js";
 import { BaseProvider } from "./base.js";
 
 const logger = getLogger({ prefix: "lib/providers/bedrock" });
@@ -47,6 +57,7 @@ export class BedrockProvider extends BaseProvider {
   name = "bedrock";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  adapter = bedrockAdapter;
 
   protected getProviderKeyName(): string {
     return "bedrock";
@@ -403,11 +414,12 @@ export class BedrockProvider extends BaseProvider {
     );
 
     const toolsParams = getToolsForProvider(params, modelConfig, this.name);
-    const supportsToolCalls = modelConfig?.supportsToolCalls || false;
-
-    const toolConfig = supportsToolCalls ? { toolConfig: { tools: toolsParams.tools } } : {};
-
-    const bedrockMessages = formatBedrockMessages(params);
+    const toolConfig = toolsParams.tools ? { toolConfig: { tools: toolsParams.tools } } : {};
+    const reasoning = buildBedrockReasoningRequest(params, modelConfig);
+    const bedrockMessages = formatBedrockMessages(params, {
+      includeReasoning: reasoning.additionalModelRequestFields !== undefined,
+      includeTools: toolsParams.tools !== undefined,
+    });
 
     const systemPromptConfig =
       params.system_prompt && modelConfig?.supportsPromptCaching
@@ -424,8 +436,6 @@ export class BedrockProvider extends BaseProvider {
         : params.system_prompt
           ? { system: [{ text: params.system_prompt }] }
           : {};
-
-    const reasoning = buildBedrockReasoningRequest(params, modelConfig);
 
     return {
       ...systemPromptConfig,
@@ -597,7 +607,10 @@ export class BedrockProvider extends BaseProvider {
           ...(params.system_prompt && {
             system: [{ text: params.system_prompt }],
           }),
-          messages: formatBedrockMessages(params),
+          messages: formatBedrockMessages({
+            ...params,
+            messages: formatMessages(this, params.messages ?? []),
+          }),
         },
       },
     };
@@ -632,7 +645,7 @@ export class BedrockProvider extends BaseProvider {
     });
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<any> {
+  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     this.validateParams(params);
 
     const region = this.getRegion();
@@ -818,15 +831,14 @@ export class BedrockProvider extends BaseProvider {
     metadata: AsyncInvocationMetadata,
     params: ChatCompletionParameters,
     userId?: number,
-  ): Promise<{
-    status: "in_progress" | "completed" | "failed";
-    result?: any;
-    raw: Record<string, any>;
-  }> {
-    const invocationArn = metadata.context?.invocationArn ?? metadata.id;
+  ): Promise<ProviderAsyncInvocationResult> {
+    const invocationArn = readTrimmedString(metadata.context?.invocationArn) ?? metadata.id;
     const initialResponse = metadata.initialResponse;
 
-    const region = metadata.context?.region ?? params.env.BEDROCK_AWS_REGION ?? this.getRegion();
+    const region =
+      readTrimmedString(metadata.context?.region) ??
+      params.env.BEDROCK_AWS_REGION ??
+      this.getRegion();
     const { accessKey, secretKey } = await this.getAwsCredentials(params, userId);
 
     const awsClient = new AwsClient({

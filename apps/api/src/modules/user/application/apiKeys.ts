@@ -1,8 +1,8 @@
 import type { DeviceCredentialScope } from "@ngriffin_uk/polychat-schemas";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import type { ApiKeyMetadata } from "~/modules/user/infrastructure/ApiKeyRepository";
 import { ApiKeyRepository } from "~/modules/user/infrastructure/ApiKeyRepository";
+import type { ApiKeyMetadata } from "~/modules/user/infrastructure/ApiKeyRepository";
 
 export async function getUserApiKeys(
   context: ServiceContext,
@@ -16,7 +16,7 @@ export async function getUserApiKeys(
 
 export async function createUserApiKey(
   context: ServiceContext,
-  name: string,
+  name?: string,
   userId?: number,
   scope: DeviceCredentialScope = "full",
 ): Promise<{ plaintextKey: string; metadata: ApiKeyMetadata }> {

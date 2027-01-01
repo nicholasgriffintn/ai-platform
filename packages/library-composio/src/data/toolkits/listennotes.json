@@ -19,10 +19,10 @@
 		}
 	],
 	"toolkitSlug": "listennotes",
-	"toolkitVersion": "20261013_00",
+	"toolkitVersion": "20261101_00",
 	"toolCount": 26,
-	"readToolCount": 24,
-	"writeToolCount": 2,
+	"readToolCount": 22,
+	"writeToolCount": 4,
 	"scopes": [],
 	"operations": {
 		"read": [
@@ -47,12 +47,12 @@
 			"LISTENNOTES_FIND_EPISODES_BY_TITLE",
 			"LISTENNOTES_FULL_TEXT_SEARCH",
 			"LISTENNOTES_GET_PLAYLIST_BY_ID",
-			"LISTENNOTES_REFRESH_RSS_FEED_OF_A_PODCAST",
-			"LISTENNOTES_SPELL_CHECK_ON_A_SEARCH_TERM",
 			"LISTENNOTES_TYPEAHEAD_SEARCH"
 		],
 		"write": [
+			"LISTENNOTES_REFRESH_RSS_FEED_OF_A_PODCAST",
 			"LISTENNOTES_REQUEST_TO_DELETE_A_PODCAST",
+			"LISTENNOTES_SPELL_CHECK_ON_A_SEARCH_TERM",
 			"LISTENNOTES_SUBMIT_A_PODCAST_TO_LISTEN_NOTES_DATABASE"
 		],
 		"important": [

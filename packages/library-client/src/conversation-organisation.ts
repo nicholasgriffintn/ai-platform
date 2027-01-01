@@ -3,33 +3,32 @@ import type {
   UpdateConversationOrganisation,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { resource } from "./resource.js";
-
-const conversations = resource<unknown>("/conversations");
-
-function organisation(conversationId: string) {
-  return conversations.singleton<ConversationOrganisation, UpdateConversationOrganisation>(
-    conversationId,
-    "organisation",
-  );
-}
+import { requestApi } from "./openapi-client.js";
 
 export function getConversationOrganisation(
   conversationId: string,
 ): Promise<ConversationOrganisation> {
-  return organisation(conversationId).get();
+  return requestApi("get", "/conversations/{conversation_id}/organisation", {
+    path: { conversation_id: conversationId },
+  });
 }
 
 export function updateConversationOrganisation(
   conversationId: string,
   input: UpdateConversationOrganisation,
 ): Promise<ConversationOrganisation> {
-  return organisation(conversationId).update(input);
+  return requestApi("patch", "/conversations/{conversation_id}/organisation", {
+    path: { conversation_id: conversationId },
+    body: input,
+  });
 }
 
 export function moveConversationToGroup(
   conversationId: string,
   groupId: string | null,
 ): Promise<ConversationOrganisation> {
-  return organisation(conversationId).update({ groupId });
+  return requestApi("patch", "/conversations/{conversation_id}/organisation", {
+    path: { conversation_id: conversationId },
+    body: { groupId },
+  });
 }

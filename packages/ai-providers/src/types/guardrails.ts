@@ -36,5 +36,5 @@ export interface GuardrailResult {
   isValid: boolean;
   violations: string[];
   reasons: string[];
-  rawResponse?: any;
+  rawResponse?: unknown;
 }

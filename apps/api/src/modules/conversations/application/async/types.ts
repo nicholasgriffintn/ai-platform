@@ -7,7 +7,7 @@ export interface AsyncRefreshContext {
   conversationManager: Pick<ConversationManager, "update">;
   conversationId: string;
   env: IEnv;
-  user: IUser | null;
+  user?: IUser;
 }
 
 export type AsyncRefreshResultStatus = "completed" | "failed" | "in_progress";

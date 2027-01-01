@@ -42,7 +42,7 @@ import { recordProjectAudit } from "~/modules/workspaces/application/audit";
 import { WorkspaceRepository } from "~/modules/workspaces/infrastructure/WorkspaceRepository";
 
 import { getOutputRestoreCapability } from "../domain/revision-policy";
-import { requireConversationScope, requireOutputAccess, requireOutputRecordAccess } from "./access";
+import { requireConversationScope, requireOutputAccess } from "./access";
 import { deleteOutputResources } from "./delete-resources";
 
 const LIBRARY_HIDDEN_CAPABILITY_IDS = [DISCOVER_CAPABILITY_ID];
@@ -266,29 +266,6 @@ export async function getOutput(
   return {
     ...output,
     provenance: await resolveProvenanceSourceAccess(context, userId, output.provenance),
-  };
-}
-
-export async function getOutputIncludingDeleting(
-  context: ServiceContext,
-  userId: number,
-  outputId: string,
-): Promise<Output> {
-  const output = await context.repositories
-    .get(OutputRepository)
-    .getOutputIncludingDeleting(outputId);
-
-  if (!output) {
-    throw new AssistantError("Output not found", ErrorType.NOT_FOUND, 404);
-  }
-
-  await requireOutputRecordAccess(context, userId, output);
-
-  const formatted = formatOutput(output);
-
-  return {
-    ...formatted,
-    provenance: await resolveProvenanceSourceAccess(context, userId, formatted.provenance),
   };
 }
 

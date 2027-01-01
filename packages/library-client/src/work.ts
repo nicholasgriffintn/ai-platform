@@ -29,15 +29,7 @@ import type {
   WorkTaskListResponse,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { requestJson, withQuery } from "./resource.js";
-
-function taskPath(projectId: string, taskId: string): string {
-  return `/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`;
-}
-
-function workspacePath(workspaceId: string): string {
-  return `/workspaces/${encodeURIComponent(workspaceId)}`;
-}
+import { requestApi } from "./openapi-client.js";
 
 type TaskResult = Promise<{ task: ProjectTask }>;
 
@@ -46,11 +38,17 @@ export function commentOnTask(
   taskId: string,
   body: string,
 ): Promise<{ post: ProjectTaskThreadPost }> {
-  return requestJson(`${taskPath(projectId, taskId)}/comment`, "POST", { body });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/comment", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { body },
+  });
 }
 
 export function assignTask(projectId: string, taskId: string, owner: WorkActor): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/assign`, "POST", { owner });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/assign", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { owner },
+  });
 }
 
 export function requestTaskReview(
@@ -59,7 +57,10 @@ export function requestTaskReview(
   reviewer: WorkActor,
   note: string | null,
 ): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/request_review`, "POST", { reviewer, note });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/request_review", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { reviewer, note },
+  });
 }
 
 export function reviewTask(
@@ -68,7 +69,10 @@ export function reviewTask(
   decision: "accept" | "changes",
   note: string,
 ): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/review`, "POST", { decision, note });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/review", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { decision, note },
+  });
 }
 
 export function blockTask(
@@ -77,11 +81,17 @@ export function blockTask(
   reason: string,
   unblocker: WorkActor,
 ): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/block`, "POST", { reason, unblocker });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/block", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { reason, unblocker },
+  });
 }
 
 export function escalateTask(projectId: string, taskId: string, reason: string): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/escalate`, "POST", { reason });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/escalate", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { reason },
+  });
 }
 
 export function acceptTaskBreakdown(
@@ -89,27 +99,43 @@ export function acceptTaskBreakdown(
   taskId: string,
   revision: number,
 ): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/accept_breakdown`, "POST", { revision });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/accept_breakdown", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { revision },
+  });
 }
 
 export function sendTaskAgain(projectId: string, taskId: string): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/send_again`, "POST");
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/send_again", {
+    path: { project_id: projectId, task_id: taskId },
+  });
 }
 
 export function clearTaskEscalation(projectId: string, taskId: string): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/clear_escalation`, "POST");
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/clear_escalation", {
+    path: { project_id: projectId, task_id: taskId },
+  });
 }
 
 export function resolveCase(projectId: string, taskId: string, resolution: string): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/resolve`, "POST", { resolution });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/resolve", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { resolution },
+  });
 }
 
 export function sendCaseReply(projectId: string, taskId: string, body: string): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/send_reply`, "POST", { body });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/send_reply", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { body },
+  });
 }
 
 export function raiseCase(projectId: string, input: RaiseCaseInput): TaskResult {
-  return requestJson(`/projects/${encodeURIComponent(projectId)}/cases`, "POST", input);
+  return requestApi("post", "/projects/{project_id}/cases", {
+    path: { project_id: projectId },
+    body: input,
+  });
 }
 
 export function linkTasks(
@@ -118,14 +144,16 @@ export function linkTasks(
   toTaskId: string,
   kind: ProjectTaskLinkKind,
 ): Promise<{ link: ProjectTaskLink }> {
-  return requestJson(`${taskPath(projectId, taskId)}/links`, "POST", { toTaskId, kind });
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/links", {
+    path: { project_id: projectId, task_id: taskId },
+    body: { toTaskId, kind },
+  });
 }
 
 export function unlinkTasks(projectId: string, taskId: string, linkId: string): Promise<unknown> {
-  return requestJson(
-    `${taskPath(projectId, taskId)}/links/${encodeURIComponent(linkId)}`,
-    "DELETE",
-  );
+  return requestApi("delete", "/projects/{project_id}/tasks/{task_id}/links/{link_id}", {
+    path: { project_id: projectId, task_id: taskId, link_id: linkId },
+  });
 }
 
 export function answerStandup(
@@ -133,39 +161,53 @@ export function answerStandup(
   taskId: string,
   input: AnswerStandupInput,
 ): TaskResult {
-  return requestJson(`${taskPath(projectId, taskId)}/answer_standup`, "POST", input);
+  return requestApi("post", "/projects/{project_id}/tasks/{task_id}/answer_standup", {
+    path: { project_id: projectId, task_id: taskId },
+    body: input,
+  });
 }
 
 export function getStandupDraft(projectId: string, taskId: string): Promise<AnswerStandupInput> {
-  return requestJson(`${taskPath(projectId, taskId)}/standup_draft`, "GET");
+  return requestApi("get", "/projects/{project_id}/tasks/{task_id}/standup_draft", {
+    path: { project_id: projectId, task_id: taskId },
+  });
 }
 
 export function getStandupSettings(projectId: string): Promise<StandupSettings> {
-  return requestJson(`/projects/${encodeURIComponent(projectId)}/standup`, "GET");
+  return requestApi("get", "/projects/{project_id}/standup", { path: { project_id: projectId } });
 }
 
 export function setStandupSettings(
   projectId: string,
   settings: StandupSettings,
 ): Promise<StandupSettings> {
-  return requestJson(`/projects/${encodeURIComponent(projectId)}/standup`, "PATCH", settings);
+  return requestApi("patch", "/projects/{project_id}/standup", {
+    path: { project_id: projectId },
+    body: settings,
+  });
 }
 
 export function getProjectTaskThread(
   projectId: string,
   taskId: string,
 ): Promise<ProjectTaskThreadResponse> {
-  return requestJson(`${taskPath(projectId, taskId)}/thread`, "GET");
+  return requestApi("get", "/projects/{project_id}/tasks/{task_id}/thread", {
+    path: { project_id: projectId, task_id: taskId },
+  });
 }
 
 export function getWorkspaceTeamDirectory(
   workspaceId: string,
 ): Promise<WorkspaceTeamDirectoryResponse> {
-  return requestJson(`${workspacePath(workspaceId)}/team_directory`, "GET");
+  return requestApi("get", "/workspaces/{workspace_id}/team_directory", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function getWorkspaceTeam(workspaceId: string): Promise<WorkspaceTeamResponse> {
-  return requestJson(`${workspacePath(workspaceId)}/team`, "GET");
+  return requestApi("get", "/workspaces/{workspace_id}/team", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function updateWorkspaceTeammate(
@@ -173,11 +215,10 @@ export function updateWorkspaceTeammate(
   teammateId: string,
   input: UpdateWorkspaceTeammateInput,
 ): Promise<WorkspaceTeammate> {
-  return requestJson(
-    `${workspacePath(workspaceId)}/team/${encodeURIComponent(teammateId)}`,
-    "PATCH",
-    input,
-  );
+  return requestApi("patch", "/workspaces/{workspace_id}/team/{teammate_id}", {
+    path: { workspace_id: workspaceId, teammate_id: teammateId },
+    body: input,
+  });
 }
 
 export function decideHire(
@@ -185,29 +226,36 @@ export function decideHire(
   teammateId: string,
   decision: "approve" | "reject",
 ): Promise<WorkspaceTeamResponse> {
-  return requestJson(
-    `${workspacePath(workspaceId)}/team/${encodeURIComponent(teammateId)}/decision`,
-    "POST",
-    { decision },
-  );
+  return requestApi("post", "/workspaces/{workspace_id}/team/{teammate_id}/decision", {
+    path: { workspace_id: workspaceId, teammate_id: teammateId },
+    body: { decision },
+  });
 }
 
 export function proposeHire(
   workspaceId: string,
   input: ProposeHireInput,
 ): Promise<WorkspaceTeammate> {
-  return requestJson(`${workspacePath(workspaceId)}/hires`, "POST", input);
+  return requestApi("post", "/workspaces/{workspace_id}/hires", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function listInitiatives(workspaceId: string): Promise<InitiativeListResponse> {
-  return requestJson(`${workspacePath(workspaceId)}/initiatives`, "GET");
+  return requestApi("get", "/workspaces/{workspace_id}/initiatives", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function createInitiative(
   workspaceId: string,
   input: CreateInitiativeInput,
 ): Promise<Initiative> {
-  return requestJson(`${workspacePath(workspaceId)}/initiatives`, "POST", input);
+  return requestApi("post", "/workspaces/{workspace_id}/initiatives", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function updateInitiative(
@@ -215,60 +263,74 @@ export function updateInitiative(
   initiativeId: string,
   input: UpdateInitiativeInput,
 ): Promise<Initiative> {
-  return requestJson(
-    `${workspacePath(workspaceId)}/initiatives/${encodeURIComponent(initiativeId)}`,
-    "PATCH",
-    input,
-  );
+  return requestApi("patch", "/workspaces/{workspace_id}/initiatives/{initiative_id}", {
+    path: { workspace_id: workspaceId, initiative_id: initiativeId },
+    body: input,
+  });
 }
 
 export function deleteInitiative(workspaceId: string, initiativeId: string): Promise<unknown> {
-  return requestJson(
-    `${workspacePath(workspaceId)}/initiatives/${encodeURIComponent(initiativeId)}`,
-    "DELETE",
-  );
+  return requestApi("delete", "/workspaces/{workspace_id}/initiatives/{initiative_id}", {
+    path: { workspace_id: workspaceId, initiative_id: initiativeId },
+  });
 }
 
 export function listWorkspaceTasks(
   workspaceId: string,
   query: { owner_teammate_id?: string; include_done?: boolean } = {},
 ): Promise<WorkTaskListResponse> {
-  return requestJson(withQuery(`${workspacePath(workspaceId)}/tasks`, query), "GET");
+  return requestApi("get", "/workspaces/{workspace_id}/tasks", {
+    path: { workspace_id: workspaceId },
+    query,
+  });
 }
 
 export function listMyTasks(query: { include_done?: boolean } = {}): Promise<WorkTaskListResponse> {
-  return requestJson(withQuery("/attention/tasks", query), "GET");
+  return requestApi("get", "/attention/tasks", { query });
 }
 
 export function getWorkInbox(): Promise<WorkInboxResponse> {
-  return requestJson("/attention/inbox", "GET");
+  return requestApi("get", "/attention/inbox");
 }
 
 export function getWorkCosts(workspaceId: string, period?: string): Promise<WorkCostsResponse> {
-  return requestJson(withQuery(`${workspacePath(workspaceId)}/costs`, { period }), "GET");
+  return requestApi("get", "/workspaces/{workspace_id}/costs", {
+    path: { workspace_id: workspaceId },
+    query: { period },
+  });
 }
 
 export function getWorkRails(workspaceId: string, hours = 24): Promise<WorkRailsResponse> {
-  return requestJson(withQuery(`${workspacePath(workspaceId)}/rails`, { hours }), "GET");
+  return requestApi("get", "/workspaces/{workspace_id}/rails", {
+    path: { workspace_id: workspaceId },
+    query: { hours },
+  });
 }
 
 export function saveTeamTemplate(
   workspaceId: string,
   input: SaveTeamTemplateInput,
 ): Promise<Template> {
-  return requestJson(`${workspacePath(workspaceId)}/save_team_template`, "POST", input);
+  return requestApi("post", "/workspaces/{workspace_id}/save_team_template", {
+    path: { workspace_id: workspaceId },
+    body: input,
+  });
 }
 
 export function startOnboarding(input: StartOnboardingInput): Promise<OnboardingState> {
-  return requestJson("/workspaces/onboarding/start", "POST", input);
+  return requestApi("post", "/workspaces/onboarding/start", { body: input });
 }
 
 export function getWorkspaceSetup(workspaceId: string): Promise<OnboardingState> {
-  return requestJson(`${workspacePath(workspaceId)}/setup`, "GET");
+  return requestApi("get", "/workspaces/{workspace_id}/setup", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function startWorkspaceSetup(workspaceId: string): Promise<OnboardingState> {
-  return requestJson(`${workspacePath(workspaceId)}/setup`, "POST");
+  return requestApi("post", "/workspaces/{workspace_id}/setup", {
+    path: { workspace_id: workspaceId },
+  });
 }
 
 export function reviseSetupPlan(
@@ -276,13 +338,21 @@ export function reviseSetupPlan(
   plan: SetupPlan,
   expectedRevision: number | null,
 ): Promise<SetupPlanState> {
-  return requestJson(`${workspacePath(workspaceId)}/setup`, "PATCH", { plan, expectedRevision });
+  return requestApi("patch", "/workspaces/{workspace_id}/setup", {
+    path: { workspace_id: workspaceId },
+    body: { plan, expectedRevision },
+  });
 }
 
 export function approveSetupPlan(workspaceId: string, revision: number): Promise<SetupPlanState> {
-  return requestJson(`${workspacePath(workspaceId)}/setup/approve`, "POST", { revision });
+  return requestApi("post", "/workspaces/{workspace_id}/setup/approve", {
+    path: { workspace_id: workspaceId },
+    body: { revision },
+  });
 }
 
 export function archiveSetup(workspaceId: string): Promise<unknown> {
-  return requestJson(`${workspacePath(workspaceId)}/setup/archive`, "POST");
+  return requestApi("post", "/workspaces/{workspace_id}/setup/archive", {
+    path: { workspace_id: workspaceId },
+  });
 }

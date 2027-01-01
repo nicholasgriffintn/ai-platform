@@ -15,24 +15,17 @@ export interface PrepareConversationCompletionInput {
   anonymousUser?: AnonymousUser;
   executionCtx?: ExecutionContext;
   signal?: AbortSignal;
-  location: {
-    longitude?: number;
-    latitude?: number;
-  };
 }
 
 export async function prepareConversationCompletion({
   context,
   request,
   authority,
-  user: userContext,
+  user,
   anonymousUser,
   executionCtx,
   signal,
-  location,
 }: PrepareConversationCompletionInput) {
-  const user = { ...location, ...userContext };
-
   if (user?.id) {
     void getRequestUserSettings(context).catch((error) => {
       context

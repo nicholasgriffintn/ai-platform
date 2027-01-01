@@ -2,6 +2,7 @@ export {
   getLogger,
   LogLevel,
   onLogRecord,
+  parseLogLevel,
   type LoggerInstance,
   type LoggerOptions,
   type LogRecordListener,

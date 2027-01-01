@@ -110,12 +110,11 @@ export interface VectorEmbeddingRuntime extends Embedder, VectorStore {
   vectorStore: VectorStore;
 }
 
-/**
- * Transitional contract for providers which still combine embedding, vector-store and
- * managed-knowledge-base operations. New retrieval code should depend on one of the
- * capability interfaces above.
- */
-export interface EmbeddingProvider {
+export interface EmbeddingProvider<
+  TQuery = NumericEmbeddingQuery,
+  TQueryOptions extends EmbeddingScopeOptions = EmbeddingQueryOptions,
+  TQueryData = NumericEmbeddingVector[],
+> {
   generate(
     type: string,
     content: string,
@@ -130,7 +129,13 @@ export interface EmbeddingProvider {
 
   delete(ids: string[]): Promise<EmbeddingMutationResult>;
 
-  getQuery(query: string): Promise<{ data: unknown; status: { success: boolean } }>;
+  getQuery(query: string): Promise<{ data: TQueryData; status: { success: boolean } }>;
 
-  getMatches(query: any, options?: any): Promise<EmbeddingQueryResult>;
+  getMatches(query: TQuery, options?: TQueryOptions): Promise<EmbeddingQueryResult>;
 }
+
+export type KnowledgeBaseProvider = EmbeddingProvider<
+  string,
+  ManagedKnowledgeBaseQueryOptions,
+  string
+>;

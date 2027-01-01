@@ -31,8 +31,6 @@ export interface ProviderEnv {
   PERPLEXITY_API_KEY?: string;
   SAGEMAKER_AWS_ACCESS_KEY?: string;
   SAGEMAKER_AWS_SECRET_KEY?: string;
-  SAGEMAKER_AWS_SESSION_TOKEN?: string;
-  SAGEMAKER_AWS_REGION?: string;
   SERPER_API_KEY?: string;
   SHIELDSTRAL_API_KEY?: string;
   SHIELDSTRAL_BASE_URL?: string;
@@ -43,6 +41,38 @@ export interface ProviderEnv {
   TAVILY_API_KEY?: string;
   TYPESAFE_API_KEY?: string;
   TYPESAFE_BASE_URL?: string;
+  AICORE_DEPLOYMENT_ID?: string;
+  AICORE_RESOURCE_GROUP?: string;
+  AICORE_SERVICE_KEY?: string;
+  BOUNDLESS_API_KEY?: string;
+  CRUSOE_API_KEY?: string;
+  DATABRICKS_HOST?: string;
+  DATABRICKS_TOKEN?: string;
+  DIGITALOCEAN_ACCESS_TOKEN?: string;
+  EDENAI_API_KEY?: string;
+  GITLAB_AI_GATEWAY_URL?: string;
+  GITLAB_INSTANCE_URL?: string;
+  GITLAB_TOKEN?: string;
+  HELICONE_API_KEY?: string;
+  IOINTELLIGENCE_API_KEY?: string;
+  MODAL_PROXY_TOKEN?: string;
+  NEARAI_API_KEY?: string;
+  NOVITA_API_KEY?: string;
+  OCI_GENAI_API_KEY?: string;
+  OCI_GENAI_BASE_URL?: string;
+  PHALA_AI_API_KEY?: string;
+  POE_API_KEY?: string;
+  SAMBANOVA_API_KEY?: string;
+  SCALEWAY_API_KEY?: string;
+  SILICONFLOW_API_KEY?: string;
+  SNOWFLAKE_ACCOUNT?: string;
+  SNOWFLAKE_CORTEX_PAT?: string;
+  TINFOIL_API_KEY?: string;
+  VENICE_API_KEY?: string;
+  VULTR_API_KEY?: string;
+  WATSONX_AI_APIKEY?: string;
+  WATSONX_AI_PROJECT_ID?: string;
+  WATSONX_REGION?: string;
   [key: string]: unknown;
 }
 

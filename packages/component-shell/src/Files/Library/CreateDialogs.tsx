@@ -2,13 +2,13 @@ import { Button, FormCheckbox, FormDialog, FormInput } from "@ngriffin_uk/polych
 import {
   getFilesPath,
   useMemoryDocuments,
+  useMutationAction,
   useSourceMutations,
 } from "@ngriffin_uk/polychat-library-react";
 import type { SourceCollection } from "@ngriffin_uk/polychat-schemas";
-import { getErrorMessage, slugify } from "@ngriffin_uk/polychat-utility-core";
+import { slugify } from "@ngriffin_uk/polychat-utility-core";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { toast } from "sonner";
 
 import { NewEpisodeDialog } from "../Sources/NewEpisodeDialog.js";
 import { FollowDialog } from "./FollowDialog.js";
@@ -21,15 +21,6 @@ interface DialogProps {
   onClose: () => void;
 }
 
-async function withFailureToast(work: () => Promise<void>, failure: string) {
-  try {
-    await work();
-  } catch (error) {
-    toast.error(getErrorMessage(error, failure));
-    throw error;
-  }
-}
-
 function MemoryDialog({
   basePath,
   projectId,
@@ -38,6 +29,7 @@ function MemoryDialog({
 }: DialogProps & { onImport: () => void }) {
   const navigate = useNavigate();
   const { create } = useMemoryDocuments(projectId);
+  const { run } = useMutationAction();
   const [label, setLabel] = useState("");
   const name = slugify(label, 64);
 
@@ -51,11 +43,11 @@ function MemoryDialog({
       isLoading={create.isPending}
       submitDisabled={!name}
       onSubmit={() =>
-        withFailureToast(async () => {
+        run("Could not start this memory", async () => {
           await create.mutateAsync({ name, content: "", ...(projectId ? { projectId } : {}) });
           onClose();
           void navigate(getFilesPath(basePath, "memory", encodeURIComponent(name)));
-        }, "Could not start this memory")
+        })
       }
     >
       <FormInput
@@ -77,6 +69,7 @@ function MemoryDialog({
 function FolderDialog({ basePath, projectId, onClose }: DialogProps) {
   const navigate = useNavigate();
   const mutations = useSourceMutations();
+  const { run } = useMutationAction();
   const [title, setTitle] = useState("");
   const [isShow, setIsShow] = useState(false);
 
@@ -89,7 +82,7 @@ function FolderDialog({ basePath, projectId, onClose }: DialogProps) {
       isLoading={mutations.createCollection.isPending}
       submitDisabled={!title.trim()}
       onSubmit={() =>
-        withFailureToast(async () => {
+        run("Could not create the folder", async () => {
           const folder = await mutations.createCollection.mutateAsync({
             projectId,
             title: title.trim(),
@@ -98,7 +91,7 @@ function FolderDialog({ basePath, projectId, onClose }: DialogProps) {
 
           onClose();
           void navigate(getFilesPath(basePath, "folders", encodeURIComponent(folder.id)));
-        }, "Could not create the folder")
+        })
       }
     >
       <FormInput

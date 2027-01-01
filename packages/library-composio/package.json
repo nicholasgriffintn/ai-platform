@@ -23,6 +23,7 @@
   },
   "scripts": {
     "composio:sync": "node ./scripts/sync-composio-toolkits.mjs",
+    "composio:sync:kv": "node ./scripts/sync-operations-to-kv.mjs",
     "test": "vitest run --config vitest.config.ts",
     "typecheck": "tsc -b tsconfig.typecheck.json"
   },

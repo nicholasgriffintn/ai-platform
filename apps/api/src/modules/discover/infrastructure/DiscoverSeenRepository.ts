@@ -1,8 +1,10 @@
 import { DISCOVER_CAPABILITY_ID, DISCOVER_SEEN_KIND } from "@ngriffin_uk/polychat-schemas";
-import { safeParseJson } from "@ngriffin_uk/polychat-utility-core";
+import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import z from "zod/v4";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
+import { activityRecord } from "~/infrastructure/database/schema";
+import { storageScalarField } from "~/infrastructure/database/storage-json";
 import { ActivityRepository } from "~/modules/activity/infrastructure/ActivityRepository";
 
 const DISCOVER_EXPOSURE_DAYS = 7;
@@ -25,16 +27,25 @@ export class DiscoverSeenRepository extends BaseRepository {
 
   async exposure(userId: number): Promise<DiscoverExposure> {
     const since = Date.now() - DISCOVER_EXPOSURE_DAYS * 24 * 60 * 60 * 1000;
-    const rows = await this.runQuery<{ data: string }>(
-      `SELECT data FROM activity_record WHERE created_by_user_id = ? AND project_id IS NULL
-       AND capability_id = ? AND kind = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 1000`,
-      [userId, DISCOVER_CAPABILITY_ID, DISCOVER_SEEN_KIND, new Date(since).toISOString()],
-    );
+    const rows = await this.database
+      .select({ data: activityRecord.data })
+      .from(activityRecord)
+      .where(
+        and(
+          eq(activityRecord.created_by_user_id, userId),
+          isNull(activityRecord.project_id),
+          eq(activityRecord.capability_id, DISCOVER_CAPABILITY_ID),
+          eq(activityRecord.kind, DISCOVER_SEEN_KIND),
+          gte(activityRecord.created_at, new Date(since).toISOString()),
+        ),
+      )
+      .orderBy(desc(activityRecord.created_at))
+      .limit(1000);
     const seen = new Map<string, number>();
     const topics = new Map<string, number>();
 
     for (const row of rows) {
-      const parsed = discoverSeenDataSchema.safeParse(safeParseJson(row.data));
+      const parsed = discoverSeenDataSchema.safeParse(row.data);
 
       if (parsed.success) {
         seen.set(
@@ -76,13 +87,20 @@ export class DiscoverSeenRepository extends BaseRepository {
       return new Set();
     }
 
+    const itemId = storageScalarField<string>(activityRecord.data, "itemId");
     const rows = await this.selectInChunks(itemIds, (chunk) =>
-      this.runQuery<{ item_id: string }>(
-        `SELECT DISTINCT json_extract(data, '$.itemId') AS item_id FROM activity_record
-       WHERE created_by_user_id = ? AND project_id IS NULL AND capability_id = ? AND kind = 'discover.dismissed'
-       AND json_extract(data, '$.itemId') IN (${chunk.map(() => "?").join(",")})`,
-        [userId, DISCOVER_CAPABILITY_ID, ...chunk],
-      ),
+      this.database
+        .selectDistinct({ item_id: itemId })
+        .from(activityRecord)
+        .where(
+          and(
+            eq(activityRecord.created_by_user_id, userId),
+            isNull(activityRecord.project_id),
+            eq(activityRecord.capability_id, DISCOVER_CAPABILITY_ID),
+            eq(activityRecord.kind, "discover.dismissed"),
+            inArray(itemId, chunk),
+          ),
+        ),
     );
 
     return new Set(rows.map((row) => row.item_id));

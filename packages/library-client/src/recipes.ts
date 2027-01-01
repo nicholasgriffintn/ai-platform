@@ -3,26 +3,18 @@ import type {
   AssistantRecipesResponse,
   RecipeConfiguration,
   RecipeInvocationResponse,
-  InstalledRecipe,
   RecipeInstallation,
   RecipeInstallationTrigger,
   RecipeInstallationUpdateRequest,
   RecipeInstallationsResponse,
-  ListPage,
   RoutineSuccessListResponse,
   SpendLedger,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { apiService } from "./api-service.js";
-import { fetchApi, fetchApiOrThrow } from "./fetch-wrapper.js";
-import { returnFetchedData } from "./http.js";
-import { requestJson, resource } from "./resource.js";
+import { listApiItems, requestApi } from "./openapi-client.js";
 
 export async function listAssistantRecipes(): Promise<AssistantRecipesResponse> {
-  const page = await requestJson<
-    ListPage<AssistantRecipesResponse["recipes"][number]> &
-      Pick<AssistantRecipesResponse, "categories" | "filters">
-  >("/recipes", "GET");
+  const page = await requestApi("get", "/recipes");
 
   return { recipes: page.data, categories: page.categories, filters: page.filters };
 }
@@ -33,21 +25,10 @@ export async function installAssistantRecipe(
   configuration?: RecipeConfiguration,
   projectId?: string,
 ): Promise<AssistantRecipeInstallResponse> {
-  let headers = {};
-
-  try {
-    headers = await apiService.getHeaders();
-  } catch (error) {
-    console.error("Error preparing recipe install headers:", error);
-  }
-
-  const response = await fetchApiOrThrow(`/recipes/${encodeURIComponent(recipeId)}/install`, {
-    method: "POST",
-    headers,
+  return requestApi("post", "/recipes/{recipe_id}/install", {
+    path: { recipe_id: recipeId },
     body: { channel: "web", triggers, configuration, projectId },
   });
-
-  return returnFetchedData<AssistantRecipeInstallResponse>(response);
 }
 
 export async function invokeAssistantRecipe(
@@ -56,17 +37,8 @@ export async function invokeAssistantRecipe(
   projectId?: string,
   options: { dryRun?: boolean } = {},
 ): Promise<RecipeInvocationResponse> {
-  let headers = {};
-
-  try {
-    headers = await apiService.getHeaders();
-  } catch (error) {
-    console.error("Error preparing recipe invocation headers:", error);
-  }
-
-  const response = await fetchApiOrThrow(`/recipes/${encodeURIComponent(recipeId)}/invoke`, {
-    method: "POST",
-    headers,
+  return requestApi("post", "/recipes/{recipe_id}/invoke", {
+    path: { recipe_id: recipeId },
     body: {
       channel: "web",
       input,
@@ -74,70 +46,42 @@ export async function invokeAssistantRecipe(
       ...(options.dryRun ? { dryRun: true, queue: true } : {}),
     },
   });
-
-  return returnFetchedData<RecipeInvocationResponse>(response);
 }
 
 export async function listRecipeInstallations(
   projectId?: string,
 ): Promise<RecipeInstallationsResponse> {
   return {
-    installations: await resource<InstalledRecipe>("/recipes/installations").listAll({
-      project_id: projectId,
+    installations: await listApiItems("/recipes/installations", {
+      query: {
+        project_id: projectId,
+      },
     }),
   };
 }
 
 export function getRecipeInstallationSpend(installationId: string): Promise<SpendLedger> {
-  return resource<InstalledRecipe>("/recipes/installations")
-    .singleton<SpendLedger>(installationId, "spend")
-    .get();
+  return requestApi("get", "/recipes/installations/{installation_id}/spend", {
+    path: { installation_id: installationId },
+  });
 }
 
 export function listRoutineSuccess(): Promise<RoutineSuccessListResponse> {
-  return requestJson<RoutineSuccessListResponse>("/model_platform/routines/success", "GET");
+  return requestApi("get", "/model_platform/routines/success");
 }
 
 export async function updateRecipeInstallation(
   installationId: string,
   update: RecipeInstallationUpdateRequest,
 ): Promise<RecipeInstallation> {
-  let headers = {};
-
-  try {
-    headers = await apiService.getHeaders();
-  } catch (error) {
-    console.error("Error preparing recipe installation update headers:", error);
-  }
-
-  const response = await fetchApi(`/recipes/installations/${encodeURIComponent(installationId)}`, {
-    method: "PATCH",
-    headers,
+  return requestApi("patch", "/recipes/installations/{installation_id}", {
+    path: { installation_id: installationId },
     body: update,
   });
-
-  if (!response.ok) {
-    throw new Error("Failed to update installed assistant recipe");
-  }
-
-  return returnFetchedData<RecipeInstallation>(response);
 }
 
 export async function deleteRecipeInstallation(installationId: string): Promise<void> {
-  let headers = {};
-
-  try {
-    headers = await apiService.getHeaders();
-  } catch (error) {
-    console.error("Error preparing recipe installation delete headers:", error);
-  }
-
-  const response = await fetchApi(`/recipes/installations/${encodeURIComponent(installationId)}`, {
-    method: "DELETE",
-    headers,
+  await requestApi("delete", "/recipes/installations/{installation_id}", {
+    path: { installation_id: installationId },
   });
-
-  if (!response.ok) {
-    throw new Error("Failed to delete installed assistant recipe");
-  }
 }

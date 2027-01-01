@@ -5,38 +5,38 @@ import {
   setOverageEnabled,
   useChatStore,
 } from "@ngriffin_uk/polychat-library-client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, queryOptions } from "@tanstack/react-query";
 
 import { USAGE_QUERY_KEYS } from "../chat/useUsage.js";
+import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 
 const PORTAL_AVAILABILITY_KEY = ["stripe", "portal-available"] as const;
 const OVERAGE_AVAILABILITY_KEY = ["stripe", "overage-available"] as const;
 
+export const subscriptionQueryOptions = () =>
+  queryOptions<any>({ queryKey: ["subscription"], queryFn: () => apiService.getSubscription() });
+
 export function useSubscription() {
   const isAuthenticated = useChatStore((state) => state.isAuthenticated);
 
-  return useQuery<any>({
-    queryKey: ["subscription"],
-    queryFn: () => apiService.getSubscription(),
-    enabled: isAuthenticated,
-  });
+  return useQuery({ ...subscriptionQueryOptions(), enabled: isAuthenticated });
 }
 
+export const plansQueryOptions = () =>
+  queryOptions({ queryKey: ["plans"], queryFn: () => listPlans(), staleTime: 10 * 60 * 1000 });
+
 export function usePlans() {
-  return useQuery({
-    queryKey: ["plans"],
-    queryFn: () => listPlans(),
-    staleTime: 10 * 60 * 1000,
-  });
+  return useQuery(plansQueryOptions());
 }
+
+export const stripeFeatureAvailabilityQueryOptions = (key: readonly string[]) =>
+  queryOptions({ queryKey: key, queryFn: () => true, staleTime: Number.POSITIVE_INFINITY });
 
 function useStripeFeatureAvailability(key: readonly string[]) {
   const { data } = useQuery({
-    queryKey: key,
-    queryFn: () => true,
+    ...stripeFeatureAvailabilityQueryOptions(key),
     enabled: false,
     initialData: true,
-    staleTime: Number.POSITIVE_INFINITY,
   });
 
   return data;
@@ -70,18 +70,17 @@ export function useOpenBillingPortal() {
 export function useSetOverage() {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (enabled: boolean) => setOverageEnabled(enabled),
-    onSuccess: (result) => {
-      if (!result) {
-        queryClient.setQueryData(OVERAGE_AVAILABILITY_KEY, false);
-
-        return;
-      }
-
-      void queryClient.invalidateQueries({ queryKey: USAGE_QUERY_KEYS.balance });
-    },
-  });
+  return useMutation(
+    typedMutationOptions({
+      mutationFn: (enabled: boolean) => setOverageEnabled(enabled),
+      onSuccess: (result) => {
+        if (!result) {
+          queryClient.setQueryData(OVERAGE_AVAILABILITY_KEY, false);
+        }
+      },
+      meta: { invalidates: (_enabled, result) => (result ? [USAGE_QUERY_KEYS.balance] : []) },
+    }),
+  );
 }
 
 interface CheckoutVars {
@@ -101,23 +100,15 @@ export function useCreateCheckoutSession() {
 }
 
 export function useCancelSubscription() {
-  const queryClient = useQueryClient();
-
   return useMutation<any>({
     mutationFn: () => apiService.cancelSubscription(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["subscription"] });
-    },
+    meta: { invalidates: [["subscription"]] },
   });
 }
 
 export function useReactivateSubscription() {
-  const queryClient = useQueryClient();
-
   return useMutation<any>({
     mutationFn: () => apiService.reactivateSubscription(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["subscription"] });
-    },
+    meta: { invalidates: [["subscription"]] },
   });
 }

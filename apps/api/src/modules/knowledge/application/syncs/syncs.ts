@@ -1,6 +1,6 @@
 import {
-  connectorOperationRequiresApproval,
-  getConnectorOperationConfig,
+  connectorOperationRequiresApprovalAsync,
+  getConnectorOperationConfigAsync,
   getConnectorProviderConfig,
   getKnowledgeConnectorDescriptor,
   isConnectorConnectionKindForAuth,
@@ -100,10 +100,12 @@ export async function requireKnowledgeSyncAuthority(
   for (const operation of resources.flatMap((resource) =>
     knowledgeSyncResourceOperations(resource, provider),
   )) {
+    const config = await getConnectorOperationConfigAsync(context.env, provider, operation);
+
     if (
       !operationIsGranted(integration.operationIds ?? [], operation) ||
-      getConnectorOperationConfig(provider, operation)?.access !== "read" ||
-      connectorOperationRequiresApproval(provider, operation)
+      config?.access !== "read" ||
+      (await connectorOperationRequiresApprovalAsync(context.env, provider, operation))
     ) {
       throw new AssistantError(
         "Knowledge sync requires an authorised read operation",

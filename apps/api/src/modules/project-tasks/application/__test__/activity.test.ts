@@ -107,7 +107,7 @@ describe("project task activity projection", () => {
         {
           run,
           events: [],
-          messages: [{ ...messages[0], run_id: "run-other" }],
+          messages: messages.slice(0, 1).map((message) => ({ ...message, run_id: "run-other" })),
         },
       ],
     });

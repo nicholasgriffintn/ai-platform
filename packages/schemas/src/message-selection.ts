@@ -19,7 +19,7 @@ export const chatMessageSelectionSourceSchema = z.discriminatedUnion("kind", [
     .strict(),
 ]);
 
-export const chatMessageSelectionSchema: z.ZodType<ChatMessageSelection> = z
+export const chatMessageSelectionSchema: z.ZodType<ChatMessageSelection, ChatMessageSelection> = z
   .object({
     source: chatMessageSelectionSourceSchema,
     selectedText: z.string().trim().min(1),

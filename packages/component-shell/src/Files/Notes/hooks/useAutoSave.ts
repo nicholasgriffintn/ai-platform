@@ -1,3 +1,4 @@
+import { useStableCallback } from "@ngriffin_uk/polychat-utility-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface UseAutoSaveOptions {
@@ -11,19 +12,10 @@ export function useAutoSave({ text, onSave, enabled, delay = 1000 }: UseAutoSave
   const [lastSavedText, setLastSavedText] = useState<string>(text);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [failedText, setFailedText] = useState<string | null>(null);
-  const textRef = useRef(text);
   const lastSavedRef = useRef(lastSavedText);
   const queuedTextRef = useRef<string | null>(null);
   const savingTextRef = useRef<string | null>(null);
   const drainRef = useRef<Promise<void> | null>(null);
-
-  useEffect(() => {
-    textRef.current = text;
-  }, [text]);
-
-  useEffect(() => {
-    lastSavedRef.current = lastSavedText;
-  }, [lastSavedText]);
 
   const drainSaves = useCallback(async () => {
     setIsSaving(true);
@@ -62,13 +54,9 @@ export function useAutoSave({ text, onSave, enabled, delay = 1000 }: UseAutoSave
     [drainSaves],
   );
 
-  const forceSave = useCallback(() => {
-    if (textRef.current !== lastSavedRef.current) {
-      return save(textRef.current);
-    }
-
-    return undefined;
-  }, [save]);
+  const forceSave = useStableCallback(() =>
+    text === lastSavedRef.current ? undefined : save(text),
+  );
 
   useEffect(() => {
     if (!enabled || isSaving || text === lastSavedText || text === failedText) {

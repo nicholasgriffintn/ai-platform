@@ -1,5 +1,8 @@
 import z from "zod/v4";
 
+import { listSchema } from "./platform/list.js";
+import { queryListSchema } from "./platform/query.js";
+
 export const sharedTeammateSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -52,7 +55,7 @@ export const rateTeammateSchema = z.object({
 
 export const sharedTeammateFiltersSchema = z.object({
   category: z.string().optional().meta({ description: "Filter by category" }),
-  tags: z.array(z.string()).optional().meta({ description: "Filter by tags" }),
+  tags: queryListSchema(z.string()).optional().meta({ description: "Filter by tags" }),
   search: z.string().optional().meta({ description: "Search query" }),
   featured: z.boolean().optional().meta({ description: "Show only featured teammates" }),
   limit: z
@@ -98,3 +101,59 @@ export const moderateTeammateSchema = z.object({
   is_public: z.boolean().meta({ description: "Whether the teammate should be public" }),
   reason: z.string().optional().meta({ description: "Reason for moderation action" }),
 });
+
+export const sharedTeammateSchema = z.object({
+  id: z.string(),
+  teammate_id: z.string(),
+  user_id: z.number().int(),
+  name: z.string(),
+  description: z.string(),
+  avatar_url: z.string().nullable(),
+  category: z.string().nullable(),
+  tags: z.union([z.string(), z.array(z.string())]).nullable(),
+  is_featured: z.union([z.boolean(), z.number()]).nullable(),
+  is_public: z.union([z.boolean(), z.number()]).nullable(),
+  usage_count: z.number().nullable(),
+  rating_count: z.number().nullable(),
+  rating_average: z.union([z.string(), z.number()]).nullable(),
+  template_data: z.unknown(),
+  created_at: z.string(),
+  updated_at: z.string().nullable(),
+  author_name: z.string().optional(),
+  author_avatar_url: z.string().nullable().optional(),
+});
+
+export const sharedTeammateListSchema = listSchema(sharedTeammateSchema).extend({
+  categories: z.array(z.string()).optional(),
+  tags: z.array(z.string()).optional(),
+});
+
+export const teammateInstallSchema = z.object({
+  id: z.string(),
+  shared_teammate_id: z.string(),
+  user_id: z.number().int(),
+  teammate_id: z.string(),
+  created_at: z.string(),
+});
+
+export const teammateRatingSchema = z.object({
+  id: z.string(),
+  shared_teammate_id: z.string(),
+  user_id: z.number().int(),
+  rating: z.number(),
+  review: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string().nullable(),
+});
+
+export const teammateRatingListSchema = listSchema(
+  teammateRatingSchema.extend({ author_name: z.string() }),
+);
+
+export const installedSharedTeammateSchema = z.object({
+  teammate: z.object({ id: z.string(), name: z.string() }).loose(),
+  install: teammateInstallSchema,
+});
+
+export const teammateUninstalledResponseSchema = z.object({ uninstalled: z.boolean() });
+export const teammateFeaturedResponseSchema = z.object({ featured: z.boolean() });

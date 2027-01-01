@@ -1,6 +1,6 @@
 import {
-  apiResponseSchema,
   createSpeechVoiceFormSchema,
+  generatedSpeechResponseSchema,
   speechModelListResponseSchema,
   speechVoiceListResponseSchema,
   speechVoiceResponseSchema,
@@ -84,7 +84,7 @@ addRoute(app, "post", "/speech", {
   responses: {
     200: {
       description: "Speech generation result with audio URL",
-      schema: apiResponseSchema,
+      schema: generatedSpeechResponseSchema,
     },
     400: {
       description: "Bad request or validation error",

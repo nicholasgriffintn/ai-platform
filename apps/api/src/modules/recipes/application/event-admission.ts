@@ -84,7 +84,7 @@ export async function admitRecipeEvent(params: {
 
   const settle = (
     state: "skipped" | "queued",
-    extra: { decisionReceipt?: unknown; taskId?: string } = {},
+    extra: { decisionReceipt?: object; taskId?: string } = {},
   ) =>
     context.repositories.get(RecipeEventReceiptRepository).settleEvent({
       id: receiptId,

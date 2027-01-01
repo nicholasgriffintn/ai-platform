@@ -107,7 +107,7 @@ export interface AsyncInvocationPollConfig {
   url?: string;
   method?: string;
   headers?: Record<string, string>;
-  body?: Record<string, any>;
+  body?: Record<string, unknown>;
   query?: Record<string, string>;
   intervalMs?: number;
 }
@@ -121,10 +121,10 @@ export interface AsyncInvocationData {
   status?: AsyncInvocationStatus | string;
   lastCheckedAt?: number;
   completedAt?: number;
-  initialResponse?: Record<string, any>;
-  context?: Record<string, any>;
+  initialResponse?: Record<string, unknown>;
+  context?: Record<string, unknown>;
   contentHints?: AsyncInvocationContentHints;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface MessageDataPayload extends Record<string, any> {

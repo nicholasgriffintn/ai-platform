@@ -229,7 +229,7 @@ export class RecipeExecutionHandler implements TaskHandler {
         });
       }
 
-      if (teammateContext && data.occurrenceId && !acceptedRun) {
+      if (teammateContext && data.installationId && data.occurrenceId && !acceptedRun) {
         await deliverRecipeOccurrenceToTeammateHome({
           context,
           user,

@@ -138,7 +138,7 @@ async function* readPages<Row extends { id?: unknown }>(
       return;
     }
 
-    after = toStringValue(rows[rows.length - 1].id, "");
+    after = toStringValue(rows.at(-1)?.id, "");
   }
 }
 
