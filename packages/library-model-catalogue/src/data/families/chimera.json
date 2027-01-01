@@ -2,6 +2,7 @@
   "defaults": {
     "openWeights": true,
     "contextWindow": 131072,
+    "maxTokens": 32768,
     "modalities": {
       "input": [
         "text"
@@ -35,7 +36,6 @@
       "defaults": {
         "name": "TNG: DeepSeek R1T2 Chimera",
         "description": "DeepSeek-TNG-R1T2-Chimera is the second-generation Chimera model from TNG Tech. It is a 671 B-parameter mixture-of-experts text-generation model assembled from DeepSeek-AI’s R1-0528, R1, and V3-0324 checkpoints with an Assembly-of-Experts merge. The...",
-        "maxTokens": 32768,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "high"

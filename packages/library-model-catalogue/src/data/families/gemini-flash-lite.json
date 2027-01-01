@@ -72,7 +72,7 @@
             {
               "key": "text_to_speechElo",
               "label": "Text-to-speech arena",
-              "value": 1088,
+              "value": 1087,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11
@@ -125,7 +125,7 @@
             {
               "key": "text_to_speechElo",
               "label": "Text-to-speech arena",
-              "value": 1088,
+              "value": 1087,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 11

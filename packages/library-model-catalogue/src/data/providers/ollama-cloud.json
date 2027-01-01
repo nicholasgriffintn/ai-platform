@@ -447,7 +447,14 @@
         "isFeatured": true,
         "lastUpdated": "October 5, 2026",
         "costPer1kInputTokens": 0.00068,
-        "costPer1kOutputTokens": 0.00209
+        "costPer1kOutputTokens": 0.00209,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "beam": {
@@ -637,8 +644,8 @@
         "costPer1kOutputTokens": 0.002501
       },
       "unset": [
-        "contextComplexity",
-        "strengths"
+        "strengths",
+        "contextComplexity"
       ]
     },
     "nemotron-3.5-super": {
@@ -655,6 +662,35 @@
             "medium"
           ],
           "defaultEffort": "medium"
+        }
+      }
+    },
+    "kimi-k3.2-flash": {
+      "model": "kimi-flash/kimi-k3-2-flash",
+      "matchingModel": "kimi-k3.2-flash",
+      "overrides": {
+        "description": "Smaller, faster multimodal Kimi model with a 1M-token context window and always-on reasoning for everyday coding, research, and agentic tasks",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "December 22, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0012,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
         }
       }
     }

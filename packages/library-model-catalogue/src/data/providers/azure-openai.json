@@ -154,8 +154,9 @@
       },
       "unset": [
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "cohere/command-r-08-2024": {
@@ -1189,7 +1190,6 @@
       "model": "gpt-codex/gpt-5-3-codex",
       "matchingModel": "gpt-5.3-codex",
       "overrides": {
-        "name": "GPT-5.3 Codex",
         "modalities": {
           "input": [
             "text",
@@ -1482,7 +1482,6 @@
       "overrides": {
         "name": "DeepSeek-V4-Pro",
         "contextWindow": 1000000,
-        "maxTokens": 384000,
         "strengths": [
           "coding",
           "tool_use"
@@ -1826,18 +1825,7 @@
         "lastUpdated": "September 4, 2026",
         "costPer1kInputTokens": 0.01,
         "costPer1kOutputTokens": 0.05,
-        "supportsTemperature": false,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "defaultEffort": "none"
-        }
+        "supportsTemperature": false
       }
     },
     "gpt-image-2.5-flare": {
@@ -1994,7 +1982,6 @@
         "lastUpdated": "September 10, 2026",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0012,
-        "supportsAttachments": false,
         "apiBaseUrl": "https://${AZURE_RESOURCE_NAME}.services.ai.azure.com/models",
         "apiShape": "completions",
         "reasoningConfig": {

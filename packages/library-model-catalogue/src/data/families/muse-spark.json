@@ -278,6 +278,33 @@
           "defaultEffort": "low"
         }
       }
+    },
+    "muse-spark-open-ultra-fast": {
+      "defaults": {
+        "name": "Muse Spark Open Ultra-fast",
+        "openWeights": true,
+        "description": "Muse Spark Open is an 816B total / 42B active open-weight multimodal reasoning model from Meta for coding and long-horizon agentic work, with 1M-token context.",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "knowledgeCutoffDate": "January 4, 2026",
+        "releaseDate": "October 15, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "defaultEffort": "low"
+        }
+      }
     }
   }
 }

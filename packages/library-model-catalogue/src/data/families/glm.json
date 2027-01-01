@@ -550,63 +550,6 @@
         }
       }
     },
-    "glm-5-2-caveman": {
-      "defaults": {
-        "name": "GLM-5.2 Caveman",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses prose, keeping code and technical detail verbatim. The middle tier, and the ruleset as its authors wrote it. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
-    "glm-5-2-caveman-lite": {
-      "defaults": {
-        "name": "GLM-5.2 Caveman Lite",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses prose, keeping code and technical detail verbatim. The gentlest tier: it cuts filler only and keeps the explanation intact. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
-    "glm-5-2-caveman-ultra": {
-      "defaults": {
-        "name": "GLM-5.2 Caveman Ultra",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses prose, keeping code and technical detail verbatim. The most aggressive tier, close to answer-only. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
     "glm-5-2-fast": {
       "defaults": {
         "name": "GLM 5.2 Fast",
@@ -657,120 +600,6 @@
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5.1
-        }
-      }
-    },
-    "glm-5-2-honey": {
-      "defaults": {
-        "name": "GLM-5.2 Honey",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses both generated code and prose. The middle tier, and the ruleset as its authors wrote it. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
-    "glm-5-2-honey-lite": {
-      "defaults": {
-        "name": "GLM-5.2 Honey Lite",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses both generated code and prose. The gentlest tier: it cuts filler only and keeps the explanation intact. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
-    "glm-5-2-honey-ultra": {
-      "defaults": {
-        "name": "GLM-5.2 Honey Ultra",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses both generated code and prose. The most aggressive tier, close to answer-only. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
-    "glm-5-2-ponytail": {
-      "defaults": {
-        "name": "GLM-5.2 Ponytail",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses generated code, preferring platform features over custom code. The middle tier, and the ruleset as its authors wrote it. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
-    "glm-5-2-ponytail-lite": {
-      "defaults": {
-        "name": "GLM-5.2 Ponytail Lite",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses generated code, preferring platform features over custom code. The gentlest tier: it cuts filler only and keeps the explanation intact. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
-    "glm-5-2-ponytail-ultra": {
-      "defaults": {
-        "name": "GLM-5.2 Ponytail Ultra",
-        "description": "glm-5.2 carrying a built-in ruleset that compresses generated code, preferring platform features over custom code. The most aggressive tier, close to answer-only. Same upstream model and price per token as glm-5.2, with fewer output tokens.",
-        "contextWindow": 1000000,
-        "maxTokens": 131072,
-        "releaseDate": "June 16, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high"
-          ],
-          "defaultEffort": "none"
         }
       }
     },
@@ -914,7 +743,8 @@
       "defaults": {
         "name": "GLM 5.3 Fast",
         "description": "Flagship GLM model for long-horizon coding, agents, and complex project delivery",
-        "maxTokens": 131072,
+        "contextWindow": 1048576,
+        "maxTokens": 262144,
         "releaseDate": "August 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1183,6 +1013,23 @@
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "glm-5-4-tee": {
+      "defaults": {
+        "description": "GLM vision model for visual reasoning, documents, and multimodal agents",
+        "contextWindow": 262144,
+        "maxTokens": 131072,
+        "releaseDate": "November 23, 2026",
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
         }
       }
     },
@@ -1480,6 +1327,34 @@
           "codingIndex": null,
           "agenticIndex": null,
           "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "z-ai-glm-5-4-tee": {
+      "defaults": {
+        "name": "Z.ai: GLM 5.4 (TEE)",
+        "description": "GLM-5.4 is Z.ai's first flagship model with native vision capabilities, featuring Z.ai's first Loop Transformer architecture with enhanced reasoning and generalized coding capabilities.",
+        "contextWindow": 262144,
+        "maxTokens": 131072,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "releaseDate": "November 23, 2026",
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "low"
         }
       }
     },

@@ -26,8 +26,9 @@
       },
       "unset": [
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "claude-opus-4-5": {
@@ -189,7 +190,8 @@
       },
       "unset": [
         "contextComplexity",
-        "reliability"
+        "reliability",
+        "strengths"
       ]
     },
     "~deepseek/deepseek-flash-latest": {
@@ -712,15 +714,15 @@
       },
       "unset": [
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "anthropic/claude-sonnet-4.5": {
       "model": "claude-sonnet/claude-sonnet-4-5-latest",
       "matchingModel": "anthropic/claude-sonnet-4.5",
       "overrides": {
-        "name": "Claude Sonnet 4.5 (latest)",
         "lastUpdated": "September 29, 2025",
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015,
@@ -734,8 +736,9 @@
       },
       "unset": [
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "anthropic/claude-sonnet-4.6": {
@@ -891,8 +894,8 @@
       "matchingModel": "cognitivecomputations/dolphin-mistral-24b-venice-edition",
       "overrides": {
         "lastUpdated": "July 9, 2025",
-        "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.0009,
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.00045,
         "supportsToolCalls": false,
         "supportsResponseFormat": false,
         "supportsAttachments": false
@@ -1083,7 +1086,6 @@
       "matchingModel": "deepseek/deepseek-v4-flash-vision-exp",
       "overrides": {
         "description": "DeepSeek V4 Flash Vision Exp is an experimental vision-enabled version of [DeepSeek V4 Flash 0731](https://openrouter.ai/deepseek/deepseek-v4-flash-0731) from DeepSeek, adding image understanding while matching the base model on text capabilities including agents,...",
-        "maxTokens": 262144,
         "lastUpdated": "September 1, 2026",
         "costPer1kInputTokens": 0.0002156,
         "costPer1kOutputTokens": 0.0006468,
@@ -1106,7 +1108,6 @@
       "matchingModel": "deepseek/deepseek-v4-pro",
       "overrides": {
         "description": "Flagship DeepSeek model for coding, reasoning, and agentic work",
-        "maxTokens": 384000,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
         "costPer1kInputTokens": 0.00132,
@@ -1246,6 +1247,8 @@
       "model": "nano-banana-pro/nano-banana-pro-preview",
       "matchingModel": "google/gemini-3-pro-image-preview",
       "overrides": {
+        "deprecated": true,
+        "deprecationMessage": "Nano Banana Pro Preview is no longer offered by Kilo.",
         "lastUpdated": "November 20, 2025",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.012,
@@ -1287,6 +1290,8 @@
       "model": "nano-banana/nano-banana-2-preview",
       "matchingModel": "google/gemini-3.1-flash-image-preview",
       "overrides": {
+        "deprecated": true,
+        "deprecationMessage": "Nano Banana 2 Preview is no longer offered by Kilo.",
         "lastUpdated": "February 26, 2026",
         "costPer1kInputTokens": 0.0005,
         "costPer1kOutputTokens": 0.003,
@@ -1357,6 +1362,8 @@
       "matchingModel": "google/gemini-3.1-flash-lite-preview",
       "overrides": {
         "speed": 4,
+        "deprecated": true,
+        "deprecationMessage": "Gemini 3.1 Flash Lite Preview is no longer offered by Kilo.",
         "lastUpdated": "March 3, 2026",
         "costPer1kInputTokens": 0.00025,
         "costPer1kOutputTokens": 0.0015,
@@ -1423,9 +1430,9 @@
         "maxTokens": 64000,
         "speed": 4,
         "lastUpdated": "July 21, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375,
-        "costPer1kReasoningTokens": 0.00375
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
+        "costPer1kReasoningTokens": 0.0075
       }
     },
     "google/gemini-3.7-flash": {
@@ -1437,9 +1444,9 @@
         "maxTokens": 65535,
         "speed": 4,
         "lastUpdated": "August 13, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375,
-        "costPer1kReasoningTokens": 0.00375
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
+        "costPer1kReasoningTokens": 0.0075
       }
     },
     "google/gemini-3.8-flash": {
@@ -1451,9 +1458,9 @@
         "maxTokens": 65535,
         "speed": 3,
         "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375,
-        "costPer1kReasoningTokens": 0.00375
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
+        "costPer1kReasoningTokens": 0.0075
       }
     },
     "google/gemini-nano-banana-2.1": {
@@ -1525,8 +1532,8 @@
       "overrides": {
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
         "lastUpdated": "March 12, 2025",
-        "costPer1kInputTokens": 0.00005,
-        "costPer1kOutputTokens": 0.0001,
+        "costPer1kInputTokens": 0.00004,
+        "costPer1kOutputTokens": 0.00005,
         "supportsToolCalls": false
       }
     },
@@ -2089,6 +2096,8 @@
       "matchingModel": "microsoft/phi-4",
       "overrides": {
         "speed": 2,
+        "deprecated": true,
+        "deprecationMessage": "Microsoft: Phi 4 is no longer offered by Kilo.",
         "lastUpdated": "December 12, 2024",
         "costPer1kInputTokens": 0.00007,
         "costPer1kOutputTokens": 0.00014,
@@ -2228,7 +2237,7 @@
       "model": "minimax-m/minimax-m3",
       "matchingModel": "minimax/minimax-m3",
       "overrides": {
-        "contextWindow": 1048576,
+        "contextWindow": 1000000,
         "maxTokens": 524288,
         "speed": 3,
         "lastUpdated": "June 1, 2026",
@@ -2334,6 +2343,7 @@
       "matchingModel": "mistralai/mistral-nemo",
       "overrides": {
         "description": "Mistral model for multilingual chat, reasoning, and tool-assisted workflows",
+        "maxTokens": 104857,
         "lastUpdated": "July 18, 2024",
         "costPer1kInputTokens": 0.000029,
         "costPer1kOutputTokens": 0.00003,
@@ -3242,7 +3252,6 @@
       "model": "gpt-codex/gpt-5-3-codex",
       "matchingModel": "openai/gpt-5.3-codex",
       "overrides": {
-        "name": "GPT-5.3 Codex",
         "speed": 2,
         "lastUpdated": "February 5, 2026",
         "costPer1kInputTokens": 0.00175,
@@ -3828,8 +3837,7 @@
         "lastUpdated": "January 27, 2025",
         "costPer1kInputTokens": 0.00025,
         "costPer1kOutputTokens": 0.0025,
-        "supportsToolCalls": false,
-        "supportsResponseFormat": false
+        "supportsToolCalls": false
       }
     },
     "perplexity/sonar-deep-research": {
@@ -3841,7 +3849,6 @@
         "costPer1kOutputTokens": 0.008,
         "costPer1kReasoningTokens": 0.003,
         "supportsToolCalls": false,
-        "supportsResponseFormat": false,
         "supportsAttachments": false
       }
     },
@@ -3873,8 +3880,7 @@
         "lastUpdated": "March 7, 2025",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.008,
-        "supportsToolCalls": false,
-        "supportsResponseFormat": false
+        "supportsToolCalls": false
       }
     },
     "poolside/laguna-s-2.1:free": {
@@ -4033,8 +4039,8 @@
       "matchingModel": "qwen/qwen3-30b-a3b-instruct-2507",
       "overrides": {
         "lastUpdated": "July 28, 2025",
-        "costPer1kInputTokens": 0.00009,
-        "costPer1kOutputTokens": 0.0003,
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.00032,
         "supportsAttachments": false
       }
     },
@@ -4235,6 +4241,7 @@
       "overrides": {
         "name": "Qwen: Qwen3 VL 30B A3B Instruct",
         "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
+        "maxTokens": 16384,
         "speed": 2,
         "lastUpdated": "October 4, 2025",
         "costPer1kInputTokens": 0.00015,
@@ -4338,8 +4345,8 @@
         },
         "speed": 2,
         "lastUpdated": "February 23, 2026",
-        "costPer1kInputTokens": 0.00026,
-        "costPer1kOutputTokens": 0.0026,
+        "costPer1kInputTokens": 0.000195,
+        "costPer1kOutputTokens": 0.00156,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -4387,7 +4394,6 @@
       "matchingModel": "qwen/qwen3.5-397b-a17b",
       "overrides": {
         "name": "Qwen3.5 397B-A17B",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -4443,7 +4449,7 @@
       "matchingModel": "qwen/qwen3.6-27b",
       "overrides": {
         "contextWindow": 256000,
-        "maxTokens": 235929,
+        "maxTokens": 81920,
         "modalities": {
           "input": [
             "text",
@@ -5185,7 +5191,6 @@
       "matchingModel": "thinkingmachines/inkling",
       "overrides": {
         "description": "Inkling is an open-weight multimodal mixture-of-experts model from Thinking Machines Lab, with 41B active parameters out of 975B total. It is designed for general-purpose reasoning, coding, agentic and tool-use systems,...",
-        "maxTokens": 262144,
         "speed": 4,
         "lastUpdated": "July 15, 2026",
         "costPer1kInputTokens": 0.0012,
@@ -5762,8 +5767,8 @@
       "matchingModel": "z-ai/glm-5.2",
       "overrides": {
         "description": "GLM 5.2 is a large-scale reasoning model from Z.ai. It supports text input and output with a 1M-token context window, and is suited for long-horizon agent workflows, project-level software engineering,...",
-        "contextWindow": 1024000,
-        "maxTokens": 943718,
+        "contextWindow": 1000000,
+        "maxTokens": 128000,
         "speed": 3,
         "lastUpdated": "June 16, 2026",
         "costPer1kInputTokens": 0.0014,
@@ -5883,8 +5888,8 @@
       "overrides": {
         "speed": 3,
         "lastUpdated": "July 21, 2025",
-        "costPer1kInputTokens": 0.00014,
-        "costPer1kOutputTokens": 0.0008,
+        "costPer1kInputTokens": 0.00009,
+        "costPer1kOutputTokens": 0.00055,
         "supportsAttachments": false
       }
     },
@@ -7741,7 +7746,8 @@
       },
       "unset": [
         "reliability",
-        "artificialAnalysis"
+        "artificialAnalysis",
+        "contextComplexity"
       ]
     },
     "openai/gpt-6.3-astra": {
@@ -7869,7 +7875,7 @@
       "matchingModel": "scaledown/toolcall",
       "overrides": {
         "lastUpdated": "December 1, 2026",
-        "costPer1kInputTokens": 0,
+        "costPer1kInputTokens": 0.00005,
         "costPer1kOutputTokens": 0,
         "supportsResponseFormat": false,
         "supportsAttachments": false
@@ -7908,9 +7914,9 @@
         "costPer1kReasoningTokens": 0
       },
       "unset": [
-        "artificialAnalysis",
         "strengths",
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     },
     "thinkingmachines/inkling-2-mini": {
@@ -8046,7 +8052,7 @@
       }
     },
     "anthropic/claude-opus-5.6": {
-      "model": "claude-opus/anthropic-claude-opus-5-6-new",
+      "model": "claude-opus/anthropic-claude-opus-5-6",
       "matchingModel": "anthropic/claude-opus-5.6",
       "overrides": {
         "lastUpdated": "December 21, 2026",
@@ -8056,7 +8062,7 @@
       }
     },
     "anthropic/claude-sonnet-5.6": {
-      "model": "claude-sonnet/anthropic-claude-sonnet-5-6-new",
+      "model": "claude-sonnet/anthropic-claude-sonnet-5-6",
       "matchingModel": "anthropic/claude-sonnet-5.6",
       "overrides": {
         "lastUpdated": "December 21, 2026",
@@ -8331,7 +8337,7 @@
       }
     },
     "subquadratic/subq-savant-1.5": {
-      "model": "subq-savant/subquadratic-subq-savant-1-5-new",
+      "model": "subq-savant/subquadratic-subq-savant-1-5",
       "matchingModel": "subquadratic/subq-savant-1.5",
       "overrides": {
         "lastUpdated": "December 21, 2026",
@@ -8341,9 +8347,12 @@
       }
     },
     "tencent/hy4.1-flash": {
-      "model": "hy-flash/tencent-hy4-1-flash-new",
+      "model": "hy-flash/tencent-hy4-1-flash",
       "matchingModel": "tencent/hy4.1-flash",
       "overrides": {
+        "name": "Tencent: Hy4.1 flash (new)",
+        "description": "Hy4.1 flash is an open-weight multimodal reasoning model from Tencent, with 12B active parameters, roughly a quarter of the flagship [Hy4](https://openrouter.ai/tencent/hy4). It accepts text and image input, has a 1M-token...",
+        "maxTokens": 524288,
         "lastUpdated": "December 24, 2026",
         "costPer1kInputTokens": 0.000056,
         "costPer1kOutputTokens": 0.0002248
@@ -8377,6 +8386,15 @@
         "costPer1kOutputTokens": 0.00575,
         "supportsAttachments": false,
         "supportsTemperature": false
+      }
+    },
+    "z-ai/glm-5.4:tee": {
+      "model": "glm/z-ai-glm-5-4-tee",
+      "matchingModel": "z-ai/glm-5.4:tee",
+      "overrides": {
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0044
       }
     }
   }

@@ -13,6 +13,11 @@
         "text"
       ]
     },
+    "strengths": [
+      "vision",
+      "document",
+      "tool_use"
+    ],
     "contextComplexity": 5,
     "reliability": 3,
     "supportsToolCalls": true,
@@ -51,15 +56,10 @@
         }
       }
     },
-    "anthropic-claude-sonnet-5-6-new": {
+    "anthropic-claude-sonnet-5-6": {
       "defaults": {
         "name": "Anthropic: Claude Sonnet 5.6 (new)",
         "description": "Claude Sonnet 5.6 is Anthropic's Sonnet model for everyday coding and knowledge work, with a 1M-token context window, adaptive thinking with adjustable effort, tool use, structured outputs, and image and PDF input.",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "October 2026",
         "releaseDate": "December 21, 2026",
         "reasoningConfig": {
@@ -191,6 +191,7 @@
     },
     "claude-sonnet-4-5-latest": {
       "defaults": {
+        "name": "Claude Sonnet 4.5 (latest)",
         "description": "Balanced Claude model for coding, analysis, agent workflows, and cost control",
         "maxTokens": 64000,
         "knowledgeCutoffDate": "January 31, 2025",
@@ -368,6 +369,87 @@
         }
       }
     },
+    "claude-sonnet-4-6-vertex": {
+      "defaults": {
+        "name": "Claude Sonnet 4.6 (Vertex)",
+        "description": "Claude workhorse for coding agents, careful analysis, and production cost control",
+        "maxTokens": 64000,
+        "contextComplexity": 4,
+        "knowledgeCutoffDate": "August 31, 2025",
+        "releaseDate": "February 17, 2026",
+        "supportsTemperature": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-sonnet-4-6-vertex-europe-west1": {
+      "defaults": {
+        "name": "Claude Sonnet 4.6 (Vertex, EUROPE-WEST1)",
+        "description": "Claude workhorse for coding agents, careful analysis, and production cost control",
+        "maxTokens": 64000,
+        "contextComplexity": 4,
+        "knowledgeCutoffDate": "August 31, 2025",
+        "releaseDate": "February 17, 2026",
+        "supportsTemperature": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-sonnet-4-6-vertex-us-east5": {
+      "defaults": {
+        "name": "Claude Sonnet 4.6 (Vertex, US-EAST5)",
+        "description": "Claude workhorse for coding agents, careful analysis, and production cost control",
+        "maxTokens": 64000,
+        "contextComplexity": 4,
+        "knowledgeCutoffDate": "August 31, 2025",
+        "releaseDate": "February 17, 2026",
+        "supportsTemperature": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
     "claude-sonnet-4-latest": {
       "defaults": {
         "description": "Balanced Claude model for coding, analysis, agent workflows, and cost control",
@@ -400,11 +482,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.5",
         "description": "Fast Claude model for everyday coding, agents, and knowledge work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 28, 2026",
         "reasoningConfig": {
@@ -430,11 +507,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.5 (APAC)",
         "description": "Fast Claude model for everyday coding, agents, and knowledge work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 28, 2026",
         "reasoningConfig": {
@@ -459,11 +531,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.5 (AU)",
         "description": "Fast Claude model for everyday coding, agents, and knowledge work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 28, 2026",
         "reasoningConfig": {
@@ -488,11 +555,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.5 (Canada)",
         "description": "Fast Claude model for everyday coding, agents, and knowledge work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 28, 2026",
         "reasoningConfig": {
@@ -517,11 +579,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.5 (EU)",
         "description": "Fast Claude model for everyday coding, agents, and knowledge work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 28, 2026",
         "artificialAnalysis": {
@@ -536,11 +593,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.5 (Global)",
         "description": "Fast Claude model for everyday coding, agents, and knowledge work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 28, 2026",
         "reasoningConfig": {
@@ -566,11 +618,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.5 (JP)",
         "description": "Fast Claude model for everyday coding, agents, and knowledge work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 28, 2026",
         "reasoningConfig": {
@@ -595,13 +642,80 @@
       "defaults": {
         "name": "Claude Sonnet 5.5 (US)",
         "description": "Fast Claude model for everyday coding, agents, and knowledge work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "June 2026",
         "releaseDate": "September 28, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": 52,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-sonnet-5-5-vertex": {
+      "defaults": {
+        "name": "Claude Sonnet 5.5 (Vertex)",
+        "description": "Fast Claude model for everyday coding, agents, and knowledge work",
+        "knowledgeCutoffDate": "June 2026",
+        "releaseDate": "September 28, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 52,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-sonnet-5-5-vertex-eu": {
+      "defaults": {
+        "name": "Claude Sonnet 5.5 (Vertex, EU)",
+        "description": "Fast Claude model for everyday coding, agents, and knowledge work",
+        "knowledgeCutoffDate": "June 2026",
+        "releaseDate": "September 28, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 52,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-sonnet-5-5-vertex-us": {
+      "defaults": {
+        "name": "Claude Sonnet 5.5 (Vertex, US)",
+        "description": "Fast Claude model for everyday coding, agents, and knowledge work",
+        "knowledgeCutoffDate": "June 2026",
+        "releaseDate": "September 28, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
         "artificialAnalysis": {
           "intelligenceIndex": 52,
           "codingIndex": null,
@@ -614,11 +728,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.6",
         "description": "Fast Claude model for well-scoped coding, agent, and enterprise workloads",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "October 2026",
         "releaseDate": "December 21, 2026",
         "reasoningConfig": {
@@ -643,11 +752,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.6 (EU)",
         "description": "Fast Claude model for well-scoped coding, agent, and enterprise workloads",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "October 2026",
         "releaseDate": "December 21, 2026",
         "reasoningConfig": {
@@ -672,11 +776,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.6 (Global)",
         "description": "Fast Claude model for well-scoped coding, agent, and enterprise workloads",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "October 2026",
         "releaseDate": "December 21, 2026",
         "reasoningConfig": {
@@ -701,11 +800,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.6 (India)",
         "description": "Fast Claude model for well-scoped coding, agent, and enterprise workloads",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "October 2026",
         "releaseDate": "December 21, 2026",
         "reasoningConfig": {
@@ -730,11 +824,6 @@
       "defaults": {
         "name": "Claude Sonnet 5.6 (US)",
         "description": "Fast Claude model for well-scoped coding, agent, and enterprise workloads",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "October 2026",
         "releaseDate": "December 21, 2026",
         "reasoningConfig": {
@@ -755,15 +844,34 @@
         }
       }
     },
+    "claude-sonnet-5-6-vertex": {
+      "defaults": {
+        "name": "Claude Sonnet 5.6 (Vertex)",
+        "description": "Fast Claude model for well-scoped coding, agent, and enterprise workloads",
+        "knowledgeCutoffDate": "October 2026",
+        "releaseDate": "December 21, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": 59,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
     "claude-sonnet-5-apac": {
       "defaults": {
         "name": "Claude Sonnet 5 (APAC)",
         "description": "Everyday Claude agent model for coding, planning, browsing, and general work",
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 30, 2026",
         "reasoningConfig": {
@@ -878,7 +986,6 @@
         ],
         "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 30, 2026",
-        "supportsResponseFormat": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -941,6 +1048,78 @@
         ],
         "knowledgeCutoffDate": "January 31, 2026",
         "releaseDate": "June 30, 2026",
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-sonnet-5-vertex": {
+      "defaults": {
+        "name": "Claude Sonnet 5 (Vertex)",
+        "description": "Everyday Claude agent model for coding, planning, browsing, and general work",
+        "knowledgeCutoffDate": "January 31, 2026",
+        "releaseDate": "June 30, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-sonnet-5-vertex-eu": {
+      "defaults": {
+        "name": "Claude Sonnet 5 (Vertex, EU)",
+        "description": "Everyday Claude agent model for coding, planning, browsing, and general work",
+        "knowledgeCutoffDate": "January 31, 2026",
+        "releaseDate": "June 30, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
+        "artificialAnalysis": {
+          "intelligenceIndex": null,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-sonnet-5-vertex-us": {
+      "defaults": {
+        "name": "Claude Sonnet 5 (Vertex, US)",
+        "description": "Everyday Claude agent model for coding, planning, browsing, and general work",
+        "knowledgeCutoffDate": "January 31, 2026",
+        "releaseDate": "June 30, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,

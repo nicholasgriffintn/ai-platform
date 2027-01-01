@@ -814,7 +814,6 @@
       "overrides": {
         "description": "StepFun's flagship model for agentic work, coding and professional tasks, with native text, image and video input and a 1M-token context window",
         "contextWindow": 1048576,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -874,8 +873,8 @@
       "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
       "overrides": {
         "lastUpdated": "December 14, 2026",
-        "costPer1kInputTokens": 0.000075,
-        "costPer1kOutputTokens": 0.0003,
+        "costPer1kInputTokens": 0.00009,
+        "costPer1kOutputTokens": 0.00036,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",

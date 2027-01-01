@@ -2,6 +2,7 @@
   "defaults": {
     "openWeights": true,
     "contextWindow": 1048576,
+    "maxTokens": 32768,
     "releaseDate": "September 27, 2026",
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
@@ -51,7 +52,6 @@
       "defaults": {
         "name": "Xiaomi: MiMo-V2.6-Flash-MOPD",
         "description": "MiMo-V2.6-Flash-MOPD is an updated checkpoint of Xiaomi's MiMo-V2.6-Flash, a Mixture-of-Experts model with 309B total and 15B active parameters, a 1M-token context window, and native multimodal input. It adds a multi-teacher...",
-        "maxTokens": 32768,
         "modalities": {
           "input": [
             "text",

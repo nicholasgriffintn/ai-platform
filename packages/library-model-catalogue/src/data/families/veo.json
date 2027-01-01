@@ -29,7 +29,7 @@
           ]
         },
         "contextComplexity": 4,
-        "reliability": 2,
+        "reliability": 1,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -39,7 +39,7 @@
             {
               "key": "text_to_videoElo",
               "label": "Text-to-video arena",
-              "value": 950,
+              "value": 949,
               "min": 800,
               "max": 1400,
               "confidenceInterval95": 13

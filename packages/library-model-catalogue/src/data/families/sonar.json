@@ -35,7 +35,7 @@
           "document"
         ],
         "releaseDate": "January 27, 2025",
-        "supportsResponseFormat": false
+        "supportsResponseFormat": true
       }
     },
     "sonar": {

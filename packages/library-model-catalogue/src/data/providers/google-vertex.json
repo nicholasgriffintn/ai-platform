@@ -419,6 +419,17 @@
         "costPer1kInputTokens": 0.0015,
         "costPer1kOutputTokens": 0.0075
       }
+    },
+    "gemini-helium": {
+      "model": "gemini/gemini-helium",
+      "matchingModel": "gemini-helium",
+      "overrides": {
+        "description": "Google's fast, efficient Gemini model for high-volume workloads, parallel subagents and everyday coding, with five thinking levels and a 1M-token context window",
+        "lastUpdated": "December 18, 2026",
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
+        "supportsTemperature": false
+      }
     }
   }
 }

@@ -525,27 +525,6 @@
         "costPer1kOutputTokens": 0.00396
       }
     },
-    "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
-      "model": "deepseek-flash/deepseek-v4-1-flash-1017",
-      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
-      "overrides": {
-        "maxTokens": 384000,
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "speed": 4,
-        "lastUpdated": "October 17, 2026",
-        "costPer1kInputTokens": 0.0003,
-        "costPer1kOutputTokens": 0.0012,
-        "supportsAttachments": true
-      }
-    },
     "moonshotai/Kimi-K3.1-Pro": {
       "model": "kimi-pro/kimi-k3-1-pro",
       "matchingModel": "moonshotai/Kimi-K3.1-Pro",
@@ -638,6 +617,70 @@
         "lastUpdated": "November 23, 2026",
         "costPer1kInputTokens": 0.0014,
         "costPer1kOutputTokens": 0.0044
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "overrides": {
+        "maxTokens": 384000,
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0012,
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast": {
+      "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
+      "matchingModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+      "overrides": {
+        "name": "DeepSeek V4.1 Flash 1214 (fast)",
+        "maxTokens": 384000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "reliability": 2,
+        "lastUpdated": "December 14, 2026",
+        "costPer1kInputTokens": 0.0006,
+        "costPer1kOutputTokens": 0.0024,
+        "supportsAttachments": true,
+        "artificialAnalysis": {
+          "intelligenceIndex": 37,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "moonshotai/Kimi-K3.2-Flash": {
+      "model": "kimi-flash/kimi-k3-2-flash",
+      "matchingModel": "moonshotai/Kimi-K3.2-Flash",
+      "overrides": {
+        "description": "Smaller, faster multimodal Kimi model with a 1M-token context window and always-on reasoning for everyday coding, research, and agentic tasks",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "December 22, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0012,
+        "supportsAttachments": true
       }
     }
   }

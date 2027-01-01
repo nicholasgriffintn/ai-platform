@@ -33,6 +33,7 @@
       "defaults": {
         "name": "DeepSeek V4 Pro",
         "description": "Open MoE flagship with million-token context for coding and long agent runs",
+        "maxTokens": 384000,
         "knowledgeCutoffDate": "May 2025",
         "releaseDate": "April 24, 2026"
       }

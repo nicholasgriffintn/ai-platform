@@ -197,7 +197,6 @@
         "maxTokens": 64000,
         "knowledgeCutoffDate": "February 28, 2025",
         "releaseDate": "October 15, 2025",
-        "supportsResponseFormat": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -255,6 +254,63 @@
     "claude-haiku-4-5-latest-us": {
       "defaults": {
         "name": "Claude Haiku 4.5 (latest) (US)",
+        "description": "Fast Claude lane for lightweight agents, office tasks, and responsive chat",
+        "maxTokens": 64000,
+        "knowledgeCutoffDate": "February 28, 2025",
+        "releaseDate": "October 15, 2025",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "claude-haiku-4-5-latest-vertex": {
+      "defaults": {
+        "name": "Claude Haiku 4.5 (latest) (Vertex)",
+        "description": "Fast Claude lane for lightweight agents, office tasks, and responsive chat",
+        "maxTokens": 64000,
+        "knowledgeCutoffDate": "February 28, 2025",
+        "releaseDate": "October 15, 2025",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "claude-haiku-4-5-latest-vertex-europe-west1": {
+      "defaults": {
+        "name": "Claude Haiku 4.5 (latest) (Vertex, EUROPE-WEST1)",
+        "description": "Fast Claude lane for lightweight agents, office tasks, and responsive chat",
+        "maxTokens": 64000,
+        "knowledgeCutoffDate": "February 28, 2025",
+        "releaseDate": "October 15, 2025",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "claude-haiku-4-5-latest-vertex-us-east5": {
+      "defaults": {
+        "name": "Claude Haiku 4.5 (latest) (Vertex, US-EAST5)",
         "description": "Fast Claude lane for lightweight agents, office tasks, and responsive chat",
         "maxTokens": 64000,
         "knowledgeCutoffDate": "February 28, 2025",
@@ -566,6 +622,40 @@
         "releaseDate": "October 7, 2026",
         "supportsTemperature": false,
         "supportsTopP": false,
+        "artificialAnalysis": {
+          "intelligenceIndex": 34,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
+      }
+    },
+    "claude-haiku-5-5-vertex-eu": {
+      "defaults": {
+        "name": "Claude Haiku 5.5 (Vertex, EU)",
+        "description": "Fast Claude model for responsive assistance, classification, and lightweight agents",
+        "contextWindow": 1000000,
+        "maxTokens": 128000,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 5,
+        "reliability": 1,
+        "knowledgeCutoffDate": "June 2026",
+        "releaseDate": "October 7, 2026",
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        },
         "artificialAnalysis": {
           "intelligenceIndex": 34,
           "codingIndex": null,

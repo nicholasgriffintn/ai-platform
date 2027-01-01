@@ -24,11 +24,6 @@
       "overrides": {
         "name": "Claude 4.5 Sonnet",
         "contextWindow": 200000,
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "contextComplexity": 4,
         "reliability": 1,
         "speed": 2,
@@ -181,8 +176,9 @@
       },
       "unset": [
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "codestral-2508": {
@@ -257,8 +253,8 @@
         "maxTokens": 131072,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
-        "costPer1kInputTokens": 0.001735,
-        "costPer1kOutputTokens": 0.003471,
+        "costPer1kInputTokens": 0.001753,
+        "costPer1kOutputTokens": 0.003507,
         "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -594,8 +590,8 @@
         ],
         "speed": 2,
         "lastUpdated": "April 20, 2026",
-        "costPer1kInputTokens": 0.000582,
-        "costPer1kOutputTokens": 0.003481
+        "costPer1kInputTokens": 0.000588,
+        "costPer1kOutputTokens": 0.003517
       }
     },
     "llama-3.1-405b-instruct": {
@@ -921,7 +917,6 @@
         "name": "Qwen3.5 397B A17B",
         "description": "Large open Qwen multimodal MoE for visual agents and long technical tasks",
         "contextWindow": 262000,
-        "maxTokens": 65536,
         "strengths": [
           "tool_use"
         ],
@@ -1493,15 +1488,6 @@
       "matchingModel": "gpt-5.1",
       "overrides": {
         "name": "GPT 5.1",
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "speed": 2,
         "lastUpdated": "November 13, 2025",
         "costPer1kInputTokens": 0.001371,
@@ -1589,8 +1575,8 @@
         "description": "Qwen3-30B-A3B-Instruct-2507 is an advanced Mixture-of-Experts model optimized for reasoning, coding, and multilingual instruction following.",
         "maxTokens": 262000,
         "lastUpdated": "July 28, 2025",
-        "costPer1kInputTokens": 0.000102,
-        "costPer1kOutputTokens": 0.000306,
+        "costPer1kInputTokens": 0.000103,
+        "costPer1kOutputTokens": 0.000309,
         "supportsAttachments": false,
         "supportsTemperature": false,
         "reasoningConfig": {
@@ -1674,8 +1660,8 @@
       "matchingModel": "mistral-small-3.2-24b-instruct-2506",
       "overrides": {
         "name": "Mistral Small 3.2 24B Instruct 2506",
-        "contextWindow": 131000,
-        "maxTokens": 131000,
+        "contextWindow": 128000,
+        "maxTokens": 128000,
         "lastUpdated": "June 20, 2025",
         "costPer1kInputTokens": 0.000096,
         "costPer1kOutputTokens": 0.0003,
@@ -2135,8 +2121,8 @@
         "maxTokens": 131072,
         "speed": 3,
         "lastUpdated": "June 1, 2026",
-        "costPer1kInputTokens": 0.000306,
-        "costPer1kOutputTokens": 0.001225
+        "costPer1kInputTokens": 0.000309,
+        "costPer1kOutputTokens": 0.001237
       }
     },
     "glm-5.2": {
@@ -2184,8 +2170,8 @@
         ],
         "speed": 3,
         "lastUpdated": "June 12, 2026",
-        "costPer1kInputTokens": 0.000643,
-        "costPer1kOutputTokens": 0.003573,
+        "costPer1kInputTokens": 0.00065,
+        "costPer1kOutputTokens": 0.00361,
         "supportsTemperature": false
       }
     },
@@ -2217,8 +2203,8 @@
         "maxTokens": 1024000,
         "speed": 2,
         "lastUpdated": "July 16, 2026",
-        "costPer1kInputTokens": 0.003062,
-        "costPer1kOutputTokens": 0.015313,
+        "costPer1kInputTokens": 0.003095,
+        "costPer1kOutputTokens": 0.015472,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -2304,8 +2290,7 @@
       "model": "gemma/gemma-4-31b-it",
       "matchingModel": "gemma-4-31b-it",
       "overrides": {
-        "contextWindow": 262000,
-        "maxTokens": 262000,
+        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -2443,8 +2428,8 @@
         "maxTokens": 131072,
         "speed": 4,
         "lastUpdated": "July 31, 2026",
-        "costPer1kInputTokens": 0.000255,
-        "costPer1kOutputTokens": 0.000306,
+        "costPer1kInputTokens": 0.000258,
+        "costPer1kOutputTokens": 0.000309,
         "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -2548,8 +2533,8 @@
         "contextComplexity": 5,
         "speed": 2,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.000102,
-        "costPer1kOutputTokens": 0.000408,
+        "costPer1kInputTokens": 0.000161,
+        "costPer1kOutputTokens": 0.000696,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -2566,8 +2551,8 @@
       "overrides": {
         "speed": 3,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.000511,
-        "costPer1kOutputTokens": 0.002041,
+        "costPer1kInputTokens": 0.000516,
+        "costPer1kOutputTokens": 0.002063,
         "supportsAttachments": false
       }
     },
@@ -2593,8 +2578,8 @@
         ],
         "speed": 3,
         "lastUpdated": "August 26, 2026",
-        "costPer1kInputTokens": 0.000102,
-        "costPer1kOutputTokens": 0.000358
+        "costPer1kInputTokens": 0.000103,
+        "costPer1kOutputTokens": 0.000361
       }
     },
     "qwen3.8-flash-next": {
@@ -2646,8 +2631,8 @@
         "maxTokens": 131072,
         "speed": 5,
         "lastUpdated": "September 10, 2026",
-        "costPer1kInputTokens": 0.000306,
-        "costPer1kOutputTokens": 0.001225,
+        "costPer1kInputTokens": 0.000309,
+        "costPer1kOutputTokens": 0.001237,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -2762,7 +2747,14 @@
         "speed": 3,
         "lastUpdated": "October 5, 2026",
         "costPer1kInputTokens": 0.000735,
-        "costPer1kOutputTokens": 0.002259
+        "costPer1kOutputTokens": 0.002259,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "claude-haiku-5.5": {
@@ -2831,8 +2823,6 @@
       "model": "kolibri/kolibri-1",
       "matchingModel": "kolibri-1",
       "overrides": {
-        "name": "kolibri-1",
-        "maxTokens": 81920,
         "lastUpdated": "October 3, 2026",
         "costPer1kInputTokens": 0.000161,
         "costPer1kOutputTokens": 0.000589,
@@ -2856,8 +2846,8 @@
         },
         "speed": 4,
         "lastUpdated": "October 19, 2026",
-        "costPer1kInputTokens": 0.000153,
-        "costPer1kOutputTokens": 0.000612
+        "costPer1kInputTokens": 0.000155,
+        "costPer1kOutputTokens": 0.000619
       }
     },
     "gpt-6.1-terra": {
@@ -2882,7 +2872,7 @@
       "model": "kimi-pro/kimi-k3-1-pro",
       "matchingModel": "kimi-k3.1-pro",
       "overrides": {
-        "maxTokens": 328000,
+        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text",
@@ -2895,8 +2885,8 @@
         },
         "speed": 2,
         "lastUpdated": "October 23, 2026",
-        "costPer1kInputTokens": 0.002041,
-        "costPer1kOutputTokens": 0.010208,
+        "costPer1kInputTokens": 0.002063,
+        "costPer1kOutputTokens": 0.010314,
         "supportsTemperature": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -3043,8 +3033,8 @@
       "overrides": {
         "speed": 4,
         "lastUpdated": "November 12, 2026",
-        "costPer1kInputTokens": 0.000306,
-        "costPer1kOutputTokens": 0.001021
+        "costPer1kInputTokens": 0.000309,
+        "costPer1kOutputTokens": 0.001032
       }
     },
     "nemotron-3.5-super-vl": {
@@ -3084,8 +3074,8 @@
       "matchingModel": "ergo",
       "overrides": {
         "lastUpdated": "December 1, 2026",
-        "costPer1kInputTokens": 0.001021,
-        "costPer1kOutputTokens": 0.003062,
+        "costPer1kInputTokens": 0.001032,
+        "costPer1kOutputTokens": 0.003095,
         "supportsResponseFormat": false,
         "supportsAttachments": false,
         "supportsTemperature": false,
@@ -3116,8 +3106,8 @@
           ]
         },
         "lastUpdated": "November 23, 2026",
-        "costPer1kInputTokens": 0.001225,
-        "costPer1kOutputTokens": 0.004288
+        "costPer1kInputTokens": 0.001237,
+        "costPer1kOutputTokens": 0.004332
       }
     },
     "nemotron-3.5-lightning-30b-a3b": {
@@ -3126,8 +3116,8 @@
       "overrides": {
         "contextWindow": 1048576,
         "lastUpdated": "August 11, 2026",
-        "costPer1kInputTokens": 0.000061,
-        "costPer1kOutputTokens": 0.000245,
+        "costPer1kInputTokens": 0.000062,
+        "costPer1kOutputTokens": 0.000247,
         "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -3154,8 +3144,8 @@
       "matchingModel": "orion-pro",
       "overrides": {
         "lastUpdated": "September 22, 2026",
-        "costPer1kInputTokens": 0.000147,
-        "costPer1kOutputTokens": 0.001532
+        "costPer1kInputTokens": 0.000149,
+        "costPer1kOutputTokens": 0.001547
       }
     },
     "qwen4-35b-a3b": {
@@ -3179,8 +3169,8 @@
         ],
         "contextComplexity": 4,
         "lastUpdated": "December 4, 2026",
-        "costPer1kInputTokens": 0.000055,
-        "costPer1kOutputTokens": 0.000333
+        "costPer1kInputTokens": 0.000056,
+        "costPer1kOutputTokens": 0.000336
       }
     },
     "deepseek-tng-r1t2-chimera": {
@@ -3258,8 +3248,18 @@
       "matchingModel": "orion-plus-27.1",
       "overrides": {
         "lastUpdated": "December 18, 2026",
-        "costPer1kInputTokens": 0.000055,
-        "costPer1kOutputTokens": 0.000333
+        "costPer1kInputTokens": 0.000056,
+        "costPer1kOutputTokens": 0.000336
+      }
+    },
+    "bienenelfe-1.1": {
+      "model": "kolibri/bienenelfe-1-1",
+      "matchingModel": "bienenelfe-1.1",
+      "overrides": {
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.000161,
+        "costPer1kOutputTokens": 0.000589,
+        "supportsAttachments": false
       }
     }
   }

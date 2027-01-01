@@ -1,7 +1,6 @@
 {
   "defaults": {
     "openWeights": false,
-    "contextWindow": 128000,
     "modalities": {
       "input": [
         "text",
@@ -11,6 +10,7 @@
         "text"
       ]
     },
+    "contextComplexity": 4,
     "reliability": 1,
     "releaseDate": "April 8, 2025",
     "supportsToolCalls": true,
@@ -30,6 +30,7 @@
       "defaults": {
         "name": "Mistral: Pixtral Large 2502",
         "description": "Pixtral Large 2502 is the February 2025 version of Mistral AI's large multimodal model, following [Pixtral Large 2411](https://openrouter.ai/mistralai/pixtral-large-2411). It accepts text and image input, including documents, charts, and natural images,...",
+        "contextWindow": 128000,
         "maxTokens": 102400,
         "supportsToolCalls": false
       }
@@ -38,20 +39,20 @@
       "defaults": {
         "name": "Pixtral Large (25.02)",
         "description": "Mistral vision-language model for image understanding and multimodal chat",
-        "contextComplexity": 4
+        "contextWindow": 128000
       }
     },
     "pixtral-large-25-02-eu": {
       "defaults": {
         "name": "Pixtral Large (25.02) (EU)",
         "description": "Mistral vision-language model for image understanding and multimodal chat",
-        "maxTokens": 8192,
+        "contextWindow": 131072,
+        "maxTokens": 131072,
         "strengths": [
           "vision",
           "document",
           "tool_use"
         ],
-        "contextComplexity": 3,
         "knowledgeCutoffDate": "November 2024"
       }
     },
@@ -59,13 +60,13 @@
       "defaults": {
         "name": "Pixtral Large (25.02) (US)",
         "description": "Mistral vision-language model for image understanding and multimodal chat",
-        "maxTokens": 8192,
+        "contextWindow": 131072,
+        "maxTokens": 131072,
         "strengths": [
           "vision",
           "document",
           "tool_use"
         ],
-        "contextComplexity": 3,
         "knowledgeCutoffDate": "November 2024"
       }
     }

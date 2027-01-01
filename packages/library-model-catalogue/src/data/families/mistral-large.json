@@ -92,13 +92,6 @@
           "tool_use"
         ],
         "contextComplexity": 5,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "high"
-          ],
-          "defaultEffort": "none"
-        },
         "artificialAnalysis": {
           "intelligenceIndex": 24,
           "codingIndex": null,

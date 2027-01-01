@@ -53,7 +53,7 @@
         "contextComplexity": 5
       }
     },
-    "subquadratic-subq-savant-1-5-new": {
+    "subquadratic-subq-savant-1-5": {
       "defaults": {
         "name": "Subquadratic: SubQ Savant 1.5 (new)",
         "description": "SubQ Savant 1.5 is Subquadratic's long-context reasoning model. It reads up to 4,194,304 tokens in one request, always reasons before it answers, and supports tool calling, JSON schema structured outputs, and image input.",

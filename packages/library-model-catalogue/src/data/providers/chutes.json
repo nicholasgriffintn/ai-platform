@@ -1749,6 +1749,27 @@
         "costPer1kOutputTokens": 0.004107,
         "supportsAttachments": true
       }
+    },
+    "zai-org/GLM-5.4-TEE": {
+      "model": "glm/glm-5-4-tee",
+      "matchingModel": "zai-org/GLM-5.4-TEE",
+      "overrides": {
+        "name": "GLM 5.4 TEE",
+        "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0044,
+        "supportsAttachments": true
+      }
     }
   }
 }

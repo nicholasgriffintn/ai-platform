@@ -13,6 +13,7 @@
     },
     "releaseDate": "November 12, 2026",
     "supportsToolCalls": true,
+    "supportsResponseFormat": true,
     "supportsAttachments": true,
     "supportsTemperature": true,
     "reasoningConfig": {
@@ -26,12 +27,32 @@
   },
   "description": "The ultramarine family includes models that produce text.",
   "models": {
+    "ultramarine-1-5-flash": {
+      "defaults": {
+        "name": "Ultramarine 1.5 Flash",
+        "openWeights": true,
+        "description": "Paper Instruments' open-weight multimodal model for professional knowledge work, RL-trained on Inkling 2 Small",
+        "maxTokens": 1048576,
+        "releaseDate": "December 17, 2026",
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
     "ultramarine-1-flash": {
       "defaults": {
         "name": "Ultramarine 1 Flash",
         "description": "Paper Instruments' agentic model for professional knowledge work, RL-trained on GLM-5.3 Flash",
-        "maxTokens": 131000,
-        "supportsResponseFormat": true
+        "maxTokens": 131000
       }
     },
     "ultramarine-1-flash-legacy-us-id": {

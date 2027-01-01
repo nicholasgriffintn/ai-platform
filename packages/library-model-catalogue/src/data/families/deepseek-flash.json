@@ -162,22 +162,8 @@
             "text"
           ]
         },
-        "strengths": [
-          "vision",
-          "document",
-          "tool_use"
-        ],
         "reliability": 1,
         "releaseDate": "October 17, 2026",
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "none"
-        },
         "artificialAnalysis": {
           "intelligenceIndex": 31,
           "codingIndex": null,
@@ -442,7 +428,6 @@
       "defaults": {
         "name": "DeepSeek V4.1 Flash 1214 Fast",
         "description": "December 14 update of DeepSeek V4.1 Flash with improved long-horizon agentic tasks, computer use, and project building",
-        "maxTokens": 262144,
         "releaseDate": "December 14, 2026",
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -881,6 +866,7 @@
       "defaults": {
         "name": "DeepSeek V4 Flash Vision Exp",
         "description": "Experimental multimodal DeepSeek V4 Flash model for image understanding, coding, and agentic work",
+        "maxTokens": 262144,
         "releaseDate": "August 21, 2026"
       }
     },

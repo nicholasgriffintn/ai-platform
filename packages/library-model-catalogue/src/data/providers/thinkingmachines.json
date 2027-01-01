@@ -402,7 +402,6 @@
         "name": "Qwen3.5 397B-A17B",
         "description": "Large open Qwen multimodal MoE for visual agents and long technical tasks",
         "contextWindow": 65536,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -774,6 +773,11 @@
       "overrides": {
         "status": "beta",
         "contextWindow": 262144,
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "contextComplexity": 4,
         "lastUpdated": "October 17, 2026",
         "costPer1kInputTokens": 0.00035,

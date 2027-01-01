@@ -719,7 +719,6 @@
       "matchingModel": "accounts/fireworks/routers/glm-5p3-fast",
       "overrides": {
         "contextWindow": 1048572,
-        "maxTokens": 262144,
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0.0021,
         "costPer1kOutputTokens": 0.0066,
@@ -1345,6 +1344,84 @@
         "costPer1kInputTokens": 0.00009375,
         "costPer1kOutputTokens": 0.000375,
         "apiBaseUrl": "https://us.api.fireworks.ai/inference/v1"
+      }
+    },
+    "accounts/fireworks/models/kimi-k3p2-flash": {
+      "model": "kimi-flash/kimi-k3-2-flash",
+      "matchingModel": "accounts/fireworks/models/kimi-k3p2-flash",
+      "overrides": {
+        "description": "Smaller, faster multimodal Kimi model with a 1M-token context window and always-on reasoning for everyday coding, research, and agentic tasks",
+        "contextWindow": 1048573,
+        "maxTokens": 1048573,
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "December 22, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0012,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "accounts/fireworks/models/nemotron-3p5-super-vl": {
+      "model": "nemotron-super/nemotron-3-5-super-vl-120b-a12b",
+      "matchingModel": "accounts/fireworks/models/nemotron-3p5-super-vl",
+      "overrides": {
+        "contextWindow": 1048573,
+        "maxTokens": 8192,
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "October 15, 2026",
+        "costPer1kInputTokens": 0.0002,
+        "costPer1kOutputTokens": 0.0005,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "thinking"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "accounts/fireworks/models/ultramarine-1p5-flash": {
+      "model": "ultramarine/ultramarine-1-5-flash",
+      "matchingModel": "accounts/fireworks/models/ultramarine-1p5-flash",
+      "overrides": {
+        "lastUpdated": "December 17, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.001
+      }
+    },
+    "accounts/fireworks/routers/muse-spark-open-ultrafast": {
+      "model": "muse-spark/muse-spark-open-ultra-fast",
+      "matchingModel": "accounts/fireworks/routers/muse-spark-open-ultrafast",
+      "overrides": {
+        "status": "beta",
+        "lastUpdated": "October 15, 2026",
+        "costPer1kInputTokens": 0.003125,
+        "costPer1kOutputTokens": 0.010625
       }
     }
   }

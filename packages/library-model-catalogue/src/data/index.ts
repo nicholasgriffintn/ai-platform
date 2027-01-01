@@ -354,248 +354,250 @@ import family350 from "./families/olmo.json" with { type: "json" };
 import family351 from "./families/openai~2Fcodex-mini-latest.json" with { type: "json" };
 import family352 from "./families/opencode-go~2Ficeman-contributor-free.json" with { type: "json" };
 import family353 from "./families/opencode-go~2Funion-alpha.json" with { type: "json" };
-import family354 from "./families/opencode~2Ficeman-free.json" with { type: "json" };
-import family355 from "./families/opencode~2Fjev-latest.json" with { type: "json" };
-import family356 from "./families/opencode~2Funion-alpha.json" with { type: "json" };
-import family357 from "./families/openrouter~2F~7Eunbiased~2Fpareto-latest.json" with { type: "json" };
-import family358 from "./families/openrouter~2Faion-labs~2Faion-1.0.json" with { type: "json" };
-import family359 from "./families/openrouter~2Faion-labs~2Faion-1.0-mini.json" with { type: "json" };
-import family360 from "./families/openrouter~2Falibaba~2Ftongyi-deepresearch-30b-a3b.json" with { type: "json" };
-import family361 from "./families/openrouter~2Fanthracite-org~2Fmagnum-v4-72b.json" with { type: "json" };
-import family362 from "./families/openrouter~2Fapodex~2Fapodex-1.1-mini~3Afree.json" with { type: "json" };
-import family363 from "./families/openrouter~2Farcee-ai~2Fcoder-large.json" with { type: "json" };
-import family364 from "./families/openrouter~2Farcee-ai~2Fmaestro-reasoning.json" with { type: "json" };
-import family365 from "./families/openrouter~2Farcee-ai~2Fspotlight.json" with { type: "json" };
-import family366 from "./families/openrouter~2Farcee-ai~2Ftrinity-large-preview.json" with { type: "json" };
-import family367 from "./families/openrouter~2Farcee-ai~2Ftrinity-large-preview~3Afree.json" with { type: "json" };
-import family368 from "./families/openrouter~2Farcee-ai~2Ftrinity-large-thinking~3Afree.json" with { type: "json" };
-import family369 from "./families/openrouter~2Farcee-ai~2Ftrinity-mini~3Afree.json" with { type: "json" };
-import family370 from "./families/openrouter~2Farcee-ai~2Fvirtuoso-large.json" with { type: "json" };
-import family371 from "./families/openrouter~2Fbaidu~2Fcobuddy~3Afree.json" with { type: "json" };
-import family372 from "./families/openrouter~2Fbaidu~2Fernie-4.5-21b-a3b.json" with { type: "json" };
-import family373 from "./families/openrouter~2Fbaidu~2Fernie-4.5-21b-a3b-thinking.json" with { type: "json" };
-import family374 from "./families/openrouter~2Fbaidu~2Fernie-4.5-300b-a47b.json" with { type: "json" };
-import family375 from "./families/openrouter~2Fbaidu~2Fernie-4.5-vl-28b-a3b.json" with { type: "json" };
-import family376 from "./families/openrouter~2Fbaidu~2Fqianfan-ocr-fast.json" with { type: "json" };
-import family377 from "./families/openrouter~2Fessentialai~2Frnj-1-instruct.json" with { type: "json" };
-import family378 from "./families/openrouter~2Ffeatherless~2Fqwerky-72b.json" with { type: "json" };
-import family379 from "./families/openrouter~2Finflection~2Finflection-3-pi.json" with { type: "json" };
-import family380 from "./families/openrouter~2Finflection~2Finflection-3-productivity.json" with { type: "json" };
-import family381 from "./families/openrouter~2Fkt~2Fmidm-k-3.0-pro.json" with { type: "json" };
-import family382 from "./families/openrouter~2Fkwaipilot~2Fkat-coder-pro~3Afree.json" with { type: "json" };
-import family383 from "./families/openrouter~2Fmicrosoft~2Fmai-ds-r1~3Afree.json" with { type: "json" };
-import family384 from "./families/openrouter~2Fmicrosoft~2Fwizardlm-2-8x22b.json" with { type: "json" };
-import family385 from "./families/openrouter~2Fmoondream~2Fmoondream3-preview.json" with { type: "json" };
-import family386 from "./families/openrouter~2Fmoondream~2Fmoondream3.1-9b-a2b.json" with { type: "json" };
-import family387 from "./families/openrouter~2Fnex-agi~2Fnex-n2-pro~3Afree.json" with { type: "json" };
-import family388 from "./families/openrouter~2Fopenrouter~2Fbodybuilder.json" with { type: "json" };
-import family389 from "./families/openrouter~2Fopenrouter~2Ffree.json" with { type: "json" };
-import family390 from "./families/openrouter~2Fopenrouter~2Ffusion.json" with { type: "json" };
-import family391 from "./families/openrouter~2Fopenrouter~2Fpareto-code.json" with { type: "json" };
-import family392 from "./families/openrouter~2Fopenrouter~2Fsherlock-dash-alpha.json" with { type: "json" };
-import family393 from "./families/openrouter~2Fopenrouter~2Fsherlock-think-alpha.json" with { type: "json" };
-import family394 from "./families/openrouter~2Fperceptron~2Fperceptron-mk1.5.json" with { type: "json" };
-import family395 from "./families/openrouter~2Fpoolside~2Flaguna-xs.2.json" with { type: "json" };
-import family396 from "./families/openrouter~2Fpoolside~2Flaguna-xs.2~3Afree.json" with { type: "json" };
-import family397 from "./families/openrouter~2Fprime-intellect~2Fintellect-3.json" with { type: "json" };
-import family398 from "./families/openrouter~2Fprism-ml~2Fternary-bonsai-2-27b.json" with { type: "json" };
-import family399 from "./families/openrouter~2Fprism-ml~2Fternary-bonsai-2-9b.json" with { type: "json" };
-import family400 from "./families/openrouter~2Fricursiveai~2Fripple-65b-preview.json" with { type: "json" };
-import family401 from "./families/openrouter~2Fsao10k~2Fl3-euryale-70b.json" with { type: "json" };
-import family402 from "./families/openrouter~2Fsarvamai~2Fsarvam-m~3Afree.json" with { type: "json" };
-import family403 from "./families/openrouter~2Fscaledown~2Fextract.json" with { type: "json" };
-import family404 from "./families/openrouter~2Fscaledown~2Fsummarize.json" with { type: "json" };
-import family405 from "./families/openrouter~2Fscaledown~2Ftoolcall-fast.json" with { type: "json" };
-import family406 from "./families/openrouter~2Fscaledown~2Ftoolcall~3Afree.json" with { type: "json" };
-import family407 from "./families/openrouter~2Fsourceful~2Friverflow-v2-fast-preview.json" with { type: "json" };
-import family408 from "./families/openrouter~2Fsourceful~2Friverflow-v2-max-preview.json" with { type: "json" };
-import family409 from "./families/openrouter~2Fsourceful~2Friverflow-v2-standard-preview.json" with { type: "json" };
-import family410 from "./families/openrouter~2Fstepfun~2Fstep-3.5-flash~3Afree.json" with { type: "json" };
-import family411 from "./families/openrouter~2Fstepfun~2Fstep-5-preview.json" with { type: "json" };
-import family412 from "./families/openrouter~2Fswitchpoint~2Frouter.json" with { type: "json" };
-import family413 from "./families/openrouter~2Fthedrummer~2Frocinante-12b.json" with { type: "json" };
-import family414 from "./families/openrouter~2Ftngtech~2Ftng-r1t-chimera~3Afree.json" with { type: "json" };
-import family415 from "./families/openrouter~2Funbiased~2Fpareto.json" with { type: "json" };
-import family416 from "./families/openrouter~2Funbiased~2Fpareto-26.10.json" with { type: "json" };
-import family417 from "./families/openrouter~2Funbiased~2Fpareto-26.10-preview.json" with { type: "json" };
-import family418 from "./families/openrouter~2Funbiased~2Fpareto-26.9.json" with { type: "json" };
-import family419 from "./families/openrouter~2Fundi95~2Fremm-slerp-l2-13b.json" with { type: "json" };
-import family420 from "./families/openrouter~2Fxiaomi~2Fmimo-v2-flash.json" with { type: "json" };
-import family421 from "./families/openrouter~2Fxiaomi~2Fmimo-v2-omni.json" with { type: "json" };
-import family422 from "./families/openrouter~2Fxiaomi~2Fmimo-v2-pro.json" with { type: "json" };
-import family423 from "./families/orion-plus.json" with { type: "json" };
-import family424 from "./families/orion-pro.json" with { type: "json" };
-import family425 from "./families/orpheus.json" with { type: "json" };
-import family426 from "./families/ovhcloud~2Folala-v1.0-translate.json" with { type: "json" };
-import family427 from "./families/palmyra.json" with { type: "json" };
-import family428 from "./families/palmyra-vision.json" with { type: "json" };
-import family429 from "./families/parallel~2Fspeed.json" with { type: "json" };
-import family430 from "./families/particle.json" with { type: "json" };
-import family431 from "./families/perceptron-mk.json" with { type: "json" };
-import family432 from "./families/perplexity-ai~2Fr1-1776.json" with { type: "json" };
-import family433 from "./families/perplexity-ai~2Fsonar-reasoning.json" with { type: "json" };
-import family434 from "./families/phi.json" with { type: "json" };
-import family435 from "./families/phi-mini.json" with { type: "json" };
-import family436 from "./families/phonellm-mini.json" with { type: "json" };
-import family437 from "./families/pixtral.json" with { type: "json" };
-import family438 from "./families/pixtral-large.json" with { type: "json" };
-import family439 from "./families/polly.json" with { type: "json" };
-import family440 from "./families/pplx-embed.json" with { type: "json" };
-import family441 from "./families/qwen.json" with { type: "json" };
-import family442 from "./families/qwen-coder.json" with { type: "json" };
-import family443 from "./families/qwen-coder-flash.json" with { type: "json" };
-import family444 from "./families/qwen-embedding.json" with { type: "json" };
-import family445 from "./families/qwen-flash.json" with { type: "json" };
-import family446 from "./families/qwen-image.json" with { type: "json" };
-import family447 from "./families/qwen-max.json" with { type: "json" };
-import family448 from "./families/qwen-mt-plus.json" with { type: "json" };
-import family449 from "./families/qwen-omni.json" with { type: "json" };
-import family450 from "./families/qwen-omni-flash.json" with { type: "json" };
-import family451 from "./families/qwen-plus.json" with { type: "json" };
-import family452 from "./families/qwen-reranker.json" with { type: "json" };
-import family453 from "./families/qwen-vl.json" with { type: "json" };
-import family454 from "./families/qwen3.6.json" with { type: "json" };
-import family455 from "./families/recraft.json" with { type: "json" };
-import family456 from "./families/recraft-flash.json" with { type: "json" };
-import family457 from "./families/recraft-pro.json" with { type: "json" };
-import family458 from "./families/rednote.json" with { type: "json" };
-import family459 from "./families/regolo-ai~2Fbrick-complexity-pro.json" with { type: "json" };
-import family460 from "./families/reka.json" with { type: "json" };
-import family461 from "./families/relace-apply.json" with { type: "json" };
-import family462 from "./families/relace-search.json" with { type: "json" };
-import family463 from "./families/replicate~2F5599ed30703defd1d160a25a63321b4dec97101d98b4674bcc56e41f62f35637.json" with { type: "json" };
-import family464 from "./families/replicate~2F671ac645ce5e552cc63a54a2bbff63fcf798043055d2dac5fc9e36a837eedcfb.json" with { type: "json" };
-import family465 from "./families/replicate~2F826801120720e563620006b99e412f7ed7b991dd4477e9160473d44a405ef9d9.json" with { type: "json" };
-import family466 from "./families/replicate~2F847dfa8b01e739637fc76f480ede0c1d76408e1d694b830b5dfb8e547bf98405.json" with { type: "json" };
-import family467 from "./families/replicate~2Falibaba~2Fhappyhorse-1.0.json" with { type: "json" };
-import family468 from "./families/replicate~2Falibaba~2Fqwen-image-3.json" with { type: "json" };
-import family469 from "./families/replicate~2Fblack-forest-labs~2Fflux-video-upscale.json" with { type: "json" };
-import family470 from "./families/replicate~2Fbria~2Ffibo.json" with { type: "json" };
-import family471 from "./families/replicate~2Fbria~2Fremove-background.json" with { type: "json" };
-import family472 from "./families/replicate~2Fcbd15da9f839c5f932742f86ce7def3a03c22e2b4171d42823e83e314547003f.json" with { type: "json" };
-import family473 from "./families/replicate~2Fdatacte~2Fproteus-v0.3.json" with { type: "json" };
-import family474 from "./families/replicate~2Felevenlabs~2Fdubbing.json" with { type: "json" };
-import family475 from "./families/replicate~2Felevenlabs~2Fmusic.json" with { type: "json" };
-import family476 from "./families/replicate~2Fgoogle~2Fgemini-omni-1.1.json" with { type: "json" };
-import family477 from "./families/replicate~2Fgoogle~2Fnano-banana.json" with { type: "json" };
-import family478 from "./families/replicate~2Fgoogle~2Fnano-banana-2.json" with { type: "json" };
-import family479 from "./families/replicate~2Fgoogle~2Fnano-banana-pro.json" with { type: "json" };
-import family480 from "./families/replicate~2Flightricks~2Fltx-2.5-fast.json" with { type: "json" };
-import family481 from "./families/replicate~2Fluma~2Fray-3.2.json" with { type: "json" };
-import family482 from "./families/replicate~2Fnightmareai~2Freal-esrgan.json" with { type: "json" };
-import family483 from "./families/replicate~2Fprunaai~2Fp-image-ideogram.json" with { type: "json" };
-import family484 from "./families/replicate~2Fprunaai~2Fp-video.json" with { type: "json" };
-import family485 from "./families/replicate~2Fprunaai~2Fp-video-2-pro.json" with { type: "json" };
-import family486 from "./families/replicate~2Fresemble-ai~2Fchatterbox-turbo.json" with { type: "json" };
-import family487 from "./families/replicate~2Frunwayml~2Fgen-4.5.json" with { type: "json" };
-import family488 from "./families/replicate~2Fstability-ai~2Fstable-audio-2.5.json" with { type: "json" };
-import family489 from "./families/requesty~2Fstep-3.7-flash.json" with { type: "json" };
-import family490 from "./families/ring.json" with { type: "json" };
-import family491 from "./families/sakana-namazu.json" with { type: "json" };
-import family492 from "./families/schematron-small.json" with { type: "json" };
-import family493 from "./families/schematron-turbo.json" with { type: "json" };
-import family494 from "./families/sea-lion.json" with { type: "json" };
-import family495 from "./families/seed.json" with { type: "json" };
-import family496 from "./families/seed-code.json" with { type: "json" };
-import family497 from "./families/seed-lite.json" with { type: "json" };
-import family498 from "./families/seed-mini.json" with { type: "json" };
-import family499 from "./families/seed-pro.json" with { type: "json" };
-import family500 from "./families/seed-turbo.json" with { type: "json" };
-import family501 from "./families/seedance.json" with { type: "json" };
-import family502 from "./families/seedance-mini.json" with { type: "json" };
-import family503 from "./families/seedance-pro.json" with { type: "json" };
-import family504 from "./families/seedream.json" with { type: "json" };
-import family505 from "./families/seedream-lite.json" with { type: "json" };
-import family506 from "./families/seedream-pro.json" with { type: "json" };
-import family507 from "./families/skyfall.json" with { type: "json" };
-import family508 from "./families/solar-mini.json" with { type: "json" };
-import family509 from "./families/solar-pro.json" with { type: "json" };
-import family510 from "./families/sonar.json" with { type: "json" };
-import family511 from "./families/sonar-deep-research.json" with { type: "json" };
-import family512 from "./families/sonar-pro.json" with { type: "json" };
-import family513 from "./families/sonar-reasoning.json" with { type: "json" };
-import family514 from "./families/sonar-reasoning-pro.json" with { type: "json" };
-import family515 from "./families/sonic.json" with { type: "json" };
-import family516 from "./families/sora.json" with { type: "json" };
-import family517 from "./families/stable-diffusion.json" with { type: "json" };
-import family518 from "./families/step.json" with { type: "json" };
-import family519 from "./families/step-flash.json" with { type: "json" };
-import family520 from "./families/subq-savant.json" with { type: "json" };
-import family521 from "./families/text-embedding.json" with { type: "json" };
-import family522 from "./families/the-grid-ai~2Fagent-max.json" with { type: "json" };
-import family523 from "./families/the-grid-ai~2Fagent-prime.json" with { type: "json" };
-import family524 from "./families/the-grid-ai~2Fagent-standard.json" with { type: "json" };
-import family525 from "./families/the-grid-ai~2Fbytedance-pro-latest.json" with { type: "json" };
-import family526 from "./families/the-grid-ai~2Fcode-max.json" with { type: "json" };
-import family527 from "./families/the-grid-ai~2Fcode-prime.json" with { type: "json" };
-import family528 from "./families/the-grid-ai~2Fcode-standard.json" with { type: "json" };
-import family529 from "./families/the-grid-ai~2Ftext-max.json" with { type: "json" };
-import family530 from "./families/the-grid-ai~2Ftext-prime.json" with { type: "json" };
-import family531 from "./families/the-grid-ai~2Ftext-standard.json" with { type: "json" };
-import family532 from "./families/titan-embed.json" with { type: "json" };
-import family533 from "./families/toast.json" with { type: "json" };
-import family534 from "./families/together-ai~2Fricursive-ai~2FRipple-65B-Preview.json" with { type: "json" };
-import family535 from "./families/together-ai~2Ftogethercomputer~2FRefuel-Llm-V2.json" with { type: "json" };
-import family536 from "./families/together-ai~2Ftogethercomputer~2FRefuel-Llm-V2-Small.json" with { type: "json" };
-import family537 from "./families/trinity.json" with { type: "json" };
-import family538 from "./families/trinity-mini.json" with { type: "json" };
-import family539 from "./families/typesafe~2Fjev.json" with { type: "json" };
-import family540 from "./families/ui-tars.json" with { type: "json" };
-import family541 from "./families/ultramarine.json" with { type: "json" };
-import family542 from "./families/unslopnemo.json" with { type: "json" };
-import family543 from "./families/unsloth.json" with { type: "json" };
-import family544 from "./families/veo.json" with { type: "json" };
-import family545 from "./families/veo-lite.json" with { type: "json" };
-import family546 from "./families/vercel~2Fcallstack~2Fapex.json" with { type: "json" };
-import family547 from "./families/vercel~2Ffish-audio~2Fdrama-3.json" with { type: "json" };
-import family548 from "./families/vercel~2Finception~2Fmercury-edit-2.json" with { type: "json" };
-import family549 from "./families/vercel~2Finterfaze~2Finterfaze-beta.json" with { type: "json" };
-import family550 from "./families/vercel~2Fopenai~2Fcodex-mini.json" with { type: "json" };
-import family551 from "./families/vercel~2Fperplexity~2Fsonar-reasoning.json" with { type: "json" };
-import family552 from "./families/vercel~2Fprime-intellect~2Fintellect-3.json" with { type: "json" };
-import family553 from "./families/vercel~2Fscaledown~2Fextract-1.json" with { type: "json" };
-import family554 from "./families/vercel~2Fscaledown~2Fscaledown-extract-1.json" with { type: "json" };
-import family555 from "./families/vercel~2Fscaledown~2Fscaledown-summarize-1.json" with { type: "json" };
-import family556 from "./families/vercel~2Fscaledown~2Ftoolcall.json" with { type: "json" };
-import family557 from "./families/vercel~2Fstealth~2Fglyph-cluster.json" with { type: "json" };
-import family558 from "./families/vercel~2Fstealth~2Fpixel-canary.json" with { type: "json" };
-import family559 from "./families/vercel~2Ftopaz~2Fproteus.json" with { type: "json" };
-import family560 from "./families/vercel~2Ftopaz~2Fstarlight-precise-2.6.json" with { type: "json" };
-import family561 from "./families/vercel~2Ftopaz~2Fwonder-3.5.json" with { type: "json" };
-import family562 from "./families/vercel~2Ftypesafe-ai~2Fjev.json" with { type: "json" };
-import family563 from "./families/voxtral.json" with { type: "json" };
-import family564 from "./families/voxtral-small.json" with { type: "json" };
-import family565 from "./families/voxtral-transcribe.json" with { type: "json" };
-import family566 from "./families/voxtral-tts.json" with { type: "json" };
-import family567 from "./families/voyage.json" with { type: "json" };
-import family568 from "./families/voyage-code.json" with { type: "json" };
-import family569 from "./families/voyage-large.json" with { type: "json" };
-import family570 from "./families/voyage-lite.json" with { type: "json" };
-import family571 from "./families/voyage-rerank.json" with { type: "json" };
-import family572 from "./families/voyage-rerank-lite.json" with { type: "json" };
-import family573 from "./families/wan.json" with { type: "json" };
-import family574 from "./families/whisper.json" with { type: "json" };
-import family575 from "./families/workers-ai~2F~40cf~2Fai4bharat~2Findictrans2-en-indic-1B.json" with { type: "json" };
-import family576 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-base-en-v1.5.json" with { type: "json" };
-import family577 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-large-en-v1.5.json" with { type: "json" };
-import family578 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-m3.json" with { type: "json" };
-import family579 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-reranker-base.json" with { type: "json" };
-import family580 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-small-en-v1.5.json" with { type: "json" };
-import family581 from "./families/workers-ai~2F~40cf~2Fcloudflare~2Fclairic-flash.json" with { type: "json" };
-import family582 from "./families/workers-ai~2F~40cf~2Fcloudflare~2Fclef-omni.json" with { type: "json" };
-import family583 from "./families/workers-ai~2F~40cf~2Fdeepgram~2Faura-1.json" with { type: "json" };
-import family584 from "./families/workers-ai~2F~40cf~2Fdeepgram~2Faura-2-en.json" with { type: "json" };
-import family585 from "./families/workers-ai~2F~40cf~2Fdeepgram~2Faura-2-es.json" with { type: "json" };
-import family586 from "./families/workers-ai~2F~40cf~2Fdeepgram~2Fflux.json" with { type: "json" };
-import family587 from "./families/workers-ai~2F~40cf~2Fhuggingface~2Fdistilbert-sst-2-int8.json" with { type: "json" };
-import family588 from "./families/workers-ai~2F~40cf~2Fleonardo~2Flucid-origin.json" with { type: "json" };
-import family589 from "./families/workers-ai~2F~40cf~2Fleonardo~2Fphoenix-1.0.json" with { type: "json" };
-import family590 from "./families/workers-ai~2F~40cf~2Fllava-hf~2Fllava-1.5-7b-hf.json" with { type: "json" };
-import family591 from "./families/workers-ai~2F~40cf~2Flykon~2Fdreamshaper-8-lcm.json" with { type: "json" };
-import family592 from "./families/workers-ai~2F~40cf~2Fmeta~2Fm2m100-1.2b.json" with { type: "json" };
-import family593 from "./families/workers-ai~2F~40cf~2Fmyshell-ai~2Fmelotts.json" with { type: "json" };
-import family594 from "./families/workers-ai~2F~40cf~2Fpfnet~2Fplamo-embedding-1b.json" with { type: "json" };
-import family595 from "./families/workers-ai~2F~40cf~2Fpipecat-ai~2Fsmart-turn-v2.json" with { type: "json" };
+import family354 from "./families/opencode~2Fcrux-alpha-free.json" with { type: "json" };
+import family355 from "./families/opencode~2Ficeman-free.json" with { type: "json" };
+import family356 from "./families/opencode~2Fjev-latest.json" with { type: "json" };
+import family357 from "./families/opencode~2Funion-alpha.json" with { type: "json" };
+import family358 from "./families/openrouter~2F~7Eunbiased~2Fpareto-latest.json" with { type: "json" };
+import family359 from "./families/openrouter~2Faion-labs~2Faion-1.0.json" with { type: "json" };
+import family360 from "./families/openrouter~2Faion-labs~2Faion-1.0-mini.json" with { type: "json" };
+import family361 from "./families/openrouter~2Falibaba~2Ftongyi-deepresearch-30b-a3b.json" with { type: "json" };
+import family362 from "./families/openrouter~2Fanthracite-org~2Fmagnum-v4-72b.json" with { type: "json" };
+import family363 from "./families/openrouter~2Fapodex~2Fapodex-1.1-mini~3Afree.json" with { type: "json" };
+import family364 from "./families/openrouter~2Farcee-ai~2Fcoder-large.json" with { type: "json" };
+import family365 from "./families/openrouter~2Farcee-ai~2Fmaestro-reasoning.json" with { type: "json" };
+import family366 from "./families/openrouter~2Farcee-ai~2Fspotlight.json" with { type: "json" };
+import family367 from "./families/openrouter~2Farcee-ai~2Ftrinity-large-preview.json" with { type: "json" };
+import family368 from "./families/openrouter~2Farcee-ai~2Ftrinity-large-preview~3Afree.json" with { type: "json" };
+import family369 from "./families/openrouter~2Farcee-ai~2Ftrinity-large-thinking~3Afree.json" with { type: "json" };
+import family370 from "./families/openrouter~2Farcee-ai~2Ftrinity-mini~3Afree.json" with { type: "json" };
+import family371 from "./families/openrouter~2Farcee-ai~2Fvirtuoso-large.json" with { type: "json" };
+import family372 from "./families/openrouter~2Fbaidu~2Fcobuddy~3Afree.json" with { type: "json" };
+import family373 from "./families/openrouter~2Fbaidu~2Fernie-4.5-21b-a3b.json" with { type: "json" };
+import family374 from "./families/openrouter~2Fbaidu~2Fernie-4.5-21b-a3b-thinking.json" with { type: "json" };
+import family375 from "./families/openrouter~2Fbaidu~2Fernie-4.5-300b-a47b.json" with { type: "json" };
+import family376 from "./families/openrouter~2Fbaidu~2Fernie-4.5-vl-28b-a3b.json" with { type: "json" };
+import family377 from "./families/openrouter~2Fbaidu~2Fqianfan-ocr-fast.json" with { type: "json" };
+import family378 from "./families/openrouter~2Fessentialai~2Frnj-1-instruct.json" with { type: "json" };
+import family379 from "./families/openrouter~2Ffeatherless~2Fqwerky-72b.json" with { type: "json" };
+import family380 from "./families/openrouter~2Finflection~2Finflection-3-pi.json" with { type: "json" };
+import family381 from "./families/openrouter~2Finflection~2Finflection-3-productivity.json" with { type: "json" };
+import family382 from "./families/openrouter~2Fkt~2Fmidm-k-3.0-pro.json" with { type: "json" };
+import family383 from "./families/openrouter~2Fkwaipilot~2Fkat-coder-pro~3Afree.json" with { type: "json" };
+import family384 from "./families/openrouter~2Fmicrosoft~2Fmai-ds-r1~3Afree.json" with { type: "json" };
+import family385 from "./families/openrouter~2Fmicrosoft~2Fwizardlm-2-8x22b.json" with { type: "json" };
+import family386 from "./families/openrouter~2Fmoondream~2Fmoondream3-preview.json" with { type: "json" };
+import family387 from "./families/openrouter~2Fmoondream~2Fmoondream3.1-9b-a2b.json" with { type: "json" };
+import family388 from "./families/openrouter~2Fnex-agi~2Fnex-n2-pro~3Afree.json" with { type: "json" };
+import family389 from "./families/openrouter~2Fopenrouter~2Fbodybuilder.json" with { type: "json" };
+import family390 from "./families/openrouter~2Fopenrouter~2Ffree.json" with { type: "json" };
+import family391 from "./families/openrouter~2Fopenrouter~2Ffusion.json" with { type: "json" };
+import family392 from "./families/openrouter~2Fopenrouter~2Fpareto-code.json" with { type: "json" };
+import family393 from "./families/openrouter~2Fopenrouter~2Fsherlock-dash-alpha.json" with { type: "json" };
+import family394 from "./families/openrouter~2Fopenrouter~2Fsherlock-think-alpha.json" with { type: "json" };
+import family395 from "./families/openrouter~2Fperceptron~2Fperceptron-mk1.5.json" with { type: "json" };
+import family396 from "./families/openrouter~2Fpoolside~2Flaguna-xs.2.json" with { type: "json" };
+import family397 from "./families/openrouter~2Fpoolside~2Flaguna-xs.2~3Afree.json" with { type: "json" };
+import family398 from "./families/openrouter~2Fprime-intellect~2Fintellect-3.json" with { type: "json" };
+import family399 from "./families/openrouter~2Fprism-ml~2Fternary-bonsai-2-27b.json" with { type: "json" };
+import family400 from "./families/openrouter~2Fprism-ml~2Fternary-bonsai-2-9b.json" with { type: "json" };
+import family401 from "./families/openrouter~2Fricursiveai~2Fripple-65b-preview.json" with { type: "json" };
+import family402 from "./families/openrouter~2Fsao10k~2Fl3-euryale-70b.json" with { type: "json" };
+import family403 from "./families/openrouter~2Fsarvamai~2Fsarvam-m~3Afree.json" with { type: "json" };
+import family404 from "./families/openrouter~2Fscaledown~2Fextract.json" with { type: "json" };
+import family405 from "./families/openrouter~2Fscaledown~2Fsummarize.json" with { type: "json" };
+import family406 from "./families/openrouter~2Fscaledown~2Ftoolcall-fast.json" with { type: "json" };
+import family407 from "./families/openrouter~2Fscaledown~2Ftoolcall~3Afree.json" with { type: "json" };
+import family408 from "./families/openrouter~2Fsourceful~2Friverflow-v2-fast-preview.json" with { type: "json" };
+import family409 from "./families/openrouter~2Fsourceful~2Friverflow-v2-max-preview.json" with { type: "json" };
+import family410 from "./families/openrouter~2Fsourceful~2Friverflow-v2-standard-preview.json" with { type: "json" };
+import family411 from "./families/openrouter~2Fstepfun~2Fstep-3.5-flash~3Afree.json" with { type: "json" };
+import family412 from "./families/openrouter~2Fstepfun~2Fstep-5-preview.json" with { type: "json" };
+import family413 from "./families/openrouter~2Fswitchpoint~2Frouter.json" with { type: "json" };
+import family414 from "./families/openrouter~2Fthedrummer~2Frocinante-12b.json" with { type: "json" };
+import family415 from "./families/openrouter~2Ftngtech~2Ftng-r1t-chimera~3Afree.json" with { type: "json" };
+import family416 from "./families/openrouter~2Funbiased~2Fpareto.json" with { type: "json" };
+import family417 from "./families/openrouter~2Funbiased~2Fpareto-26.10.json" with { type: "json" };
+import family418 from "./families/openrouter~2Funbiased~2Fpareto-26.10-preview.json" with { type: "json" };
+import family419 from "./families/openrouter~2Funbiased~2Fpareto-26.9.json" with { type: "json" };
+import family420 from "./families/openrouter~2Fundi95~2Fremm-slerp-l2-13b.json" with { type: "json" };
+import family421 from "./families/openrouter~2Fxiaomi~2Fmimo-v2-flash.json" with { type: "json" };
+import family422 from "./families/openrouter~2Fxiaomi~2Fmimo-v2-omni.json" with { type: "json" };
+import family423 from "./families/openrouter~2Fxiaomi~2Fmimo-v2-pro.json" with { type: "json" };
+import family424 from "./families/orion-plus.json" with { type: "json" };
+import family425 from "./families/orion-pro.json" with { type: "json" };
+import family426 from "./families/orpheus.json" with { type: "json" };
+import family427 from "./families/ovhcloud~2Folala-v1.0-translate.json" with { type: "json" };
+import family428 from "./families/palmyra.json" with { type: "json" };
+import family429 from "./families/palmyra-vision.json" with { type: "json" };
+import family430 from "./families/parallel~2Fspeed.json" with { type: "json" };
+import family431 from "./families/particle.json" with { type: "json" };
+import family432 from "./families/perceptron-mk.json" with { type: "json" };
+import family433 from "./families/perplexity-ai~2Fr1-1776.json" with { type: "json" };
+import family434 from "./families/perplexity-ai~2Fsonar-reasoning.json" with { type: "json" };
+import family435 from "./families/phi.json" with { type: "json" };
+import family436 from "./families/phi-mini.json" with { type: "json" };
+import family437 from "./families/phonellm-mini.json" with { type: "json" };
+import family438 from "./families/pixtral.json" with { type: "json" };
+import family439 from "./families/pixtral-large.json" with { type: "json" };
+import family440 from "./families/polly.json" with { type: "json" };
+import family441 from "./families/pplx-embed.json" with { type: "json" };
+import family442 from "./families/qwen.json" with { type: "json" };
+import family443 from "./families/qwen-coder.json" with { type: "json" };
+import family444 from "./families/qwen-coder-flash.json" with { type: "json" };
+import family445 from "./families/qwen-embedding.json" with { type: "json" };
+import family446 from "./families/qwen-flash.json" with { type: "json" };
+import family447 from "./families/qwen-image.json" with { type: "json" };
+import family448 from "./families/qwen-max.json" with { type: "json" };
+import family449 from "./families/qwen-mt-plus.json" with { type: "json" };
+import family450 from "./families/qwen-omni.json" with { type: "json" };
+import family451 from "./families/qwen-omni-flash.json" with { type: "json" };
+import family452 from "./families/qwen-plus.json" with { type: "json" };
+import family453 from "./families/qwen-reranker.json" with { type: "json" };
+import family454 from "./families/qwen-vl.json" with { type: "json" };
+import family455 from "./families/qwen3.6.json" with { type: "json" };
+import family456 from "./families/recraft.json" with { type: "json" };
+import family457 from "./families/recraft-flash.json" with { type: "json" };
+import family458 from "./families/recraft-pro.json" with { type: "json" };
+import family459 from "./families/rednote.json" with { type: "json" };
+import family460 from "./families/regolo-ai~2Fbrick-complexity-pro.json" with { type: "json" };
+import family461 from "./families/reka.json" with { type: "json" };
+import family462 from "./families/relace-apply.json" with { type: "json" };
+import family463 from "./families/relace-search.json" with { type: "json" };
+import family464 from "./families/replicate~2F5599ed30703defd1d160a25a63321b4dec97101d98b4674bcc56e41f62f35637.json" with { type: "json" };
+import family465 from "./families/replicate~2F671ac645ce5e552cc63a54a2bbff63fcf798043055d2dac5fc9e36a837eedcfb.json" with { type: "json" };
+import family466 from "./families/replicate~2F826801120720e563620006b99e412f7ed7b991dd4477e9160473d44a405ef9d9.json" with { type: "json" };
+import family467 from "./families/replicate~2F847dfa8b01e739637fc76f480ede0c1d76408e1d694b830b5dfb8e547bf98405.json" with { type: "json" };
+import family468 from "./families/replicate~2Falibaba~2Fhappyhorse-1.0.json" with { type: "json" };
+import family469 from "./families/replicate~2Falibaba~2Fqwen-image-3.json" with { type: "json" };
+import family470 from "./families/replicate~2Fblack-forest-labs~2Fflux-video-upscale.json" with { type: "json" };
+import family471 from "./families/replicate~2Fbria~2Ffibo.json" with { type: "json" };
+import family472 from "./families/replicate~2Fbria~2Fremove-background.json" with { type: "json" };
+import family473 from "./families/replicate~2Fcbd15da9f839c5f932742f86ce7def3a03c22e2b4171d42823e83e314547003f.json" with { type: "json" };
+import family474 from "./families/replicate~2Fdatacte~2Fproteus-v0.3.json" with { type: "json" };
+import family475 from "./families/replicate~2Felevenlabs~2Fdubbing.json" with { type: "json" };
+import family476 from "./families/replicate~2Felevenlabs~2Fmusic.json" with { type: "json" };
+import family477 from "./families/replicate~2Fgoogle~2Fgemini-omni-1.1.json" with { type: "json" };
+import family478 from "./families/replicate~2Fgoogle~2Fnano-banana.json" with { type: "json" };
+import family479 from "./families/replicate~2Fgoogle~2Fnano-banana-2.json" with { type: "json" };
+import family480 from "./families/replicate~2Fgoogle~2Fnano-banana-pro.json" with { type: "json" };
+import family481 from "./families/replicate~2Flightricks~2Fltx-2.5-fast.json" with { type: "json" };
+import family482 from "./families/replicate~2Fluma~2Fray-3.2.json" with { type: "json" };
+import family483 from "./families/replicate~2Fnightmareai~2Freal-esrgan.json" with { type: "json" };
+import family484 from "./families/replicate~2Fprunaai~2Fp-image-ideogram.json" with { type: "json" };
+import family485 from "./families/replicate~2Fprunaai~2Fp-video.json" with { type: "json" };
+import family486 from "./families/replicate~2Fprunaai~2Fp-video-2-pro.json" with { type: "json" };
+import family487 from "./families/replicate~2Fresemble-ai~2Fchatterbox-turbo.json" with { type: "json" };
+import family488 from "./families/replicate~2Frunwayml~2Fgen-4.5.json" with { type: "json" };
+import family489 from "./families/replicate~2Fstability-ai~2Fstable-audio-2.5.json" with { type: "json" };
+import family490 from "./families/requesty~2Fstep-3.7-flash.json" with { type: "json" };
+import family491 from "./families/ring.json" with { type: "json" };
+import family492 from "./families/sakana-namazu.json" with { type: "json" };
+import family493 from "./families/schematron-small.json" with { type: "json" };
+import family494 from "./families/schematron-turbo.json" with { type: "json" };
+import family495 from "./families/sea-lion.json" with { type: "json" };
+import family496 from "./families/seed.json" with { type: "json" };
+import family497 from "./families/seed-code.json" with { type: "json" };
+import family498 from "./families/seed-lite.json" with { type: "json" };
+import family499 from "./families/seed-mini.json" with { type: "json" };
+import family500 from "./families/seed-pro.json" with { type: "json" };
+import family501 from "./families/seed-turbo.json" with { type: "json" };
+import family502 from "./families/seedance.json" with { type: "json" };
+import family503 from "./families/seedance-mini.json" with { type: "json" };
+import family504 from "./families/seedance-pro.json" with { type: "json" };
+import family505 from "./families/seedream.json" with { type: "json" };
+import family506 from "./families/seedream-lite.json" with { type: "json" };
+import family507 from "./families/seedream-pro.json" with { type: "json" };
+import family508 from "./families/skyfall.json" with { type: "json" };
+import family509 from "./families/solar-mini.json" with { type: "json" };
+import family510 from "./families/solar-pro.json" with { type: "json" };
+import family511 from "./families/sonar.json" with { type: "json" };
+import family512 from "./families/sonar-deep-research.json" with { type: "json" };
+import family513 from "./families/sonar-pro.json" with { type: "json" };
+import family514 from "./families/sonar-reasoning.json" with { type: "json" };
+import family515 from "./families/sonar-reasoning-pro.json" with { type: "json" };
+import family516 from "./families/sonic.json" with { type: "json" };
+import family517 from "./families/sora.json" with { type: "json" };
+import family518 from "./families/sov-omni-mini.json" with { type: "json" };
+import family519 from "./families/stable-diffusion.json" with { type: "json" };
+import family520 from "./families/step.json" with { type: "json" };
+import family521 from "./families/step-flash.json" with { type: "json" };
+import family522 from "./families/subq-savant.json" with { type: "json" };
+import family523 from "./families/text-embedding.json" with { type: "json" };
+import family524 from "./families/the-grid-ai~2Fagent-max.json" with { type: "json" };
+import family525 from "./families/the-grid-ai~2Fagent-prime.json" with { type: "json" };
+import family526 from "./families/the-grid-ai~2Fagent-standard.json" with { type: "json" };
+import family527 from "./families/the-grid-ai~2Fbytedance-pro-latest.json" with { type: "json" };
+import family528 from "./families/the-grid-ai~2Fcode-max.json" with { type: "json" };
+import family529 from "./families/the-grid-ai~2Fcode-prime.json" with { type: "json" };
+import family530 from "./families/the-grid-ai~2Fcode-standard.json" with { type: "json" };
+import family531 from "./families/the-grid-ai~2Ftext-max.json" with { type: "json" };
+import family532 from "./families/the-grid-ai~2Ftext-prime.json" with { type: "json" };
+import family533 from "./families/the-grid-ai~2Ftext-standard.json" with { type: "json" };
+import family534 from "./families/titan-embed.json" with { type: "json" };
+import family535 from "./families/toast.json" with { type: "json" };
+import family536 from "./families/together-ai~2Fricursive-ai~2FRipple-65B-Preview.json" with { type: "json" };
+import family537 from "./families/together-ai~2Ftogethercomputer~2FRefuel-Llm-V2.json" with { type: "json" };
+import family538 from "./families/together-ai~2Ftogethercomputer~2FRefuel-Llm-V2-Small.json" with { type: "json" };
+import family539 from "./families/trinity.json" with { type: "json" };
+import family540 from "./families/trinity-mini.json" with { type: "json" };
+import family541 from "./families/typesafe~2Fjev.json" with { type: "json" };
+import family542 from "./families/ui-tars.json" with { type: "json" };
+import family543 from "./families/ultramarine.json" with { type: "json" };
+import family544 from "./families/unslopnemo.json" with { type: "json" };
+import family545 from "./families/unsloth.json" with { type: "json" };
+import family546 from "./families/veo.json" with { type: "json" };
+import family547 from "./families/veo-lite.json" with { type: "json" };
+import family548 from "./families/vercel~2Fcallstack~2Fapex.json" with { type: "json" };
+import family549 from "./families/vercel~2Ffish-audio~2Fdrama-3.json" with { type: "json" };
+import family550 from "./families/vercel~2Finception~2Fmercury-edit-2.json" with { type: "json" };
+import family551 from "./families/vercel~2Finterfaze~2Finterfaze-beta.json" with { type: "json" };
+import family552 from "./families/vercel~2Fopenai~2Fcodex-mini.json" with { type: "json" };
+import family553 from "./families/vercel~2Fperplexity~2Fsonar-reasoning.json" with { type: "json" };
+import family554 from "./families/vercel~2Fprime-intellect~2Fintellect-3.json" with { type: "json" };
+import family555 from "./families/vercel~2Fscaledown~2Fextract-1.json" with { type: "json" };
+import family556 from "./families/vercel~2Fscaledown~2Fscaledown-extract-1.json" with { type: "json" };
+import family557 from "./families/vercel~2Fscaledown~2Fscaledown-summarize-1.json" with { type: "json" };
+import family558 from "./families/vercel~2Fscaledown~2Ftoolcall.json" with { type: "json" };
+import family559 from "./families/vercel~2Fstealth~2Fglyph-cluster.json" with { type: "json" };
+import family560 from "./families/vercel~2Fstealth~2Fpixel-canary.json" with { type: "json" };
+import family561 from "./families/vercel~2Ftopaz~2Fproteus.json" with { type: "json" };
+import family562 from "./families/vercel~2Ftopaz~2Fstarlight-precise-2.6.json" with { type: "json" };
+import family563 from "./families/vercel~2Ftopaz~2Fwonder-3.5.json" with { type: "json" };
+import family564 from "./families/vercel~2Ftypesafe-ai~2Fjev.json" with { type: "json" };
+import family565 from "./families/voxtral.json" with { type: "json" };
+import family566 from "./families/voxtral-small.json" with { type: "json" };
+import family567 from "./families/voxtral-transcribe.json" with { type: "json" };
+import family568 from "./families/voxtral-tts.json" with { type: "json" };
+import family569 from "./families/voyage.json" with { type: "json" };
+import family570 from "./families/voyage-code.json" with { type: "json" };
+import family571 from "./families/voyage-large.json" with { type: "json" };
+import family572 from "./families/voyage-lite.json" with { type: "json" };
+import family573 from "./families/voyage-rerank.json" with { type: "json" };
+import family574 from "./families/voyage-rerank-lite.json" with { type: "json" };
+import family575 from "./families/wan.json" with { type: "json" };
+import family576 from "./families/whisper.json" with { type: "json" };
+import family577 from "./families/workers-ai~2F~40cf~2Fai4bharat~2Findictrans2-en-indic-1B.json" with { type: "json" };
+import family578 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-base-en-v1.5.json" with { type: "json" };
+import family579 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-large-en-v1.5.json" with { type: "json" };
+import family580 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-m3.json" with { type: "json" };
+import family581 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-reranker-base.json" with { type: "json" };
+import family582 from "./families/workers-ai~2F~40cf~2Fbaai~2Fbge-small-en-v1.5.json" with { type: "json" };
+import family583 from "./families/workers-ai~2F~40cf~2Fcloudflare~2Fclairic-flash.json" with { type: "json" };
+import family584 from "./families/workers-ai~2F~40cf~2Fcloudflare~2Fclef-omni.json" with { type: "json" };
+import family585 from "./families/workers-ai~2F~40cf~2Fdeepgram~2Faura-1.json" with { type: "json" };
+import family586 from "./families/workers-ai~2F~40cf~2Fdeepgram~2Faura-2-en.json" with { type: "json" };
+import family587 from "./families/workers-ai~2F~40cf~2Fdeepgram~2Faura-2-es.json" with { type: "json" };
+import family588 from "./families/workers-ai~2F~40cf~2Fdeepgram~2Fflux.json" with { type: "json" };
+import family589 from "./families/workers-ai~2F~40cf~2Fhuggingface~2Fdistilbert-sst-2-int8.json" with { type: "json" };
+import family590 from "./families/workers-ai~2F~40cf~2Fleonardo~2Flucid-origin.json" with { type: "json" };
+import family591 from "./families/workers-ai~2F~40cf~2Fleonardo~2Fphoenix-1.0.json" with { type: "json" };
+import family592 from "./families/workers-ai~2F~40cf~2Fllava-hf~2Fllava-1.5-7b-hf.json" with { type: "json" };
+import family593 from "./families/workers-ai~2F~40cf~2Flykon~2Fdreamshaper-8-lcm.json" with { type: "json" };
+import family594 from "./families/workers-ai~2F~40cf~2Fmeta~2Fm2m100-1.2b.json" with { type: "json" };
+import family595 from "./families/workers-ai~2F~40cf~2Fmyshell-ai~2Fmelotts.json" with { type: "json" };
+import family596 from "./families/workers-ai~2F~40cf~2Fpfnet~2Fplamo-embedding-1b.json" with { type: "json" };
+import family597 from "./families/workers-ai~2F~40cf~2Fpipecat-ai~2Fsmart-turn-v2.json" with { type: "json" };
 import provider0 from "./providers/openai.json" with { type: "json" };
 import provider1 from "./providers/anthropic.json" with { type: "json" };
 import provider2 from "./providers/mistral.json" with { type: "json" };
@@ -1017,248 +1019,250 @@ const catalogue: UnparsedModelCatalogue = {
     "openai/codex-mini-latest": family351,
     "opencode-go/iceman-contributor-free": family352,
     "opencode-go/union-alpha": family353,
-    "opencode/iceman-free": family354,
-    "opencode/jev-latest": family355,
-    "opencode/union-alpha": family356,
-    "openrouter/~unbiased/pareto-latest": family357,
-    "openrouter/aion-labs/aion-1.0": family358,
-    "openrouter/aion-labs/aion-1.0-mini": family359,
-    "openrouter/alibaba/tongyi-deepresearch-30b-a3b": family360,
-    "openrouter/anthracite-org/magnum-v4-72b": family361,
-    "openrouter/apodex/apodex-1.1-mini:free": family362,
-    "openrouter/arcee-ai/coder-large": family363,
-    "openrouter/arcee-ai/maestro-reasoning": family364,
-    "openrouter/arcee-ai/spotlight": family365,
-    "openrouter/arcee-ai/trinity-large-preview": family366,
-    "openrouter/arcee-ai/trinity-large-preview:free": family367,
-    "openrouter/arcee-ai/trinity-large-thinking:free": family368,
-    "openrouter/arcee-ai/trinity-mini:free": family369,
-    "openrouter/arcee-ai/virtuoso-large": family370,
-    "openrouter/baidu/cobuddy:free": family371,
-    "openrouter/baidu/ernie-4.5-21b-a3b": family372,
-    "openrouter/baidu/ernie-4.5-21b-a3b-thinking": family373,
-    "openrouter/baidu/ernie-4.5-300b-a47b": family374,
-    "openrouter/baidu/ernie-4.5-vl-28b-a3b": family375,
-    "openrouter/baidu/qianfan-ocr-fast": family376,
-    "openrouter/essentialai/rnj-1-instruct": family377,
-    "openrouter/featherless/qwerky-72b": family378,
-    "openrouter/inflection/inflection-3-pi": family379,
-    "openrouter/inflection/inflection-3-productivity": family380,
-    "openrouter/kt/midm-k-3.0-pro": family381,
-    "openrouter/kwaipilot/kat-coder-pro:free": family382,
-    "openrouter/microsoft/mai-ds-r1:free": family383,
-    "openrouter/microsoft/wizardlm-2-8x22b": family384,
-    "openrouter/moondream/moondream3-preview": family385,
-    "openrouter/moondream/moondream3.1-9b-a2b": family386,
-    "openrouter/nex-agi/nex-n2-pro:free": family387,
-    "openrouter/openrouter/bodybuilder": family388,
-    "openrouter/openrouter/free": family389,
-    "openrouter/openrouter/fusion": family390,
-    "openrouter/openrouter/pareto-code": family391,
-    "openrouter/openrouter/sherlock-dash-alpha": family392,
-    "openrouter/openrouter/sherlock-think-alpha": family393,
-    "openrouter/perceptron/perceptron-mk1.5": family394,
-    "openrouter/poolside/laguna-xs.2": family395,
-    "openrouter/poolside/laguna-xs.2:free": family396,
-    "openrouter/prime-intellect/intellect-3": family397,
-    "openrouter/prism-ml/ternary-bonsai-2-27b": family398,
-    "openrouter/prism-ml/ternary-bonsai-2-9b": family399,
-    "openrouter/ricursiveai/ripple-65b-preview": family400,
-    "openrouter/sao10k/l3-euryale-70b": family401,
-    "openrouter/sarvamai/sarvam-m:free": family402,
-    "openrouter/scaledown/extract": family403,
-    "openrouter/scaledown/summarize": family404,
-    "openrouter/scaledown/toolcall-fast": family405,
-    "openrouter/scaledown/toolcall:free": family406,
-    "openrouter/sourceful/riverflow-v2-fast-preview": family407,
-    "openrouter/sourceful/riverflow-v2-max-preview": family408,
-    "openrouter/sourceful/riverflow-v2-standard-preview": family409,
-    "openrouter/stepfun/step-3.5-flash:free": family410,
-    "openrouter/stepfun/step-5-preview": family411,
-    "openrouter/switchpoint/router": family412,
-    "openrouter/thedrummer/rocinante-12b": family413,
-    "openrouter/tngtech/tng-r1t-chimera:free": family414,
-    "openrouter/unbiased/pareto": family415,
-    "openrouter/unbiased/pareto-26.10": family416,
-    "openrouter/unbiased/pareto-26.10-preview": family417,
-    "openrouter/unbiased/pareto-26.9": family418,
-    "openrouter/undi95/remm-slerp-l2-13b": family419,
-    "openrouter/xiaomi/mimo-v2-flash": family420,
-    "openrouter/xiaomi/mimo-v2-omni": family421,
-    "openrouter/xiaomi/mimo-v2-pro": family422,
-    "orion-plus": family423,
-    "orion-pro": family424,
-    "orpheus": family425,
-    "ovhcloud/olala-v1.0-translate": family426,
-    "palmyra": family427,
-    "palmyra-vision": family428,
-    "parallel/speed": family429,
-    "particle": family430,
-    "perceptron-mk": family431,
-    "perplexity-ai/r1-1776": family432,
-    "perplexity-ai/sonar-reasoning": family433,
-    "phi": family434,
-    "phi-mini": family435,
-    "phonellm-mini": family436,
-    "pixtral": family437,
-    "pixtral-large": family438,
-    "polly": family439,
-    "pplx-embed": family440,
-    "qwen": family441,
-    "qwen-coder": family442,
-    "qwen-coder-flash": family443,
-    "qwen-embedding": family444,
-    "qwen-flash": family445,
-    "qwen-image": family446,
-    "qwen-max": family447,
-    "qwen-mt-plus": family448,
-    "qwen-omni": family449,
-    "qwen-omni-flash": family450,
-    "qwen-plus": family451,
-    "qwen-reranker": family452,
-    "qwen-vl": family453,
-    "qwen3.6": family454,
-    "recraft": family455,
-    "recraft-flash": family456,
-    "recraft-pro": family457,
-    "rednote": family458,
-    "regolo-ai/brick-complexity-pro": family459,
-    "reka": family460,
-    "relace-apply": family461,
-    "relace-search": family462,
-    "replicate/5599ed30703defd1d160a25a63321b4dec97101d98b4674bcc56e41f62f35637": family463,
-    "replicate/671ac645ce5e552cc63a54a2bbff63fcf798043055d2dac5fc9e36a837eedcfb": family464,
-    "replicate/826801120720e563620006b99e412f7ed7b991dd4477e9160473d44a405ef9d9": family465,
-    "replicate/847dfa8b01e739637fc76f480ede0c1d76408e1d694b830b5dfb8e547bf98405": family466,
-    "replicate/alibaba/happyhorse-1.0": family467,
-    "replicate/alibaba/qwen-image-3": family468,
-    "replicate/black-forest-labs/flux-video-upscale": family469,
-    "replicate/bria/fibo": family470,
-    "replicate/bria/remove-background": family471,
-    "replicate/cbd15da9f839c5f932742f86ce7def3a03c22e2b4171d42823e83e314547003f": family472,
-    "replicate/datacte/proteus-v0.3": family473,
-    "replicate/elevenlabs/dubbing": family474,
-    "replicate/elevenlabs/music": family475,
-    "replicate/google/gemini-omni-1.1": family476,
-    "replicate/google/nano-banana": family477,
-    "replicate/google/nano-banana-2": family478,
-    "replicate/google/nano-banana-pro": family479,
-    "replicate/lightricks/ltx-2.5-fast": family480,
-    "replicate/luma/ray-3.2": family481,
-    "replicate/nightmareai/real-esrgan": family482,
-    "replicate/prunaai/p-image-ideogram": family483,
-    "replicate/prunaai/p-video": family484,
-    "replicate/prunaai/p-video-2-pro": family485,
-    "replicate/resemble-ai/chatterbox-turbo": family486,
-    "replicate/runwayml/gen-4.5": family487,
-    "replicate/stability-ai/stable-audio-2.5": family488,
-    "requesty/step-3.7-flash": family489,
-    "ring": family490,
-    "sakana-namazu": family491,
-    "schematron-small": family492,
-    "schematron-turbo": family493,
-    "sea-lion": family494,
-    "seed": family495,
-    "seed-code": family496,
-    "seed-lite": family497,
-    "seed-mini": family498,
-    "seed-pro": family499,
-    "seed-turbo": family500,
-    "seedance": family501,
-    "seedance-mini": family502,
-    "seedance-pro": family503,
-    "seedream": family504,
-    "seedream-lite": family505,
-    "seedream-pro": family506,
-    "skyfall": family507,
-    "solar-mini": family508,
-    "solar-pro": family509,
-    "sonar": family510,
-    "sonar-deep-research": family511,
-    "sonar-pro": family512,
-    "sonar-reasoning": family513,
-    "sonar-reasoning-pro": family514,
-    "sonic": family515,
-    "sora": family516,
-    "stable-diffusion": family517,
-    "step": family518,
-    "step-flash": family519,
-    "subq-savant": family520,
-    "text-embedding": family521,
-    "the-grid-ai/agent-max": family522,
-    "the-grid-ai/agent-prime": family523,
-    "the-grid-ai/agent-standard": family524,
-    "the-grid-ai/bytedance-pro-latest": family525,
-    "the-grid-ai/code-max": family526,
-    "the-grid-ai/code-prime": family527,
-    "the-grid-ai/code-standard": family528,
-    "the-grid-ai/text-max": family529,
-    "the-grid-ai/text-prime": family530,
-    "the-grid-ai/text-standard": family531,
-    "titan-embed": family532,
-    "toast": family533,
-    "together-ai/ricursive-ai/Ripple-65B-Preview": family534,
-    "together-ai/togethercomputer/Refuel-Llm-V2": family535,
-    "together-ai/togethercomputer/Refuel-Llm-V2-Small": family536,
-    "trinity": family537,
-    "trinity-mini": family538,
-    "typesafe/jev": family539,
-    "ui-tars": family540,
-    "ultramarine": family541,
-    "unslopnemo": family542,
-    "unsloth": family543,
-    "veo": family544,
-    "veo-lite": family545,
-    "vercel/callstack/apex": family546,
-    "vercel/fish-audio/drama-3": family547,
-    "vercel/inception/mercury-edit-2": family548,
-    "vercel/interfaze/interfaze-beta": family549,
-    "vercel/openai/codex-mini": family550,
-    "vercel/perplexity/sonar-reasoning": family551,
-    "vercel/prime-intellect/intellect-3": family552,
-    "vercel/scaledown/extract-1": family553,
-    "vercel/scaledown/scaledown-extract-1": family554,
-    "vercel/scaledown/scaledown-summarize-1": family555,
-    "vercel/scaledown/toolcall": family556,
-    "vercel/stealth/glyph-cluster": family557,
-    "vercel/stealth/pixel-canary": family558,
-    "vercel/topaz/proteus": family559,
-    "vercel/topaz/starlight-precise-2.6": family560,
-    "vercel/topaz/wonder-3.5": family561,
-    "vercel/typesafe-ai/jev": family562,
-    "voxtral": family563,
-    "voxtral-small": family564,
-    "voxtral-transcribe": family565,
-    "voxtral-tts": family566,
-    "voyage": family567,
-    "voyage-code": family568,
-    "voyage-large": family569,
-    "voyage-lite": family570,
-    "voyage-rerank": family571,
-    "voyage-rerank-lite": family572,
-    "wan": family573,
-    "whisper": family574,
-    "workers-ai/@cf/ai4bharat/indictrans2-en-indic-1B": family575,
-    "workers-ai/@cf/baai/bge-base-en-v1.5": family576,
-    "workers-ai/@cf/baai/bge-large-en-v1.5": family577,
-    "workers-ai/@cf/baai/bge-m3": family578,
-    "workers-ai/@cf/baai/bge-reranker-base": family579,
-    "workers-ai/@cf/baai/bge-small-en-v1.5": family580,
-    "workers-ai/@cf/cloudflare/clairic-flash": family581,
-    "workers-ai/@cf/cloudflare/clef-omni": family582,
-    "workers-ai/@cf/deepgram/aura-1": family583,
-    "workers-ai/@cf/deepgram/aura-2-en": family584,
-    "workers-ai/@cf/deepgram/aura-2-es": family585,
-    "workers-ai/@cf/deepgram/flux": family586,
-    "workers-ai/@cf/huggingface/distilbert-sst-2-int8": family587,
-    "workers-ai/@cf/leonardo/lucid-origin": family588,
-    "workers-ai/@cf/leonardo/phoenix-1.0": family589,
-    "workers-ai/@cf/llava-hf/llava-1.5-7b-hf": family590,
-    "workers-ai/@cf/lykon/dreamshaper-8-lcm": family591,
-    "workers-ai/@cf/meta/m2m100-1.2b": family592,
-    "workers-ai/@cf/myshell-ai/melotts": family593,
-    "workers-ai/@cf/pfnet/plamo-embedding-1b": family594,
-    "workers-ai/@cf/pipecat-ai/smart-turn-v2": family595,
+    "opencode/crux-alpha-free": family354,
+    "opencode/iceman-free": family355,
+    "opencode/jev-latest": family356,
+    "opencode/union-alpha": family357,
+    "openrouter/~unbiased/pareto-latest": family358,
+    "openrouter/aion-labs/aion-1.0": family359,
+    "openrouter/aion-labs/aion-1.0-mini": family360,
+    "openrouter/alibaba/tongyi-deepresearch-30b-a3b": family361,
+    "openrouter/anthracite-org/magnum-v4-72b": family362,
+    "openrouter/apodex/apodex-1.1-mini:free": family363,
+    "openrouter/arcee-ai/coder-large": family364,
+    "openrouter/arcee-ai/maestro-reasoning": family365,
+    "openrouter/arcee-ai/spotlight": family366,
+    "openrouter/arcee-ai/trinity-large-preview": family367,
+    "openrouter/arcee-ai/trinity-large-preview:free": family368,
+    "openrouter/arcee-ai/trinity-large-thinking:free": family369,
+    "openrouter/arcee-ai/trinity-mini:free": family370,
+    "openrouter/arcee-ai/virtuoso-large": family371,
+    "openrouter/baidu/cobuddy:free": family372,
+    "openrouter/baidu/ernie-4.5-21b-a3b": family373,
+    "openrouter/baidu/ernie-4.5-21b-a3b-thinking": family374,
+    "openrouter/baidu/ernie-4.5-300b-a47b": family375,
+    "openrouter/baidu/ernie-4.5-vl-28b-a3b": family376,
+    "openrouter/baidu/qianfan-ocr-fast": family377,
+    "openrouter/essentialai/rnj-1-instruct": family378,
+    "openrouter/featherless/qwerky-72b": family379,
+    "openrouter/inflection/inflection-3-pi": family380,
+    "openrouter/inflection/inflection-3-productivity": family381,
+    "openrouter/kt/midm-k-3.0-pro": family382,
+    "openrouter/kwaipilot/kat-coder-pro:free": family383,
+    "openrouter/microsoft/mai-ds-r1:free": family384,
+    "openrouter/microsoft/wizardlm-2-8x22b": family385,
+    "openrouter/moondream/moondream3-preview": family386,
+    "openrouter/moondream/moondream3.1-9b-a2b": family387,
+    "openrouter/nex-agi/nex-n2-pro:free": family388,
+    "openrouter/openrouter/bodybuilder": family389,
+    "openrouter/openrouter/free": family390,
+    "openrouter/openrouter/fusion": family391,
+    "openrouter/openrouter/pareto-code": family392,
+    "openrouter/openrouter/sherlock-dash-alpha": family393,
+    "openrouter/openrouter/sherlock-think-alpha": family394,
+    "openrouter/perceptron/perceptron-mk1.5": family395,
+    "openrouter/poolside/laguna-xs.2": family396,
+    "openrouter/poolside/laguna-xs.2:free": family397,
+    "openrouter/prime-intellect/intellect-3": family398,
+    "openrouter/prism-ml/ternary-bonsai-2-27b": family399,
+    "openrouter/prism-ml/ternary-bonsai-2-9b": family400,
+    "openrouter/ricursiveai/ripple-65b-preview": family401,
+    "openrouter/sao10k/l3-euryale-70b": family402,
+    "openrouter/sarvamai/sarvam-m:free": family403,
+    "openrouter/scaledown/extract": family404,
+    "openrouter/scaledown/summarize": family405,
+    "openrouter/scaledown/toolcall-fast": family406,
+    "openrouter/scaledown/toolcall:free": family407,
+    "openrouter/sourceful/riverflow-v2-fast-preview": family408,
+    "openrouter/sourceful/riverflow-v2-max-preview": family409,
+    "openrouter/sourceful/riverflow-v2-standard-preview": family410,
+    "openrouter/stepfun/step-3.5-flash:free": family411,
+    "openrouter/stepfun/step-5-preview": family412,
+    "openrouter/switchpoint/router": family413,
+    "openrouter/thedrummer/rocinante-12b": family414,
+    "openrouter/tngtech/tng-r1t-chimera:free": family415,
+    "openrouter/unbiased/pareto": family416,
+    "openrouter/unbiased/pareto-26.10": family417,
+    "openrouter/unbiased/pareto-26.10-preview": family418,
+    "openrouter/unbiased/pareto-26.9": family419,
+    "openrouter/undi95/remm-slerp-l2-13b": family420,
+    "openrouter/xiaomi/mimo-v2-flash": family421,
+    "openrouter/xiaomi/mimo-v2-omni": family422,
+    "openrouter/xiaomi/mimo-v2-pro": family423,
+    "orion-plus": family424,
+    "orion-pro": family425,
+    "orpheus": family426,
+    "ovhcloud/olala-v1.0-translate": family427,
+    "palmyra": family428,
+    "palmyra-vision": family429,
+    "parallel/speed": family430,
+    "particle": family431,
+    "perceptron-mk": family432,
+    "perplexity-ai/r1-1776": family433,
+    "perplexity-ai/sonar-reasoning": family434,
+    "phi": family435,
+    "phi-mini": family436,
+    "phonellm-mini": family437,
+    "pixtral": family438,
+    "pixtral-large": family439,
+    "polly": family440,
+    "pplx-embed": family441,
+    "qwen": family442,
+    "qwen-coder": family443,
+    "qwen-coder-flash": family444,
+    "qwen-embedding": family445,
+    "qwen-flash": family446,
+    "qwen-image": family447,
+    "qwen-max": family448,
+    "qwen-mt-plus": family449,
+    "qwen-omni": family450,
+    "qwen-omni-flash": family451,
+    "qwen-plus": family452,
+    "qwen-reranker": family453,
+    "qwen-vl": family454,
+    "qwen3.6": family455,
+    "recraft": family456,
+    "recraft-flash": family457,
+    "recraft-pro": family458,
+    "rednote": family459,
+    "regolo-ai/brick-complexity-pro": family460,
+    "reka": family461,
+    "relace-apply": family462,
+    "relace-search": family463,
+    "replicate/5599ed30703defd1d160a25a63321b4dec97101d98b4674bcc56e41f62f35637": family464,
+    "replicate/671ac645ce5e552cc63a54a2bbff63fcf798043055d2dac5fc9e36a837eedcfb": family465,
+    "replicate/826801120720e563620006b99e412f7ed7b991dd4477e9160473d44a405ef9d9": family466,
+    "replicate/847dfa8b01e739637fc76f480ede0c1d76408e1d694b830b5dfb8e547bf98405": family467,
+    "replicate/alibaba/happyhorse-1.0": family468,
+    "replicate/alibaba/qwen-image-3": family469,
+    "replicate/black-forest-labs/flux-video-upscale": family470,
+    "replicate/bria/fibo": family471,
+    "replicate/bria/remove-background": family472,
+    "replicate/cbd15da9f839c5f932742f86ce7def3a03c22e2b4171d42823e83e314547003f": family473,
+    "replicate/datacte/proteus-v0.3": family474,
+    "replicate/elevenlabs/dubbing": family475,
+    "replicate/elevenlabs/music": family476,
+    "replicate/google/gemini-omni-1.1": family477,
+    "replicate/google/nano-banana": family478,
+    "replicate/google/nano-banana-2": family479,
+    "replicate/google/nano-banana-pro": family480,
+    "replicate/lightricks/ltx-2.5-fast": family481,
+    "replicate/luma/ray-3.2": family482,
+    "replicate/nightmareai/real-esrgan": family483,
+    "replicate/prunaai/p-image-ideogram": family484,
+    "replicate/prunaai/p-video": family485,
+    "replicate/prunaai/p-video-2-pro": family486,
+    "replicate/resemble-ai/chatterbox-turbo": family487,
+    "replicate/runwayml/gen-4.5": family488,
+    "replicate/stability-ai/stable-audio-2.5": family489,
+    "requesty/step-3.7-flash": family490,
+    "ring": family491,
+    "sakana-namazu": family492,
+    "schematron-small": family493,
+    "schematron-turbo": family494,
+    "sea-lion": family495,
+    "seed": family496,
+    "seed-code": family497,
+    "seed-lite": family498,
+    "seed-mini": family499,
+    "seed-pro": family500,
+    "seed-turbo": family501,
+    "seedance": family502,
+    "seedance-mini": family503,
+    "seedance-pro": family504,
+    "seedream": family505,
+    "seedream-lite": family506,
+    "seedream-pro": family507,
+    "skyfall": family508,
+    "solar-mini": family509,
+    "solar-pro": family510,
+    "sonar": family511,
+    "sonar-deep-research": family512,
+    "sonar-pro": family513,
+    "sonar-reasoning": family514,
+    "sonar-reasoning-pro": family515,
+    "sonic": family516,
+    "sora": family517,
+    "sov-omni-mini": family518,
+    "stable-diffusion": family519,
+    "step": family520,
+    "step-flash": family521,
+    "subq-savant": family522,
+    "text-embedding": family523,
+    "the-grid-ai/agent-max": family524,
+    "the-grid-ai/agent-prime": family525,
+    "the-grid-ai/agent-standard": family526,
+    "the-grid-ai/bytedance-pro-latest": family527,
+    "the-grid-ai/code-max": family528,
+    "the-grid-ai/code-prime": family529,
+    "the-grid-ai/code-standard": family530,
+    "the-grid-ai/text-max": family531,
+    "the-grid-ai/text-prime": family532,
+    "the-grid-ai/text-standard": family533,
+    "titan-embed": family534,
+    "toast": family535,
+    "together-ai/ricursive-ai/Ripple-65B-Preview": family536,
+    "together-ai/togethercomputer/Refuel-Llm-V2": family537,
+    "together-ai/togethercomputer/Refuel-Llm-V2-Small": family538,
+    "trinity": family539,
+    "trinity-mini": family540,
+    "typesafe/jev": family541,
+    "ui-tars": family542,
+    "ultramarine": family543,
+    "unslopnemo": family544,
+    "unsloth": family545,
+    "veo": family546,
+    "veo-lite": family547,
+    "vercel/callstack/apex": family548,
+    "vercel/fish-audio/drama-3": family549,
+    "vercel/inception/mercury-edit-2": family550,
+    "vercel/interfaze/interfaze-beta": family551,
+    "vercel/openai/codex-mini": family552,
+    "vercel/perplexity/sonar-reasoning": family553,
+    "vercel/prime-intellect/intellect-3": family554,
+    "vercel/scaledown/extract-1": family555,
+    "vercel/scaledown/scaledown-extract-1": family556,
+    "vercel/scaledown/scaledown-summarize-1": family557,
+    "vercel/scaledown/toolcall": family558,
+    "vercel/stealth/glyph-cluster": family559,
+    "vercel/stealth/pixel-canary": family560,
+    "vercel/topaz/proteus": family561,
+    "vercel/topaz/starlight-precise-2.6": family562,
+    "vercel/topaz/wonder-3.5": family563,
+    "vercel/typesafe-ai/jev": family564,
+    "voxtral": family565,
+    "voxtral-small": family566,
+    "voxtral-transcribe": family567,
+    "voxtral-tts": family568,
+    "voyage": family569,
+    "voyage-code": family570,
+    "voyage-large": family571,
+    "voyage-lite": family572,
+    "voyage-rerank": family573,
+    "voyage-rerank-lite": family574,
+    "wan": family575,
+    "whisper": family576,
+    "workers-ai/@cf/ai4bharat/indictrans2-en-indic-1B": family577,
+    "workers-ai/@cf/baai/bge-base-en-v1.5": family578,
+    "workers-ai/@cf/baai/bge-large-en-v1.5": family579,
+    "workers-ai/@cf/baai/bge-m3": family580,
+    "workers-ai/@cf/baai/bge-reranker-base": family581,
+    "workers-ai/@cf/baai/bge-small-en-v1.5": family582,
+    "workers-ai/@cf/cloudflare/clairic-flash": family583,
+    "workers-ai/@cf/cloudflare/clef-omni": family584,
+    "workers-ai/@cf/deepgram/aura-1": family585,
+    "workers-ai/@cf/deepgram/aura-2-en": family586,
+    "workers-ai/@cf/deepgram/aura-2-es": family587,
+    "workers-ai/@cf/deepgram/flux": family588,
+    "workers-ai/@cf/huggingface/distilbert-sst-2-int8": family589,
+    "workers-ai/@cf/leonardo/lucid-origin": family590,
+    "workers-ai/@cf/leonardo/phoenix-1.0": family591,
+    "workers-ai/@cf/llava-hf/llava-1.5-7b-hf": family592,
+    "workers-ai/@cf/lykon/dreamshaper-8-lcm": family593,
+    "workers-ai/@cf/meta/m2m100-1.2b": family594,
+    "workers-ai/@cf/myshell-ai/melotts": family595,
+    "workers-ai/@cf/pfnet/plamo-embedding-1b": family596,
+    "workers-ai/@cf/pipecat-ai/smart-turn-v2": family597,
   },
   providers: {
     "openai": provider0,

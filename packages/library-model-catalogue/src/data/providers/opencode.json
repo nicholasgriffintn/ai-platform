@@ -232,15 +232,6 @@
       "matchingModel": "gpt-5.1",
       "overrides": {
         "description": "GPT model for general reasoning, writing, coding, and tool-assisted tasks",
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "speed": 2,
         "lastUpdated": "November 13, 2025",
         "costPer1kInputTokens": 0.00107,
@@ -332,7 +323,6 @@
       "model": "gpt-codex/gpt-5-3-codex",
       "matchingModel": "gpt-5.3-codex",
       "overrides": {
-        "name": "GPT-5.3 Codex",
         "speed": 2,
         "lastUpdated": "February 5, 2026",
         "costPer1kInputTokens": 0.00175,
@@ -534,7 +524,6 @@
       "matchingModel": "deepseek-v4-pro",
       "overrides": {
         "contextWindow": 1000000,
-        "maxTokens": 384000,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
         "costPer1kInputTokens": 0.00174,
@@ -1120,7 +1109,15 @@
         "speed": 3,
         "lastUpdated": "October 5, 2026",
         "costPer1kInputTokens": 0.00068,
-        "costPer1kOutputTokens": 0.00209
+        "costPer1kOutputTokens": 0.00209,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "low"
+        }
       }
     },
     "claude-haiku-5-5": {
@@ -1466,19 +1463,6 @@
         "apiBaseUrl": "https://opencode.ai/inference/google/v1beta"
       }
     },
-    "glm-5.3-fast": {
-      "model": "glm/glm-5-3-fast",
-      "matchingModel": "glm-5.3-fast",
-      "overrides": {
-        "name": "GLM-5.3 Fast",
-        "contextWindow": 1000000,
-        "releaseDate": "December 19, 2026",
-        "lastUpdated": "December 19, 2026",
-        "costPer1kInputTokens": 0.0028,
-        "costPer1kOutputTokens": 0.0088,
-        "supportsAttachments": false
-      }
-    },
     "hy4": {
       "model": "hy/hy4",
       "matchingModel": "hy4",
@@ -1493,17 +1477,6 @@
           "agenticIndex": null,
           "intelligenceIndexVersion": 5
         }
-      }
-    },
-    "kimi-k3.1-pro-fast": {
-      "model": "kimi-pro/kimi-k3-1-pro-fast",
-      "matchingModel": "kimi-k3.1-pro-fast",
-      "overrides": {
-        "releaseDate": "December 19, 2026",
-        "lastUpdated": "December 19, 2026",
-        "costPer1kInputTokens": 0.004,
-        "costPer1kOutputTokens": 0.02,
-        "supportsTemperature": false
       }
     },
     "minimax-m3.1-flash": {
@@ -1578,9 +1551,9 @@
         "supportsTemperature": false
       },
       "unset": [
-        "artificialAnalysis",
         "strengths",
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     },
     "subq-savant-1.5": {
@@ -1594,6 +1567,15 @@
         "costPer1kInputTokens": 0.0001,
         "costPer1kOutputTokens": 0.0005,
         "supportsTemperature": false
+      }
+    },
+    "crux-alpha-free": {
+      "model": "opencode/crux-alpha-free/crux-alpha-free",
+      "matchingModel": "crux-alpha-free",
+      "overrides": {
+        "lastUpdated": "December 30, 2026",
+        "costPer1kInputTokens": 0,
+        "costPer1kOutputTokens": 0
       }
     }
   }

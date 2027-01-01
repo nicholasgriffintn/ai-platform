@@ -1648,6 +1648,7 @@
       "defaults": {
         "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
         "contextWindow": 262144,
+        "maxTokens": 65536,
         "contextComplexity": 4,
         "reliability": 2,
         "releaseDate": "February 15, 2026",

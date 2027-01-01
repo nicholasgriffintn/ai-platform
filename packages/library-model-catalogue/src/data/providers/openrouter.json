@@ -542,28 +542,6 @@
         "supportsTopP"
       ]
     },
-    "anthropic/claude-sonnet-4.5": {
-      "model": "claude-sonnet/claude-sonnet-4-5-latest",
-      "matchingModel": "anthropic/claude-sonnet-4.5",
-      "overrides": {
-        "name": "Claude Sonnet 4.5",
-        "lastUpdated": "September 29, 2025",
-        "costPer1kInputTokens": 0.003,
-        "costPer1kOutputTokens": 0.015,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "thinking"
-          ],
-          "defaultEffort": "none"
-        }
-      },
-      "unset": [
-        "contextComplexity",
-        "supportsTopP",
-        "reliability"
-      ]
-    },
     "arcee-ai/trinity-large-preview:free": {
       "model": "openrouter/arcee-ai/trinity-large-preview:free/trinity-large-preview",
       "matchingModel": "arcee-ai/trinity-large-preview:free",
@@ -1212,16 +1190,15 @@
       "overrides": {
         "name": "Gemma 3 4B",
         "description": "Open Gemma instruction model for efficient chat and self-hosted deployments",
-        "maxTokens": 16384,
         "strengths": [
           "vision",
           "document"
         ],
-        "contextComplexity": 3,
+        "contextComplexity": 4,
         "reliability": 1,
         "lastUpdated": "March 12, 2025",
-        "costPer1kInputTokens": 0.00005,
-        "costPer1kOutputTokens": 0.0001,
+        "costPer1kInputTokens": 0.00004,
+        "costPer1kOutputTokens": 0.00005,
         "supportsToolCalls": false,
         "artificialAnalysis": {
           "intelligenceIndex": null,
@@ -1866,27 +1843,6 @@
         "supportsTemperature": false
       }
     },
-    "openai/gpt-5.1": {
-      "model": "gpt/gpt-5-1",
-      "matchingModel": "openai/gpt-5.1",
-      "overrides": {
-        "modalities": {
-          "input": [
-            "image",
-            "text",
-            "pdf"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "speed": 2,
-        "lastUpdated": "November 13, 2025",
-        "costPer1kInputTokens": 0.00125,
-        "costPer1kOutputTokens": 0.01,
-        "supportsTemperature": false
-      }
-    },
     "openai/gpt-5.1-chat": {
       "model": "gpt-codex/gpt-5-1-chat",
       "matchingModel": "openai/gpt-5.1-chat",
@@ -2092,10 +2048,10 @@
       "matchingModel": "openai/gpt-oss-safeguard-20b",
       "overrides": {
         "name": "gpt-oss-safeguard-20b",
-        "maxTokens": 65536,
+        "maxTokens": 131072,
         "lastUpdated": "October 29, 2025",
-        "costPer1kInputTokens": 0.00017,
-        "costPer1kOutputTokens": 0.00036,
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.0002,
         "supportsAttachments": false
       }
     },
@@ -2302,11 +2258,11 @@
       "matchingModel": "qwen/qwen3-30b-a3b-instruct-2507",
       "overrides": {
         "description": "Qwen instruction model for multilingual chat, reasoning, and tool use",
-        "maxTokens": 16384,
+        "maxTokens": 65536,
         "knowledgeCutoffDate": "June 30, 2025",
         "lastUpdated": "July 28, 2025",
-        "costPer1kInputTokens": 0.00009,
-        "costPer1kOutputTokens": 0.0003,
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.00032,
         "supportsAttachments": false
       }
     },
@@ -2411,8 +2367,8 @@
         "name": "Qwen3 Coder 30B A3B Instruct",
         "speed": 4,
         "lastUpdated": "July 31, 2025",
-        "costPer1kInputTokens": 0.00015,
-        "costPer1kOutputTokens": 0.0006,
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.00028,
         "supportsAttachments": false
       }
     },
@@ -2941,7 +2897,8 @@
       },
       "unset": [
         "contextComplexity",
-        "reliability"
+        "reliability",
+        "strengths"
       ]
     },
     "~google/gemini-flash-latest": {
@@ -3606,7 +3563,6 @@
       "overrides": {
         "name": "UI-TARS 7B ",
         "description": "Multimodal model for analyzing text, images, documents, and rich media",
-        "maxTokens": 2048,
         "modalities": {
           "input": [
             "image",
@@ -3774,11 +3730,10 @@
       "model": "deepseek-pro/deepseek-v4-pro",
       "matchingModel": "deepseek/deepseek-v4-pro",
       "overrides": {
-        "maxTokens": 393216,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
-        "costPer1kInputTokens": 0.00089,
-        "costPer1kOutputTokens": 0.0015069,
+        "costPer1kInputTokens": 0.0013,
+        "costPer1kOutputTokens": 0.0026,
         "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -3932,8 +3887,8 @@
         "reliability": 1,
         "speed": 3,
         "lastUpdated": "April 2, 2026",
-        "costPer1kInputTokens": 0.000075,
-        "costPer1kOutputTokens": 0.000225,
+        "costPer1kInputTokens": 0.000032878,
+        "costPer1kOutputTokens": 0.000120553,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -3980,8 +3935,8 @@
         "reliability": 1,
         "speed": 2,
         "lastUpdated": "April 2, 2026",
-        "costPer1kInputTokens": 0.000085,
-        "costPer1kOutputTokens": 0.000142,
+        "costPer1kInputTokens": 0.000059,
+        "costPer1kOutputTokens": 0.000098,
         "artificialAnalysis": {
           "intelligenceIndex": null,
           "codingIndex": null,
@@ -4943,28 +4898,6 @@
         "reasoningConfig"
       ]
     },
-    "openai/gpt-5.3-codex": {
-      "model": "gpt-codex/gpt-5-3-codex",
-      "matchingModel": "openai/gpt-5.3-codex",
-      "overrides": {
-        "name": "GPT-5.3-Codex",
-        "speed": 2,
-        "lastUpdated": "February 5, 2026",
-        "costPer1kInputTokens": 0.00175,
-        "costPer1kOutputTokens": 0.014,
-        "supportsTemperature": false,
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh"
-          ],
-          "defaultEffort": "none"
-        }
-      }
-    },
     "openai/gpt-5.4": {
       "model": "gpt/gpt-5-4",
       "matchingModel": "openai/gpt-5.4",
@@ -5034,38 +4967,6 @@
         "lastUpdated": "March 17, 2026",
         "costPer1kInputTokens": 0.00075,
         "costPer1kOutputTokens": 0.0045,
-        "supportsTemperature": false
-      }
-    },
-    "openai/gpt-5.4-nano": {
-      "model": "gpt-nano/gpt-5-4-nano",
-      "matchingModel": "openai/gpt-5.4-nano",
-      "overrides": {
-        "name": "GPT-5.4 Nano",
-        "modalities": {
-          "input": [
-            "pdf",
-            "image",
-            "text"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "strengths": [
-          "chat",
-          "general_knowledge",
-          "summarization",
-          "multilingual",
-          "vision",
-          "document",
-          "tool_use"
-        ],
-        "speed": 3,
-        "multimodal": true,
-        "lastUpdated": "March 17, 2026",
-        "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.00125,
         "supportsTemperature": false
       }
     },
@@ -5423,8 +5324,7 @@
         "lastUpdated": "January 27, 2025",
         "costPer1kInputTokens": 0.001,
         "costPer1kOutputTokens": 0.001,
-        "supportsToolCalls": false,
-        "supportsResponseFormat": false
+        "supportsToolCalls": false
       }
     },
     "perplexity/sonar-deep-research": {
@@ -5436,7 +5336,6 @@
         "costPer1kOutputTokens": 0.008,
         "costPer1kReasoningTokens": 0.003,
         "supportsToolCalls": false,
-        "supportsResponseFormat": false,
         "supportsAttachments": false
       }
     },
@@ -5474,8 +5373,7 @@
         "lastUpdated": "March 7, 2025",
         "costPer1kInputTokens": 0.002,
         "costPer1kOutputTokens": 0.008,
-        "supportsToolCalls": false,
-        "supportsResponseFormat": false
+        "supportsToolCalls": false
       }
     },
     "poolside/laguna-m.1:free": {
@@ -5796,7 +5694,6 @@
       "matchingModel": "qwen/qwen3.5-27b",
       "overrides": {
         "name": "Qwen3.5-27B",
-        "maxTokens": 81920,
         "modalities": {
           "input": [
             "text",
@@ -5815,8 +5712,8 @@
         ],
         "speed": 2,
         "lastUpdated": "February 23, 2026",
-        "costPer1kInputTokens": 0.00026,
-        "costPer1kOutputTokens": 0.0026
+        "costPer1kInputTokens": 0.000195,
+        "costPer1kOutputTokens": 0.00156
       }
     },
     "qwen/qwen3.5-35b-a3b": {
@@ -5860,7 +5757,6 @@
       "overrides": {
         "name": "Qwen3.5 397B A17B",
         "description": "Large open Qwen multimodal MoE for visual agents and long technical tasks",
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -5918,7 +5814,7 @@
       "model": "qwen/qwen3-6-27b",
       "matchingModel": "qwen/qwen3.6-27b",
       "overrides": {
-        "maxTokens": 32768,
+        "maxTokens": 81920,
         "modalities": {
           "input": [
             "text",
@@ -5937,7 +5833,7 @@
         ],
         "speed": 3,
         "lastUpdated": "April 22, 2026",
-        "costPer1kInputTokens": 0.00045,
+        "costPer1kInputTokens": 0.00032,
         "costPer1kOutputTokens": 0.0032
       }
     },
@@ -6738,8 +6634,8 @@
         "contextWindow": 1048576,
         "speed": 3,
         "lastUpdated": "June 16, 2026",
-        "costPer1kInputTokens": 0.00062,
-        "costPer1kOutputTokens": 0.00242,
+        "costPer1kInputTokens": 0.000065,
+        "costPer1kOutputTokens": 0.0052,
         "supportsAttachments": false,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -7031,8 +6927,8 @@
       "matchingModel": "cognitivecomputations/dolphin-mistral-24b-venice-edition",
       "overrides": {
         "lastUpdated": "July 9, 2025",
-        "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.0009,
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.00045,
         "supportsToolCalls": false,
         "supportsResponseFormat": false,
         "supportsAttachments": false
@@ -7199,7 +7095,6 @@
       "matchingModel": "thinkingmachines/inkling",
       "overrides": {
         "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
-        "maxTokens": 262144,
         "speed": 4,
         "lastUpdated": "July 15, 2026",
         "costPer1kInputTokens": 0.0012,
@@ -7645,8 +7540,8 @@
         "description": "Flagship GLM model for hybrid reasoning, coding, and agentic engineering",
         "speed": 3,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.00045,
-        "costPer1kOutputTokens": 0.002,
+        "costPer1kInputTokens": 0.0000774,
+        "costPer1kOutputTokens": 0.001554,
         "supportsAttachments": false
       }
     },
@@ -7707,7 +7602,6 @@
       "matchingModel": "deepseek/deepseek-v4-flash-vision-exp",
       "overrides": {
         "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
-        "maxTokens": 262144,
         "lastUpdated": "September 1, 2026",
         "costPer1kInputTokens": 0.0002156,
         "costPer1kOutputTokens": 0.0006468,
@@ -7990,9 +7884,9 @@
         "maxTokens": 65536,
         "speed": 3,
         "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375,
-        "costPer1kReasoningTokens": 0.00375
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
+        "costPer1kReasoningTokens": 0.0075
       }
     },
     "inception/mercury-2.5-preview": {
@@ -8240,8 +8134,8 @@
         "maxTokens": 384000,
         "speed": 5,
         "lastUpdated": "September 10, 2026",
-        "costPer1kInputTokens": 0.00005,
-        "costPer1kOutputTokens": 0.00024,
+        "costPer1kInputTokens": 0.00013,
+        "costPer1kOutputTokens": 0.00059,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -8346,11 +8240,11 @@
       "matchingModel": "~deepseek/deepseek-flash-latest",
       "overrides": {
         "openWeights": false,
-        "maxTokens": 943718,
+        "maxTokens": 393216,
         "releaseDate": "September 14, 2026",
         "lastUpdated": "September 14, 2026",
-        "costPer1kInputTokens": 0.00002,
-        "costPer1kOutputTokens": 0.0001,
+        "costPer1kInputTokens": 0.00015,
+        "costPer1kOutputTokens": 0.0006,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -8956,8 +8850,8 @@
         "speed": 3,
         "knowledgeCutoffDate": "June 30, 2025",
         "lastUpdated": "July 21, 2025",
-        "costPer1kInputTokens": 0.00014,
-        "costPer1kOutputTokens": 0.0008,
+        "costPer1kInputTokens": 0.00009,
+        "costPer1kOutputTokens": 0.00055,
         "supportsAttachments": false
       }
     },
@@ -9262,8 +9156,8 @@
       "overrides": {
         "description": "Reasoning model for deliberate analysis, multi-step problem solving, and tool use",
         "lastUpdated": "October 16, 2026",
-        "costPer1kInputTokens": 0.000125,
-        "costPer1kOutputTokens": 0.0004,
+        "costPer1kInputTokens": 0.00026,
+        "costPer1kOutputTokens": 0.001,
         "supportsAttachments": false
       }
     },
@@ -9661,8 +9555,8 @@
         "description": "Multimodal reasoning model for visual analysis, planning, and tool use",
         "speed": 4,
         "lastUpdated": "November 12, 2026",
-        "costPer1kInputTokens": 0.00015,
-        "costPer1kOutputTokens": 0.0005
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.001
       }
     },
     "google/gemini-4-neon": {
@@ -9765,8 +9659,8 @@
         "contextComplexity": 4,
         "reliability": 1,
         "lastUpdated": "November 16, 2026",
-        "costPer1kInputTokens": 0.000035,
-        "costPer1kOutputTokens": 0.0001405,
+        "costPer1kInputTokens": 0.00005,
+        "costPer1kOutputTokens": 0.0002,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -10247,7 +10141,6 @@
       "matchingModel": "stepfun/step-5",
       "overrides": {
         "contextWindow": 1048576,
-        "maxTokens": 64000,
         "modalities": {
           "input": [
             "text",
@@ -10329,7 +10222,6 @@
       "matchingModel": "tngtech/deepseek-r1t2-chimera",
       "overrides": {
         "description": "DeepSeek chat model for instruction following, coding, and analysis",
-        "maxTokens": 32768,
         "lastUpdated": "July 2, 2025",
         "costPer1kInputTokens": 0.001,
         "costPer1kOutputTokens": 0.002625,
@@ -10362,7 +10254,6 @@
       "matchingModel": "xiaomi/mimo-v2.6-flash-mopd",
       "overrides": {
         "description": "MiMo flash model for fast multimodal assistance and agent workflows",
-        "maxTokens": 32768,
         "modalities": {
           "input": [
             "text",
@@ -10714,6 +10605,16 @@
       "model": "kimi-flash/kimi-k3-2-flash",
       "matchingModel": "moonshotai/kimi-k3.2-flash",
       "overrides": {
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "lastUpdated": "December 22, 2026",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0012
@@ -10955,6 +10856,40 @@
         "costPer1kOutputTokens": 0.00575,
         "supportsAttachments": false,
         "supportsTemperature": false
+      }
+    },
+    "z-ai/glm-5.4:tee": {
+      "model": "glm/glm-5-4-tee",
+      "matchingModel": "z-ai/glm-5.4:tee",
+      "overrides": {
+        "name": "GLM 5.4 (TEE)",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "strengths": [
+          "vision",
+          "video",
+          "document",
+          "tool_use"
+        ],
+        "contextComplexity": 4,
+        "reliability": 2,
+        "lastUpdated": "November 23, 2026",
+        "costPer1kInputTokens": 0.0014,
+        "costPer1kOutputTokens": 0.0044,
+        "artificialAnalysis": {
+          "intelligenceIndex": 37,
+          "codingIndex": null,
+          "agenticIndex": null,
+          "intelligenceIndexVersion": 5.1
+        }
       }
     }
   }

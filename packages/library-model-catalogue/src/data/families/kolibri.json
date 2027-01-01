@@ -2,6 +2,7 @@
   "defaults": {
     "openWeights": true,
     "contextWindow": 262144,
+    "maxTokens": 81920,
     "modalities": {
       "input": [
         "text"
@@ -15,6 +16,7 @@
     "supportsToolCalls": true,
     "supportsResponseFormat": true,
     "supportsAttachments": false,
+    "supportsTemperature": true,
     "reasoningConfig": {
       "supportedEffortLevels": [
         "none",
@@ -27,9 +29,37 @@
   },
   "description": "The kolibri family includes models that produce text.",
   "models": {
+    "bienenelfe-1": {
+      "defaults": {
+        "name": "Bienenelfe 1",
+        "description": "Bienenelfe is Aleph Alpha's German and English mixture-of-experts reasoning model (78B total, 3.46B active) for chat, RAG and agents",
+        "maxTokens": 262144,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "bienenelfe-1-1": {
+      "defaults": {
+        "name": "Bienenelfe 1.1",
+        "description": "Aleph Alpha's German and English mixture-of-experts reasoning model (75B total, 3.44B active) with sparse attention for chat, RAG and agents",
+        "releaseDate": "November 23, 2026"
+      }
+    },
     "kolibri-1": {
       "defaults": {
-        "description": "Kolibri-1 is Aleph Alpha’s open-weight English-German MoE language model, designed for enterprise use with efficient inference and advanced reasoning."
+        "name": "kolibri-1",
+        "description": "Kolibri-1 is Aleph Alpha’s open-weight English-German MoE language model, designed for enterprise use with efficient inference and advanced reasoning.",
+        "supportsTemperature": false
       }
     }
   }

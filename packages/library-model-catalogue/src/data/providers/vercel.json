@@ -289,6 +289,8 @@
       "model": "codestral/codestral-latest",
       "matchingModel": "mistral/codestral",
       "overrides": {
+        "deprecated": true,
+        "deprecationMessage": "Codestral is no longer offered by Vercel AI Gateway.",
         "lastUpdated": "January 4, 2025",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0009,
@@ -837,8 +839,9 @@
       "unset": [
         "supportsResponseFormat",
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "anthropic/claude-sonnet-4.5": {
@@ -853,8 +856,9 @@
       },
       "unset": [
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "arcee-ai/trinity-large-preview": {
@@ -3196,7 +3200,6 @@
       "matchingModel": "deepseek/deepseek-v4-pro",
       "overrides": {
         "contextWindow": 1048600,
-        "maxTokens": 384000,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
         "costPer1kInputTokens": 0.00132,
@@ -5705,8 +5708,8 @@
         ],
         "speed": 4,
         "lastUpdated": "July 21, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375,
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "minimal",
@@ -7237,8 +7240,8 @@
         ],
         "speed": 3,
         "lastUpdated": "September 2, 2026",
-        "costPer1kInputTokens": 0.00075,
-        "costPer1kOutputTokens": 0.00375
+        "costPer1kInputTokens": 0.0015,
+        "costPer1kOutputTokens": 0.0075
       }
     },
     "meta/muse-spark-1.3": {
@@ -7271,8 +7274,6 @@
       "model": "glm/glm-5-3-fast",
       "matchingModel": "zai/glm-5.3-fast",
       "overrides": {
-        "contextWindow": 1048576,
-        "maxTokens": 262144,
         "lastUpdated": "August 14, 2026",
         "costPer1kInputTokens": 0.0021,
         "costPer1kOutputTokens": 0.0066,
@@ -8290,7 +8291,14 @@
         "speed": 3,
         "lastUpdated": "October 5, 2026",
         "costPer1kInputTokens": 0.0007,
-        "costPer1kOutputTokens": 0.0021
+        "costPer1kOutputTokens": 0.0021,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
       },
       "unset": [
         "supportsResponseFormat"
@@ -9458,7 +9466,7 @@
       "matchingModel": "scaledown/toolcall",
       "overrides": {
         "lastUpdated": "December 1, 2026",
-        "costPer1kInputTokens": 0,
+        "costPer1kInputTokens": 0.00005,
         "costPer1kOutputTokens": 0,
         "supportsAttachments": false
       }
@@ -9500,9 +9508,9 @@
         "supportsTemperature": false
       },
       "unset": [
-        "artificialAnalysis",
         "strengths",
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     },
     "thinkingmachines/inkling-2-mini": {
@@ -9573,6 +9581,7 @@
       "model": "deepseek-flash/deepseek-v4-1-flash-1214-fast",
       "matchingModel": "deepseek/deepseek-v4.1-flash-1214-fast",
       "overrides": {
+        "maxTokens": 262144,
         "lastUpdated": "December 14, 2026",
         "costPer1kInputTokens": 0.0005,
         "costPer1kOutputTokens": 0.002
@@ -9679,6 +9688,7 @@
       "matchingModel": "moonshotai/kimi-k3.2-flash",
       "overrides": {
         "description": "Smaller, faster multimodal Kimi model with a 1M-token context window and always-on reasoning for everyday coding, research, and agentic tasks",
+        "maxTokens": 943718,
         "modalities": {
           "input": [
             "text",
@@ -9724,6 +9734,8 @@
       "model": "hy-flash/tencent-hy4-1-flash",
       "matchingModel": "tencent/hy4.1-flash",
       "overrides": {
+        "name": "Tencent Hy4.1 Flash",
+        "maxTokens": 131072,
         "lastUpdated": "December 24, 2026",
         "costPer1kInputTokens": 0.000056,
         "costPer1kOutputTokens": 0.0002248

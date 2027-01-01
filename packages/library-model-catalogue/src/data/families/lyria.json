@@ -33,7 +33,7 @@
         {
           "key": "music_with_vocalsElo",
           "label": "Music with vocals arena",
-          "value": 1010,
+          "value": 1011,
           "min": 800,
           "max": 1400,
           "confidenceInterval95": 21

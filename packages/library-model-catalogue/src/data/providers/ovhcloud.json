@@ -317,10 +317,24 @@
             "text"
           ]
         },
+        "strengths": [
+          "vision",
+          "document",
+          "tool_use"
+        ],
         "lastUpdated": "October 17, 2026",
         "costPer1kInputTokens": 0.00031,
         "costPer1kOutputTokens": 0.00125,
-        "supportsAttachments": true
+        "supportsAttachments": true,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "gemma-4-26b-a4b": {

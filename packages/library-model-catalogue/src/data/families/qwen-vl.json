@@ -138,7 +138,6 @@
       "defaults": {
         "name": "Qwen3 VL 30B A3B Instruct",
         "description": "Open vision-language MoE model for image and video understanding, documents, and visual agents",
-        "maxTokens": 32768,
         "reliability": 1,
         "knowledgeCutoffDate": "March 31, 2025",
         "releaseDate": "October 4, 2025",

@@ -50,7 +50,6 @@
       "overrides": {
         "description": "Flagship DeepSeek model for coding, reasoning, and agentic work",
         "contextWindow": 1000000,
-        "maxTokens": 384000,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
         "costPer1kInputTokens": 0.00066,
@@ -554,8 +553,8 @@
         "costPer1kOutputTokens": 0.002501
       },
       "unset": [
-        "contextComplexity",
-        "strengths"
+        "strengths",
+        "contextComplexity"
       ]
     },
     "hy4-flash-free": {
@@ -678,7 +677,6 @@
       "overrides": {
         "description": "StepFun's flagship model for agentic work, coding and professional tasks, with native text, image and video input and a 1M-token context window",
         "contextWindow": 1000000,
-        "maxTokens": 65536,
         "modalities": {
           "input": [
             "text",
@@ -700,35 +698,21 @@
         "costPer1kOutputTokens": 0.0027
       }
     },
-    "glm-5.3-fast": {
-      "model": "glm/glm-5-3-fast",
-      "matchingModel": "glm-5.3-fast",
-      "overrides": {
-        "name": "GLM-5.3 Fast",
-        "contextWindow": 1000000,
-        "releaseDate": "December 20, 2026",
-        "lastUpdated": "December 20, 2026",
-        "costPer1kInputTokens": 0.0028,
-        "costPer1kOutputTokens": 0.0088,
-        "supportsAttachments": false
-      }
-    },
-    "kimi-k3.1-pro-fast": {
-      "model": "kimi-pro/kimi-k3-1-pro-fast",
-      "matchingModel": "kimi-k3.1-pro-fast",
-      "overrides": {
-        "releaseDate": "December 20, 2026",
-        "lastUpdated": "December 20, 2026",
-        "costPer1kInputTokens": 0.004,
-        "costPer1kOutputTokens": 0.02,
-        "supportsTemperature": false
-      }
-    },
     "kimi-k3.2-flash": {
       "model": "kimi-flash/kimi-k3-2-flash",
       "matchingModel": "kimi-k3.2-flash",
       "overrides": {
         "description": "Smaller, faster multimodal Kimi model with a 1M-token context window and always-on reasoning for everyday coding, research, and agentic tasks",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
         "lastUpdated": "December 22, 2026",
         "costPer1kInputTokens": 0.0003,
         "costPer1kOutputTokens": 0.0012,
@@ -783,9 +767,9 @@
         "supportsTemperature": false
       },
       "unset": [
-        "artificialAnalysis",
         "strengths",
-        "reliability"
+        "reliability",
+        "artificialAnalysis"
       ]
     },
     "subq-savant-1.5": {

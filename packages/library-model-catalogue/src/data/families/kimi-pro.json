@@ -105,30 +105,6 @@
         }
       }
     },
-    "kimi-k3-1-pro-fast": {
-      "defaults": {
-        "name": "Kimi K3.1 Pro Fast",
-        "description": "Multimodal Kimi model with a 1M-token context window and always-on reasoning, for coding, 3D creation and financial research",
-        "modalities": {
-          "input": [
-            "text",
-            "image",
-            "video"
-          ],
-          "output": [
-            "text"
-          ]
-        },
-        "reasoningConfig": {
-          "supportedEffortLevels": [
-            "low",
-            "high",
-            "max"
-          ],
-          "defaultEffort": "low"
-        }
-      }
-    },
     "kimi-k3-1-pro-highspeed": {
       "defaults": {
         "name": "Kimi K3.1 Pro Highspeed",

@@ -289,7 +289,6 @@
       "model": "deepseek-pro/deepseek-v4-pro",
       "matchingModel": "deepseek-ai/DeepSeek-V4-Pro",
       "overrides": {
-        "maxTokens": 384000,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
         "costPer1kInputTokens": 0.0013,
@@ -1014,7 +1013,6 @@
       "model": "deepseek-flash/deepseek-v4-flash-vision-exp",
       "matchingModel": "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp",
       "overrides": {
-        "maxTokens": 262144,
         "lastUpdated": "September 1, 2026",
         "costPer1kInputTokens": 0.0002156,
         "costPer1kOutputTokens": 0.0006468,
@@ -1156,6 +1154,7 @@
       "model": "qwen-vl/qwen3-vl-30b-a3b-instruct",
       "matchingModel": "Qwen/Qwen3-VL-30B-A3B-Instruct",
       "overrides": {
+        "maxTokens": 32768,
         "speed": 2,
         "lastUpdated": "October 4, 2025",
         "costPer1kInputTokens": 0.00015,
@@ -1564,8 +1563,8 @@
         ],
         "contextComplexity": 5,
         "lastUpdated": "December 4, 2026",
-        "costPer1kInputTokens": 0.00006,
-        "costPer1kOutputTokens": 0.00036
+        "costPer1kInputTokens": 0.000048,
+        "costPer1kOutputTokens": 0.000288
       }
     },
     "RadixArk/DaisyRose-27B": {
@@ -1696,17 +1695,6 @@
         "costPer1kOutputTokens": 0.0012
       }
     },
-    "microsoft/phi-4": {
-      "model": "phi/phi-4",
-      "matchingModel": "microsoft/phi-4",
-      "overrides": {
-        "lastUpdated": "December 12, 2024",
-        "costPer1kInputTokens": 0.00007,
-        "costPer1kOutputTokens": 0.00014,
-        "supportsToolCalls": false,
-        "supportsAttachments": false
-      }
-    },
     "tencent/Hy4.1-flash": {
       "model": "hy-flash/hy4-1-flash",
       "matchingModel": "tencent/Hy4.1-flash",
@@ -1740,6 +1728,15 @@
         "lastUpdated": "November 23, 2026",
         "costPer1kInputTokens": 0.00119,
         "costPer1kOutputTokens": 0.00374
+      }
+    },
+    "salesforce-sovereign-intelligence/SOV-Omni-1-Mini": {
+      "model": "sov-omni-mini/sov-omni-1-mini",
+      "matchingModel": "salesforce-sovereign-intelligence/SOV-Omni-1-Mini",
+      "overrides": {
+        "lastUpdated": "December 3, 2026",
+        "costPer1kInputTokens": 0.0002,
+        "costPer1kOutputTokens": 0.0004
       }
     }
   }

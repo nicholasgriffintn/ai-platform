@@ -153,7 +153,8 @@
       "overrides": {
         "name": "DeepSeek-V3.2",
         "description": "DeepSeek chat model for instruction following, coding, and analysis",
-        "maxTokens": 65536,
+        "maxTokens": 32768,
+        "contextComplexity": 3,
         "lastUpdated": "December 1, 2025",
         "costPer1kInputTokens": 0.00026,
         "costPer1kOutputTokens": 0.00038
@@ -335,8 +336,8 @@
         "maxTokens": 393216,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
-        "costPer1kInputTokens": 0.00089,
-        "costPer1kOutputTokens": 0.0015069,
+        "costPer1kInputTokens": 0.0013,
+        "costPer1kOutputTokens": 0.0026,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "none",
@@ -422,7 +423,6 @@
       "matchingModel": "Qwen/Qwen3.5-397B-A17B",
       "overrides": {
         "name": "Qwen3.5-397B-A17B",
-        "maxTokens": 32768,
         "modalities": {
           "input": [
             "text",
@@ -494,8 +494,8 @@
       "matchingModel": "google/gemma-4-26B-A4B-it",
       "overrides": {
         "lastUpdated": "April 2, 2026",
-        "costPer1kInputTokens": 0.0000455,
-        "costPer1kOutputTokens": 0.000221,
+        "costPer1kInputTokens": 0.000035,
+        "costPer1kOutputTokens": 0.000125,
         "supportsAttachments": true
       }
     },
@@ -514,8 +514,8 @@
           ]
         },
         "lastUpdated": "April 2, 2026",
-        "costPer1kInputTokens": 0.000085,
-        "costPer1kOutputTokens": 0.000142,
+        "costPer1kInputTokens": 0.000059,
+        "costPer1kOutputTokens": 0.000098,
         "supportsAttachments": true
       }
     },
@@ -996,7 +996,6 @@
       "model": "inkling/inkling",
       "matchingModel": "thinkingmachines/Inkling",
       "overrides": {
-        "maxTokens": 1048576,
         "modalities": {
           "input": [
             "text",
@@ -1201,8 +1200,8 @@
         "maxTokens": 131072,
         "speed": 2,
         "lastUpdated": "August 14, 2026",
-        "costPer1kInputTokens": 0.00004,
-        "costPer1kOutputTokens": 0.00135,
+        "costPer1kInputTokens": 0.00011,
+        "costPer1kOutputTokens": 0.00124,
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -1259,7 +1258,6 @@
       "matchingModel": "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp",
       "overrides": {
         "description": "Fast DeepSeek model for efficient chat, coding help, and agent loops",
-        "maxTokens": 384000,
         "lastUpdated": "September 1, 2026",
         "costPer1kInputTokens": 0.0002156,
         "costPer1kOutputTokens": 0.0006468,
@@ -1369,6 +1367,7 @@
       "matchingModel": "Qwen/Qwen3-VL-30B-A3B-Instruct",
       "overrides": {
         "description": "Qwen vision-language model for visual reasoning, documents, and agent tasks",
+        "maxTokens": 32768,
         "speed": 2,
         "lastUpdated": "October 4, 2025",
         "costPer1kInputTokens": 0.00015,
@@ -1436,8 +1435,8 @@
         },
         "speed": 4,
         "lastUpdated": "October 19, 2026",
-        "costPer1kInputTokens": 0.0000975,
-        "costPer1kOutputTokens": 0.00039,
+        "costPer1kInputTokens": 0.00009,
+        "costPer1kOutputTokens": 0.00038,
         "supportsAttachments": true
       }
     },
@@ -1495,8 +1494,8 @@
       "overrides": {
         "speed": 2,
         "lastUpdated": "October 23, 2026",
-        "costPer1kInputTokens": 0.00066,
-        "costPer1kOutputTokens": 0.00401,
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.005,
         "supportsAttachments": true,
         "supportsTemperature": false,
         "reasoningConfig": {
@@ -1515,6 +1514,8 @@
       "overrides": {
         "name": "Qwen3 30B-A3B Instruct 2507",
         "maxTokens": 16384,
+        "deprecated": true,
+        "deprecationMessage": "Qwen3 30B-A3B Instruct 2507 is no longer offered by Hugging Face.",
         "lastUpdated": "July 28, 2025",
         "costPer1kInputTokens": 0.0001,
         "costPer1kOutputTokens": 0.0003
@@ -1549,8 +1550,8 @@
       "overrides": {
         "speed": 4,
         "lastUpdated": "November 12, 2026",
-        "costPer1kInputTokens": 0.00015,
-        "costPer1kOutputTokens": 0.0005,
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.001,
         "supportsAttachments": true
       }
     },
@@ -1575,7 +1576,7 @@
       "matchingModel": "Amazon-FMR/Ergo",
       "overrides": {
         "lastUpdated": "December 1, 2026",
-        "costPer1kInputTokens": 0.0009,
+        "costPer1kInputTokens": 0.0006,
         "costPer1kOutputTokens": 0.0021,
         "supportsTemperature": false,
         "reasoningConfig": {
@@ -1595,7 +1596,6 @@
       "matchingModel": "ByteDance-Seed/UI-TARS-1.5-7B",
       "overrides": {
         "name": "UI-TARS 1.5 7B",
-        "maxTokens": 128000,
         "modalities": {
           "input": [
             "text",
@@ -1682,8 +1682,8 @@
       "matchingModel": "dphn/Dolphin-Mistral-24B-Venice-Edition",
       "overrides": {
         "lastUpdated": "July 9, 2025",
-        "costPer1kInputTokens": 0.0002,
-        "costPer1kOutputTokens": 0.0009,
+        "costPer1kInputTokens": 0.0001,
+        "costPer1kOutputTokens": 0.00045,
         "supportsToolCalls": false
       }
     },
@@ -1760,7 +1760,6 @@
       "model": "lfm/lfm2-5-24b-a2b",
       "matchingModel": "LiquidAI/LFM2.5-24B-A2B",
       "overrides": {
-        "maxTokens": 128000,
         "lastUpdated": "October 13, 2026",
         "costPer1kInputTokens": 0.00005,
         "costPer1kOutputTokens": 0.0007
@@ -2038,8 +2037,8 @@
         ],
         "contextComplexity": 5,
         "lastUpdated": "December 4, 2026",
-        "costPer1kInputTokens": 0.00002,
-        "costPer1kOutputTokens": 0.00015,
+        "costPer1kInputTokens": 0.00006,
+        "costPer1kOutputTokens": 0.0001,
         "supportsAttachments": true
       }
     },
@@ -2097,8 +2096,8 @@
       "overrides": {
         "reliability": 1,
         "lastUpdated": "November 4, 2026",
-        "costPer1kInputTokens": 0.000834,
-        "costPer1kOutputTokens": 0.002501,
+        "costPer1kInputTokens": 0.000417,
+        "costPer1kOutputTokens": 0.0012505,
         "supportsAttachments": true,
         "artificialAnalysis": {
           "intelligenceIndex": 32,
@@ -2133,7 +2132,6 @@
       "model": "chimera/deepseek-r1t2-chimera",
       "matchingModel": "tngtech/DeepSeek-TNG-R1T2-Chimera",
       "overrides": {
-        "maxTokens": 131072,
         "lastUpdated": "July 2, 2025",
         "costPer1kInputTokens": 0.001,
         "costPer1kOutputTokens": 0.002625,
@@ -2144,7 +2142,6 @@
       "model": "mimo-flash/mimo-v2-6-flash-mopd",
       "matchingModel": "XiaomiMiMo/MiMo-V2.6-Flash-MOPD",
       "overrides": {
-        "maxTokens": 131072,
         "modalities": {
           "input": [
             "text"
@@ -2187,8 +2184,8 @@
           "tool_use"
         ],
         "lastUpdated": "September 22, 2026",
-        "costPer1kInputTokens": 0.00014,
-        "costPer1kOutputTokens": 0.00028,
+        "costPer1kInputTokens": 0.00007,
+        "costPer1kOutputTokens": 0.00014,
         "supportsAttachments": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
@@ -2261,7 +2258,7 @@
           "tool_use"
         ],
         "lastUpdated": "December 18, 2026",
-        "costPer1kInputTokens": 0.00027,
+        "costPer1kInputTokens": 0.00026,
         "costPer1kOutputTokens": 0.00108,
         "supportsAttachments": true
       }
@@ -2272,8 +2269,8 @@
       "overrides": {
         "status": "beta",
         "lastUpdated": "December 17, 2026",
-        "costPer1kInputTokens": 0.000105,
-        "costPer1kOutputTokens": 0.0003,
+        "costPer1kInputTokens": 0.00021,
+        "costPer1kOutputTokens": 0.0006,
         "supportsAttachments": true
       }
     },
@@ -2283,8 +2280,8 @@
       "overrides": {
         "status": "beta",
         "lastUpdated": "December 17, 2026",
-        "costPer1kInputTokens": 0.0000525,
-        "costPer1kOutputTokens": 0.00015,
+        "costPer1kInputTokens": 0.000105,
+        "costPer1kOutputTokens": 0.0003,
         "supportsAttachments": true
       }
     },
@@ -2314,8 +2311,8 @@
       "matchingModel": "tencent/Hy4.1-flash",
       "overrides": {
         "lastUpdated": "December 24, 2026",
-        "costPer1kInputTokens": 0.000056,
-        "costPer1kOutputTokens": 0.0002248,
+        "costPer1kInputTokens": 0.000055,
+        "costPer1kOutputTokens": 0.000165,
         "supportsAttachments": true
       }
     },
@@ -2324,8 +2321,8 @@
       "matchingModel": "zai-org/GLM-5.4",
       "overrides": {
         "lastUpdated": "November 23, 2026",
-        "costPer1kInputTokens": 0.0009,
-        "costPer1kOutputTokens": 0.0024
+        "costPer1kInputTokens": 0.00112,
+        "costPer1kOutputTokens": 0.0009
       }
     }
   }

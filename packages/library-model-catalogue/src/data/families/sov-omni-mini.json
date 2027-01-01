@@ -1,0 +1,66 @@
+{
+  "defaults": {
+    "openWeights": true,
+    "contextWindow": 32768,
+    "maxTokens": 32768,
+    "modalities": {
+      "input": [
+        "text",
+        "audio"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "strengths": [
+      "audio",
+      "document",
+      "tool_use"
+    ],
+    "contextComplexity": 3,
+    "reliability": 5,
+    "releaseDate": "December 3, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "none",
+        "thinking"
+      ],
+      "defaultEffort": "none"
+    },
+    "artificialAnalysis": {
+      "intelligenceIndex": null,
+      "codingIndex": null,
+      "agenticIndex": null,
+      "intelligenceIndexVersion": null,
+      "mediaScores": [
+        {
+          "key": "bbaScore",
+          "label": "Big Bench Audio",
+          "value": 0.97,
+          "min": 0,
+          "max": 1
+        },
+        {
+          "key": "tauVoiceScore",
+          "label": "Tau Voice",
+          "value": 0.449,
+          "min": 0,
+          "max": 1
+        }
+      ]
+    }
+  },
+  "description": "The sov omni mini family includes models that produce text.",
+  "models": {
+    "sov-omni-1-mini": {
+      "defaults": {
+        "name": "SOV-Omni-1-Mini",
+        "description": "Salesforce's open-weight 31.4B audio-native language model for English voice agents, pairing a Whisper large-v3-turbo audio encoder with Gemma 4 31B for direct speech input and text or tool-call output"
+      }
+    }
+  }
+}

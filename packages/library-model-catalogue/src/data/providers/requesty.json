@@ -362,8 +362,9 @@
       "unset": [
         "supportsResponseFormat",
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "anthropic/claude-sonnet-4-5": {
@@ -378,8 +379,9 @@
       "unset": [
         "supportsResponseFormat",
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "google/gemini-3-flash-preview": {
@@ -734,15 +736,6 @@
       "model": "gpt/gpt-5-1",
       "matchingModel": "openai/gpt-5.1",
       "overrides": {
-        "modalities": {
-          "input": [
-            "text",
-            "image"
-          ],
-          "output": [
-            "text"
-          ]
-        },
         "speed": 2,
         "lastUpdated": "November 13, 2025",
         "costPer1kInputTokens": 0.00125,
@@ -1277,7 +1270,6 @@
       "model": "claude-sonnet/claude-sonnet-4-5-latest",
       "matchingModel": "claude-sonnet-4-5",
       "overrides": {
-        "name": "Claude Sonnet 4.5 (latest)",
         "lastUpdated": "September 29, 2025",
         "costPer1kInputTokens": 0.003,
         "costPer1kOutputTokens": 0.015,
@@ -1294,8 +1286,9 @@
       },
       "unset": [
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "claude-sonnet-4-5@eu": {
@@ -1308,8 +1301,9 @@
       },
       "unset": [
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "claude-sonnet-4-6": {
@@ -1814,7 +1808,6 @@
       "matchingModel": "deepseek-v4-pro",
       "overrides": {
         "contextWindow": 1000000,
-        "maxTokens": 384000,
         "speed": 3,
         "lastUpdated": "April 24, 2026",
         "costPer1kInputTokens": 0.00132,
@@ -2214,7 +2207,6 @@
       "model": "gpt-codex/gpt-5-3-codex",
       "matchingModel": "gpt-5.3-codex",
       "overrides": {
-        "name": "GPT-5.3 Codex",
         "speed": 2,
         "lastUpdated": "February 5, 2026",
         "costPer1kInputTokens": 0.00175,
@@ -4934,8 +4926,9 @@
         "costPer1kOutputTokens": 0.0165
       },
       "unset": [
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "claude-sonnet-4-6@us": {
@@ -5005,8 +4998,8 @@
         "supportsTemperature": false
       },
       "unset": [
-        "supportsTopP",
-        "reliability"
+        "reliability",
+        "supportsTopP"
       ]
     },
     "claude-sonnet-5@us": {
@@ -5470,8 +5463,8 @@
         }
       },
       "unset": [
-        "contextComplexity",
-        "strengths"
+        "strengths",
+        "contextComplexity"
       ]
     },
     "hy4-flash": {
@@ -5664,6 +5657,307 @@
         "lastUpdated": "December 11, 2026",
         "costPer1kInputTokens": 0.0088,
         "costPer1kOutputTokens": 0.044,
+        "supportsTemperature": false
+      }
+    },
+    "kimi-k3.2-flash": {
+      "model": "kimi-flash/kimi-k3-2-flash",
+      "matchingModel": "kimi-k3.2-flash",
+      "overrides": {
+        "description": "Smaller, faster multimodal Kimi model with a 1M-token context window and always-on reasoning for everyday coding, research, and agentic tasks",
+        "modalities": {
+          "input": [
+            "text",
+            "image",
+            "video"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "lastUpdated": "December 22, 2026",
+        "costPer1kInputTokens": 0.0003,
+        "costPer1kOutputTokens": 0.0012,
+        "supportsTemperature": false,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "max"
+          ],
+          "defaultEffort": "none"
+        }
+      }
+    },
+    "vertex/claude-haiku-4-5": {
+      "model": "claude-haiku/claude-haiku-4-5-latest-vertex",
+      "matchingModel": "vertex/claude-haiku-4-5",
+      "overrides": {
+        "lastUpdated": "October 15, 2025",
+        "costPer1kInputTokens": 0.001,
+        "costPer1kOutputTokens": 0.005
+      }
+    },
+    "vertex/claude-haiku-4-5@europe-west1": {
+      "model": "claude-haiku/claude-haiku-4-5-latest-vertex-europe-west1",
+      "matchingModel": "vertex/claude-haiku-4-5@europe-west1",
+      "overrides": {
+        "lastUpdated": "October 15, 2025",
+        "costPer1kInputTokens": 0.0011,
+        "costPer1kOutputTokens": 0.0055
+      }
+    },
+    "vertex/claude-haiku-4-5@us-east5": {
+      "model": "claude-haiku/claude-haiku-4-5-latest-vertex-us-east5",
+      "matchingModel": "vertex/claude-haiku-4-5@us-east5",
+      "overrides": {
+        "lastUpdated": "October 15, 2025",
+        "costPer1kInputTokens": 0.0011,
+        "costPer1kOutputTokens": 0.0055
+      }
+    },
+    "vertex/claude-haiku-5-5@eu": {
+      "model": "claude-haiku/claude-haiku-5-5-vertex-eu",
+      "matchingModel": "vertex/claude-haiku-5-5@eu",
+      "overrides": {
+        "lastUpdated": "October 7, 2026",
+        "costPer1kInputTokens": 0.00011,
+        "costPer1kOutputTokens": 0.00055,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-4-5": {
+      "model": "claude-opus/claude-opus-4-5-latest-vertex",
+      "matchingModel": "vertex/claude-opus-4-5",
+      "overrides": {
+        "lastUpdated": "November 24, 2025",
+        "costPer1kInputTokens": 0.005,
+        "costPer1kOutputTokens": 0.025
+      }
+    },
+    "vertex/claude-opus-4-5@europe-west1": {
+      "model": "claude-opus/claude-opus-4-5-latest-vertex-europe-west1",
+      "matchingModel": "vertex/claude-opus-4-5@europe-west1",
+      "overrides": {
+        "lastUpdated": "November 24, 2025",
+        "costPer1kInputTokens": 0.0055,
+        "costPer1kOutputTokens": 0.0275
+      }
+    },
+    "vertex/claude-opus-4-5@us-east5": {
+      "model": "claude-opus/claude-opus-4-5-latest-vertex-us-east5",
+      "matchingModel": "vertex/claude-opus-4-5@us-east5",
+      "overrides": {
+        "lastUpdated": "November 24, 2025",
+        "costPer1kInputTokens": 0.0055,
+        "costPer1kOutputTokens": 0.0275
+      }
+    },
+    "vertex/claude-opus-4-6": {
+      "model": "claude-opus/claude-opus-4-6-vertex",
+      "matchingModel": "vertex/claude-opus-4-6",
+      "overrides": {
+        "lastUpdated": "March 13, 2026",
+        "costPer1kInputTokens": 0.005,
+        "costPer1kOutputTokens": 0.025
+      }
+    },
+    "vertex/claude-opus-4-7": {
+      "model": "claude-opus/claude-opus-4-7-vertex",
+      "matchingModel": "vertex/claude-opus-4-7",
+      "overrides": {
+        "lastUpdated": "April 16, 2026",
+        "costPer1kInputTokens": 0.005,
+        "costPer1kOutputTokens": 0.025,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-4-7@eu": {
+      "model": "claude-opus/claude-opus-4-7-vertex-eu",
+      "matchingModel": "vertex/claude-opus-4-7@eu",
+      "overrides": {
+        "lastUpdated": "April 16, 2026",
+        "costPer1kInputTokens": 0.0055,
+        "costPer1kOutputTokens": 0.0275,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-4-8": {
+      "model": "claude-opus/claude-opus-4-8-vertex",
+      "matchingModel": "vertex/claude-opus-4-8",
+      "overrides": {
+        "lastUpdated": "May 28, 2026",
+        "costPer1kInputTokens": 0.005,
+        "costPer1kOutputTokens": 0.025,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-4-8@eu": {
+      "model": "claude-opus/claude-opus-4-8-vertex-eu",
+      "matchingModel": "vertex/claude-opus-4-8@eu",
+      "overrides": {
+        "lastUpdated": "May 28, 2026",
+        "costPer1kInputTokens": 0.0055,
+        "costPer1kOutputTokens": 0.0275,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-5": {
+      "model": "claude-opus/claude-opus-5-vertex",
+      "matchingModel": "vertex/claude-opus-5",
+      "overrides": {
+        "lastUpdated": "July 24, 2026",
+        "costPer1kInputTokens": 0.005,
+        "costPer1kOutputTokens": 0.025,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-5-5": {
+      "model": "claude-opus/claude-opus-5-5-vertex",
+      "matchingModel": "vertex/claude-opus-5-5",
+      "overrides": {
+        "lastUpdated": "September 22, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-5-5@eu": {
+      "model": "claude-opus/claude-opus-5-5-vertex-eu",
+      "matchingModel": "vertex/claude-opus-5-5@eu",
+      "overrides": {
+        "lastUpdated": "September 22, 2026",
+        "costPer1kInputTokens": 0.0044,
+        "costPer1kOutputTokens": 0.022,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-5-5@us": {
+      "model": "claude-opus/claude-opus-5-5-vertex-us",
+      "matchingModel": "vertex/claude-opus-5-5@us",
+      "overrides": {
+        "lastUpdated": "September 22, 2026",
+        "costPer1kInputTokens": 0.0044,
+        "costPer1kOutputTokens": 0.022,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-5-6": {
+      "model": "claude-opus/claude-opus-5-6-vertex",
+      "matchingModel": "vertex/claude-opus-5-6",
+      "overrides": {
+        "lastUpdated": "December 21, 2026",
+        "costPer1kInputTokens": 0.004,
+        "costPer1kOutputTokens": 0.02,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-opus-5@eu": {
+      "model": "claude-opus/claude-opus-5-vertex-eu",
+      "matchingModel": "vertex/claude-opus-5@eu",
+      "overrides": {
+        "lastUpdated": "July 24, 2026",
+        "costPer1kInputTokens": 0.0055,
+        "costPer1kOutputTokens": 0.0275,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-sonnet-4-6": {
+      "model": "claude-sonnet/claude-sonnet-4-6-vertex",
+      "matchingModel": "vertex/claude-sonnet-4-6",
+      "overrides": {
+        "lastUpdated": "March 13, 2026",
+        "costPer1kInputTokens": 0.003,
+        "costPer1kOutputTokens": 0.015
+      }
+    },
+    "vertex/claude-sonnet-4-6@europe-west1": {
+      "model": "claude-sonnet/claude-sonnet-4-6-vertex-europe-west1",
+      "matchingModel": "vertex/claude-sonnet-4-6@europe-west1",
+      "overrides": {
+        "lastUpdated": "March 13, 2026",
+        "costPer1kInputTokens": 0.0033,
+        "costPer1kOutputTokens": 0.0165
+      }
+    },
+    "vertex/claude-sonnet-4-6@us-east5": {
+      "model": "claude-sonnet/claude-sonnet-4-6-vertex-us-east5",
+      "matchingModel": "vertex/claude-sonnet-4-6@us-east5",
+      "overrides": {
+        "lastUpdated": "March 13, 2026",
+        "costPer1kInputTokens": 0.0033,
+        "costPer1kOutputTokens": 0.0165
+      }
+    },
+    "vertex/claude-sonnet-5": {
+      "model": "claude-sonnet/claude-sonnet-5-vertex",
+      "matchingModel": "vertex/claude-sonnet-5",
+      "overrides": {
+        "lastUpdated": "June 30, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-sonnet-5-5": {
+      "model": "claude-sonnet/claude-sonnet-5-5-vertex",
+      "matchingModel": "vertex/claude-sonnet-5-5",
+      "overrides": {
+        "lastUpdated": "September 28, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-sonnet-5-5@eu": {
+      "model": "claude-sonnet/claude-sonnet-5-5-vertex-eu",
+      "matchingModel": "vertex/claude-sonnet-5-5@eu",
+      "overrides": {
+        "lastUpdated": "September 28, 2026",
+        "costPer1kInputTokens": 0.0022,
+        "costPer1kOutputTokens": 0.011,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-sonnet-5-5@us": {
+      "model": "claude-sonnet/claude-sonnet-5-5-vertex-us",
+      "matchingModel": "vertex/claude-sonnet-5-5@us",
+      "overrides": {
+        "lastUpdated": "September 28, 2026",
+        "costPer1kInputTokens": 0.0022,
+        "costPer1kOutputTokens": 0.011,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-sonnet-5-6": {
+      "model": "claude-sonnet/claude-sonnet-5-6-vertex",
+      "matchingModel": "vertex/claude-sonnet-5-6",
+      "overrides": {
+        "lastUpdated": "December 21, 2026",
+        "costPer1kInputTokens": 0.002,
+        "costPer1kOutputTokens": 0.01,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-sonnet-5@eu": {
+      "model": "claude-sonnet/claude-sonnet-5-vertex-eu",
+      "matchingModel": "vertex/claude-sonnet-5@eu",
+      "overrides": {
+        "lastUpdated": "June 30, 2026",
+        "costPer1kInputTokens": 0.0022,
+        "costPer1kOutputTokens": 0.011,
+        "supportsTemperature": false
+      }
+    },
+    "vertex/claude-sonnet-5@us": {
+      "model": "claude-sonnet/claude-sonnet-5-vertex-us",
+      "matchingModel": "vertex/claude-sonnet-5@us",
+      "overrides": {
+        "lastUpdated": "June 30, 2026",
+        "costPer1kInputTokens": 0.0022,
+        "costPer1kOutputTokens": 0.011,
         "supportsTemperature": false
       }
     }

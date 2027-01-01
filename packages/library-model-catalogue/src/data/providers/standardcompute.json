@@ -351,7 +351,14 @@
         "speed": 3,
         "lastUpdated": "October 5, 2026",
         "costPer1kInputTokens": 0.00068,
-        "costPer1kOutputTokens": 0.00209
+        "costPer1kOutputTokens": 0.00209,
+        "reasoningConfig": {
+          "supportedEffortLevels": [
+            "none",
+            "high"
+          ],
+          "defaultEffort": "none"
+        }
       }
     },
     "moonshotai/kimi-k3": {

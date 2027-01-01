@@ -1,0 +1,41 @@
+{
+  "defaults": {
+    "openWeights": false,
+    "contextWindow": 1048576,
+    "maxTokens": 131072,
+    "modalities": {
+      "input": [
+        "text",
+        "image"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "releaseDate": "December 30, 2026",
+    "supportsToolCalls": true,
+    "supportsResponseFormat": true,
+    "supportsAttachments": true,
+    "supportsTemperature": true,
+    "reasoningConfig": {
+      "supportedEffortLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultEffort": "none"
+    }
+  },
+  "description": "The opencode/crux alpha free family includes models that produce text.",
+  "models": {
+    "crux-alpha-free": {
+      "defaults": {
+        "name": "Crux-Alpha Free",
+        "description": "Stealth reasoning model, free for a limited time"
+      }
+    }
+  }
+}

@@ -469,8 +469,9 @@
       "unset": [
         "supportsResponseFormat",
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "ghcopilot/google/gemini-3-flash-preview": {
@@ -668,7 +669,6 @@
         "lastUpdated": "February 5, 2026",
         "costPer1kInputTokens": 0.00175,
         "costPer1kOutputTokens": 0.014,
-        "supportsTemperature": true,
         "reasoningConfig": {
           "supportedEffortLevels": [
             "low",
@@ -737,8 +737,9 @@
       "unset": [
         "supportsResponseFormat",
         "contextComplexity",
+        "reliability",
         "supportsTopP",
-        "reliability"
+        "strengths"
       ]
     },
     "gpt-5.4-nano": {
