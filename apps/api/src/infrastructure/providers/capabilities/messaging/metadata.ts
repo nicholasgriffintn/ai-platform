@@ -13,6 +13,9 @@ export const messagingProviderMetadata = [
         required: true,
         placeholder: "AC...",
         description: "Used to send replies through the Twilio Messages API.",
+        helpText: "Shown on your Twilio console dashboard — starts with AC.",
+        helpUrl: "https://console.twilio.com/",
+        helpLinkLabel: "Open Twilio console",
       },
       {
         key: "authToken",
@@ -20,6 +23,9 @@ export const messagingProviderMetadata = [
         type: "password",
         required: true,
         description: "Used to verify Twilio webhook signatures and send replies.",
+        helpText: "Shown on your Twilio console dashboard under Account Info.",
+        helpUrl: "https://console.twilio.com/",
+        helpLinkLabel: "Open Twilio console",
       },
       {
         key: "allowedSenders",
@@ -59,6 +65,9 @@ export const messagingProviderMetadata = [
         required: true,
         placeholder: "AKIA...",
         description: "Used to sign AWS End User Messaging API requests.",
+        helpText: "Create an IAM access key with AWS End User Messaging permissions.",
+        helpUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html",
+        helpLinkLabel: "AWS access keys docs",
       },
       {
         key: "secretAccessKey",
@@ -66,6 +75,10 @@ export const messagingProviderMetadata = [
         type: "password",
         required: true,
         description: "Used to sign AWS End User Messaging API requests.",
+        helpText:
+          "Shown once when the access key is created — create a new key if you no longer have it.",
+        helpUrl: "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html",
+        helpLinkLabel: "AWS access keys docs",
       },
       {
         key: "allowedSenders",
@@ -91,6 +104,10 @@ export const messagingProviderMetadata = [
         required: true,
         placeholder: "pool-... or arn:aws:sms-voice:...",
         description: "Phone number, pool, sender ID, or RCS agent used by SendTextMessage.",
+        helpText:
+          "A phone number, pool, sender ID or RCS agent from AWS End User Messaging in your chosen region.",
+        helpUrl: "https://docs.aws.amazon.com/sms-voice/latest/APIReference/Welcome.html",
+        helpLinkLabel: "End User Messaging docs",
       },
       {
         key: "topicArn",

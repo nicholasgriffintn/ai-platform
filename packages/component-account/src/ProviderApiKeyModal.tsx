@@ -7,6 +7,7 @@ import {
   DialogTitle,
   FormInput,
 } from "@ngriffin_uk/polychat-component-ui";
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 
 export interface ProviderCredentialsInput {
@@ -27,10 +28,15 @@ export interface ProviderApiKeyModalProps {
     required?: boolean;
     placeholder?: string;
     description?: string;
+    helpText?: string;
+    helpUrl?: string;
+    helpLinkLabel?: string;
   }>;
   configurationValues?: Record<string, string>;
   hasStoredCredentials?: boolean;
   webhookUrl?: string;
+  helpUrl?: string;
+  helpLinkLabel?: string;
   onDelete?: () => void;
   isDeleting?: boolean;
   isSubmitting?: boolean;
@@ -49,6 +55,8 @@ export function ProviderApiKeyModal({
   configurationValues: initialConfigurationValues = EMPTY_CONFIGURATION_VALUES,
   hasStoredCredentials = false,
   webhookUrl,
+  helpUrl,
+  helpLinkLabel,
   onDelete,
   isDeleting = false,
   isSubmitting = false,
@@ -147,59 +155,105 @@ export function ProviderApiKeyModal({
               ? `Enter the required connection details for ${providerName}.`
               : isAwsProvider
                 ? `Enter your AWS Access Key ID and Secret Access Key for ${providerName}.`
-                : `Enter your API key for ${providerName}.`}
-            This will be securely stored and used for making requests.
+                : `Enter your API key for ${providerName}.`}{" "}
+            We will encrypt and store your credentials securely. You can remove them at any time.
           </p>
 
           {usesConfigurationFields ? (
             configurationFields.map((field) => (
-              <FormInput
-                key={field.key}
-                id={`provider-${providerId}-${field.key}`}
-                type={field.type}
-                autoComplete="off"
-                value={configurationValues[field.key] ?? ""}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  updateConfigurationValue(field.key, e.target.value)
-                }
-                placeholder={field.placeholder}
-                label={field.label}
-                description={
-                  hasStoredCredentials && field.type === "password"
-                    ? `${field.description ?? "This secret is already stored."} Leave blank to keep the saved value.`
-                    : field.description
-                }
-                required={field.required && !(hasStoredCredentials && field.type === "password")}
-                disabled={isSubmitting}
-              />
+              <div key={field.key} className="space-y-1">
+                <FormInput
+                  id={`provider-${providerId}-${field.key}`}
+                  type={field.type}
+                  autoComplete="off"
+                  value={configurationValues[field.key] ?? ""}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    updateConfigurationValue(field.key, e.target.value)
+                  }
+                  placeholder={field.placeholder}
+                  label={field.label}
+                  description={
+                    hasStoredCredentials && field.type === "password"
+                      ? `${field.description ?? "This secret is already stored."} Leave blank to keep the saved value.`
+                      : field.description
+                  }
+                  required={field.required && !(hasStoredCredentials && field.type === "password")}
+                  disabled={isSubmitting}
+                />
+                {(field.helpText || field.helpUrl) && (
+                  <p className="text-xs text-muted-foreground">
+                    {field.helpText}{" "}
+                    {field.helpUrl && (
+                      <a
+                        href={field.helpUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 hover:text-foreground"
+                      >
+                        {field.helpLinkLabel ?? "Learn more"}
+                        <ExternalLink className="size-3" />
+                      </a>
+                    )}
+                  </p>
+                )}
+              </div>
             ))
           ) : (
-            <FormInput
-              id={`provider-${providerId}-api-key`}
-              type="password"
-              autoComplete="off"
-              value={apiKey}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setApiKey(e.target.value)}
-              placeholder={isAwsProvider ? "Enter your AWS Access Key ID" : "Enter your API key"}
-              label={isAwsProvider ? "AWS Access Key ID" : "API Key"}
-              description="Your credentials will be encrypted before being stored"
-              required
-              disabled={isSubmitting}
-            />
+            <>
+              <FormInput
+                id={`provider-${providerId}-api-key`}
+                type="password"
+                autoComplete="off"
+                value={apiKey}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setApiKey(e.target.value)}
+                placeholder={isAwsProvider ? "Enter your AWS Access Key ID" : "Enter your API key"}
+                label={isAwsProvider ? "AWS Access Key ID" : "API Key"}
+                required
+                disabled={isSubmitting}
+              />
+              {helpUrl && !isAwsProvider && (
+                <p className="text-xs text-muted-foreground">
+                  Create an API key in your {providerName} dashboard or console.{" "}
+                  <a
+                    href={helpUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-foreground"
+                  >
+                    {helpLinkLabel ?? "Documentation"}
+                    <ExternalLink className="size-3" />
+                  </a>
+                </p>
+              )}
+            </>
           )}
 
           {!usesConfigurationFields && requiresSecretKey && (
-            <FormInput
-              id={`provider-${providerId}-secret-key`}
-              type="password"
-              autoComplete="off"
-              value={secretKey}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSecretKey(e.target.value)}
-              placeholder="Enter your AWS Secret Access Key"
-              label="AWS Secret Access Key"
-              required
-              disabled={isSubmitting}
-            />
+            <>
+              <FormInput
+                id={`provider-${providerId}-secret-key`}
+                type="password"
+                autoComplete="off"
+                value={secretKey}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSecretKey(e.target.value)}
+                placeholder="Enter your AWS Secret Access Key"
+                label="AWS Secret Access Key"
+                required
+                disabled={isSubmitting}
+              />
+              <p className="text-xs text-muted-foreground">
+                Create an IAM access key with permissions for this service.{" "}
+                <a
+                  href="https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 hover:text-foreground"
+                >
+                  AWS access keys docs
+                  <ExternalLink className="size-3" />
+                </a>
+              </p>
+            </>
           )}
 
           {webhookUrl && (

@@ -11,6 +11,9 @@ export interface MessagingProviderConfigurationField {
   required?: boolean;
   placeholder?: string;
   description?: string;
+  helpText?: string;
+  helpUrl?: string;
+  helpLinkLabel?: string;
 }
 
 export interface MessagingProviderMetadata {

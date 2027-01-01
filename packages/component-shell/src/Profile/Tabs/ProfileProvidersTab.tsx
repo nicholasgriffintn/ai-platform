@@ -261,6 +261,8 @@ export function ProfileProvidersTab() {
         configurationValues={modalProvider?.configurationValues}
         hasStoredCredentials={modalProvider?.hasApiKey}
         webhookUrl={modalProvider?.webhookUrl}
+        helpUrl={modalProvider?.helpUrl}
+        helpLinkLabel={modalProvider?.helpLinkLabel}
         onDelete={
           modalProvider?.hasApiKey
             ? () => {

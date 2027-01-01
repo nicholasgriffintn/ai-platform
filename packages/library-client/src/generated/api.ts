@@ -16396,6 +16396,10 @@ export interface components {
             required?: boolean;
             placeholder?: string;
             description?: string;
+            helpText?: string;
+            /** Format: uri */
+            helpUrl?: string;
+            helpLinkLabel?: string;
         };
         ProviderSetting: {
             id: string;
@@ -16412,6 +16416,9 @@ export interface components {
                 [key: string]: string;
             };
             webhookUrl?: string;
+            /** Format: uri */
+            helpUrl?: string;
+            helpLinkLabel?: string;
         };
         ProviderSyncStatus: {
             required: boolean;

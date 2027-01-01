@@ -190,6 +190,8 @@ export async function getUserProviderSettings(
           description: metadata.description,
           configurationFields: metadata.configurationFields,
           configurationValues,
+          helpUrl: metadata.helpUrl,
+          helpLinkLabel: metadata.helpLinkLabel,
         };
       }),
   );

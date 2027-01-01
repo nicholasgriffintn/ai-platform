@@ -181,6 +181,9 @@ export const providerConfigurationFieldSchema = z.object({
   required: z.boolean().optional(),
   placeholder: z.string().optional(),
   description: z.string().optional(),
+  helpText: z.string().optional(),
+  helpUrl: z.string().url().optional(),
+  helpLinkLabel: z.string().optional(),
 });
 
 export const providerQuotaStateSchema = z.object({
@@ -201,6 +204,8 @@ export const providerSettingSchema = z.object({
   configurationFields: z.array(providerConfigurationFieldSchema).optional(),
   configurationValues: z.record(z.string(), z.string()).optional(),
   webhookUrl: z.string().optional(),
+  helpUrl: z.string().url().optional(),
+  helpLinkLabel: z.string().optional(),
 });
 
 export const providerSyncStatusSchema = z.object({

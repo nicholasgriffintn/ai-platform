@@ -29994,6 +29994,16 @@
           },
           "description": {
             "type": "string"
+          },
+          "helpText": {
+            "type": "string"
+          },
+          "helpUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "helpLinkLabel": {
+            "type": "string"
           }
         },
         "required": [
@@ -30059,6 +30069,13 @@
             }
           },
           "webhookUrl": {
+            "type": "string"
+          },
+          "helpUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "helpLinkLabel": {
             "type": "string"
           }
         },
