@@ -1,5 +1,15 @@
 # @ngriffin_uk/polychat-component-shell
 
+## 2.12.1
+
+### Patch Changes
+
+- 8c14d5e: Discover shows when it reaches its monthly budget. Review the cap in Discover settings and resume the routine when it has budget available again. Discover remains readable when an edition or episode model is unavailable, retries interrupted live refreshes, and tries a backup model when a news story fails to generate.
+- Updated dependencies [ea2efe3]
+- Updated dependencies [8c14d5e]
+- Updated dependencies [05e0052]
+  - @ngriffin_uk/polychat-schemas@1.20.0
+
 ## 2.12.0
 
 ### Minor Changes

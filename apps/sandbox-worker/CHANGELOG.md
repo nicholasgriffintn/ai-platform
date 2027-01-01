@@ -1,5 +1,18 @@
 # @assistant/sandbox-worker
 
+## 0.3.0
+
+### Minor Changes
+
+- 05e0052: Cloud coding agents now read, search and edit files with dedicated tools, recover from failed steps, and run your quality checks before they finish. The prompt strategy setting has gone, because the agent now works out its own approach for each task.
+
+### Patch Changes
+
+- Updated dependencies [ea2efe3]
+- Updated dependencies [8c14d5e]
+- Updated dependencies [05e0052]
+  - @ngriffin_uk/polychat-schemas@1.20.0
+
 ## 0.2.12
 
 ### Patch Changes

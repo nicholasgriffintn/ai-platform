@@ -1,5 +1,15 @@
 # @ngriffin_uk/polychat-ai-billing
 
+## 0.3.12
+
+### Patch Changes
+
+- Updated dependencies [ea2efe3]
+- Updated dependencies [8c14d5e]
+- Updated dependencies [05e0052]
+  - @ngriffin_uk/polychat-schemas@1.20.0
+  - @ngriffin_uk/polychat-ai-models@0.7.0
+
 ## 0.3.11
 
 ### Patch Changes

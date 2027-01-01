@@ -1,5 +1,25 @@
 # @assistant/app
 
+## 0.15.0
+
+### Minor Changes
+
+- 05e0052: Cloud coding agents now read, search and edit files with dedicated tools, recover from failed steps, and run your quality checks before they finish. The prompt strategy setting has gone, because the agent now works out its own approach for each task.
+- 05e0052: New models, price changes and retirements now reach Polychat soon after models.dev lists them, without waiting for a release. Models that models.dev no longer lists are no longer offered. Cached input, cache write and long-context prices follow the published rates.
+
+  Package users: catalogue lookups such as `getModels` and `getModelConfigById` are now asynchronous, so `await` them. Call `configureModelCatalogue` with a function that returns the catalogue you want to use. Without it, lookups cover only the models bundled with Polychat. The catalogue package exports `buildModelCatalogue` and `parseModelsDevCatalogue` in place of the stored data, and no longer has `/resolved`, `/schema` or `/files` entry points.
+
+- 05e0052: The desktop app can now run GitHub Copilot, Gemini CLI, Mistral Vibe, Cursor and Grok alongside Claude Code, Codex and OpenCode. Install the agent's command-line tool, sign in to it, then choose it as the agent for a conversation. Every agent now keeps its session between messages and asks for approval in Polychat. Claude Code and Codex need Node.js installed.
+
+### Patch Changes
+
+- ea2efe3: Discover clears out old "For you" cards. Events disappear once they end, questions and suggestions go after a day and a half, and Poly avoids repeating ones it showed recently.
+- Updated dependencies [ea2efe3]
+- Updated dependencies [8c14d5e]
+- Updated dependencies [05e0052]
+  - @ngriffin_uk/polychat-schemas@1.20.0
+  - @ngriffin_uk/polychat-component-shell@2.12.1
+
 ## 0.14.0
 
 ### Minor Changes
