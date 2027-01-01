@@ -26,7 +26,7 @@ import { HF_ENDPOINT_REGIONS, HF_ENDPOINTS_HOST } from "./manifest.js";
 export const HUGGINGFACE_ENDPOINTS_API = "https://api.endpoints.huggingface.cloud/v2/endpoint";
 
 const ENGINE_IMAGES: Record<string, Record<string, unknown>> = {
-  vllm: { vllm: { url: "vllm/vllm-openai:v0.11.0" } },
+  vllm: { vllm: { url: "vllm/vllm-openai:v0.35.0" } },
   sglang: {
     custom: { url: "lmsysorg/sglang:v0.5.3-cu126", health_route: "/health", port: 30000 },
   },
