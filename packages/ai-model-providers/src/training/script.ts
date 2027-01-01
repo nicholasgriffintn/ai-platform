@@ -1,20 +1,20 @@
 import type { TrainingMethod } from "@ngriffin_uk/polychat-schemas";
 
-export const TRAINING_IMAGE = "pytorch/pytorch:2.8.0-cuda12.8-cudnn9-runtime";
+export const TRAINING_IMAGE = "pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime";
 
 export const TRAINING_BASE_PACKAGES = [
-  "trl==0.24.0",
-  "peft==0.17.1",
-  "transformers==4.56.2",
-  "datasets==4.1.1",
-  "accelerate==1.10.1",
-  "huggingface_hub==0.35.3",
-  "bitsandbytes==0.47.0",
+  "trl==0.29.1",
+  "peft==0.22.0",
+  "transformers==4.57.6",
+  "datasets==4.8.5",
+  "accelerate==1.16.0",
+  "huggingface_hub==0.36.2",
+  "bitsandbytes==0.51.0",
 ];
 
 const METHOD_PACKAGES: Partial<Record<TrainingMethod, string[]>> = {
-  embedding: ["sentence-transformers==5.1.0"],
-  quantise: ["llmcompressor==0.7.1", "gguf==0.17.1"],
+  embedding: ["sentence-transformers==5.7.0"],
+  quantise: ["llmcompressor==0.16.0", "gguf==0.19.0"],
 };
 
 export function trainingPackages(method: TrainingMethod): string[] {

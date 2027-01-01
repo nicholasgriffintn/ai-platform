@@ -53,7 +53,7 @@ export async function startHubPublishJob({
     command: [
       "bash",
       "-lc",
-      'pip install --quiet huggingface_hub==0.35.3 hf_xet && python -c "$POLYCHAT_PUBLISH_SCRIPT"',
+      'pip install --quiet huggingface_hub==0.36.2 hf_xet && python -c "$POLYCHAT_PUBLISH_SCRIPT"',
     ],
     environment: {
       POLYCHAT_PUBLISH_SCRIPT: PUBLISH_SCRIPT,
