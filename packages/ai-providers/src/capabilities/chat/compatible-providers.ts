@@ -10,6 +10,7 @@ export interface CompatibleChatProviderDefinition {
   vendor: string;
   apiKey: string;
   endpoint: CompatibleChatEndpoint;
+  directBaseUrl?: string;
   aliases?: readonly string[];
   categories?: readonly string[];
   tags?: readonly string[];
@@ -41,6 +42,7 @@ export const COMPATIBLE_CHAT_PROVIDERS: Readonly<Record<string, CompatibleChatPr
       vendor: "DeepSeek",
       apiKey: "DEEPSEEK_API_KEY",
       endpoint: { gateway: "compat", path: "chat/completions" },
+      directBaseUrl: "https://api.deepseek.com/v1",
     },
     fireworks: {
       vendor: "Fireworks AI",
@@ -51,12 +53,14 @@ export const COMPATIBLE_CHAT_PROVIDERS: Readonly<Record<string, CompatibleChatPr
       vendor: "xAI",
       apiKey: "GROK_API_KEY",
       endpoint: { gateway: "compat", path: "v1/chat/completions" },
+      directBaseUrl: "https://api.x.ai",
       tags: ["reasoning"],
     },
     groq: {
       vendor: "Groq",
       apiKey: "GROQ_API_KEY",
       endpoint: { gateway: "compat", path: "chat/completions" },
+      directBaseUrl: "https://api.groq.com/openai/v1",
       tags: ["fast"],
       sendsReasoningEffort: true,
       textSystemPrompt: true,
@@ -81,6 +85,7 @@ export const COMPATIBLE_CHAT_PROVIDERS: Readonly<Record<string, CompatibleChatPr
       vendor: "OpenRouter",
       apiKey: "OPENROUTER_API_KEY",
       endpoint: { gateway: "native", path: "v1/chat/completions" },
+      directBaseUrl: "https://openrouter.ai/api",
       tags: ["meta"],
       body: { usage: { include: true } },
       sendsReasoningEffort: true,
@@ -89,6 +94,7 @@ export const COMPATIBLE_CHAT_PROVIDERS: Readonly<Record<string, CompatibleChatPr
       vendor: "Parallel",
       apiKey: "PARALLEL_API_KEY",
       endpoint: { gateway: "compat", path: "chat/completions" },
+      directBaseUrl: "https://api.parallel.ai/v1beta",
       apiKeyHeader: "x-api-key",
       textSystemPrompt: true,
     },
@@ -96,6 +102,7 @@ export const COMPATIBLE_CHAT_PROVIDERS: Readonly<Record<string, CompatibleChatPr
       vendor: "Perplexity",
       apiKey: "PERPLEXITY_API_KEY",
       endpoint: { gateway: "compat", path: "chat/completions" },
+      directBaseUrl: "https://api.perplexity.ai",
       aliases: ["perplexity"],
       categories: ["chat", "search"],
     },
@@ -103,6 +110,7 @@ export const COMPATIBLE_CHAT_PROVIDERS: Readonly<Record<string, CompatibleChatPr
       vendor: "Cerebras",
       apiKey: "CEREBRAS_API_KEY",
       endpoint: { gateway: "native", path: "chat/completions" },
+      directBaseUrl: "https://api.cerebras.ai/v1",
       categories: ["chat", "audio"],
     },
     requesty: {

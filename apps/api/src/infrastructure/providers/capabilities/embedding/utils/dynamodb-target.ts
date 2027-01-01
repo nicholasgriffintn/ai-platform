@@ -10,7 +10,13 @@ import {
   WORKERS_EMBEDDING_PROVIDER,
 } from "~/config/storage";
 import { UserSettingsRepository } from "~/modules/user/infrastructure/UserSettingsRepository";
-import type { EmbeddingProviderTarget, IEnv, IUser, IUserSettings } from "~/types";
+import {
+  requireAiBinding,
+  type EmbeddingProviderTarget,
+  type IEnv,
+  type IUser,
+  type IUserSettings,
+} from "~/types";
 
 import { providerLibrary } from "../../../library";
 import type { DynamoDbVectorsEmbeddingProviderConfig } from "../providers/DynamoDbVectorsEmbeddingProvider";
@@ -134,7 +140,7 @@ export function getDynamoDbVectorProviderForTarget(
 
   return createDynamoDbVectorProvider(env, user, settings, {
     ...config,
-    ai: env.AI,
+    ai: requireAiBinding(env),
     expectedCredentialFingerprint: credentialFingerprint,
   });
 }
@@ -150,6 +156,6 @@ export function getDynamoDbVectorProvider(env: IEnv, user?: IUser, settings?: IU
 
   return createDynamoDbVectorProvider(env, user, settings, {
     ...parseDynamoDbVectorSettings(env, settings),
-    ai: env.AI,
+    ai: requireAiBinding(env),
   });
 }

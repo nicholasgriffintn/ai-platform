@@ -3,15 +3,7 @@ import type { AIProvider } from "@ngriffin_uk/polychat-ai-providers";
 import { providerLibrary } from "../library";
 import type { ProviderFactoryContext } from "../registry/types";
 
-const SYSTEM_CHAT_PROVIDERS = new Set([
-  "ollama",
-  "lmstudio",
-  "workers",
-  "workers-ai",
-  "google",
-  "googleai",
-  "github",
-]);
+const SYSTEM_CHAT_PROVIDERS = new Set(["ollama", "lmstudio", "google", "googleai", "github"]);
 
 export function getChatProvider(
   providerName: string,

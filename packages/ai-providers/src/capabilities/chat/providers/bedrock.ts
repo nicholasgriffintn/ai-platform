@@ -17,6 +17,7 @@ import {
 } from "../../../messages.js";
 import { trackProviderMetrics } from "../../../metrics.js";
 import { createCommonParameters, getToolsForProvider } from "../../../parameters.js";
+import { resolveUserGateway } from "../../../transport.js";
 import type {
   ProviderResponse,
   ProviderAsyncInvocationResult,
@@ -71,11 +72,6 @@ export class BedrockProvider extends BaseProvider {
     return params.env.EMBEDDINGS_OUTPUT_BUCKET || "polychat-embeddings";
   }
 
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
-  }
-
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
     const region = this.getRegion();
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
@@ -86,9 +82,7 @@ export class BedrockProvider extends BaseProvider {
     );
     const operationPath = this.resolveOperationPath(params, modelConfig);
 
-    const { awsUrl } = this.buildOperationPaths(params, operationPath, region);
-
-    return awsUrl;
+    return this.buildOperationUrl(params, operationPath, region);
   }
 
   private resolveOperationPath(
@@ -121,30 +115,52 @@ export class BedrockProvider extends BaseProvider {
     return operationPath === "async-invoke";
   }
 
-  private applyGatewayAuth(headers: Headers, params: ChatCompletionParameters): void {
-    const token = params.env.AI_GATEWAY_TOKEN;
+  private async resolveBedrockTarget(
+    params: ChatCompletionParameters,
+    presignedUrl: string,
+    region: string,
+  ): Promise<{ url: string; authorization?: string }> {
+    const url = new URL(presignedUrl);
+    const gatewayPath = `bedrock-runtime/${region}${url.pathname}`;
+    const keyStore = this.runtime.host.keyStore(params.env);
+    const userGateway = await resolveUserGateway(params.context?.user?.id, keyStore);
 
-    if (token) {
-      headers.set("cf-aig-authorization", `Bearer ${token}`);
+    if (userGateway) {
+      url.host = "gateway.ai.cloudflare.com";
+      url.pathname = `/v1/${userGateway.accountId}/${userGateway.gatewayId}/aws-bedrock/${gatewayPath}`;
+
+      return { url: url.toString(), authorization: `Bearer ${userGateway.token}` };
     }
+
+    if (params.env.AI_GATEWAY_TOKEN) {
+      if (!params.env.AI) {
+        throw new AssistantError(
+          "AI binding is required for platform AI Gateway routing",
+          ErrorType.CONFIGURATION_ERROR,
+        );
+      }
+
+      const base = new URL(await params.env.AI.gateway(resolveAiGatewayId()).getUrl("aws-bedrock"));
+
+      url.host = base.host;
+      url.pathname = `${base.pathname.replace(/\/$/, "")}/${gatewayPath}`;
+
+      return { url: url.toString(), authorization: params.env.AI_GATEWAY_TOKEN };
+    }
+
+    return { url: presignedUrl };
   }
 
-  private buildOperationPaths(
+  private buildOperationUrl(
     params: ChatCompletionParameters,
     operationPath: string,
     region: string,
-  ): { awsUrl: string; cloudflarePath: string } {
+  ): string {
     if (this.isAsyncOperation(operationPath)) {
-      return {
-        awsUrl: `https://bedrock-runtime.${region}.amazonaws.com/async-invoke`,
-        cloudflarePath: "async-invoke",
-      };
+      return `https://bedrock-runtime.${region}.amazonaws.com/async-invoke`;
     }
 
-    return {
-      awsUrl: `https://bedrock-runtime.${region}.amazonaws.com/model/${params.model}/${operationPath}`,
-      cloudflarePath: `model/${params.model}/${operationPath}`,
-    };
+    return `https://bedrock-runtime.${region}.amazonaws.com/model/${params.model}/${operationPath}`;
   }
 
   protected async getHeaders(_params: ChatCompletionParameters): Promise<Record<string, string>> {
@@ -182,14 +198,13 @@ export class BedrockProvider extends BaseProvider {
       );
     }
 
-    this.applyGatewayAuth(pollRequest.headers, params);
+    const pollTarget = await this.resolveBedrockTarget(params, pollRequest.url, region);
 
-    const signedUrl = new URL(pollRequest.url);
+    if (pollTarget.authorization) {
+      pollRequest.headers.set("cf-aig-authorization", pollTarget.authorization);
+    }
 
-    signedUrl.host = "gateway.ai.cloudflare.com";
-    signedUrl.pathname = `/v1/${params.env.ACCOUNT_ID}/${resolveAiGatewayId()}/aws-bedrock/bedrock-runtime/${region}/async-invoke/${encodedArn}`;
-
-    const pollResponse = await fetch(signedUrl, {
+    const pollResponse = await fetch(pollTarget.url, {
       method: "GET",
       headers: pollRequest.headers,
     });
@@ -544,7 +559,6 @@ export class BedrockProvider extends BaseProvider {
     endpoint: string,
     body: Record<string, any>,
     params: ChatCompletionParameters,
-    operation: string,
     userId?: number,
   ): Promise<Response> {
     const { accessKey, secretKey } = await this.getAwsCredentials(params, userId);
@@ -569,14 +583,13 @@ export class BedrockProvider extends BaseProvider {
       throw new AssistantError("Failed to get presigned request from Bedrock");
     }
 
-    this.applyGatewayAuth(presignedRequest.headers, params);
+    const target = await this.resolveBedrockTarget(params, presignedRequest.url, region);
 
-    const signedUrl = new URL(presignedRequest.url);
+    if (target.authorization) {
+      presignedRequest.headers.set("cf-aig-authorization", target.authorization);
+    }
 
-    signedUrl.host = "gateway.ai.cloudflare.com";
-    signedUrl.pathname = `/v1/${params.env.ACCOUNT_ID}/${resolveAiGatewayId()}/aws-bedrock/bedrock-runtime/${region}/model/${params.model}/${operation}`;
-
-    const response = await fetch(signedUrl, {
+    const response = await fetch(target.url, {
       method: "POST",
       headers: presignedRequest.headers,
       body: JSON.stringify(body),
@@ -597,7 +610,7 @@ export class BedrockProvider extends BaseProvider {
     params: ChatCompletionParameters,
     userId?: number,
   ): Promise<{ inputTokens: number }> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const region = this.getRegion();
     const endpoint = `https://bedrock-runtime.${region}.amazonaws.com/model/${params.model}/count-tokens`;
@@ -619,13 +632,7 @@ export class BedrockProvider extends BaseProvider {
       provider: this.name,
       model: this.requireModel(params),
       operation: async () => {
-        const response = await this.makeBedrockRequest(
-          endpoint,
-          body,
-          params,
-          "count-tokens",
-          userId,
-        );
+        const response = await this.makeBedrockRequest(endpoint, body, params, userId);
         const data = (await response.json()) as { inputTokens: number };
 
         return { inputTokens: data.inputTokens };
@@ -646,7 +653,7 @@ export class BedrockProvider extends BaseProvider {
   }
 
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const region = this.getRegion();
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
@@ -656,11 +663,7 @@ export class BedrockProvider extends BaseProvider {
       params.context?.user?.id,
     );
     const operationPath = this.resolveOperationPath(params, modelConfig);
-    const { awsUrl: bedrockUrl, cloudflarePath } = this.buildOperationPaths(
-      params,
-      operationPath,
-      region,
-    );
+    const bedrockUrl = this.buildOperationUrl(params, operationPath, region);
     const body = await this.mapParameters(params);
 
     return trackProviderMetrics(this.runtime.host, {
@@ -688,15 +691,13 @@ export class BedrockProvider extends BaseProvider {
           throw new AssistantError("Failed to get presigned request from Bedrock");
         }
 
-        this.applyGatewayAuth(presignedRequest.headers, params);
+        const target = await this.resolveBedrockTarget(params, presignedRequest.url, region);
 
-        const signedUrl = new URL(presignedRequest.url);
+        if (target.authorization) {
+          presignedRequest.headers.set("cf-aig-authorization", target.authorization);
+        }
 
-        signedUrl.host = "gateway.ai.cloudflare.com";
-
-        signedUrl.pathname = `/v1/${params.env.ACCOUNT_ID}/${resolveAiGatewayId()}/aws-bedrock/bedrock-runtime/${region}/${cloudflarePath}`;
-
-        const response = await fetch(signedUrl, {
+        const response = await fetch(target.url, {
           method: "POST",
           headers: presignedRequest.headers,
           body: serializedBody,
@@ -752,9 +753,6 @@ export class BedrockProvider extends BaseProvider {
             );
           }
 
-          const encodedArn = encodeURIComponent(invocationArn);
-          const invocationUrl = `/v1/${params.env.ACCOUNT_ID}/${resolveAiGatewayId()}/aws-bedrock/bedrock-runtime/${region}/async-invoke/${encodedArn}`;
-
           const placeholderContent = [
             {
               type: "text" as const,
@@ -771,7 +769,6 @@ export class BedrockProvider extends BaseProvider {
             context: {
               region,
               invocationArn,
-              invocationUrl,
               operation: operationPath,
             },
             contentHints: {

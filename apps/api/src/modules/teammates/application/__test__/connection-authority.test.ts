@@ -32,6 +32,7 @@ function createContext(params: {
   connections: ReturnType<typeof connection>[];
 }): ServiceContext {
   return {
+    env: {},
     repositories: fakeRepositories([
       [
         TeammateContextRepository,

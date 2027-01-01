@@ -6,6 +6,7 @@ import { resolveHostProviderApiKey } from "../../../credentials.js";
 import { fetchAIResponse } from "../../../fetch.js";
 import { getAiGatewayMetadataHeaders } from "../../../gateway.js";
 import type { ProviderRuntime } from "../../../runtime.js";
+import { resolveTransport } from "../../../transport.js";
 import { formatProviderError } from "../../../utils/errors.js";
 import { requireRequestModel } from "../../../utils/required-model.js";
 import { requireOcrAccess } from "../access.js";
@@ -286,22 +287,24 @@ export class MistralOcrProvider implements OcrProvider {
     timeout?: number,
   ): Promise<OcrApiResponse> {
     const headers = await this.buildHeaders(request, requestId);
-
-    return fetchAIResponse<OcrApiResponse>(
-      false,
-      this.name,
-      "v1/ocr",
+    const target = await resolveTransport({
+      provider: this.name,
+      endpoint: "v1/ocr",
       headers,
-      payload,
-      request.env,
-      {
-        requestTimeout: timeout,
-        retryDelay: 500,
-        maxAttempts: 2,
-        backoff: "exponential",
-        responseType: "json",
-        maxResponseBytes: MAX_OCR_RESPONSE_BYTES,
-      },
-    );
+      env: request.env,
+      isOpenAiCompatible: false,
+      directBaseUrl: "https://api.mistral.ai",
+      userId: request.user?.id,
+      keyStore: this.runtime.host.keyStore(request.env),
+    });
+
+    return fetchAIResponse<OcrApiResponse>(this.name, target, payload, {
+      requestTimeout: timeout,
+      retryDelay: 500,
+      maxAttempts: 2,
+      backoff: "exponential",
+      responseType: "json",
+      maxResponseBytes: MAX_OCR_RESPONSE_BYTES,
+    });
   }
 }

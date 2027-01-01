@@ -93,6 +93,16 @@ const CHAT_PROVIDER_CONFIGURATION_FIELDS: Record<string, ProviderConfigurationFi
       description: "A token created in the AI Gateway dashboard.",
     },
   ],
+  "workers-ai": [
+    { key: "CLOUDFLARE_ACCOUNT_ID", label: "Account ID", type: "text", required: true },
+    {
+      key: "CLOUDFLARE_API_KEY",
+      label: "API token",
+      type: "password",
+      required: true,
+      description: "A Cloudflare API token with Workers AI permissions for your account.",
+    },
+  ],
 };
 
 export function listConfigurableUserProviderIds(): string[] {

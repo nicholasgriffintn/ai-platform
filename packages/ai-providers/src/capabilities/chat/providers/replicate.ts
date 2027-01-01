@@ -1,13 +1,10 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-import { appendUrlPath } from "@ngriffin_uk/polychat-utility-server/urls";
 
 import {
   createAsyncInvocationMetadata,
   type AsyncInvocationMetadata,
 } from "../../../async-invocation.js";
-import type { ProviderEnv } from "../../../env.js";
 import { fetchAIResponse } from "../../../fetch.js";
-import { resolveAiGatewayId, getAiGatewayMetadataHeaders } from "../../../gateway.js";
 import type { ProviderStorage } from "../../../host.js";
 import { buildInputSchemaInput } from "../../../input-schema.js";
 import { trackProviderMetrics } from "../../../metrics.js";
@@ -24,15 +21,15 @@ export class ReplicateProvider extends BaseProvider {
   name = "replicate";
   supportsStreaming = false;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://api.replicate.com";
   adapter = predictionAdapter;
 
   protected getProviderKeyName(): string {
     return "REPLICATE_API_TOKEN";
   }
 
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
+  protected async validateParams(params: ChatCompletionParameters): Promise<void> {
+    await super.validateParams(params);
 
     const hasContent = Boolean(params.messages?.at(-1)?.content);
     const hasBodyInput = Boolean(params.body?.input);
@@ -40,16 +37,6 @@ export class ReplicateProvider extends BaseProvider {
     if (!hasContent && !hasBodyInput) {
       throw new AssistantError("Missing last message content", ErrorType.PARAMS_ERROR);
     }
-  }
-
-  private async resolvePredictionUrl(predictionId: string, env: ProviderEnv): Promise<string> {
-    const endpoint = `v1/predictions/${encodeURIComponent(predictionId)}`;
-
-    if (!env?.AI) {
-      return `https://api.replicate.com/${endpoint}`;
-    }
-
-    return appendUrlPath(await env.AI.gateway(resolveAiGatewayId()).getUrl(this.name), endpoint);
   }
 
   protected async getEndpoint(): Promise<string> {
@@ -65,12 +52,9 @@ export class ReplicateProvider extends BaseProvider {
         : 30;
 
     return {
-      "cf-aig-authorization": params.env.AI_GATEWAY_TOKEN || "",
       Authorization: `Token ${apiKey}`,
       "Content-Type": "application/json",
       Prefer: `wait=${waitSeconds}`,
-      "cf-aig-metadata": JSON.stringify(getAiGatewayMetadataHeaders(params)),
-      "cf-aig-cache-ttl": "0",
     };
   }
 
@@ -103,10 +87,11 @@ export class ReplicateProvider extends BaseProvider {
   }
 
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const endpoint = await this.getEndpoint();
     const headers = await this.getHeaders(params);
+    const target = await this.resolveRequestTarget(params, endpoint, headers);
     const body = await this.mapParameters(params);
     const resolvedModel = (body?.model as string) || params.model || params.version || "unknown";
 
@@ -114,14 +99,7 @@ export class ReplicateProvider extends BaseProvider {
       provider: this.name,
       model: resolvedModel,
       operation: async () => {
-        const initialResponse = await fetchAIResponse(
-          this.isOpenAiCompatible,
-          this.name,
-          endpoint,
-          headers,
-          body,
-          params.env,
-        );
+        const initialResponse = await fetchAIResponse(this.name, target, body);
 
         if (initialResponse.status === "succeeded") {
           return await this.formatResponse(initialResponse, params);
@@ -192,16 +170,12 @@ export class ReplicateProvider extends BaseProvider {
     userId?: number,
   ): Promise<ProviderAsyncInvocationResult> {
     const apiKey = await this.getApiKey(params, userId);
-    const pollHeaders: Record<string, string> = {
-      "cf-aig-authorization": params.env.AI_GATEWAY_TOKEN || "",
+    const endpoint = `v1/predictions/${encodeURIComponent(metadata.id)}`;
+    const target = await this.resolveRequestTarget(params, endpoint, {
       Authorization: `Token ${apiKey}`,
-      "cf-aig-metadata": JSON.stringify(getAiGatewayMetadataHeaders(params)),
-      "cf-aig-cache-ttl": "0",
-    };
-
-    const response = await fetch(await this.resolvePredictionUrl(metadata.id, params.env), {
-      headers: pollHeaders,
     });
+
+    const response = await fetch(target.url, { headers: target.headers });
 
     if (!response.ok) {
       throw new AssistantError(

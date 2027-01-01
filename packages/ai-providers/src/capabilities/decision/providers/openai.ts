@@ -6,6 +6,7 @@ import type { ProviderEnv, ProviderUser } from "../../../env.js";
 import { fetchAIResponse } from "../../../fetch.js";
 import { trackProviderMetrics } from "../../../metrics.js";
 import type { ProviderRuntime } from "../../../runtime.js";
+import { directTarget } from "../../../transport.js";
 import type { DecisionProvider, DecisionRequest } from "../../../types/decision.js";
 import { assertTextOnlyDecisionRequest } from "../../../utils/decisions.js";
 import {
@@ -53,12 +54,12 @@ export class OpenAIDecisionProvider implements DecisionProvider {
       settings: { questionCount: body.questions.length },
       operation: async () => {
         const raw = await fetchAIResponse<unknown>(
-          false,
           this.name,
-          "https://api.openai.com/v1/decisions",
-          { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+          directTarget("https://api.openai.com/v1/decisions", {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          }),
           body,
-          this.env,
           { includeErrorBodyInLogs: false, maxResponseBytes: 1_048_576 },
         );
 

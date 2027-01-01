@@ -11,15 +11,11 @@ export class IdeogramProvider extends BaseProvider {
   name = "ideogram";
   supportsStreaming = false;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://api.ideogram.ai";
   adapter = predictionAdapter;
 
   protected getProviderKeyName(): string {
     return "IDEOGRAM_API_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   protected async getEndpoint(): Promise<string> {

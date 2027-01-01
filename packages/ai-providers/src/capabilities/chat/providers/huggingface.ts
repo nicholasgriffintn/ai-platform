@@ -38,11 +38,6 @@ export class HuggingFaceProvider extends BaseProvider {
     return "HUGGINGFACE_TOKEN";
   }
 
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
-  }
-
   protected async getEndpoint(_params: ChatCompletionParameters): Promise<string> {
     return "https://router.huggingface.co/v1/chat/completions";
   }
@@ -146,7 +141,7 @@ export class HuggingFaceProvider extends BaseProvider {
   }
 
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const headers = await this.getHeaders(params);
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
@@ -165,15 +160,13 @@ export class HuggingFaceProvider extends BaseProvider {
       operation: async () => {
         const body = await this.mapParameters(params);
         const endpoint = await this.getEndpoint(params);
+        const target = await this.resolveRequestTarget(params, endpoint, headers);
 
         try {
           const data = await fetchAIResponse(
-            this.isOpenAiCompatible,
             this.name,
-            endpoint,
-            headers,
+            target,
             body,
-            params.env,
             this.getFetchOptions(params, modelConfig),
           );
 
@@ -225,10 +218,9 @@ export class HuggingFaceProvider extends BaseProvider {
       stream: false,
     };
 
-    this.validateAiGatewayToken(pollParams);
-
     const apiKey = await this.getApiKey(pollParams, userId);
     const headers = this.buildAiGatewayHeaders(pollParams, apiKey);
+    const target = await this.resolveRequestTarget(pollParams, endpoint, headers);
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
       model,
       params.env,
@@ -245,15 +237,12 @@ export class HuggingFaceProvider extends BaseProvider {
 
     try {
       const data = await fetchAIResponse<Record<string, any>>(
-        this.isOpenAiCompatible,
         this.name,
-        endpoint,
-        headers,
+        target,
         {
           ...body,
           stream: false,
         },
-        params.env,
         fetchOptions,
       );
 

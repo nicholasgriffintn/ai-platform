@@ -19,6 +19,7 @@ import {
 function context() {
   return {
     connectorRunId: "connector_run_1",
+    env: {},
     repositories: fakeRepositories([
       [
         ConnectorOperationApprovalRepository,

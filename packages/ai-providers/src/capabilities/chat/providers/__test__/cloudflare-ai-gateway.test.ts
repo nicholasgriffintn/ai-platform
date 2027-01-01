@@ -3,6 +3,7 @@ import { ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestRuntime } from "../../../../__test__/test-runtime.js";
+import type { ProviderKeyStore } from "../../../../api-keys.js";
 import type { ProviderEnv } from "../../../../env.js";
 import { createCatalogueModelResolver } from "../../../../model-resolver.js";
 import type { ChatCompletionParameters } from "../../../../types/index.js";
@@ -14,12 +15,15 @@ const modelConfig: ModelConfigItem = {
   provider: "cloudflare-ai-gateway",
 };
 
-const runtime = createTestRuntime({
-  models: {
-    ...createCatalogueModelResolver(),
-    getModelConfigByMatchingModel: async () => modelConfig,
-  },
-});
+function createRuntime(keyStore?: ProviderKeyStore) {
+  return createTestRuntime({
+    models: {
+      ...createCatalogueModelResolver(),
+      getModelConfigByMatchingModel: async () => modelConfig,
+    },
+    ...(keyStore ? { keyStore: () => keyStore } : {}),
+  });
+}
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -32,11 +36,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function createParams(env: ProviderEnv): ChatCompletionParameters {
+function createParams(
+  env: ProviderEnv,
+  overrides: Partial<ChatCompletionParameters> = {},
+): ChatCompletionParameters {
   return {
     model: "moonshotai/kimi-k3",
     messages: [{ role: "user", content: "Hello" }],
     env,
+    ...overrides,
   };
 }
 
@@ -60,38 +68,29 @@ function mockChatCompletion(): void {
   );
 }
 
+function userKeyStore(record: Record<string, string>): ProviderKeyStore {
+  return {
+    hasProviderApiKey: vi.fn(async () => true),
+    getProviderApiKey: vi.fn(async () => serializeStoredProviderConfiguration(record)),
+  };
+}
+
+const userContext = { context: { user: { id: 42 } } } as Partial<ChatCompletionParameters>;
+
 describe("CloudflareAiGatewayProvider", () => {
-  it("rejects when CLOUDFLARE_ACCOUNT_ID is missing", async () => {
-    const provider = new CloudflareAiGatewayProvider(runtime);
-    const params = createParams({
-      CLOUDFLARE_API_TOKEN: "gateway-token",
-      CLOUDFLARE_GATEWAY_ID: "gw-456",
-    });
+  it("rejects with a configuration error when nothing is configured", async () => {
+    const provider = new CloudflareAiGatewayProvider(createRuntime());
 
-    await expect(provider.getResponse(params)).rejects.toMatchObject({
+    await expect(provider.getResponse(createParams({}))).rejects.toMatchObject({
       type: ErrorType.CONFIGURATION_ERROR,
-      message: expect.stringContaining("CLOUDFLARE_ACCOUNT_ID"),
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects when CLOUDFLARE_GATEWAY_ID is missing", async () => {
-    const provider = new CloudflareAiGatewayProvider(runtime);
-    const params = createParams({
-      CLOUDFLARE_API_TOKEN: "gateway-token",
-      CLOUDFLARE_ACCOUNT_ID: "acct-123",
-    });
-
-    await expect(provider.getResponse(params)).rejects.toMatchObject({
-      type: ErrorType.CONFIGURATION_ERROR,
-      message: expect.stringContaining("CLOUDFLARE_GATEWAY_ID"),
+      message: expect.stringContaining("not configured"),
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("posts to the gateway universal endpoint with the cf-aig-authorization header", async () => {
     mockChatCompletion();
-    const provider = new CloudflareAiGatewayProvider(runtime);
+    const provider = new CloudflareAiGatewayProvider(createRuntime());
     const params = createParams({
       CLOUDFLARE_API_TOKEN: "gateway-token",
       CLOUDFLARE_ACCOUNT_ID: "acct-123",
@@ -120,18 +119,16 @@ describe("CloudflareAiGatewayProvider", () => {
     expect(result).toMatchObject({ response: "Hello from the gateway" });
   });
 
-  it("reads connection details from a stored configuration record", async () => {
+  it("reads connection details from the user's stored configuration record", async () => {
     mockChatCompletion();
-    const provider = new CloudflareAiGatewayProvider(runtime);
-    const params = createParams({
-      CLOUDFLARE_API_TOKEN: serializeStoredProviderConfiguration({
-        CLOUDFLARE_API_TOKEN: "gateway-token",
-        CLOUDFLARE_ACCOUNT_ID: "acct-123",
-        CLOUDFLARE_GATEWAY_ID: "gw-456",
-      }),
+    const keyStore = userKeyStore({
+      CLOUDFLARE_API_TOKEN: "gateway-token",
+      CLOUDFLARE_ACCOUNT_ID: "acct-123",
+      CLOUDFLARE_GATEWAY_ID: "gw-456",
     });
+    const provider = new CloudflareAiGatewayProvider(createRuntime(keyStore));
 
-    const result = await provider.getResponse(params);
+    const result = await provider.getResponse(createParams({}, userContext));
 
     const [input, init] = fetchMock.mock.calls[0] ?? [];
 
@@ -144,18 +141,22 @@ describe("CloudflareAiGatewayProvider", () => {
     expect(result).toMatchObject({ response: "Hello from the gateway" });
   });
 
-  it("prefers stored configuration values over platform env", async () => {
+  it("prefers the user's stored configuration over platform env", async () => {
     mockChatCompletion();
-    const provider = new CloudflareAiGatewayProvider(runtime);
-    const params = createParams({
-      CLOUDFLARE_API_TOKEN: serializeStoredProviderConfiguration({
-        CLOUDFLARE_API_TOKEN: "record-token",
-        CLOUDFLARE_ACCOUNT_ID: "record-acct",
-        CLOUDFLARE_GATEWAY_ID: "record-gw",
-      }),
-      CLOUDFLARE_ACCOUNT_ID: "env-acct",
-      CLOUDFLARE_GATEWAY_ID: "env-gw",
+    const keyStore = userKeyStore({
+      CLOUDFLARE_API_TOKEN: "record-token",
+      CLOUDFLARE_ACCOUNT_ID: "record-acct",
+      CLOUDFLARE_GATEWAY_ID: "record-gw",
     });
+    const provider = new CloudflareAiGatewayProvider(createRuntime(keyStore));
+    const params = createParams(
+      {
+        CLOUDFLARE_API_TOKEN: "env-token",
+        CLOUDFLARE_ACCOUNT_ID: "env-acct",
+        CLOUDFLARE_GATEWAY_ID: "env-gw",
+      },
+      userContext,
+    );
 
     await provider.getResponse(params);
 
@@ -167,5 +168,31 @@ describe("CloudflareAiGatewayProvider", () => {
     expect((init as RequestInit).headers as Record<string, string>).toMatchObject({
       "cf-aig-authorization": "Bearer record-token",
     });
+  });
+
+  it("routes through the AI binding when no gateway configuration exists", async () => {
+    mockChatCompletion();
+    const getUrl = vi.fn(
+      async () => "https://gateway.ai.cloudflare.com/v1/acct/llm-assistant/compat",
+    );
+    const env = {
+      AI: { gateway: vi.fn(() => ({ getUrl })) },
+      AI_GATEWAY_TOKEN: "platform-token",
+    } as unknown as ProviderEnv;
+    const provider = new CloudflareAiGatewayProvider(createRuntime());
+
+    const result = await provider.getResponse(createParams(env));
+
+    expect(getUrl).toHaveBeenCalledWith("compat");
+
+    const [input, init] = fetchMock.mock.calls[0] ?? [];
+
+    expect(String(input)).toBe(
+      "https://gateway.ai.cloudflare.com/v1/acct/llm-assistant/compat/chat/completions",
+    );
+    expect((init as RequestInit).headers as Record<string, string>).toMatchObject({
+      "cf-aig-authorization": "platform-token",
+    });
+    expect(result).toMatchObject({ response: "Hello from the gateway" });
   });
 });

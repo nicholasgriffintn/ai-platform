@@ -59,8 +59,8 @@ export class PollyProvider extends BaseProvider {
     return "polly";
   }
 
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
+  protected async validateParams(params: ChatCompletionParameters): Promise<void> {
+    await super.validateParams(params);
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
@@ -74,7 +74,7 @@ export class PollyProvider extends BaseProvider {
   }
 
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const pollyUrl = await this.getEndpoint(params);
     const options = readPollyProviderOptions(params.body);

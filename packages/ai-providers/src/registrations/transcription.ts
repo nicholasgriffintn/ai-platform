@@ -13,7 +13,8 @@ function transcriptionProviders(
 ): AiProviderRegistration<TranscriptionProvider>[] {
   return [
     {
-      name: "workers",
+      name: "workers-ai",
+      aliases: ["workers"],
       create: () => new WorkersTranscriptionProvider(runtime),
       metadata: { vendor: "Cloudflare", categories: ["transcription"] },
     },

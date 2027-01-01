@@ -46,6 +46,7 @@ export interface ProviderEnv {
   AICORE_SERVICE_KEY?: string;
   BOUNDLESS_API_KEY?: string;
   CLOUDFLARE_ACCOUNT_ID?: string;
+  CLOUDFLARE_API_KEY?: string;
   CLOUDFLARE_API_TOKEN?: string;
   CLOUDFLARE_GATEWAY_ID?: string;
   CRUSOE_API_KEY?: string;

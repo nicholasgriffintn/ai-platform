@@ -113,4 +113,20 @@ export const ACCOUNT_EXPORT_LEFT_OUT = [
     reason: "This is not specific to you.",
     tables: ["anonymous_user", "artificial_analysis_models", "plans"],
   },
+  {
+    data: "Aggregated news stories, entities, quotes and coverage statistics",
+    reason:
+      "This is third-party content collected from news outlets rather than work you made; the daily tables are aggregates derived from it.",
+    tables: [
+      "article_fact",
+      "coverage_daily",
+      "entity",
+      "entity_mention",
+      "quote",
+      "story",
+      "story_edge",
+      "story_version",
+      "term_daily",
+    ],
+  },
 ] as const;

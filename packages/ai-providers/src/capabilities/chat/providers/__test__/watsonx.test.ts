@@ -106,13 +106,13 @@ describe("WatsonxProvider", () => {
     expect(iamBody).toContain("apikey=wx-key-exchange");
 
     expect(fetchAIResponse).toHaveBeenCalledTimes(1);
-    const [isOpenAiCompatible, providerName, endpoint, headers, body] =
-      fetchAIResponse.mock.calls[0]!;
+    const [providerName, target, body] = fetchAIResponse.mock.calls[0]!;
 
-    expect(isOpenAiCompatible).toBe(false);
     expect(providerName).toBe("watsonx");
-    expect(endpoint).toBe("https://us-south.ml.cloud.ibm.com/ml/v1/text/chat?version=2024-10-08");
-    expect(headers).toMatchObject({
+    expect(target.mode).toBe("direct");
+    expect(target.gateway).toBe(false);
+    expect(target.url).toBe("https://us-south.ml.cloud.ibm.com/ml/v1/text/chat?version=2024-10-08");
+    expect(target.headers).toMatchObject({
       Authorization: "Bearer iam-token",
       "Content-Type": "application/json",
     });
@@ -141,7 +141,7 @@ describe("WatsonxProvider", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchAIResponse).toHaveBeenCalledTimes(2);
     for (const call of fetchAIResponse.mock.calls) {
-      expect(call[3]).toMatchObject({ Authorization: "Bearer cached-iam-token" });
+      expect(call[1].headers).toMatchObject({ Authorization: "Bearer cached-iam-token" });
     }
   });
 
@@ -156,7 +156,7 @@ describe("WatsonxProvider", () => {
 
     await provider.getResponse(createParams(env));
 
-    expect(fetchAIResponse.mock.calls[0]![2]).toBe(
+    expect(fetchAIResponse.mock.calls[0]![1].url).toBe(
       "https://eu-de.ml.cloud.ibm.com/ml/v1/text/chat?version=2024-10-08",
     );
   });

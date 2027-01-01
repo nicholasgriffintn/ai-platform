@@ -6,12 +6,6 @@ import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../gatewa
 import { isProviderPayload } from "../types/index.js";
 import type { ProviderResponse, ChatCompletionParameters } from "../types/index.js";
 
-export function validateAiGatewayToken(params: ChatCompletionParameters): void {
-  if (!params.env.AI_GATEWAY_TOKEN) {
-    throw new AssistantError("Missing AI_GATEWAY_TOKEN", ErrorType.CONFIGURATION_ERROR);
-  }
-}
-
 export function buildAiGatewayHeaders(
   params: ChatCompletionParameters,
   apiKey: string,

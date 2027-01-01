@@ -132,8 +132,8 @@ export function chatProviders(runtime: ProviderRuntime): AiProviderRegistration<
       metadata: { vendor: "AWS", categories: ["chat", "audio"] },
     },
     {
-      name: "workers",
-      aliases: ["workers-ai"],
+      name: "workers-ai",
+      aliases: ["workers"],
       create: () => new WorkersProvider(runtime),
       metadata: { vendor: "Cloudflare", categories: ["chat"] },
     },

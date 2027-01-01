@@ -1,7 +1,7 @@
 import { isoToEpochSeconds } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import type { IEnv } from "~/types";
+import { requireAiBinding, type IEnv } from "~/types";
 
 import { DevStoryVectorStore } from "./DevStoryVectorStore";
 import { VectorizeStoryVectorStore, type StoryVectorStore } from "./StoryVectorStore";
@@ -70,7 +70,9 @@ export class StoryVectorIndex {
       return [];
     }
 
-    const result = await this.env.AI.run(STORY_EMBEDDING_MODEL, { text: [...texts] });
+    const result = await requireAiBinding(this.env).run(STORY_EMBEDDING_MODEL, {
+      text: [...texts],
+    });
 
     return "data" in result && result.data ? result.data : [];
   }

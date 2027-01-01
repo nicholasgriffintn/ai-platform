@@ -26,15 +26,11 @@ export class FalAIProvider extends BaseProvider {
   name = "fal";
   supportsStreaming = false;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://fal.run";
   adapter = predictionAdapter;
 
   protected getProviderKeyName(): string {
     return "FAL_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {

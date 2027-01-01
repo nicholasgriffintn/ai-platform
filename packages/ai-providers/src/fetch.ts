@@ -20,10 +20,8 @@ import {
 } from "@ngriffin_uk/polychat-utility-server/provider-errors";
 import { redactSensitiveTokens } from "@ngriffin_uk/polychat-utility-server/redaction";
 import { detectStreaming } from "@ngriffin_uk/polychat-utility-server/streaming";
-import { appendUrlPath } from "@ngriffin_uk/polychat-utility-server/urls";
 
-import type { ProviderEnv } from "./env.js";
-import { resolveAiGatewayId } from "./gateway.js";
+import type { RequestTarget } from "./transport.js";
 
 const logger = getLogger({ prefix: "lib/providers/fetch" });
 
@@ -67,12 +65,9 @@ export async function fetchAIResponse<
     cacheStatus?: string;
   },
 >(
-  isOpenAiCompatible: boolean,
   provider: string,
-  endpointOrUrl: string,
-  headers: Record<string, string>,
+  target: RequestTarget,
   body: Record<string, any> | FormData,
-  env?: ProviderEnv,
   options: FetchAIResponseOptions = {
     retryDelay: 500,
     maxAttempts: 1,
@@ -80,12 +75,17 @@ export async function fetchAIResponse<
     responseType: "json",
   },
 ): Promise<T> {
-  const isUrl = endpointOrUrl.startsWith("http");
-
   const isFormData = body instanceof FormData;
-  const isStreaming = isFormData ? false : detectStreaming(body, endpointOrUrl);
+  const isStreaming = isFormData ? false : detectStreaming(body, target.url);
 
   const requestBody = isFormData ? body : omitUndefinedValues(body);
+
+  if (isFormData && target.gateway) {
+    throw new AssistantError(
+      "FormData requests are not supported through AI Gateway routing. Use direct URL endpoints for image edits.",
+      ErrorType.PARAMS_ERROR,
+    );
+  }
 
   let response: Response;
 
@@ -95,40 +95,14 @@ export async function fetchAIResponse<
     requestTimeout === undefined ? undefined : setTimeout(() => controller.abort(), requestTimeout);
 
   try {
-    if (!isUrl) {
-      if (isFormData) {
-        throw new AssistantError(
-          "FormData requests are not supported through Cloudflare AI Gateway. Use direct URL endpoints for image edits.",
-          ErrorType.PARAMS_ERROR,
-        );
-      }
-
-      if (!env?.AI) {
-        throw new AssistantError(
-          "AI binding is required to fetch gateway responses",
-          ErrorType.PARAMS_ERROR,
-        );
-      }
-
-      const gateway = env.AI.gateway(resolveAiGatewayId());
-
-      const providerName = isOpenAiCompatible ? "compat" : provider;
-      const providerBaseUrl = await gateway.getUrl(providerName);
-
-      response = await fetch(appendUrlPath(providerBaseUrl, endpointOrUrl), {
-        method: "POST",
-        headers: getAiGatewayRequestHeaders(headers, options),
-        body: JSON.stringify(requestBody),
-        signal: controller.signal,
-      });
-    } else {
-      response = await fetch(endpointOrUrl, {
-        method: "POST",
-        headers,
-        body: isFormData ? (requestBody as FormData) : JSON.stringify(requestBody),
-        signal: controller.signal,
-      });
-    }
+    response = await fetch(target.url, {
+      method: "POST",
+      headers: target.gateway
+        ? getAiGatewayRequestHeaders(target.headers, options)
+        : target.headers,
+      body: isFormData ? (requestBody as FormData) : JSON.stringify(requestBody),
+      signal: controller.signal,
+    });
   } finally {
     clearTimeout(headersTimeout);
   }
@@ -149,13 +123,13 @@ export async function fetchAIResponse<
       if (textError instanceof ResponseBodyTooLargeError) {
         responseText = "[provider error body exceeded limit]";
       } else {
-        logger.error(`Failed to read response body for ${provider} from ${endpointOrUrl}:`, {
+        logger.error(`Failed to read response body for ${provider} from ${target.url}:`, {
           error: textError,
           status: response.status,
           statusText: response.statusText,
         });
         throw new AssistantError(
-          `Failed to get response for ${provider} from ${endpointOrUrl}: ${response.statusText}`,
+          `Failed to get response for ${provider} from ${target.url}: ${response.statusText}`,
           ErrorType.PROVIDER_ERROR,
           response.status,
           { requestId },
@@ -165,7 +139,7 @@ export async function fetchAIResponse<
 
     const errorDetails = buildProviderResponseErrorDetails({
       provider,
-      endpoint: endpointOrUrl,
+      endpoint: target.url,
       status: response.status,
       statusText: response.statusText,
       requestId,
@@ -173,11 +147,11 @@ export async function fetchAIResponse<
     });
 
     logger.error(
-      `Failed to get response for ${provider} from ${endpointOrUrl}`,
+      `Failed to get response for ${provider} from ${target.url}`,
       options.includeErrorBodyInLogs === false
         ? {
             provider,
-            endpoint: endpointOrUrl,
+            endpoint: target.url,
             status: response.status,
             statusText: response.statusText,
             requestId,

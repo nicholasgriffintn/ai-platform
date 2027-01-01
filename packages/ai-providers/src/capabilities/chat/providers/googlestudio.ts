@@ -21,15 +21,11 @@ export class GoogleStudioProvider extends BaseProvider {
   name = "google-ai-studio";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://generativelanguage.googleapis.com";
   adapter = googleAdapter;
 
   protected getProviderKeyName(): string {
     return "GOOGLE_STUDIO_API_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {

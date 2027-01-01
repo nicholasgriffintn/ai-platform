@@ -8,6 +8,7 @@ import type { ProviderEnv, ProviderUser } from "../../../env.js";
 import { fetchAIResponse } from "../../../fetch.js";
 import { trackProviderMetrics } from "../../../metrics.js";
 import type { ProviderRuntime } from "../../../runtime.js";
+import { directTarget } from "../../../transport.js";
 import type { RerankingProvider } from "../../../types/reranking.js";
 import { requireRequestModel } from "../../../utils/required-model.js";
 import {
@@ -99,21 +100,18 @@ export class CohereRerankingProvider implements RerankingProvider {
 
         try {
           raw = await fetchAIResponse<Record<string, unknown>>(
-            false,
             this.name,
-            `${COHERE_API_BASE_URL}/v2/rerank`,
-            {
+            directTarget(`${COHERE_API_BASE_URL}/v2/rerank`, {
               Accept: "application/json",
               Authorization: `Bearer ${apiKey}`,
               "Content-Type": "application/json",
-            },
+            }),
             {
               model,
               query: request.query,
               documents: request.documents.map((document) => document.text),
               ...(request.topK === undefined ? {} : { top_n: request.topK }),
             },
-            this.env,
             {
               maxAttempts: 1,
               responseType: "json",

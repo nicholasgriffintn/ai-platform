@@ -4,14 +4,11 @@ import {
 } from "@ngriffin_uk/polychat-ai-models";
 import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-import { compactStringRecord } from "@ngriffin_uk/polychat-utility-server/objects";
-import { appendUrlPath } from "@ngriffin_uk/polychat-utility-server/urls";
 
 import {
   createAsyncInvocationMetadata,
   type AsyncInvocationMetadata,
 } from "../../../async-invocation.js";
-import { resolveAiGatewayId } from "../../../gateway.js";
 import type { ProviderStorage } from "../../../host.js";
 import {
   extractTextFromMessageContent,
@@ -54,15 +51,11 @@ export class OpenAIProvider extends BaseProvider {
   name = "openai";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://api.openai.com/v1";
   adapter = openAIAdapter;
 
   protected getProviderKeyName(): string {
     return "OPENAI_API_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   private isImageGeneration(params: ChatCompletionParameters): boolean {
@@ -273,25 +266,14 @@ export class OpenAIProvider extends BaseProvider {
   ): Promise<Record<string, any>> {
     const endpoint = `responses/${encodeURIComponent(responseId)}`;
     const apiKey = await this.getApiKey(params, userId);
-    const headers = this.buildAiGatewayHeaders(params, apiKey);
-    const response = params.env?.AI
-      ? await fetch(
-          appendUrlPath(
-            await params.env.AI.gateway(resolveAiGatewayId()).getUrl(this.name),
-            endpoint,
-          ),
-          {
-            method: "GET",
-            headers,
-          },
-        )
-      : await fetch(`https://api.openai.com/v1/${endpoint}`, {
-          method: "GET",
-          headers: compactStringRecord({
-            Authorization: headers.Authorization,
-            "Content-Type": headers["Content-Type"],
-          }),
-        });
+    const target = await this.resolveRequestTarget(params, endpoint, {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    });
+    const response = await fetch(target.url, {
+      method: "GET",
+      headers: target.headers,
+    });
 
     if (!response.ok) {
       throw new AssistantError(

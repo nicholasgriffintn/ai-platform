@@ -9,14 +9,10 @@ export class CertesiaProvider extends BaseProvider {
   name = "cartesia";
   supportsStreaming = false;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://api.cartesia.ai";
 
   protected getProviderKeyName(): string {
     return "CARTESIA_API_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   protected async getEndpoint(): Promise<string> {
@@ -38,10 +34,11 @@ export class CertesiaProvider extends BaseProvider {
   }
 
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const endpoint = await this.getEndpoint();
     const headers = await this.getHeaders(params);
+    const target = await this.resolveRequestTarget(params, endpoint, headers);
 
     const body = {
       transcript: params.message,
@@ -62,17 +59,9 @@ export class CertesiaProvider extends BaseProvider {
       provider: this.name,
       model: this.requireModel(params),
       operation: async () => {
-        const data = await fetchAIResponse(
-          this.isOpenAiCompatible,
-          this.name,
-          endpoint,
-          headers,
-          body,
-          params.env,
-          {
-            responseType: "raw",
-          },
-        );
+        const data = await fetchAIResponse(this.name, target, body, {
+          responseType: "raw",
+        });
 
         return data;
       },

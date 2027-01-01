@@ -39,19 +39,12 @@ export class CompatibleChatProvider extends BaseProvider {
     const { endpoint, textSystemPrompt } = definition;
 
     this.isOpenAiCompatible = "gateway" in endpoint && endpoint.gateway === "compat";
+    this.directBaseUrl = definition.directBaseUrl;
     this.adapter = textSystemPrompt ? textSystemCompatibleAdapter : compatibleAdapter;
   }
 
   protected getProviderKeyName(): string {
     return this.definition.apiKey;
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-
-    if ("gateway" in this.definition.endpoint) {
-      this.validateAiGatewayToken(params);
-    }
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {

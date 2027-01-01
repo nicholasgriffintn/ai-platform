@@ -1,3 +1,4 @@
+import type { Ai } from "@cloudflare/workers-types";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import type { ModelConfigItem } from "@ngriffin_uk/polychat-schemas";
 import { isRecord } from "@ngriffin_uk/polychat-utility-core";
@@ -9,13 +10,10 @@ import {
 import {
   buildMultipartInput,
   type MultipartInputFile,
+  type MultipartInputPayload,
 } from "@ngriffin_uk/polychat-utility-server/multipart-input";
 
-import {
-  resolveAiGatewayId,
-  getAiGatewayMetadataHeaders,
-  shouldSkipAiGatewayCache,
-} from "../../../gateway.js";
+import { hasHostUserProviderApiKey } from "../../../credentials.js";
 import { persistGeneratedOutput } from "../../../generated-media.js";
 import type { ProviderStorage } from "../../../host.js";
 import { buildInputSchemaInput } from "../../../input-schema.js";
@@ -109,6 +107,39 @@ function decodeBase64ImageData(base64Data: string) {
 
 type GeneratedOutput = ReadableStream | string | ArrayBuffer | Uint8Array;
 
+const WORKERS_AI_REST_BASE_URL = "https://api.cloudflare.com/client/v4/accounts";
+
+type WorkersAiAccess =
+  | { kind: "rest"; accountId: string; apiKey: string }
+  | { kind: "binding"; ai: Ai };
+
+interface WorkersAiRestEnvelope {
+  success?: boolean;
+  result?: unknown;
+  errors?: Array<{ message?: string }>;
+}
+
+function bytesToBase64(bytes: number[]): string {
+  let binary = "";
+
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.slice(index, index + 0x8000));
+  }
+
+  return btoa(binary);
+}
+
+function withRestImageInputs(body: Record<string, any>): Record<string, any> {
+  if (!Array.isArray(body.image)) {
+    return body;
+  }
+
+  return {
+    ...body,
+    image: `data:image/png;base64,${bytesToBase64(body.image)}`,
+  };
+}
+
 function isGeneratedOutput(value: unknown): value is GeneratedOutput {
   return (
     typeof value === "string" ||
@@ -157,7 +188,7 @@ export class WorkersProvider extends BaseProvider {
   adapter = workersAdapter;
 
   protected getProviderKeyName(): string {
-    return "";
+    return "CLOUDFLARE_API_KEY";
   }
 
   protected async getEndpoint(): Promise<string> {
@@ -359,6 +390,53 @@ export class WorkersProvider extends BaseProvider {
     };
   }
 
+  private async resolveAccess(params: ChatCompletionParameters): Promise<WorkersAiAccess> {
+    const { env } = params;
+    const userConfigured = await hasHostUserProviderApiKey(this.runtime.host, {
+      env,
+      user: params.context?.user,
+      providerName: this.name,
+    });
+
+    if (userConfigured || params.credentialAuthority === "byok") {
+      const { configuration } = await this.resolveStoredCredential(params);
+      const apiKey = await this.getConfiguredApiKey(params);
+      const accountId = configuration?.CLOUDFLARE_ACCOUNT_ID;
+
+      if (!accountId) {
+        throw new AssistantError(
+          "Missing CLOUDFLARE_ACCOUNT_ID in your Workers AI configuration. Reconfigure Workers AI in your profile with your account ID and API token.",
+          ErrorType.CONFIGURATION_ERROR,
+        );
+      }
+
+      return { kind: "rest", accountId, apiKey };
+    }
+
+    const accountId = env.CLOUDFLARE_ACCOUNT_ID;
+    const apiKey = env.CLOUDFLARE_API_KEY;
+
+    if (accountId && apiKey) {
+      return { kind: "rest", accountId, apiKey };
+    }
+
+    if (env.AI) {
+      return { kind: "binding", ai: env.AI };
+    }
+
+    if (accountId || apiKey) {
+      throw new AssistantError(
+        "Platform Workers AI credentials require both CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_KEY.",
+        ErrorType.CONFIGURATION_ERROR,
+      );
+    }
+
+    throw new AssistantError(
+      "Workers AI is not configured. Configure Workers AI in your profile, or ask the platform operator to configure the AI binding or platform credentials.",
+      ErrorType.CONFIGURATION_ERROR,
+    );
+  }
+
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     const { model, env } = params;
 
@@ -368,30 +446,16 @@ export class WorkersProvider extends BaseProvider {
 
     const storageService = this.runtime.host.storage.forEnv(env) ?? undefined;
     const body = await this.mapParameters(params, storageService, env.API_BASE_URL);
-    const ai = env.AI;
-
-    if (!ai) {
-      throw new AssistantError("Missing AI binding", ErrorType.CONFIGURATION_ERROR);
-    }
+    const access = await this.resolveAccess(params);
 
     return trackProviderMetrics(this.runtime.host, {
       provider: "workers-ai",
       model,
       operation: async () => {
-        const modelResponse = await ai.run(
-          model,
-          body,
-          "multipart" in body
-            ? {}
-            : {
-                gateway: {
-                  id: resolveAiGatewayId(),
-                  skipCache: shouldSkipAiGatewayCache(params),
-                  cacheTtl: 7200,
-                  metadata: getAiGatewayMetadataHeaders(params),
-                },
-              },
-        );
+        const modelResponse =
+          access.kind === "binding"
+            ? await access.ai.run(model, body)
+            : await this.runModel(model, body, access);
 
         const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
           model,
@@ -555,5 +619,65 @@ export class WorkersProvider extends BaseProvider {
       completion_id: params.completion_id,
       request: params,
     });
+  }
+
+  private async runModel(
+    model: string,
+    body: Record<string, any>,
+    credentials: { accountId: string; apiKey: string },
+  ): Promise<any> {
+    const multipart = (body as Partial<MultipartInputPayload>).multipart;
+    const streamed = !multipart && body.stream === true;
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${credentials.apiKey}`,
+    };
+
+    let requestBody: ArrayBuffer | string;
+
+    if (multipart) {
+      headers["Content-Type"] = multipart.contentType;
+      requestBody = await new Response(multipart.body).arrayBuffer();
+    } else {
+      headers["Content-Type"] = "application/json";
+      requestBody = JSON.stringify(withRestImageInputs(body));
+    }
+
+    const response = await fetch(
+      `${WORKERS_AI_REST_BASE_URL}/${credentials.accountId}/ai/run/${model}`,
+      {
+        method: "POST",
+        headers,
+        body: requestBody,
+      },
+    );
+
+    if (streamed) {
+      if (!response.ok || !response.body) {
+        throw new AssistantError(
+          `Workers AI streaming request failed: ${response.statusText}`,
+          ErrorType.PROVIDER_ERROR,
+          response.status,
+        );
+      }
+
+      return response.body;
+    }
+
+    const envelope = await response.json<WorkersAiRestEnvelope>();
+
+    if (!response.ok || !envelope.success) {
+      const detail = envelope.errors
+        ?.map((error) => error.message)
+        .filter(Boolean)
+        .join("; ");
+
+      throw new AssistantError(
+        `Workers AI request failed: ${detail || response.statusText}`,
+        ErrorType.PROVIDER_ERROR,
+        response.status,
+      );
+    }
+
+    return envelope.result;
   }
 }

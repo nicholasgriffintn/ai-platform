@@ -8,11 +8,6 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import { omitKeys } from "@ngriffin_uk/polychat-utility-server/objects";
 import { mergeToolDefinitionsByName } from "@ngriffin_uk/polychat-utility-server/tool-names";
 
-import {
-  resolveAiGatewayId,
-  getAiGatewayMetadataHeaders,
-  getAiGatewayCacheHeaders,
-} from "../../../gateway.js";
 import type { ProviderStorage } from "../../../host.js";
 import { trackProviderMetrics } from "../../../metrics.js";
 import {
@@ -80,15 +75,11 @@ export class AnthropicProvider extends BaseProvider {
   name = "anthropic";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://api.anthropic.com";
   adapter = anthropicAdapter;
 
   protected getProviderKeyName(): string {
     return "ANTHROPIC_API_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   protected async getEndpoint(): Promise<string> {
@@ -201,7 +192,7 @@ export class AnthropicProvider extends BaseProvider {
     params: ChatCompletionParameters,
     userId?: number,
   ): Promise<{ inputTokens: number }> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
       params.model || "",
@@ -228,19 +219,15 @@ export class AnthropicProvider extends BaseProvider {
       operation: async () => {
         const apiKey = await this.getApiKey(params, userId);
         const headers = {
-          "cf-aig-authorization": params.env.AI_GATEWAY_TOKEN || "",
           "x-api-key": apiKey,
           "anthropic-version": "2023-06-01",
           "Content-Type": "application/json",
-          "cf-aig-metadata": JSON.stringify(getAiGatewayMetadataHeaders(params)),
-          ...getAiGatewayCacheHeaders(params),
         };
+        const target = await this.resolveRequestTarget(params, "v1/messages/count_tokens", headers);
 
-        const endpoint = `https://gateway.ai.cloudflare.com/v1/${params.env.ACCOUNT_ID}/${resolveAiGatewayId()}/anthropic/v1/messages/count_tokens`;
-
-        const response = await fetch(endpoint, {
+        const response = await fetch(target.url, {
           method: "POST",
-          headers,
+          headers: target.headers,
           body: JSON.stringify(body),
         });
 

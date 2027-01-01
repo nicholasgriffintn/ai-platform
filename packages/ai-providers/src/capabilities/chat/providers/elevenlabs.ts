@@ -9,14 +9,10 @@ export class ElevenLabsProvider extends BaseProvider {
   name = "elevenlabs";
   supportsStreaming = false;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://api.elevenlabs.io";
 
   protected getProviderKeyName(): string {
     return "ELEVENLABS_API_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   protected async getEndpoint(params?: ChatCompletionParameters): Promise<string> {
@@ -39,10 +35,11 @@ export class ElevenLabsProvider extends BaseProvider {
   }
 
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const endpoint = await this.getEndpoint(params);
     const headers = await this.getHeaders(params);
+    const target = await this.resolveRequestTarget(params, endpoint, headers);
 
     const body = {
       text: params.message,
@@ -54,17 +51,9 @@ export class ElevenLabsProvider extends BaseProvider {
       provider: this.name,
       model: this.requireModel(params),
       operation: async () => {
-        const data = await fetchAIResponse(
-          this.isOpenAiCompatible,
-          this.name,
-          endpoint,
-          headers,
-          body,
-          params.env,
-          {
-            responseType: "raw",
-          },
-        );
+        const data = await fetchAIResponse(this.name, target, body, {
+          responseType: "raw",
+        });
 
         return data;
       },

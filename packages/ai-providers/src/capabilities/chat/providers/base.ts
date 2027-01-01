@@ -15,13 +15,13 @@ import {
   getToolsForProvider,
 } from "../../../parameters.js";
 import type { ProviderRuntime } from "../../../runtime.js";
+import { resolveTransport, type RequestTarget } from "../../../transport.js";
 import type {
   ChatCompletionParameters,
   ProviderAsyncInvocationResult,
   ProviderResponse,
 } from "../../../types/index.js";
 import {
-  validateAiGatewayToken,
   buildAiGatewayHeaders,
   buildMetricsSettings,
   parseStoredProviderConfiguration,
@@ -48,6 +48,7 @@ export abstract class BaseProvider implements AIProvider {
   abstract name: string;
   abstract supportsStreaming: boolean;
   abstract isOpenAiCompatible: boolean;
+  protected directBaseUrl?: string;
   adapter?: ChatAdapter;
 
   protected supportsStreamUsageOption = true;
@@ -167,10 +168,6 @@ export abstract class BaseProvider implements AIProvider {
     return params.model;
   }
 
-  protected validateAiGatewayToken(params: ChatCompletionParameters): void {
-    validateAiGatewayToken(params);
-  }
-
   protected buildAiGatewayHeaders(
     params: ChatCompletionParameters,
     apiKey: string,
@@ -272,6 +269,23 @@ export abstract class BaseProvider implements AIProvider {
     });
   }
 
+  protected async resolveRequestTarget(
+    params: ChatCompletionParameters,
+    endpoint: string,
+    headers: Record<string, string>,
+  ): Promise<RequestTarget> {
+    return resolveTransport({
+      provider: this.name,
+      endpoint,
+      headers,
+      env: params.env,
+      isOpenAiCompatible: this.isOpenAiCompatible,
+      directBaseUrl: this.directBaseUrl,
+      userId: params.context?.user?.id,
+      keyStore: this.runtime.host.keyStore(params.env),
+    });
+  }
+
   private async performRequest(
     params: ChatCompletionParameters,
     modelConfig: ModelConfigItem,
@@ -282,16 +296,9 @@ export abstract class BaseProvider implements AIProvider {
     const assetsUrl = params.env.API_BASE_URL || "";
     const body = await this.getParameterMapping(params, storageService, assetsUrl);
     const endpoint = await this.getEndpoint(params);
+    const target = await this.resolveRequestTarget(params, endpoint, headers);
     const options = this.getFetchOptions(params, modelConfig);
-    const data = await fetchAIResponse(
-      this.isOpenAiCompatible,
-      this.name,
-      endpoint,
-      headers,
-      body,
-      params.env,
-      options,
-    );
+    const data = await fetchAIResponse(this.name, target, body, options);
 
     if (detectStreaming(body, endpoint)) {
       return data;

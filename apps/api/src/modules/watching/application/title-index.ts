@@ -6,7 +6,7 @@ import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { buildEmbeddingText } from "~/modules/watching/domain/title-index";
 import { parseTitleId, type TitleRef } from "~/modules/watching/domain/titles";
-import type { IEnv } from "~/types";
+import { requireAiBinding, type IEnv } from "~/types";
 
 export const EMBEDDING_MODEL = "@cf/baai/bge-m3";
 
@@ -19,7 +19,7 @@ const FETCH_CONCURRENCY = 6;
 type TmdbTitle = Awaited<ReturnType<typeof fetchTmdbTitle>>;
 
 async function embedTexts(env: IEnv, texts: string[]): Promise<number[][]> {
-  const result = await env.AI.run(EMBEDDING_MODEL, { text: texts });
+  const result = await requireAiBinding(env).run(EMBEDDING_MODEL, { text: texts });
 
   return "data" in result && result.data ? result.data : [];
 }

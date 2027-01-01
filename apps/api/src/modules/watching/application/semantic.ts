@@ -21,6 +21,7 @@ import {
   type TitleRef,
   type TitleSummary,
 } from "~/modules/watching/domain/titles";
+import { requireAiBinding } from "~/types";
 
 import { requireTmdbToken, SCORED_TITLE_LIMIT, withScores } from "./catalogue";
 import { readShelfContent } from "./shelf-store";
@@ -49,7 +50,7 @@ function requireVectors(context: ServiceContext) {
 }
 
 async function embedQuery(context: ServiceContext, text: string): Promise<number[]> {
-  const result = await context.env.AI.run(EMBEDDING_MODEL, { text: [text] });
+  const result = await requireAiBinding(context.env).run(EMBEDDING_MODEL, { text: [text] });
   const vector = "data" in result ? result.data?.[0] : undefined;
 
   if (!vector) {

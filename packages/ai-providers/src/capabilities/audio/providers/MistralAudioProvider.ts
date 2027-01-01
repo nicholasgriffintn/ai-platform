@@ -5,6 +5,7 @@ import z from "zod/v4";
 
 import { resolveHostProviderApiKey } from "../../../credentials.js";
 import { fetchAIResponse } from "../../../fetch.js";
+import { resolveTransport } from "../../../transport.js";
 import { formatProviderError } from "../../../utils/errors.js";
 import { BaseAudioProvider } from "../base.js";
 import {
@@ -22,9 +23,9 @@ import type {
 
 const logger = getLogger({ prefix: "lib/audio/mistral" });
 
+const MISTRAL_API_BASE_URL = "https://api.mistral.ai";
 const MISTRAL_TTS_MODEL = "voxtral-mini-tts-3-0";
 const DEFAULT_VOICE_ID = "voice_1787";
-const MISTRAL_API_BASE_URL = "https://api.mistral.ai";
 const MISTRAL_PRESET_VOICE_PATTERN = /^(?:voice_\d+|[a-z]{2}_[a-z]+_[a-z]+)$/;
 
 const mistralVoiceResponseSchema = z.object({ id: z.string().min(1) });
@@ -158,24 +159,28 @@ export class MistralAudioProvider extends BaseAudioProvider implements AudioProv
       ? { ref_audio: request.refAudio }
       : { voice_id: request.voice ?? DEFAULT_VOICE_ID };
 
-    return fetchAIResponse<MistralSpeechResponse>(
-      false,
-      this.name,
-      "v1/audio/speech",
-      {
+    const target = await resolveTransport({
+      provider: this.name,
+      endpoint: "v1/audio/speech",
+      headers: {
         "cf-aig-authorization": request.env.AI_GATEWAY_TOKEN || "",
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      {
-        model: request.model ?? MISTRAL_TTS_MODEL,
-        input: request.input,
-        response_format: responseFormat,
-        expressiveness: request.expressiveness,
-        ...voiceInput,
-      },
-      request.env,
-    );
+      env: request.env,
+      isOpenAiCompatible: false,
+      directBaseUrl: MISTRAL_API_BASE_URL,
+      userId: request.user?.id,
+      keyStore: this.runtime.host.keyStore(request.env),
+    });
+
+    return fetchAIResponse<MistralSpeechResponse>(this.name, target, {
+      model: request.model ?? MISTRAL_TTS_MODEL,
+      input: request.input,
+      response_format: responseFormat,
+      expressiveness: request.expressiveness,
+      ...voiceInput,
+    });
   }
 
   private buildMetadata(

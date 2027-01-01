@@ -221,13 +221,13 @@ export const startResponse = async (req: {
         passed: false,
         error: result.error,
       },
-      log_id: env.AI.aiGatewayLogId,
+      log_id: env.AI?.aiGatewayLogId,
       finish_reason: "content_filter",
     });
 
     return {
-      id: env.AI.aiGatewayLogId || completionIdWithFallback,
-      log_id: env.AI.aiGatewayLogId ?? "",
+      id: env.AI?.aiGatewayLogId || completionIdWithFallback,
+      log_id: env.AI?.aiGatewayLogId ?? "",
       object: "chat.completion",
       created: Date.now(),
       model: result.selectedModel,
@@ -256,7 +256,7 @@ export const startResponse = async (req: {
   if ("duplicateRun" in result) {
     return {
       id: completionIdWithFallback,
-      log_id: env.AI.aiGatewayLogId ?? "",
+      log_id: env.AI?.aiGatewayLogId ?? "",
       object: "chat.completion",
       created: Date.now(),
       model: result.selectedModel,
@@ -284,7 +284,7 @@ export const startResponse = async (req: {
     tool_calls: result.response.tool_calls || [],
     data: result.response.data || null,
     usage: result.response.usage || result.response.usageMetadata,
-    log_id: env.AI.aiGatewayLogId,
+    log_id: env.AI?.aiGatewayLogId,
     model: result.selectedModel || (result.selectedModels ? result.selectedModels.join(", ") : ""),
     selected_models: result.selectedModels,
     finish_reason: result.response.tool_calls?.length ? "tool_calls" : "stop",
@@ -302,8 +302,8 @@ export const startResponse = async (req: {
   });
 
   return {
-    id: env.AI.aiGatewayLogId || completionIdWithFallback,
-    log_id: env.AI.aiGatewayLogId ?? "",
+    id: env.AI?.aiGatewayLogId || completionIdWithFallback,
+    log_id: env.AI?.aiGatewayLogId ?? "",
     object: "chat.completion",
     created: Date.now(),
     model: assistantMessage.model,
@@ -332,7 +332,7 @@ export const startResponse = async (req: {
           index: index + 1,
           message: {
             id: toolResponse.id,
-            log_id: env.AI.aiGatewayLogId ?? undefined,
+            log_id: env.AI?.aiGatewayLogId ?? undefined,
             role: toolResponse.role,
             name: toolResponse.name,
             content: Array.isArray(toolResponse.content)

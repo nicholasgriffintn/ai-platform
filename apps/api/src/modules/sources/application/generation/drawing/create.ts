@@ -12,6 +12,7 @@ import { storeKnowledgeFile } from "~/modules/knowledge/application/intake/file"
 import { requireSystemModel } from "~/modules/models/application/resolve";
 import { getSource } from "~/modules/sources/application/sources";
 import { requireProjectAccess } from "~/modules/workspaces/application/access";
+import { requireAiBinding } from "~/types";
 
 import { drawingDescriptionPrompt } from "./prompts";
 
@@ -72,7 +73,7 @@ export async function paintDrawing(
       contentType: drawing.type || "image/png",
     },
   ]);
-  const painting = await context.env.AI.run(
+  const painting = await requireAiBinding(context.env).run(
     repaint.model,
     { multipart },
     gatewayOptions(user.email),

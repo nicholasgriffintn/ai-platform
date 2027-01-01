@@ -123,7 +123,7 @@ export const handleToolCalls = async (
 ): Promise<Message[]> => {
   const functionResults: Message[] = [];
   const persistResults = options?.persistResults ?? "batch";
-  const modelResponseLogId = req.env.AI.aiGatewayLogId;
+  const modelResponseLogId = req.env.AI?.aiGatewayLogId;
   const timestamp = Date.now();
 
   const recordToolResult = async (message: Message) => {

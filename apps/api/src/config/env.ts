@@ -11,6 +11,7 @@ import type { TelemetryStream } from "@ngriffin_uk/polychat-ai-telemetry";
 import type { TaskMessage } from "@ngriffin_uk/polychat-ai-workflows";
 import type { FlagshipBinding } from "@ngriffin_uk/polychat-library-flags";
 import type { AgentHarnessRpc, TaskType } from "@ngriffin_uk/polychat-schemas";
+import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
 import type { DurableObjectBinding } from "~/infrastructure/durable-objects/client";
@@ -37,7 +38,7 @@ const url = () => z.union([z.literal(""), z.url("must be a URL")]).optional();
 const passReference = (field = "api_key") => text(`pass://VAULT_SHARE_ID/ITEM_ID/${field}`);
 
 const bindings = {
-  AI: binding<Ai>(),
+  AI: binding<Ai>().optional(),
   DB: binding<D1Database>(),
   CACHE: binding<KVNamespace>(),
   VECTOR_DB: binding<Vectorize>(),
@@ -173,6 +174,7 @@ const modelProviders = {
   CARTESIA_API_KEY: passReference(),
   CEREBRAS_API_KEY: passReference(),
   CHUTES_API_KEY: passReference(),
+  CLOUDFLARE_API_KEY: passReference(),
   CLOUDFLARE_API_TOKEN: passReference(),
   COHERE_API_KEY: passReference(),
   CORTECS_API_KEY: passReference(),
@@ -322,6 +324,18 @@ export const envVariableGroups = {
 };
 
 export type IEnv = z.infer<typeof envSchema>;
+
+export function requireAiBinding(env: IEnv): Ai {
+  if (!env.AI) {
+    throw new AssistantError(
+      "This feature requires the platform AI binding, which is not configured",
+      ErrorType.CONFIGURATION_ERROR,
+      503,
+    );
+  }
+
+  return env.AI;
+}
 
 let validated = false;
 

@@ -34,17 +34,13 @@ export class MistralProvider extends BaseProvider {
   name = "mistral";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://api.mistral.ai";
   adapter = mistralAdapter;
 
   protected supportsStreamUsageOption = false;
 
   protected getProviderKeyName(): string {
     return "MISTRAL_API_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   private async getModelConfig(params: ChatCompletionParameters): Promise<ModelConfigItem> {

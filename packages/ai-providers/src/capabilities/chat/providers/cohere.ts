@@ -7,17 +7,13 @@ export class CohereProvider extends BaseProvider {
   name = "cohere";
   supportsStreaming = true;
   isOpenAiCompatible = false;
+  protected directBaseUrl = "https://api.cohere.com";
   adapter = cohereAdapter;
 
   protected supportsStreamUsageOption = false;
 
   protected getProviderKeyName(): string {
     return "COHERE_API_KEY";
-  }
-
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
   }
 
   protected async getEndpoint(): Promise<string> {

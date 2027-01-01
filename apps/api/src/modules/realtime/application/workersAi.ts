@@ -5,7 +5,7 @@ import type { Context } from "hono";
 
 import { getRealtimeProvider } from "~/infrastructure/providers/capabilities/realtime";
 import { resolveRealtimeMaxSessionSeconds } from "~/modules/realtime/application/sessionLimits";
-import type { IEnv, IUser } from "~/types";
+import { requireAiBinding, type IEnv, type IUser } from "~/types";
 
 import { resolveRealtimeProxyModel } from "./proxyTarget";
 import {
@@ -107,6 +107,7 @@ export async function createWorkersAiRealtimeProxyResponse({
   delay?: RealtimeTranscriptionDelay;
   onSessionEnd?: RealtimeProxySessionEndHandler;
 }): Promise<Response> {
+  const ai = requireAiBinding(env);
   const provider = getRealtimeProvider("workers-ai", { env, user });
   const modelToUse = resolveRealtimeProxyModel(context, provider, model);
 
@@ -119,7 +120,7 @@ export async function createWorkersAiRealtimeProxyResponse({
     providerLabel: provider.descriptor.shortLabel,
     maxSessionDurationMs: resolveRealtimeMaxSessionSeconds(env) * 1000,
     connectUpstream: () =>
-      env.AI.run(WORKERS_AI_FLUX_MODEL, buildWorkersAiFluxInputs(delay), { websocket: true }),
+      ai.run(WORKERS_AI_FLUX_MODEL, buildWorkersAiFluxInputs(delay), { websocket: true }),
     onSessionEnd,
     toUpstreamMessage: toWorkersAiFluxUpstreamMessage,
     toClientMessage: toWorkersAiFluxClientMessage,

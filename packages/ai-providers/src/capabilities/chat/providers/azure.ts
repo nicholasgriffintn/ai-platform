@@ -20,11 +20,6 @@ export class AzureOpenAIProvider extends BaseProvider {
     return "AZURE_API_KEY";
   }
 
-  protected validateParams(params: ChatCompletionParameters): void {
-    void super.validateParams(params);
-    this.validateAiGatewayToken(params);
-  }
-
   protected parseAzureCredentials(apiKey: string): {
     resourceName: string;
     apiVersion: string;
@@ -137,7 +132,7 @@ export class AzureOpenAIProvider extends BaseProvider {
   }
 
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    this.validateParams(params);
+    await this.validateParams(params);
 
     const model = params.model;
 
@@ -156,6 +151,7 @@ export class AzureOpenAIProvider extends BaseProvider {
       ? "chat/completions"
       : this.getAzureEndpoint(params, resourceName, apiVersion);
     const headers = await this.getHeaders(params);
+    const target = await this.resolveRequestTarget(params, endpoint, headers);
 
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
       model,
@@ -177,17 +173,9 @@ export class AzureOpenAIProvider extends BaseProvider {
       model,
       operation: async () => {
         const body = await this.getAzureParameterMapping(params, storageService, assetsUrl);
-        const data = await fetchAIResponse(
-          isOpenAiCompatible,
-          this.name,
-          endpoint,
-          headers,
-          body,
-          params.env,
-          {
-            requestTimeout: timeout,
-          },
-        );
+        const data = await fetchAIResponse(this.name, target, body, {
+          requestTimeout: timeout,
+        });
 
         const isStreaming = detectStreaming(body, endpoint);
 

@@ -4,6 +4,7 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import { appendUrlPath } from "@ngriffin_uk/polychat-utility-server/urls";
 
 import { fetchAIResponse } from "../../../fetch.js";
+import { directTarget } from "../../../transport.js";
 import type {
   GuardrailContent,
   GuardrailInput,
@@ -210,10 +211,11 @@ export class ShieldstralGuardProvider implements GuardrailsProvider {
 
     try {
       const response = await fetchAIResponse<ShieldstralResponse>(
-        true,
         "shieldstral",
-        appendUrlPath(baseUrl, "v1/chat/completions"),
-        { "Content-Type": "application/json", ...headers },
+        directTarget(appendUrlPath(baseUrl, "v1/chat/completions"), {
+          "Content-Type": "application/json",
+          ...headers,
+        }),
         {
           model,
           messages: [
@@ -226,7 +228,6 @@ export class ShieldstralGuardProvider implements GuardrailsProvider {
           top_logprobs: 20,
           stream: false,
         },
-        undefined,
         {
           retryDelay: 500,
           maxAttempts: 2,

@@ -69,8 +69,8 @@ export const PROVIDER_PLATFORM_ENV_KEYS: Record<string, PlatformEnvKeyGroups> = 
   typesafe: single("TYPESAFE_API_KEY"),
   "typesafe-ai": single("TYPESAFE_API_KEY"),
   jev: single("TYPESAFE_API_KEY"),
-  workers: EMPTY_GROUPS,
-  "workers-ai": EMPTY_GROUPS,
+  workers: [["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_KEY"]],
+  "workers-ai": [["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_KEY"]],
   "cloudflare-ai-gateway": [
     ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_GATEWAY_ID"],
   ],
@@ -85,7 +85,19 @@ export function getProviderPlatformEnvKeys(providerId: string): PlatformEnvKeyGr
   return PROVIDER_PLATFORM_ENV_KEYS[providerId];
 }
 
+const PROVIDER_PLATFORM_BINDINGS: Record<string, string[]> = {
+  workers: ["AI"],
+  "workers-ai": ["AI"],
+  "cloudflare-ai-gateway": ["AI"],
+};
+
 export function isProviderPlatformEnabled(providerId: string, env: PlatformEnv): boolean {
+  const bindings = PROVIDER_PLATFORM_BINDINGS[providerId];
+
+  if (bindings?.some((key) => Boolean(env[key]))) {
+    return true;
+  }
+
   const groups = PROVIDER_PLATFORM_ENV_KEYS[providerId];
 
   if (!groups) {

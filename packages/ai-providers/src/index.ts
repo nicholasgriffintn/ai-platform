@@ -94,6 +94,7 @@ export * from "./types/index.js";
 export * from "./async-invocation.js";
 export * from "./fetch.js";
 export * from "./formatter/index.js";
+export * from "./transport.js";
 export {
   DEFAULT_AI_GATEWAY_ID,
   getAiGatewayMetadataHeaders,
