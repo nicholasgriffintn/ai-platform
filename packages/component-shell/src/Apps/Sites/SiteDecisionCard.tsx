@@ -49,10 +49,14 @@ function answerLabel({ answer }: SiteDecisionTraceQuestion) {
     return `Score ${rounded} · ${Math.round(probability * 100)}%`;
   }
 
-  const isTrue = decisionNoulIsTrue(answer);
-  const probability = isTrue ? answer.noul : 1 - answer.noul;
+  if (answer.type === "noul") {
+    const isTrue = decisionNoulIsTrue(answer);
+    const probability = isTrue ? answer.noul : 1 - answer.noul;
 
-  return `${isTrue ? "Yes" : "No"} · ${Math.round(probability * 100)}%`;
+    return `${isTrue ? "Yes" : "No"} · ${Math.round(probability * 100)}%`;
+  }
+
+  return `Box · top ${Math.round(answer.box.top * 100)}% · left ${Math.round(answer.box.left * 100)}%`;
 }
 
 function probabilityRows(question: SiteDecisionTraceQuestion): Array<{
@@ -74,6 +78,10 @@ function probabilityRows(question: SiteDecisionTraceQuestion): Array<{
       { id: "yes", label: "Yes", probability: answer.noul, selected: selected === "yes" },
       { id: "no", label: "No", probability: 1 - answer.noul, selected: selected === "no" },
     ].sort((left, right) => right.probability - left.probability);
+  }
+
+  if (answer.type === "box") {
+    return [];
   }
 
   const selected =

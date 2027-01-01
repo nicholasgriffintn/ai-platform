@@ -1,4 +1,5 @@
 import type {
+  DecisionAssets,
   DecisionMedia,
   DecisionQuestions,
   DecisionResponse,
@@ -11,6 +12,8 @@ export interface DecisionRequest extends DecisionMedia {
   model?: string;
   completion_id?: string;
   conversationId?: string;
+  assets?: DecisionAssets;
+  longContext?: boolean;
 }
 
 export interface DecisionProvider {

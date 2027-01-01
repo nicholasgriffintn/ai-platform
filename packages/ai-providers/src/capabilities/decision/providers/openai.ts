@@ -8,7 +8,11 @@ import { trackProviderMetrics } from "../../../metrics.js";
 import type { ProviderRuntime } from "../../../runtime.js";
 import { directTarget } from "../../../transport.js";
 import type { DecisionProvider, DecisionRequest } from "../../../types/decision.js";
-import { assertTextOnlyDecisionRequest } from "../../../utils/decisions.js";
+import {
+  assertNoBoxQuestions,
+  assertNoLongContext,
+  assertTextOnlyDecisionRequest,
+} from "../../../utils/decisions.js";
 import {
   buildOpenAIDecisionRequest,
   normaliseOpenAIDecisionResponse,
@@ -30,6 +34,8 @@ export class OpenAIDecisionProvider implements DecisionProvider {
 
   async decide(request: DecisionRequest): Promise<DecisionResponse> {
     assertTextOnlyDecisionRequest(request, "OpenAI");
+    assertNoBoxQuestions(request.questions, "OpenAI");
+    assertNoLongContext(request, "OpenAI");
     const model = requireRequestModel(request.model, "decision");
     const body = buildOpenAIDecisionRequest(request, model);
     const apiKey = await resolveHostProviderApiKey(this.runtime.host, {

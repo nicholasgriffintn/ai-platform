@@ -1,7 +1,8 @@
-import { decisionMediaModalities, decisionRequestSchema } from "@ngriffin_uk/polychat-schemas";
+import { decisionInputModalities, decisionRequestSchema } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { DecisionRequest } from "../types/decision.js";
+import { assertNoBoxQuestions, assertNoLongContext } from "./decisions.js";
 
 interface WorkersDecisionModel {
   model: string;
@@ -38,6 +39,8 @@ export function validateWorkersDecisionRequest(
     images: request.images,
     audio: request.audio,
     videos: request.videos,
+    assets: request.assets,
+    longContext: request.longContext,
   });
   const ids = parsed.success ? Object.keys(parsed.data.questions) : [];
 
@@ -49,7 +52,10 @@ export function validateWorkersDecisionRequest(
     );
   }
 
-  const modalities = decisionMediaModalities(request);
+  assertNoBoxQuestions(request.questions, "Workers AI");
+  assertNoLongContext(request, "Workers AI");
+
+  const modalities = decisionInputModalities(request);
 
   if (modalities.length > 0 && !target.acceptsMedia) {
     throw new AssistantError(

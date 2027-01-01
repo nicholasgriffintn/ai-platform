@@ -41,13 +41,21 @@ function mapQuestion(name: string, question: DecisionQuestion): OpenAIDecisionQu
     };
   }
 
-  return {
-    type: "predicate",
-    name,
-    instructions: question.criteria
-      ? `${instructions}\nTrue: ${formatDecisionEntry(question.criteria.true)}\nFalse: ${formatDecisionEntry(question.criteria.false)}`
-      : instructions,
-  };
+  if (question.type === "noul") {
+    return {
+      type: "predicate",
+      name,
+      instructions: question.criteria
+        ? `${instructions}\nTrue: ${formatDecisionEntry(question.criteria.true)}\nFalse: ${formatDecisionEntry(question.criteria.false)}`
+        : instructions,
+    };
+  }
+
+  throw new AssistantError(
+    "OpenAI decisions do not support box questions",
+    ErrorType.PARAMS_ERROR,
+    400,
+  );
 }
 
 export function buildOpenAIDecisionRequest(request: DecisionRequest, model: string) {

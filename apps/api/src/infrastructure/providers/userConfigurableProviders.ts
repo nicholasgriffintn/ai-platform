@@ -243,8 +243,6 @@ export function getUserConfigurableProviderMetadata(providerId: string): UserCon
       id: providerId,
       name: decisionVendor,
       type: "decision",
-      description:
-        "Jev, a System One decision model. Calibrated yes/no, choice and score answers for guardrails, memory gating and the decide tool.",
     };
   }
 

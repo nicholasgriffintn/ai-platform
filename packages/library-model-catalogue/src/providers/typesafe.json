@@ -13,15 +13,15 @@
   "models": {
     "jev-latest": {
       "name": "Jev",
-      "description": "TypeSafe's System One decision model. Answers choice, score and yes/no questions about a state with calibrated probabilities in around 150ms. Text only.",
+      "description": "TypeSafe's System One decision model. Answers choice, score, yes/no and box questions about a state with calibrated probabilities in around 150ms. Alias tracking the latest stable release.",
       "contextWindow": 65536,
       "maxTokens": 0,
       "modalities": {
-        "input": ["text"],
+        "input": ["text", "image"],
         "output": ["decision"]
       },
       "strengths": ["decision", "analysis"],
-      "releaseDate": "September 10, 2026",
+      "releaseDate": "October 14, 2026",
       "supportsToolCalls": false,
       "supportsAttachments": false,
       "supportsTemperature": false,
@@ -31,13 +31,56 @@
       "matchingModel": "jev-latest",
       "family": "typesafe/jev"
     },
-    "jev-1.13.0": {
-      "name": "Jev 1.13",
-      "description": "Pinned Jev 1.13.0 release of TypeSafe's System One decision model.",
+    "jev-1.16.0": {
+      "name": "Jev 1.16",
+      "description": "Pinned Jev 1.16.0 release of TypeSafe's System One decision model. First LTSafe release with a 24-month support guarantee. Text and PNG/JPEG images, box questions, and opt-in 262k long context. Currently preview.",
       "contextWindow": 65536,
       "maxTokens": 0,
       "modalities": {
-        "input": ["text"],
+        "input": ["text", "image"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis"],
+      "releaseDate": "December 16, 2026",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "hiddenFromDefaultList": true,
+      "status": "beta",
+      "isFree": true,
+      "costPer1kInputTokens": 0.000042,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "jev-1.16.0",
+      "family": "typesafe/jev"
+    },
+    "jev-1.14.0": {
+      "name": "Jev 1.14",
+      "description": "Pinned Jev 1.14.0 release of TypeSafe's System One decision model. Adds box questions, image inputs and opt-in 262k long context over Jev 1.13.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text", "image"],
+        "output": ["decision"]
+      },
+      "strengths": ["decision", "analysis"],
+      "releaseDate": "October 14, 2026",
+      "supportsToolCalls": false,
+      "supportsAttachments": false,
+      "supportsTemperature": false,
+      "hiddenFromDefaultList": true,
+      "isFree": true,
+      "costPer1kInputTokens": 0.000042,
+      "costPer1kOutputTokens": 0,
+      "matchingModel": "jev-1.14.0",
+      "family": "typesafe/jev"
+    },
+    "jev-1.13.0": {
+      "name": "Jev 1.13",
+      "description": "Pinned Jev 1.13.0 release of TypeSafe's System One decision model. Text and PNG/JPEG images; no box questions.",
+      "contextWindow": 65536,
+      "maxTokens": 0,
+      "modalities": {
+        "input": ["text", "image"],
         "output": ["decision"]
       },
       "strengths": ["decision", "analysis"],
@@ -54,15 +97,15 @@
     },
     "jev-preview": {
       "name": "Jev Preview",
-      "description": "Preview of the next Jev release. Should be better in most ways, but may change without notice.",
+      "description": "Preview of the next Jev release (currently Jev 1.16). Should be better in most ways, but may change without notice. Text and PNG/JPEG images, box questions, and opt-in 262k long context.",
       "contextWindow": 65536,
       "maxTokens": 0,
       "modalities": {
-        "input": ["text"],
+        "input": ["text", "image"],
         "output": ["decision"]
       },
       "strengths": ["decision", "analysis"],
-      "releaseDate": "September 10, 2026",
+      "releaseDate": "December 16, 2026",
       "supportsToolCalls": false,
       "supportsAttachments": false,
       "supportsTemperature": false,

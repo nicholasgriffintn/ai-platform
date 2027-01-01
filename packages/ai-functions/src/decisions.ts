@@ -1,6 +1,7 @@
 import type { ProviderRuntime } from "@ngriffin_uk/polychat-ai-providers";
 import type {
   DecisionAnswers,
+  DecisionAssets,
   DecisionMedia,
   DecisionQuestions,
   DecisionResponse,
@@ -8,7 +9,7 @@ import type {
 } from "@ngriffin_uk/polychat-schemas";
 import {
   decisionAnswersMatchQuestions,
-  decisionMediaModalities,
+  decisionInputModalities,
   modelHasInputModalities,
   modelHasOutputModality,
   pickDecisionMedia,
@@ -21,6 +22,8 @@ export interface DecisionScope extends AiRequestScope, DecisionMedia {
   model?: string;
   provider?: string;
   conversationId?: string;
+  assets?: DecisionAssets;
+  longContext?: boolean;
 }
 
 export interface DecideRequest<TQuestions extends DecisionQuestions> extends DecisionScope {
@@ -46,7 +49,7 @@ export function createDecisionFunctions(runtime: ProviderRuntime) {
       return { provider: scope.provider, model: scope.model ?? "" };
     }
 
-    const modalities = decisionMediaModalities(scope);
+    const modalities = decisionInputModalities(scope);
 
     if (scope.model) {
       const config = await runtime.host.models.findModelConfig(
@@ -86,6 +89,8 @@ export function createDecisionFunctions(runtime: ProviderRuntime) {
       state: request.state,
       questions: request.questions,
       ...pickDecisionMedia(request),
+      assets: request.assets,
+      longContext: request.longContext,
       model: target.model || undefined,
       completion_id: request.completion_id,
       conversationId: request.conversationId,

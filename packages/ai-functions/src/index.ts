@@ -98,7 +98,7 @@ export {
   type ExtractionTarget,
 } from "./extractions.js";
 export { createMediaFunctions, type MediaFunctions, type MediaRoutingOptions } from "./media.js";
-export { choice, noul, score } from "./questions.js";
+export { box, choice, noul, score } from "./questions.js";
 export {
   createRerankingFunctions,
   type RerankRequest,

@@ -152,7 +152,7 @@
     },
     {
       "name": "decisions",
-      "description": "# Decisions\n\nFast, typed judgements from a System One model (TypeSafe Jev). Send a state and a map of\nquestions; each answer is a choice with probabilities, a score along your levels, or a yes/no\nprobability. Use confidence to decide when code can act and when to escalate.\n\nAttach `images`, `audio` or `videos` as base64 data URLs and Clef Omni judges them with the\nstate: PNG, JPEG or WebP images, WAV or MP3 audio, and MP4 or WebM video with its soundtrack."
+      "description": "# Decisions\n\nFast, typed judgements from a System One model (TypeSafe Jev). Send a state and a map of\nquestions; each answer is a choice with probabilities, a score along your levels, a yes/no\nprobability, or a bounding box. Use confidence to decide when code can act and when to escalate.\n\nAttach `images`, `audio` or `videos` as base64 data URLs and Clef Omni judges them with the\nstate: PNG, JPEG or WebP images, WAV or MP3 audio, and MP4 or WebM video with its soundtrack.\nTypeSafe Jev judges PNG or JPEG images sent as `assets` references or image data URLs, answers\n`box` questions on Jev 1.14 or later, and accepts `longContext` for up to 262k tokens of context."
     },
     {
       "name": "extractions",
@@ -38533,10 +38533,7 @@
           }
         },
         "required": [
-          "date",
-          "sleepMinutes",
-          "mindfulMinutes",
-          "exerciseMinutes"
+          "date"
         ],
         "additionalProperties": false
       },
@@ -42066,6 +42063,68 @@
         ],
         "additionalProperties": false
       },
+      "DecisionBoxCoordinates": {
+        "type": "object",
+        "properties": {
+          "top": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "bottom": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "left": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "right": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "additionalProperties": false
+      },
+      "DecisionBoxAnswer": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "box"
+          },
+          "box": {
+            "$ref": "#/components/schemas/DecisionBoxCoordinates"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "box",
+          "confidence"
+        ],
+        "additionalProperties": false
+      },
       "DecisionAnswer": {
         "oneOf": [
           {
@@ -42076,6 +42135,9 @@
           },
           {
             "$ref": "#/components/schemas/DecisionNoulAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/DecisionBoxAnswer"
           }
         ]
       },
@@ -42271,6 +42333,23 @@
         ],
         "additionalProperties": false
       },
+      "DecisionBoxQuestion": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "box"
+          },
+          "instructions": {
+            "$ref": "#/components/schemas/DecisionEntry"
+          }
+        },
+        "required": [
+          "type",
+          "instructions"
+        ],
+        "additionalProperties": false
+      },
       "DecisionQuestion": {
         "oneOf": [
           {
@@ -42281,6 +42360,9 @@
           },
           {
             "$ref": "#/components/schemas/DecisionNoulQuestion"
+          },
+          {
+            "$ref": "#/components/schemas/DecisionBoxQuestion"
           }
         ]
       },
@@ -42292,6 +42374,43 @@
         },
         "additionalProperties": {
           "$ref": "#/components/schemas/DecisionQuestion"
+        }
+      },
+      "DecisionImageAsset": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "image"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpg",
+              "jpeg"
+            ]
+          },
+          "data_base64": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5592408
+          }
+        },
+        "required": [
+          "format",
+          "data_base64"
+        ],
+        "additionalProperties": false
+      },
+      "DecisionAssets": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1
+        },
+        "additionalProperties": {
+          "$ref": "#/components/schemas/DecisionImageAsset"
         }
       },
       "DecisionRequest": {
@@ -42310,6 +42429,12 @@
           "provider": {
             "type": "string",
             "minLength": 1
+          },
+          "assets": {
+            "$ref": "#/components/schemas/DecisionAssets"
+          },
+          "longContext": {
+            "type": "boolean"
           },
           "images": {
             "minItems": 1,

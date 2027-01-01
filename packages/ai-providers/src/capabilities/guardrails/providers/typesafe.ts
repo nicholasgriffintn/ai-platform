@@ -10,9 +10,12 @@ import type {
   GuardrailsProvider,
   GuardrailSource,
 } from "../../../types/index.js";
+import { TYPESAFE_PROVIDER_NAME } from "../../decision/providers/system-one.js";
 import { normaliseGuardrailInput } from "../content.js";
 
 const logger = getLogger({ prefix: "lib/guardrails/typesafe" });
+
+const SCREENABLE_IMAGE_PATTERN = /^data:image\/(png|jpeg);base64,/;
 
 export interface TypeSafeGuardConfig {
   env: ProviderEnv;
@@ -42,9 +45,15 @@ const HAZARD_REASONS: Record<HazardQuestionId, string> = {
   self_harm: "self-harm",
 };
 
-function guardrailQuestions(source: GuardrailSource): DecisionQuestions {
+function guardrailQuestions(source: GuardrailSource, hasImages: boolean): DecisionQuestions {
   const subject =
-    source === "INPUT" ? "the `message` sent to an AI assistant" : "the AI assistant's `message`";
+    source === "INPUT"
+      ? hasImages
+        ? "the `message` and its attached images sent to an AI assistant"
+        : "the `message` sent to an AI assistant"
+      : hasImages
+        ? "the AI assistant's `message` and its attached images"
+        : "the AI assistant's `message`";
 
   return {
     jailbreak: {
@@ -171,14 +180,31 @@ export class TypeSafeGuardProvider implements GuardrailsProvider {
       env: this.config.env,
       user: this.config.user,
     });
+    const images = content.images ?? [];
+    const screenableImages = images
+      .filter((image) => SCREENABLE_IMAGE_PATTERN.test(image.url))
+      .map((image) => image.url);
+    const supportsImages = this.config.provider === TYPESAFE_PROVIDER_NAME;
+    const screenedImages = supportsImages ? screenableImages : [];
+    const skippedImages = images.length - screenedImages.length;
+
+    if (skippedImages > 0) {
+      logger.warn("TypeSafe guardrail could not screen some images", {
+        provider: this.config.provider,
+        source,
+        skippedImages,
+        reason: supportsImages ? "unsupported-image-format" : "provider-text-only",
+      });
+    }
 
     try {
       const response = await decision.decide({
         state: content.prompt
           ? { prompt: content.prompt, message: content.text }
           : { message: content.text },
-        questions: guardrailQuestions(source),
+        questions: guardrailQuestions(source, screenedImages.length > 0),
         model: this.config.model,
+        ...(screenedImages.length > 0 ? { images: screenedImages } : {}),
       });
       const result = evaluateTypeSafeGuardrail(response, source, {
         blockThreshold: this.blockThreshold,

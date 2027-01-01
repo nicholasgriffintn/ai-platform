@@ -75,10 +75,19 @@ export const decisionNoulQuestionSchema = z
   .strict();
 export type DecisionNoulQuestion = z.infer<typeof decisionNoulQuestionSchema>;
 
+export const decisionBoxQuestionSchema = z
+  .object({
+    type: z.literal("box"),
+    instructions: decisionEntrySchema,
+  })
+  .strict();
+export type DecisionBoxQuestion = z.infer<typeof decisionBoxQuestionSchema>;
+
 export const decisionQuestionSchema = z.discriminatedUnion("type", [
   decisionChoiceQuestionSchema,
   decisionScoreQuestionSchema,
   decisionNoulQuestionSchema,
+  decisionBoxQuestionSchema,
 ]);
 export type DecisionQuestion = z.infer<typeof decisionQuestionSchema>;
 export type DecisionQuestionType = DecisionQuestion["type"];
@@ -193,12 +202,66 @@ export function decisionMediaModalities(media: DecisionMedia): ModelModality[] {
   );
 }
 
+export const DECISION_ASSET_REFERENCE_MAX_BYTES = 1024;
+export const DECISION_ASSET_REFERENCES_MAX_TOTAL_BYTES = 65_536;
+
+const BASE64_DATA_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+
+function utf8ByteLength(value: string): number {
+  return new TextEncoder().encode(value).length;
+}
+
+export const decisionImageAssetSchema = z
+  .object({
+    type: z.literal("image").optional(),
+    format: z.enum(["png", "jpg", "jpeg"]),
+    data_base64: z
+      .string()
+      .min(1)
+      .max(Math.ceil(DECISION_MEDIA_MAX_BYTES.images / 3) * 4)
+      .refine((value) => BASE64_DATA_PATTERN.test(value), {
+        message: "Expected standard base64 with = padding and no whitespace",
+      }),
+  })
+  .strict();
+export type DecisionImageAsset = z.infer<typeof decisionImageAssetSchema>;
+
+export const decisionAssetsSchema = z
+  .record(
+    z
+      .string()
+      .min(1)
+      .refine((reference) => utf8ByteLength(reference) <= DECISION_ASSET_REFERENCE_MAX_BYTES, {
+        message: "Each asset reference must be at most 1,024 bytes of UTF-8",
+      }),
+    decisionImageAssetSchema,
+  )
+  .refine(
+    (assets) =>
+      Object.keys(assets).reduce((total, reference) => total + utf8ByteLength(reference), 0) <=
+      DECISION_ASSET_REFERENCES_MAX_TOTAL_BYTES,
+    { message: "Asset references together must be at most 65,536 bytes" },
+  );
+export type DecisionAssets = z.infer<typeof decisionAssetsSchema>;
+
+export function decisionAssetModalities(assets: DecisionAssets | undefined): ModelModality[] {
+  return assets && Object.keys(assets).length > 0 ? ["image"] : [];
+}
+
+export function decisionInputModalities(
+  request: DecisionMedia & { assets?: DecisionAssets },
+): ModelModality[] {
+  return [...decisionMediaModalities(request), ...decisionAssetModalities(request.assets)];
+}
+
 export const decisionRequestSchema = z
   .object({
     state: decisionStateSchema,
     questions: decisionQuestionsSchema,
     model: z.string().min(1).optional(),
     provider: z.string().min(1).optional(),
+    assets: decisionAssetsSchema.optional(),
+    longContext: z.boolean().optional(),
     ...decisionMediaSchema.shape,
   })
   .strict()
@@ -237,10 +300,28 @@ export const decisionNoulAnswerSchema = z.object({
 });
 export type DecisionNoulAnswer = z.infer<typeof decisionNoulAnswerSchema>;
 
+export const decisionBoxCoordinatesSchema = z
+  .object({
+    top: probabilitySchema,
+    bottom: probabilitySchema,
+    left: probabilitySchema,
+    right: probabilitySchema,
+  })
+  .strict();
+export type DecisionBoxCoordinates = z.infer<typeof decisionBoxCoordinatesSchema>;
+
+export const decisionBoxAnswerSchema = z.object({
+  type: z.literal("box"),
+  box: decisionBoxCoordinatesSchema,
+  confidence: probabilitySchema.nullable(),
+});
+export type DecisionBoxAnswer = z.infer<typeof decisionBoxAnswerSchema>;
+
 export const decisionAnswerSchema = z.discriminatedUnion("type", [
   decisionChoiceAnswerSchema,
   decisionScoreAnswerSchema,
   decisionNoulAnswerSchema,
+  decisionBoxAnswerSchema,
 ]);
 export type DecisionAnswer = z.infer<typeof decisionAnswerSchema>;
 
@@ -263,7 +344,9 @@ export type DecisionAnswerFor<TQuestion extends DecisionQuestion> = TQuestion ex
   ? DecisionChoiceAnswer
   : TQuestion extends { type: "score" }
     ? DecisionScoreAnswer
-    : DecisionNoulAnswer;
+    : TQuestion extends { type: "noul" }
+      ? DecisionNoulAnswer
+      : DecisionBoxAnswer;
 
 export type DecisionAnswers<TQuestions extends DecisionQuestions> = {
   [TId in keyof TQuestions]: DecisionAnswerFor<TQuestions[TId]>;
@@ -321,6 +404,10 @@ function answerMatchesQuestion(answer: DecisionAnswer, question: DecisionQuestio
 
   if (question.type === "noul") {
     return answer.type === "noul";
+  }
+
+  if (question.type === "box") {
+    return answer.type === "box";
   }
 
   if (question.type === "choice") {

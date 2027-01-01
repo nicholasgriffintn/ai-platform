@@ -1,5 +1,9 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import { pickDecisionMedia, type DecisionResponse } from "@ngriffin_uk/polychat-schemas";
+import {
+  pickDecisionMedia,
+  type DecisionAssets,
+  type DecisionResponse,
+} from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ProviderEnv, ProviderUser } from "../../../env.js";
@@ -16,6 +20,12 @@ import {
 const logger = getLogger({ prefix: "lib/decision/workers" });
 
 export const WORKERS_AI_DECISION_PROVIDER_NAME = "workers-ai";
+
+function decisionAssetsAsDataUrls(assets: DecisionAssets | undefined): string[] {
+  return Object.values(assets ?? {}).map(
+    (asset) => `data:image/${asset.format === "png" ? "png" : "jpeg"};base64,${asset.data_base64}`,
+  );
+}
 
 export class WorkersAiDecisionProvider implements DecisionProvider {
   readonly name = WORKERS_AI_DECISION_PROVIDER_NAME;
@@ -54,6 +64,8 @@ export class WorkersAiDecisionProvider implements DecisionProvider {
       settings: { questionCount: Object.keys(request.questions).length },
       operation: async () => {
         let raw: unknown;
+        const media = pickDecisionMedia(request);
+        const assetImages = decisionAssetsAsDataUrls(request.assets);
 
         try {
           raw = await ai.run(
@@ -62,7 +74,10 @@ export class WorkersAiDecisionProvider implements DecisionProvider {
               model: selector,
               state: request.state,
               questions: request.questions,
-              ...pickDecisionMedia(request),
+              ...media,
+              ...(assetImages.length > 0
+                ? { images: [...(media.images ?? []), ...assetImages] }
+                : {}),
             },
             { gateway: { id: resolveAiGatewayId(), skipCache: true } },
           );

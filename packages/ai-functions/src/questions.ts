@@ -1,4 +1,5 @@
 import type {
+  DecisionBoxQuestion,
   DecisionChoiceQuestion,
   DecisionEntry,
   DecisionNoulQuestion,
@@ -30,4 +31,8 @@ export function noul(
   criteria?: { true: DecisionEntry; false: DecisionEntry },
 ): DecisionNoulQuestion {
   return criteria ? { type: "noul", instructions, criteria } : { type: "noul", instructions };
+}
+
+export function box(instructions: DecisionEntry): DecisionBoxQuestion {
+  return { type: "box", instructions };
 }

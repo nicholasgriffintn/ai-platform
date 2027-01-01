@@ -1,5 +1,5 @@
 import {
-  decisionMediaModalities,
+  decisionInputModalities,
   pickDecisionMedia,
   type DecisionRequest,
   type DecisionResponse,
@@ -42,12 +42,14 @@ export async function decide({
     model: request.model,
     provider: request.provider,
     ...media,
+    assets: request.assets,
+    longContext: request.longContext,
   });
 
   if (!target) {
     throw new AssistantError(
-      decisionMediaModalities(media).length > 0
-        ? "No decision model that judges images, audio or video is available. Configure Workers AI to use Clef Omni."
+      decisionInputModalities(request).length > 0
+        ? "No decision model that judges images, audio or video is available. Configure Workers AI Clef Omni or TypeSafe Jev for images."
         : "No decision model is available for this account. Configure Workers AI or add a TypeSafe or OpenAI API key in settings.",
       ErrorType.CONFIGURATION_ERROR,
     );
@@ -63,5 +65,7 @@ export async function decide({
     state: request.state,
     questions: request.questions,
     ...media,
+    assets: request.assets,
+    longContext: request.longContext,
   });
 }
