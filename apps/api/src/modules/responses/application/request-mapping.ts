@@ -113,8 +113,6 @@ function mapEnvironment(environment: ParsedCreateResponseRequest["environment"])
     case "sandbox": {
       const { type: _type, ...sandbox } = environment;
 
-      void _type;
-
       return { computeSite: "hosted", sandbox: { enabled: true, ...sandbox } };
     }
 

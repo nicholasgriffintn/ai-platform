@@ -642,7 +642,6 @@ export function useStreamingResponse(
               if (observed.success) {
                 const { output: _output, ...latestResponse } = observed.data;
 
-                void _output;
                 observedRunsRef.current[conversationId] = {
                   id: latestResponse.id,
                   attempt: latestResponse.attempt,

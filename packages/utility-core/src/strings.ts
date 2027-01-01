@@ -252,7 +252,7 @@ export function claimUniqueSlug(base: string, taken: Set<string>): string {
 export function trimTrailingCharacters(value: string, characters: string): string {
   let end = value.length;
 
-  while (end > 0 && characters.includes(value[end - 1] as string)) {
+  while (end > 0 && characters.includes(value[end - 1])) {
     end -= 1;
   }
 

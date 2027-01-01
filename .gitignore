@@ -178,7 +178,7 @@ purge-keys.json
 
 *.DS_Store
 apps/app/stats.html
-apps/app/build
+apps/app/.cloudflare
 apps/mobile/**/build
 
 .react-router

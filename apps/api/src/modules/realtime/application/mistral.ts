@@ -1,4 +1,3 @@
-import type { WebSocket as RealtimeUpstreamSocket } from "@cloudflare/workers-types";
 import {
   type RealtimeTranscriptionDelay,
   getMistralTargetStreamingDelayMs,
@@ -29,6 +28,7 @@ import {
   RealtimeProxySessionLimits,
   serializeNormalizedClientRealtimeMessage,
   type RealtimeProxySessionEndHandler,
+  type RealtimeUpstreamSocket,
 } from "./transcriptionProxy";
 
 const MISTRAL_REALTIME_USER_AGENT = "polychat-mistral-realtime-proxy/1.0";

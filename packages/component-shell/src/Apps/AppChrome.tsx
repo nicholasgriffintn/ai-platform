@@ -13,8 +13,6 @@ export function useAppChrome(): AppChrome | null {
   return useContext(AppChromeContext);
 }
 
-export function useOwnAppChrome(ownsChrome: boolean): AppChrome | null {
-  void ownsChrome;
-
+export function useOwnAppChrome(_ownsChrome: boolean): AppChrome | null {
   return useAppChrome();
 }

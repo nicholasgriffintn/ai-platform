@@ -23,11 +23,15 @@ export interface PaginatedResponse<T = unknown> {
 }
 
 export class ResponseFactory {
-  static success<T>(context: Context, data: T, statusCode: ContentfulStatusCode = 200) {
+  static success<T>(context: Context, data: T, statusCode: ContentfulStatusCode = 200): Response {
     return context.json(data, statusCode);
   }
 
-  static error(context: Context, message: string, statusCode: ContentfulStatusCode = 400) {
+  static error(
+    context: Context,
+    message: string,
+    statusCode: ContentfulStatusCode = 400,
+  ): Response {
     return context.json(
       {
         status: "error" as const,
@@ -46,7 +50,7 @@ export class ResponseFactory {
       limit: number;
     },
     statusCode: ContentfulStatusCode = 200,
-  ) {
+  ): Response {
     const totalPages = Math.ceil(pagination.total / pagination.limit);
 
     return context.json(
@@ -64,7 +68,11 @@ export class ResponseFactory {
     );
   }
 
-  static message(context: Context, message: string, statusCode: ContentfulStatusCode = 200) {
+  static message(
+    context: Context,
+    message: string,
+    statusCode: ContentfulStatusCode = 200,
+  ): Response {
     return context.json(
       {
         status: "success" as const,
@@ -74,7 +82,7 @@ export class ResponseFactory {
     );
   }
 
-  static noContent(context: Context) {
+  static noContent(context: Context): Response {
     return context.body(null, 204);
   }
 }

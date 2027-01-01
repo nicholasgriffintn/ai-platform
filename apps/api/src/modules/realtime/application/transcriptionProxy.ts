@@ -1,4 +1,3 @@
-import type { WebSocket as RealtimeUpstreamSocket } from "@cloudflare/workers-types";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { NO_STORE } from "@ngriffin_uk/polychat-schemas";
 import { base64ToBuffer, bufferToBase64 } from "@ngriffin_uk/polychat-utility-server/base64";
@@ -133,6 +132,22 @@ export class RealtimeProxySessionLimits {
   }
 }
 
+export interface RealtimeUpstreamSocket {
+  readonly readyState: number;
+  accept(): void;
+  close(code?: number, reason?: string): void;
+  send(message: string | ArrayBuffer): void;
+  addEventListener(
+    type: "message",
+    listener: (event: { readonly data: string | ArrayBuffer }) => void,
+  ): void;
+  addEventListener(
+    type: "close",
+    listener: (event: { readonly code: number; readonly reason: string }) => void,
+  ): void;
+  addEventListener(type: "error", listener: () => void): void;
+}
+
 export interface RealtimeUpstreamResponse {
   status: number;
   statusText: string;
@@ -176,7 +191,7 @@ export function createRealtimeProxySessionEnd(
 }
 
 export function closeRealtimeSocket(
-  socket: RealtimeUpstreamSocket,
+  socket: Pick<RealtimeUpstreamSocket, "readyState" | "close">,
   code = 1000,
   reason = "",
 ): void {

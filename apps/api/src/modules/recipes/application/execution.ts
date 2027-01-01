@@ -82,7 +82,6 @@ export async function recordRecipeInvocationFailure(params: {
     platform: "api",
     store: true,
     env: params.env,
-    requestCache: params.context.requestCache,
   });
   const existingMessages = await conversationManager
     .get(params.conversationId)

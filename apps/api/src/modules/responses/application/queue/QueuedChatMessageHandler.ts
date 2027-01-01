@@ -56,7 +56,6 @@ export class QueuedChatMessageHandler implements TaskHandler {
       user,
       env,
       store: true,
-      requestCache: context.requestCache,
     }).get(conversationId);
 
     const command = {

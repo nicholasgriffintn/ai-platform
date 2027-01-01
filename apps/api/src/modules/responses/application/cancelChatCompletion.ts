@@ -27,7 +27,6 @@ export async function handleCancelChatCompletion(
   const conversationManager = ConversationManager.getInstance({
     repositories: context.repositories,
     user,
-    requestCache: context.requestCache,
   });
 
   try {

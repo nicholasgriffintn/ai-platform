@@ -253,7 +253,7 @@ export function messagesToItems(messages: readonly ItemMessageLike[]): StoredIte
 }
 
 export function itemToMessage(item: StoredItem): StoredItemMessage {
-  const { metadata, id, status, content, parts, type, ...fields } = item;
+  const { metadata, id, status, content, parts, type } = item;
   const base: StoredItemMessage = {
     ...metadata,
     role: type === "message" ? item.role : type === "tool_output" ? "tool" : type,
@@ -278,8 +278,6 @@ export function itemToMessage(item: StoredItem): StoredItemMessage {
       ...(data !== undefined ? { data } : {}),
     };
   }
-
-  void fields;
 
   return base;
 }

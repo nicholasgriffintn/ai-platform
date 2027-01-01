@@ -181,6 +181,15 @@ const eventCardDraftSchema = z
     kind: z.literal("event"),
     title: text().describe("What is happening: an episode airing, a release, a gig, a meeting."),
     when: text().describe("When, as a readable day and time."),
+    endsOn: z.iso
+      .date()
+      .describe(
+        "The last day it is still worth showing, as YYYY-MM-DD in their timezone: the day it ends, or the release day for a launch. The card disappears after it.",
+      ),
+    endTime: z.iso
+      .time({ precision: -1 })
+      .optional()
+      .describe("When it finishes on that day, as 24-hour HH:MM, only when the time is known."),
     where: text().optional().describe("Where, when it has a place or a service."),
     detail: text().describe("One or two sentences on what to expect."),
     url: externalHttpUrlSchema.optional().describe("A link, only when the context gave one."),
@@ -271,7 +280,7 @@ export const discoverCardSchema = z.discriminatedUnion("kind", [
   }),
   watchCardDraftSchema.extend({ ...cardIdentity, imageUrl: externalHttpUrlSchema.optional() }),
   listenCardDraftSchema.extend({ ...cardIdentity, imageUrl: externalHttpUrlSchema.optional() }),
-  eventCardDraftSchema.extend(cardIdentity),
+  eventCardDraftSchema.extend({ ...cardIdentity, endsOn: z.iso.date().optional() }),
   inboxCardDraftSchema.extend(cardIdentity),
   actionCardDraftSchema.extend(cardIdentity),
   checkInCardDraftSchema.extend(cardIdentity),

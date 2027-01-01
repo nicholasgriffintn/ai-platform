@@ -103,7 +103,6 @@ export class ConversationManager {
   private anonymousUser?: AnonymousUser | null;
   private usageManager: UsageManager;
   private env?: IEnv;
-  private requestCache?: Map<string, unknown>;
   private taskService?: TaskService;
   private repositories: Repositories;
   private pendingTurnReservation?: TurnReservation;
@@ -120,7 +119,6 @@ export class ConversationManager {
     platform?: Platform,
     store?: boolean,
     env?: IEnv,
-    requestCache?: Map<string, unknown>,
     writeFence?: ConversationWriteFence,
     runId?: string,
     durableTurnReservation?: DurableTurnReservation,
@@ -132,7 +130,6 @@ export class ConversationManager {
     this.platform = platform || "api";
     this.store = store ?? true;
     this.env = env;
-    this.requestCache = requestCache;
     this.repositories = repositories;
     this.writeFence = writeFence;
     this.runId = runId;
@@ -152,7 +149,6 @@ export class ConversationManager {
     platform,
     store,
     env,
-    requestCache,
     repositories,
     writeFence,
     runId,
@@ -165,7 +161,6 @@ export class ConversationManager {
     platform?: Platform;
     store?: boolean;
     env?: IEnv;
-    requestCache?: Map<string, unknown>;
     repositories: Repositories;
     writeFence?: ConversationWriteFence;
     runId?: string;
@@ -180,7 +175,6 @@ export class ConversationManager {
       platform,
       store ?? true,
       env,
-      requestCache,
       writeFence,
       runId,
       durableTurnReservation,

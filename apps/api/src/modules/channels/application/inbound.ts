@@ -278,7 +278,6 @@ async function getActiveChannelMessages(params: {
     user: params.user,
     env: params.context.env,
     store: true,
-    requestCache: params.context.requestCache,
   });
 
   let messages: Message[];

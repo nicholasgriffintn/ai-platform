@@ -39,7 +39,6 @@ import type {
   AssistantActionItemKind,
   AssistantActionVerbId,
   ProjectCapabilityKind,
-  ReasoningEffort,
 } from "@ngriffin_uk/polychat-schemas";
 import type {
   ComposerActionCatalogConfig,
@@ -370,7 +369,7 @@ export function useComposerCommandActions({
                 ? undefined
                 : {
                     ...chatSettings.reasoning,
-                    effort: option as ReasoningEffort,
+                    effort: option,
                   },
           }),
       })),

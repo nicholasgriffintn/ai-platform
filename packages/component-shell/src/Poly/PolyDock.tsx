@@ -52,7 +52,7 @@ export function PolyDock() {
     >
       <button
         type="button"
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- window splitter pattern requires focusable separator with arrow-key resizing and valuemin/max/now; native hr is non-interactive and cannot host resize activation
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role, jsx-a11y/no-interactive-element-to-noninteractive-role -- window splitter pattern requires focusable separator with arrow-key resizing and valuemin/max/now; native hr is non-interactive and cannot host resize activation
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize Poly"

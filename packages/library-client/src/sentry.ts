@@ -1,4 +1,6 @@
 import type { ClientAnalyticsApp } from "@ngriffin_uk/polychat-schemas/analytics";
+import { ERROR_REPORTING_DATA_COLLECTION } from "@ngriffin_uk/polychat-utility-core";
+import type { ExhaustiveDataCollection } from "@sentry/browser";
 import * as Sentry from "@sentry/browser";
 
 import { getAnalyticsSessionId } from "./analytics.js";
@@ -13,6 +15,7 @@ export function initSentry({ app, release }: { app: ClientAnalyticsApp; release:
     dsn: SENTRY_DSN,
     environment: BUILD_MODE,
     release,
+    dataCollection: ERROR_REPORTING_DATA_COLLECTION satisfies ExhaustiveDataCollection,
     integrations: [Sentry.browserTracingIntegration()],
     tracesSampleRate: 0.1,
     tracePropagationTargets: [API_BASE_URL],

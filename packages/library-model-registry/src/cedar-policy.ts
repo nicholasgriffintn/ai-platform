@@ -9,6 +9,7 @@ import {
   longAttribute,
   stringAttribute,
   stringSetAttribute,
+  type ActionSchema,
   type CedarContext,
   type PolicyBundle,
 } from "@ngriffin_uk/polychat-library-policy";
@@ -17,7 +18,7 @@ import { assertUnreachable, canonicalJson } from "@ngriffin_uk/polychat-utility-
 
 import type { PolicySubject } from "./policy.js";
 
-export const GOVERNANCE_SCHEMA = actionSchema({
+export const GOVERNANCE_SCHEMA: ActionSchema = actionSchema({
   "governance.match": {
     kind: stringAttribute,
     source: stringAttribute,

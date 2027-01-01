@@ -542,12 +542,13 @@ class ResponseStreamAssemblerState implements ResponseStreamAssembler {
       case "response.retry":
         return [{ type: "state", state: "retry", event: { retry: event.retry } }];
       case "response.activity": {
-        const { type: _type, sequence_number, response_id, conversation_id, ...activity } = event;
-
-        void _type;
-        void sequence_number;
-        void response_id;
-        void conversation_id;
+        const {
+          type: _type,
+          sequence_number: _sequenceNumber,
+          response_id: _responseId,
+          conversation_id: _conversationId,
+          ...activity
+        } = event;
 
         const parsedActivity = responseActivityEventSchema.safeParse(activity);
 
@@ -558,8 +559,6 @@ class ResponseStreamAssemblerState implements ResponseStreamAssembler {
         return [{ type: "state", state: "agent_event", event: { event: event.event } }];
       case "response.state": {
         const { type: _type, state, ...rest } = event;
-
-        void _type;
 
         return [{ type: "state", state, event: rest }];
       }

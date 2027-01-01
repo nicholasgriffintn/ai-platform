@@ -22,7 +22,7 @@ class AnthropicHostedToolBuilder {
   private readonly tools: Record<string, any>[] = [];
 
   constructor(
-    private readonly params: ChatCompletionParameters,
+    params: ChatCompletionParameters,
     private readonly modelConfig: ModelConfigItem,
   ) {
     this.enabledTools = params.enabled_tools || [];

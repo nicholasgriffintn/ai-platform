@@ -42,6 +42,7 @@ export interface DiscoverContextSnapshot {
   memorySummary: string | null;
   feedback: DiscoverFeedbackSummary;
   recentCardTitles: readonly string[];
+  shownSuggestions: readonly string[];
   waitingOnYou: ReadonlyArray<{ title: string; href: string }>;
   resurface: readonly ResurfaceCandidate[];
   health: DiscoverHealthSummary | null;
@@ -248,6 +249,11 @@ export function describeDiscoverContext(snapshot: DiscoverContextSnapshot): stri
         snapshot.resurface.map((item) => `${item.title}: ${item.detail} (${item.href})`),
       ),
       "Nothing to resurface today.",
+    ),
+    markdownSection(
+      "Questions, suggestions and events already shown recently. Never return to the same artist, project, show or subject in an action, check-in or resurface card, even with new numbers or wording, and only repeat an event on its day",
+      markdownBullets(snapshot.shownSuggestions),
+      "Nothing yet.",
     ),
     markdownSection(
       "Already shown in recent editions, so leave these out",

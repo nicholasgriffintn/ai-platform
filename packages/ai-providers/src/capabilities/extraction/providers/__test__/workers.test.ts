@@ -40,6 +40,9 @@ const binding: Ai = {
   gateway: () => {
     throw new Error("Unexpected gateway call");
   },
+  websearch: () => {
+    throw new Error("Unexpected web search call");
+  },
   aiSearch: () => {
     throw new Error("Unexpected search call");
   },

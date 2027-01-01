@@ -353,7 +353,7 @@ const handler = {
   },
 } satisfies ExportedHandler<IEnv>;
 
-export default withSentry<IEnv>(getSentryOptions, handler);
+export default withSentry(getSentryOptions, handler);
 
 const getDurableObjectSentryOptions = (env: IEnv) => getSentryOptions(env);
 

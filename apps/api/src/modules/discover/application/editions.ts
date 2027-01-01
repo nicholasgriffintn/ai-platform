@@ -19,6 +19,7 @@ import {
   discoverEditionGroupId,
   readDiscoverEditionGroupId,
 } from "~/modules/discover/domain/edition";
+import { withoutExpiredDiscoverItems } from "~/modules/discover/domain/expiry";
 import {
   summariseDiscoverFeedPreferences,
   weighDiscoverFeedTopic,
@@ -196,19 +197,23 @@ export async function readDiscover(context: ServiceContext): Promise<DiscoverRes
     listDiscoverAudio(context),
   ]);
   const preferences = summariseDiscoverFeedPreferences(feedback, exposure);
+  const now = new Date();
+  const edition = latest[0]
+    ? { ...latest[0], content: withoutExpiredDiscoverItems(latest[0].content, now) }
+    : null;
 
   return {
     settings,
     follows,
     windDownId,
-    edition: presentEdition(latest[0] ?? null, feedback),
+    edition: presentEdition(edition, feedback),
     editions,
     dayProfile,
     now: await readDiscoverNow(context, {
       live,
       profile: dayProfile,
       sources: settings.sources,
-      now: new Date(),
+      now,
     }),
     feed: presentDiscoverFeed(await withCurrentStories(context, live), {
       allowedProviders: listDiscoverFeedProviders(settings.sources),
@@ -216,7 +221,7 @@ export async function readDiscover(context: ServiceContext): Promise<DiscoverRes
       limit: DISCOVER_FEED_PAGE_SIZE,
       leadWithShelf: true,
       weighTopic: (topic) => weighDiscoverFeedTopic(topic, preferences),
-      now: new Date(),
+      now,
       mutedTopics: [...dayProfile.mutedTopics, ...summariseDiscoverFeedback(feedback).hiddenTopics],
       feedback: collectCardSignals(feedback, discoverLiveId(user.id)),
     }),

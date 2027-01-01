@@ -427,7 +427,6 @@ export class RequestPreparer {
       platform,
       store: scope.options.store,
       env: this.env,
-      requestCache: scope.options.context?.requestCache,
       writeFence,
       runId,
       ...(runId && scope.options.durable_execution?.kind === "project_task"

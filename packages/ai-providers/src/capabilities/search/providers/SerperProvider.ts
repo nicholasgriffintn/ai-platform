@@ -10,11 +10,8 @@ import type {
 
 export class SerperProvider implements SearchProvider {
   private apiKey: string;
-  private env: ProviderEnv;
 
   constructor(env: ProviderEnv) {
-    this.env = env;
-
     if (!env.SERPER_API_KEY) {
       throw new AssistantError("SERPER_API_KEY is not set", ErrorType.CONFIGURATION_ERROR);
     }

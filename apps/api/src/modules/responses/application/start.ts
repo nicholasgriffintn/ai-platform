@@ -110,7 +110,6 @@ export const startResponse = async (req: {
             platform: chatRequest.platform,
             store: true,
             env,
-            requestCache: serviceContext.requestCache,
             writeFence: lease,
           }),
           user,

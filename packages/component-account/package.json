@@ -42,7 +42,7 @@
     "@ngriffin_uk/polychat-schemas": "workspace:^",
     "@ngriffin_uk/polychat-utility-core": "workspace:^",
     "@ngriffin_uk/polychat-utility-react": "workspace:^",
-    "lucide-react": "1.68.0"
+    "lucide-react": "1.96.0"
   },
   "devDependencies": {
     "@ngriffin_uk/polychat-config": "workspace:^",
@@ -56,7 +56,7 @@
     "tailwindcss": "4.3.5",
     "tsup": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.4.4",
+    "vite": "8.4.6",
     "vitest": "catalog:"
   },
   "peerDependencies": {

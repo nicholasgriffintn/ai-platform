@@ -2,15 +2,14 @@ import { fileURLToPath } from "node:url";
 
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { reactRouter } from "@react-router/dev/vite";
-import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
-import { reactCompilerPreset } from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
 import type { Plugin } from "vite";
 import { defaultClientConditions, defaultServerConditions, defineConfig } from "vite";
 
 import { buildVersion } from "./plugins/build-version.ts";
 import { collapseLeadingSlashes } from "./plugins/collapse-leading-slashes.ts";
+import { reactCompiler } from "./plugins/react-compiler.ts";
 import { sitePreviewAssets } from "./plugins/site-preview-assets.ts";
 
 export default defineConfig(({ command }) => ({
@@ -51,9 +50,7 @@ export default defineConfig(({ command }) => ({
     cloudflare({ viteEnvironment: { name: "ssr" } }),
     tailwindcss(),
     reactRouter(),
-    babel({
-      presets: [reactCompilerPreset({ panicThreshold: "none" })],
-    }),
+    reactCompiler(),
     command === "build" &&
       process.env.ANALYSE_BUNDLE === "true" &&
       visualizer({

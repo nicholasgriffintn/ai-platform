@@ -99,8 +99,6 @@ function toEnvironment(
   if (sandbox?.enabled) {
     const { enabled: _enabled, ...rest } = sandbox;
 
-    void _enabled;
-
     return responseEnvironmentSchema.parse({ type: "sandbox", ...rest });
   }
 

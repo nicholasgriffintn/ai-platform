@@ -94,6 +94,7 @@ export const compose_discover_edition: ApiToolDefinition = {
       curate: basis.curate,
       resurfaceHrefs: basis.resurfaceHrefs,
       seenLinks: [...basis.seenLinks, ...browsed.flatMap((document) => document.items)],
+      shownSuggestions: basis.shownSuggestions,
       feed: buildDiscoverFeedGroups({
         research: selectCurrentResearch(documents.research, {
           today: basis.date,

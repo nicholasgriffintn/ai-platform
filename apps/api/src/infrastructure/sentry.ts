@@ -1,7 +1,8 @@
 import type { TelemetryLogRecord } from "@ngriffin_uk/polychat-ai-telemetry";
+import { ERROR_REPORTING_DATA_COLLECTION } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { redactSensitiveUrl } from "@ngriffin_uk/polychat-utility-server/redaction";
-import type { CloudflareOptions } from "@sentry/cloudflare";
+import type { CloudflareOptions, ExhaustiveDataCollection } from "@sentry/cloudflare";
 import * as Sentry from "@sentry/cloudflare";
 
 import type { IEnv } from "~/types";
@@ -14,6 +15,15 @@ const NON_REPORTABLE_AUTH_ERROR_TYPES = new Set<ErrorType>([
   ErrorType.FORBIDDEN,
   ErrorType.UNAUTHORIZED,
 ]);
+
+const SENTRY_INSTRUMENTED_BINDINGS = [
+  "CONVERSATION_COORDINATOR",
+  "MACHINE_RUN_COORDINATOR",
+  "REALTIME_PROXY_COORDINATOR",
+  "SANDBOX_RUN_COORDINATOR",
+  "SITES_RUNTIME",
+  "USER_SYNC_COORDINATOR",
+];
 
 const WARNING_ERROR_TYPES = new Set<ErrorType>([ErrorType.RATE_LIMIT_ERROR]);
 
@@ -28,8 +38,8 @@ export function getSentryOptions(env: Pick<IEnv, "ENV" | "SENTRY_DSN">): Cloudfl
     dsn,
     environment: env.ENV,
     release: `polychat-api@${packageJson.version}`,
+    dataCollection: ERROR_REPORTING_DATA_COLLECTION satisfies ExhaustiveDataCollection,
     sampleRate: 1,
-    enableLogs: false,
     tracesSampler: ({ attributes, inheritOrSampleWith }) =>
       attributes?.["gen_ai.operation.name"] ? 1 : inheritOrSampleWith(0),
     beforeSend(event) {
@@ -47,7 +57,7 @@ export function getSentryOptions(env: Pick<IEnv, "ENV" | "SENTRY_DSN">): Cloudfl
 
       return event;
     },
-    enableRpcTracePropagation: true,
+    rpcTracePropagationBindings: SENTRY_INSTRUMENTED_BINDINGS,
   };
 }
 

@@ -3,7 +3,7 @@
   "name": "polychat-e2e-app",
   "compatibility_date": "2026-08-08",
   "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
-  "main": "../../../build/server/index.js",
+  "main": "../../../.cloudflare/output/v1/workers/default/bundle/index.js",
   "no_bundle": true,
   "rules": [
     {
@@ -12,7 +12,7 @@
     },
   ],
   "assets": {
-    "directory": "../../../build/client",
+    "directory": "../../../.cloudflare/output/v1/workers/default/assets",
     "not_found_handling": "single-page-application",
   },
   "cache": {

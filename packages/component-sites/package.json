@@ -35,7 +35,7 @@
     "@ngriffin_uk/polychat-schemas": "workspace:^",
     "@ngriffin_uk/polychat-utility-core": "workspace:^",
     "clsx": "2.1.1",
-    "lucide-react": "1.68.0",
+    "lucide-react": "1.96.0",
     "tailwind-merge": "3.7.3",
     "zod": "catalog:"
   },
@@ -49,7 +49,7 @@
     "tailwindcss": "4.3.5",
     "tsup": "catalog:",
     "typescript": "catalog:",
-    "vite": "8.4.4"
+    "vite": "8.4.6"
   },
   "peerDependencies": {
     "react": "catalog:react-peer",

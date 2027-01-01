@@ -244,7 +244,7 @@
     "@ngriffin_uk/auth-jwt": "^2.0.0",
     "@ngriffin_uk/polychat-schemas": "workspace:^",
     "@ngriffin_uk/polychat-utility-core": "workspace:^",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "zod": "catalog:"
   },
   "devDependencies": {

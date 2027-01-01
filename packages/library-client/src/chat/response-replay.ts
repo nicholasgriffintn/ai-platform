@@ -125,8 +125,6 @@ export function applyResponseReplay(
   let next: PlatformResponse = response;
   let nextCursor = state.cursor;
 
-  void _cursor;
-
   for (const event of events) {
     if (event.sequence <= nextCursor) {
       continue;
@@ -174,8 +172,6 @@ export function replaceConversationResponseSnapshot(
   const seen = new Set<string>();
   const messages: Message[] = [];
   const { messages: snapshotMessages, cursor: _cursor, ...response } = snapshot;
-
-  void _cursor;
 
   for (const message of snapshotMessages) {
     if (message.id) {

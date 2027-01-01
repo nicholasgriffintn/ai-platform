@@ -39,12 +39,10 @@ export class ExaSearchProvider implements SearchProvider {
           return userApiKey;
         }
       } catch (error) {
-        if (
-          !(
-            error instanceof AssistantError &&
-            (error.type === ErrorType.NOT_FOUND || error.type === ErrorType.PARAMS_ERROR)
-          )
-        ) {
+        if (!(
+          error instanceof AssistantError &&
+          (error.type === ErrorType.NOT_FOUND || error.type === ErrorType.PARAMS_ERROR)
+        )) {
           throw error;
         }
       }

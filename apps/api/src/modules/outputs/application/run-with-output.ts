@@ -60,7 +60,6 @@ export const runFunctionWithOutput = async (
     store: !!user?.id,
     platform: "tool-run",
     env,
-    requestCache: context.requestCache,
     repositories: context.repositories,
   });
 

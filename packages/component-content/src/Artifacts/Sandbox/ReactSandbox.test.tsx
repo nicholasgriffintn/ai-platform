@@ -9,6 +9,7 @@ function renderInRuntime(document: string) {
   globalThis.document.body.innerHTML = '<div id="root"></div>';
   vi.stubGlobal("React", { createElement: (component: unknown) => component });
   vi.stubGlobal("ReactDOM", { createRoot: () => ({ render }) });
+  // oxlint-disable-next-line typescript/no-implied-eval -- the test executes the generated artefact runtime
   new Function(inlineScript)();
 
   return {

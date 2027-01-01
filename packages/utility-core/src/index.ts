@@ -12,6 +12,7 @@ export * from "./crypto.js";
 export * from "./csv.js";
 export * from "./dates.js";
 export * from "./delay.js";
+export * from "./error-reporting.js";
 export * from "./errors.js";
 export * from "./geo.js";
 export * from "./html.js";

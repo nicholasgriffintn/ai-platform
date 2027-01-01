@@ -65,18 +65,17 @@ export function useProjectWorkbenchControls(params: {
   });
   const submitInstruction = (input: Omit<InstructionInput, "idempotencyKey">) =>
     instructionMutation.mutateAsync({ ...input, idempotencyKey: generateId() });
-  const approvals: ProjectWorkbenchApprovalItem[] = params.instructions.flatMap(
-    ({ instruction }) =>
-      instruction.kind === "approval_request" &&
-      (instruction.approvalStatus === "pending" || instruction.approvalStatus === "escalated")
-        ? [
-            {
-              id: instruction.id,
-              command: instruction.command,
-              state: instruction.approvalStatus,
-            },
-          ]
-        : [],
+  const approvals: ProjectWorkbenchApprovalItem[] = params.instructions.flatMap(({ instruction }) =>
+    instruction.kind === "approval_request" &&
+    (instruction.approvalStatus === "pending" || instruction.approvalStatus === "escalated")
+      ? [
+          {
+            id: instruction.id,
+            command: instruction.command,
+            state: instruction.approvalStatus,
+          },
+        ]
+      : [],
   );
 
   return {

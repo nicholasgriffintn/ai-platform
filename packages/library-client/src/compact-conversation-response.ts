@@ -32,8 +32,6 @@ export function parseCompactConversationResponse(
 
   const { items: _items, ...conversation } = value.conversation;
 
-  void _items;
-
   return {
     compacted: value.compacted,
     conversation: {

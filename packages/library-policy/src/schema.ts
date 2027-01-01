@@ -23,7 +23,9 @@ export type ContextFromShape<Shape extends Record<string, ContextAttribute>> = {
         : string[];
 };
 
-export function actionSchema(actions: Record<string, ContextShape>): SchemaJson<string> {
+export type ActionSchema = SchemaJson<string>;
+
+export function actionSchema(actions: Record<string, ContextShape>): ActionSchema {
   return {
     Polychat: {
       entityTypes: {

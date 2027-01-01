@@ -28,6 +28,8 @@ import {
   discoverEditionTimeAt,
   discoverTopicKey,
   listEditionLinks,
+  listEditionSuggestions,
+  type DiscoverSuggestionCard,
 } from "~/modules/discover/domain/edition";
 import {
   summariseDiscoverFeedPreferences,
@@ -61,6 +63,7 @@ import { readDiscoverRoutine } from "./settings";
 import { listRecentWindDowns } from "./wind-down-history";
 
 const RECENT_EDITION_COUNT = 7;
+const SUGGESTION_EDITION_COUNT = 14;
 const CHAT_SCAN_LIMIT = 80;
 const CHAT_TITLE_LIMIT = 40;
 const CHAT_MAX_AGE_DAYS = 30;
@@ -133,6 +136,7 @@ export interface DiscoverEditionBasis {
   resurfaceHrefs: Set<string>;
   edition: DiscoverEditionTime;
   seenLinks: DiscoverLink[];
+  shownSuggestions: DiscoverSuggestionCard[];
   feedPreferences: DiscoverFeedPreferences;
 }
 
@@ -143,12 +147,12 @@ async function loadDiscoverBasis(context: ServiceContext, now: Date) {
   const zoned = describeZonedInstant(now, timezone);
   const [feedback, editions, follows, dayProfile] = await Promise.all([
     listDiscoverFeedback(context, user.id),
-    listRecentDiscoverEditions(context, user.id, RECENT_EDITION_COUNT),
+    listRecentDiscoverEditions(context, user.id, SUGGESTION_EDITION_COUNT),
     listDiscoverFollows(context, user.id),
     readDiscoverDayProfile(context),
   ]);
   const edition = discoverEditionTimeAt(Number.parseInt(zoned.time.slice(0, 2), 10));
-  const recentEditions = editions
+  const earlierEditions = editions
     .filter(
       (recent) =>
         recent.content.date !== zoned.date || (recent.content.edition ?? "morning") !== edition,
@@ -171,7 +175,8 @@ async function loadDiscoverBasis(context: ServiceContext, now: Date) {
       ],
     },
     feedbackEntries: feedback,
-    recentEditions,
+    recentEditions: earlierEditions.slice(0, RECENT_EDITION_COUNT),
+    shownSuggestions: listEditionSuggestions(earlierEditions),
     follows,
     dayProfile,
   };
@@ -215,6 +220,7 @@ export async function readDiscoverEditionBasis(
     resurfaceHrefs: new Set(resurface.map((item) => item.href)),
     edition: basis.edition,
     seenLinks: listEditionLinks(basis.recentEditions),
+    shownSuggestions: basis.shownSuggestions,
     feedPreferences: summariseDiscoverFeedPreferences(basis.feedbackEntries),
   };
 }
@@ -292,6 +298,7 @@ export async function buildDiscoverContextSnapshot(
     recentCardTitles: basis.recentEditions.flatMap((edition) =>
       edition.cards.map(describeDiscoverCard),
     ),
+    shownSuggestions: [...new Set(basis.shownSuggestions.map(describeDiscoverCard))],
     waitingOnYou: agenda.needs_you.slice(0, WAITING_LIMIT).map((item) => ({
       title: item.title,
       href: `/chat/${encodeURIComponent(item.conversation_id)}`,

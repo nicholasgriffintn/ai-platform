@@ -43,24 +43,24 @@
     "typecheck:e2e": "pnpm --filter @assistant/app exec tsc -p ../../tsconfig.playwright.json --noEmit"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.0.0",
-    "@playwright/test": "1.64.1",
-    "@stylistic/eslint-plugin": "^5.10.0",
+    "@changesets/cli": "^3.2.0",
+    "@playwright/test": "1.66.1",
+    "@stylistic/eslint-plugin": "^6.1.1",
     "@types/node": "catalog:",
-    "@vitest/browser-playwright": "4.1.12",
-    "@vitest/coverage-v8": "4.1.12",
-    "miniflare": "5.20260801.1-alpha",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "miniflare": "5.20261217.1",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "oxlint-tsgolint": "^7.0.2001",
+    "oxlint-tsgolint": "^7.1.2000",
     "playwright-visual-cloud": "0.1.3",
-    "sherif": "^1.11.1",
+    "sherif": "^1.13.0",
     "typescript": "catalog:",
-    "vite-plus": "1.11.1",
+    "vite-plus": "1.12.0",
     "vitest": "catalog:"
   },
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.30.1"
+  "packageManager": "pnpm@12.31.0"
 }

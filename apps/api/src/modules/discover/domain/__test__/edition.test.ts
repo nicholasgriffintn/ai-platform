@@ -1,7 +1,13 @@
 import { composeDiscoverEditionInputSchema } from "@ngriffin_uk/polychat-schemas";
 import { describe, expect, it } from "vitest";
 
-import { buildDiscoverEdition, discoverTopicKey, listEditionLinks } from "../edition";
+import {
+  buildDiscoverEdition,
+  discoverTopicKey,
+  listEditionLinks,
+  listEditionSuggestions,
+} from "../edition";
+import { withoutExpiredDiscoverItems } from "../expiry";
 import type { DiscoverFeedGroup } from "../feed";
 
 function readCard(topic: string, url: string) {
@@ -73,6 +79,7 @@ function build(
     curate?: string;
     resurface?: string[];
     feed?: DiscoverFeedGroup[];
+    earlier?: ReturnType<typeof buildDiscoverEdition>[];
   } = {},
 ) {
   let next = 0;
@@ -102,6 +109,7 @@ function build(
         generatedAt: "2026-10-23T06:00:00.000Z",
       },
     ]),
+    shownSuggestions: listEditionSuggestions(options.earlier ?? []),
     feed: options.feed ?? [],
     createId: () => `card_${(next += 1)}`,
   });
@@ -129,5 +137,44 @@ describe("buildDiscoverEdition", () => {
     expect(followed.interests.map((interest) => interest.topic)).toContain("Debt repayment");
     expect(asked.cards.filter((card) => card.kind === "read")).toHaveLength(2);
     expect(asked.cards.some((card) => card.kind === "check_in")).toBe(false);
+  });
+
+  it("does not ask the same question again in a later edition", () => {
+    const repeated = build([], [], { earlier: [build([], [])] });
+
+    expect(repeated.cards.some((card) => card.kind === "check_in")).toBe(false);
+  });
+});
+
+describe("withoutExpiredDiscoverItems", () => {
+  const event = { kind: "event", when: "Soon", detail: "Details.", reason: "Your calendar." };
+  const edition = build([], [], {
+    input: composeDiscoverEditionInputSchema.parse({
+      greeting: "Good morning",
+      interests: [],
+      brief: [{ label: "Today", text: "A busy one." }],
+      cards: [
+        { ...event, title: "Already over", endsOn: "2026-10-23" },
+        { ...event, title: "Standup", endsOn: "2026-10-24", endTime: "09:30" },
+        { ...event, title: "Launch day", endsOn: "2026-10-24" },
+        { ...event, title: "Gig", endsOn: "2026-10-30" },
+        { kind: "check_in", question: "How did the interview go?", reason: "You said." },
+      ],
+    }),
+  });
+  const shownAt = (instant: string) =>
+    withoutExpiredDiscoverItems(edition, new Date(instant)).cards.map((card) =>
+      card.kind === "check_in" ? card.question : card.title,
+    );
+
+  it("drops each event once it ends in the person's timezone", () => {
+    expect(shownAt("2026-10-24T08:29:00.000Z")).toContain("Standup");
+    expect(shownAt("2026-10-24T08:31:00.000Z")).not.toContain("Standup");
+    expect(shownAt("2026-10-24T22:59:00.000Z")).toContain("Launch day");
+    expect(shownAt("2026-10-24T23:01:00.000Z")).not.toContain("Launch day");
+  });
+
+  it("keeps only upcoming events when no newer edition replaces it", () => {
+    expect(shownAt("2026-10-27T08:00:00.000Z")).toEqual(["Gig"]);
   });
 });

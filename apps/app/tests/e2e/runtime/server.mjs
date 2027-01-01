@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { Miniflare } from "miniflare";
+import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
 import { splitMigrationStatements } from "../../../../../packages/utility-server/dist/sql.js";
 import { buildWorkerBundle } from "../support/worker-bundle.mjs";
@@ -2022,7 +2022,9 @@ async function start() {
   );
   const seedMaterial = await createPersonaSeedMaterial();
 
-  runtime = new Miniflare(createRuntimeOptions(apiBundle, apiPort, seedMaterial));
+  runtime = new Miniflare(
+    convertV4MiniflareOptions(createRuntimeOptions(apiBundle, apiPort, seedMaterial)),
+  );
   await runtime.ready;
   const database = await runtime.getD1Database("DB", "api");
 

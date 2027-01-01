@@ -28,7 +28,6 @@ export const handleCheckChatCompletion = async (
   const conversationManager = ConversationManager.getInstance({
     repositories: context.repositories,
     user,
-    requestCache: context.requestCache,
   });
 
   let messages;

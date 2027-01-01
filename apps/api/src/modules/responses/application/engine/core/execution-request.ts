@@ -1,6 +1,6 @@
 import { toProviderMessages } from "~/modules/responses/application/engine/messages/provider-mapping";
 import type { PreparedRequest } from "~/modules/responses/application/engine/preparation/RequestPreparer";
-import type { ChatCompletionParameters, CoreChatOptions, Message, Platform } from "~/types";
+import type { ChatCompletionParameters, CoreChatOptions, Message } from "~/types";
 
 export interface ChatExecutionRequestInput {
   chatOptions: CoreChatOptions;
@@ -13,11 +13,9 @@ export interface ChatExecutionRequestInput {
 
 class ChatExecutionRequest {
   private readonly enabledTools: string[];
-  private readonly platform: Platform;
 
   constructor(private readonly input: ChatExecutionRequestInput) {
     this.enabledTools = input.prepared.enabledTools ?? input.chatOptions.enabled_tools ?? [];
-    this.platform = input.chatOptions.platform ?? "api";
   }
 
   providerRequest(): ChatCompletionParameters {

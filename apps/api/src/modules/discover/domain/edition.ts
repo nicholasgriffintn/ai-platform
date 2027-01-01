@@ -7,12 +7,21 @@ import {
   type DiscoverEditionContent,
   type DiscoverEditionTime,
 } from "@ngriffin_uk/polychat-schemas";
-import { normaliseComparableText } from "@ngriffin_uk/polychat-utility-core";
+import {
+  headlineTerms,
+  isSameStory,
+  normaliseComparableText,
+} from "@ngriffin_uk/polychat-utility-core";
 
+import { isDiscoverCardCurrent } from "./expiry";
 import { fillDiscoverFeed, type DiscoverFeedGroup } from "./feed";
 import { claimUnseenLink, collectSeenLinks, type DiscoverLink } from "./links";
 
 const DISCOVER_EDITION_FEED_LIMIT = 48;
+
+type AnyDiscoverCard = DiscoverCard | DiscoverCardDraft;
+type DiscoverSuggestionKind = "event" | "action" | "check_in" | "resurface";
+export type DiscoverSuggestionCard = Extract<DiscoverCard, { kind: DiscoverSuggestionKind }>;
 
 export interface BuildDiscoverEditionInput {
   draft: ComposeDiscoverEditionInput;
@@ -24,6 +33,7 @@ export interface BuildDiscoverEditionInput {
   curate: string;
   resurfaceHrefs: ReadonlySet<string>;
   seenLinks: readonly DiscoverLink[];
+  shownSuggestions: readonly DiscoverSuggestionCard[];
   feed: readonly DiscoverFeedGroup[];
   createId: () => string;
 }
@@ -66,11 +76,11 @@ function cardTopic(card: DiscoverCardDraft): string | null {
   return "topic" in card ? card.topic : null;
 }
 
-export function discoverCardUrl(card: DiscoverCardDraft): string | null {
+export function discoverCardUrl(card: AnyDiscoverCard): string | null {
   return "url" in card && typeof card.url === "string" ? card.url : null;
 }
 
-function discoverCardLink(card: DiscoverCardDraft): DiscoverLink | null {
+function discoverCardLink(card: AnyDiscoverCard): DiscoverLink | null {
   const url = discoverCardUrl(card);
 
   return url ? { url, title: "title" in card ? card.title : "" } : null;
@@ -98,6 +108,56 @@ function isWithheld(
   return item.sensitive && !wasAskedFor(topic, input);
 }
 
+export function listEditionSuggestions(
+  editions: readonly DiscoverEditionContent[],
+): DiscoverSuggestionCard[] {
+  return editions.flatMap((edition) =>
+    edition.cards.filter(
+      (card): card is DiscoverSuggestionCard =>
+        card.kind === "event" ||
+        card.kind === "action" ||
+        card.kind === "check_in" ||
+        card.kind === "resurface",
+    ),
+  );
+}
+
+function isRepeatedSuggestion(
+  card: DiscoverCardDraft,
+  shown: readonly DiscoverSuggestionCard[],
+  today: string,
+): boolean {
+  const text = describeDiscoverCard(card);
+  const matches = (previous: DiscoverSuggestionCard) =>
+    normaliseComparableText(describeDiscoverCard(previous)) === normaliseComparableText(text);
+
+  switch (card.kind) {
+    case "event":
+      return (
+        card.endsOn !== today &&
+        shown.some(
+          (previous) =>
+            previous.kind === "event" && previous.endsOn === card.endsOn && matches(previous),
+        )
+      );
+    case "resurface":
+      return shown.some((previous) => previous.kind === "resurface" && previous.href === card.href);
+    case "action":
+    case "check_in": {
+      const terms = headlineTerms(text);
+
+      return shown.some(
+        (previous) =>
+          previous.kind === card.kind &&
+          (matches(previous) || isSameStory(terms, headlineTerms(describeDiscoverCard(previous)))),
+      );
+    }
+
+    default:
+      return false;
+  }
+}
+
 export function buildDiscoverEdition(input: BuildDiscoverEditionInput): DiscoverEditionContent {
   const seen = collectSeenLinks(input.seenLinks);
   const cards: DiscoverCard[] = [];
@@ -108,6 +168,13 @@ export function buildDiscoverEdition(input: BuildDiscoverEditionInput): Discover
     }
 
     if (card.kind === "resurface" && !input.resurfaceHrefs.has(card.href)) {
+      continue;
+    }
+
+    if (
+      !isDiscoverCardCurrent(card, input, new Date(input.generatedAt)) ||
+      isRepeatedSuggestion(card, input.shownSuggestions, input.date)
+    ) {
       continue;
     }
 
@@ -162,7 +229,7 @@ export function listEditionLinks(editions: readonly DiscoverEditionContent[]): D
   );
 }
 
-export function describeDiscoverCard(card: DiscoverCard): string {
+export function describeDiscoverCard(card: AnyDiscoverCard): string {
   return card.kind === "check_in" ? card.question : card.title;
 }
 
