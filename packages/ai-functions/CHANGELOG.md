@@ -1,5 +1,15 @@
 # @ngriffin_uk/polychat-ai-functions
 
+## 0.3.12
+
+### Patch Changes
+
+- Updated dependencies [ea2efe3]
+- Updated dependencies [8c14d5e]
+- Updated dependencies [05e0052]
+  - @ngriffin_uk/polychat-schemas@1.20.0
+  - @ngriffin_uk/polychat-ai-providers@0.12.0
+
 ## 0.3.11
 
 ### Patch Changes

@@ -1,5 +1,34 @@
 # @assistant/api
 
+## 1.19.0
+
+### Minor Changes
+
+- 05e0052: Cloud coding agents now read, search and edit files with dedicated tools, recover from failed steps, and run your quality checks before they finish. The prompt strategy setting has gone, because the agent now works out its own approach for each task.
+- 05e0052: New models, price changes and retirements now reach Polychat soon after models.dev lists them, without waiting for a release. Models that models.dev no longer lists are no longer offered. Cached input, cache write and long-context prices follow the published rates.
+
+  Package users: catalogue lookups such as `getModels` and `getModelConfigById` are now asynchronous, so `await` them. Call `configureModelCatalogue` with a function that returns the catalogue you want to use. Without it, lookups cover only the models bundled with Polychat. The catalogue package exports `buildModelCatalogue` and `parseModelsDevCatalogue` in place of the stored data, and no longer has `/resolved`, `/schema` or `/files` entry points.
+
+- 05e0052: The desktop app can now run GitHub Copilot, Gemini CLI, Mistral Vibe, Cursor and Grok alongside Claude Code, Codex and OpenCode. Install the agent's command-line tool, sign in to it, then choose it as the agent for a conversation. Every agent now keeps its session between messages and asks for approval in Polychat. Claude Code and Codex need Node.js installed.
+- 05e0052: Polychat's MCP endpoints support the latest version of the Model Context Protocol as well as earlier ones. Feeds can now be RSS, Atom, RDF or JSON Feed. The admin `GET /metrics` endpoint has been removed.
+
+### Patch Changes
+
+- ea2efe3: Discover clears out old "For you" cards. Events disappear once they end, questions and suggestions go after a day and a half, and Poly avoids repeating ones it showed recently.
+- 8c14d5e: Discover shows when it reaches its monthly budget. Review the cap in Discover settings and resume the routine when it has budget available again. Discover remains readable when an edition or episode model is unavailable, retries interrupted live refreshes, and tries a backup model when a news story fails to generate.
+- 05e0052: Training and deployment plans now use Hugging Face's current GPUs and prices, including 2× and 8× options that were missing before.
+- Updated dependencies [ea2efe3]
+- Updated dependencies [8c14d5e]
+- Updated dependencies [05e0052]
+  - @ngriffin_uk/polychat-schemas@1.20.0
+  - @ngriffin_uk/polychat-ai-models@0.7.0
+  - @ngriffin_uk/polychat-ai-providers@0.12.0
+  - @ngriffin_uk/polychat-library-model-catalogue@0.8.0
+  - @ngriffin_uk/polychat-ai-billing@0.3.12
+  - @ngriffin_uk/polychat-ai-agents@0.4.12
+  - @ngriffin_uk/polychat-ai-functions@0.3.12
+  - @ngriffin_uk/polychat-ai-model-providers@0.3.13
+
 ## 1.18.0
 
 ### Minor Changes

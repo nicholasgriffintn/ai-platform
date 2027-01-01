@@ -1,5 +1,18 @@
 # @ngriffin_uk/polychat-schemas
 
+## 1.20.0
+
+### Minor Changes
+
+- 05e0052: New models, price changes and retirements now reach Polychat soon after models.dev lists them, without waiting for a release. Models that models.dev no longer lists are no longer offered. Cached input, cache write and long-context prices follow the published rates.
+
+  Package users: catalogue lookups such as `getModels` and `getModelConfigById` are now asynchronous, so `await` them. Call `configureModelCatalogue` with a function that returns the catalogue you want to use. Without it, lookups cover only the models bundled with Polychat. The catalogue package exports `buildModelCatalogue` and `parseModelsDevCatalogue` in place of the stored data, and no longer has `/resolved`, `/schema` or `/files` entry points.
+
+### Patch Changes
+
+- ea2efe3: Discover clears out old "For you" cards. Events disappear once they end, questions and suggestions go after a day and a half, and Poly avoids repeating ones it showed recently.
+- 8c14d5e: Discover shows when it reaches its monthly budget. Review the cap in Discover settings and resume the routine when it has budget available again. Discover remains readable when an edition or episode model is unavailable, retries interrupted live refreshes, and tries a backup model when a news story fails to generate.
+
 ## 1.19.0
 
 ### Minor Changes

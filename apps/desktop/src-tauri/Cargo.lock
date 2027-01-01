@@ -2942,7 +2942,7 @@ dependencies = [
 
 [[package]]
 name = "polychat-desktop"
-version = "0.6.13"
+version = "0.7.0"
 dependencies = [
  "bytes",
  "futures-util",
