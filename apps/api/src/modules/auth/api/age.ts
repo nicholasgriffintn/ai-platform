@@ -22,7 +22,7 @@ addRoute(app, "get", "/", {
     },
   },
   handler: async ({ serviceContext, user, anonymousUser }) => ({
-    status: resolveAgeGateStatus(serviceContext.env, { user, anonymousUser }),
+    status: await resolveAgeGateStatus(serviceContext.env, { user, anonymousUser }),
   }),
 });
 

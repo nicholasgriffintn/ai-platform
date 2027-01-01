@@ -4,7 +4,7 @@ import {
   MEMORY_REFLECTION_TASK_TYPE,
 } from "@ngriffin_uk/polychat-schemas";
 
-import { evaluateServerFlag, taskFlags } from "~/modules/experiments/application";
+import { evaluateFlag } from "~/modules/experiments/application";
 import { d1WritesAllowed } from "~/modules/infra/application/write-breaker";
 import { defineSchedule, type AppWorkflows } from "~/modules/queue/application/workflows";
 
@@ -24,7 +24,7 @@ export function registerMemoryQueue(workflows: AppWorkflows): void {
     defineSchedule({
       name: "memory-synthesis",
       enabledWhen: async (env) =>
-        (await d1WritesAllowed(env)) && evaluateServerFlag(env, taskFlags(env).memory_synthesis),
+        (await d1WritesAllowed(env)) && evaluateFlag(env, "memory_synthesis"),
       run: ({ env }) => scheduleDailySynthesis(env),
     }),
   );

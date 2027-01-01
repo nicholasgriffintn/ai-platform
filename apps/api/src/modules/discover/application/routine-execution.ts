@@ -5,6 +5,7 @@ import {
 import { describeZonedInstant } from "@ngriffin_uk/polychat-utility-core";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import { evaluateFlag } from "~/modules/experiments/application";
 import { TaskService } from "~/modules/queue/application/TaskService";
 import type { TaskResult } from "~/modules/queue/application/types";
 import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
@@ -18,6 +19,10 @@ export async function executeDiscoverRoutineOccurrence(
   data: RecipeExecutionTaskData,
   now = new Date(),
 ): Promise<TaskResult> {
+  if (!(await evaluateFlag(context.env, "discover_background_sync"))) {
+    return { status: "skipped", message: "Discover background sync is disabled" };
+  }
+
   const user = context.requireUser();
   const occurrence = await readCurrentDiscoverOccurrence(context, data, now);
 

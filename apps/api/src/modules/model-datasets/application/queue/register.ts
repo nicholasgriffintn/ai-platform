@@ -1,4 +1,4 @@
-import { evaluateServerFlag, taskFlags } from "~/modules/experiments/application";
+import { evaluateFlag } from "~/modules/experiments/application";
 import { d1WritesAllowed } from "~/modules/infra/application/write-breaker";
 import { defineSchedule, type AppWorkflows } from "~/modules/queue/application/workflows";
 
@@ -13,8 +13,7 @@ export function registerModelDatasetsQueue(workflows: AppWorkflows): void {
     defineSchedule({
       name: "training-quality-scoring",
       enabledWhen: async (env) =>
-        (await d1WritesAllowed(env)) &&
-        evaluateServerFlag(env, taskFlags(env).training_quality_scoring),
+        (await d1WritesAllowed(env)) && evaluateFlag(env, "training_quality_scoring"),
       run: ({ env }) => scheduleTrainingQualityScoring(env),
     }),
   );

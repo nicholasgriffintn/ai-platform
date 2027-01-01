@@ -1,9 +1,9 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import { readBooleanEnv } from "@ngriffin_uk/polychat-utility-server/env";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import type { Context, Next } from "hono";
 
 import { verifyCaptchaToken } from "~/infrastructure/captcha";
+import { evaluateFlag } from "~/modules/experiments/application";
 import { AnonymousUserRepository } from "~/modules/user/infrastructure/AnonymousUserRepository";
 
 const logger = getLogger({ prefix: "middleware/captchaMiddleware" });
@@ -16,7 +16,7 @@ export async function validateCaptcha(c: Context, next: Next) {
     return next();
   }
 
-  if (!readBooleanEnv(c.env.REQUIRE_CAPTCHA_SECRET_KEY, false)) {
+  if (!(await evaluateFlag(c.env, "captcha"))) {
     return next();
   }
 

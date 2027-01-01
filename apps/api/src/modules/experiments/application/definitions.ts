@@ -1,36 +1,25 @@
 import { createDefinitionRegistry, defineFlag } from "@ngriffin_uk/polychat-ai-experiments";
-import type { TaskType } from "@ngriffin_uk/polychat-schemas";
 
-import { TASK_FLAGS } from "~/config/experiments";
+import { APP_FLAGS, type AppFlagKey, resolveFlagDefault } from "~/config/flags";
 import type { IEnv } from "~/types";
 
-function envToggle(env: IEnv, key: keyof IEnv): boolean {
-  return env[key] === "true";
-}
-
-export function taskFlags(env: IEnv) {
-  return {
-    memory_synthesis: defineFlag({
-      key: "memory_synthesis",
-      description: TASK_FLAGS.memory_synthesis.description,
-      defaultValue: envToggle(env, TASK_FLAGS.memory_synthesis.envKey),
-      variants: { ...TASK_FLAGS.memory_synthesis.variants },
-    }),
-    training_quality_scoring: defineFlag({
-      key: "training_quality_scoring",
-      description: TASK_FLAGS.training_quality_scoring.description,
-      defaultValue: envToggle(env, TASK_FLAGS.training_quality_scoring.envKey),
-      variants: { ...TASK_FLAGS.training_quality_scoring.variants },
-    }),
-  } satisfies Partial<Record<TaskType, unknown>>;
-}
-
-export type TaskFlagType = keyof ReturnType<typeof taskFlags>;
-
-export function isTaskFlagType(taskType: TaskType): taskType is TaskFlagType {
-  return taskType === "memory_synthesis" || taskType === "training_quality_scoring";
+function flagDefinitions(env: IEnv, exposure?: "server" | "client") {
+  return (Object.entries(APP_FLAGS) as [AppFlagKey, (typeof APP_FLAGS)[AppFlagKey]][])
+    .filter(([, flag]) => exposure === undefined || flag.exposure === exposure)
+    .map(([key, flag]) =>
+      defineFlag({
+        key: flag.definition.key,
+        description: flag.definition.description,
+        defaultValue: resolveFlagDefault(env, key),
+        variants: { ...flag.definition.variants },
+      }),
+    );
 }
 
 export function experimentDefinitions(env: IEnv) {
-  return createDefinitionRegistry(Object.values(taskFlags(env)));
+  return createDefinitionRegistry(flagDefinitions(env));
+}
+
+export function clientExperimentDefinitions(env: IEnv) {
+  return createDefinitionRegistry(flagDefinitions(env, "client"));
 }

@@ -2,13 +2,13 @@ import type { FlagBootstrapResponse } from "@ngriffin_uk/polychat-schemas";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 
-import { evaluationContextFor, experimentDefinitions, createFlagProvider } from "./index";
+import { evaluationContextFor, clientExperimentDefinitions, createFlagProvider } from "./index";
 
 export async function buildFlagBootstrap(context: ServiceContext): Promise<FlagBootstrapResponse> {
   const evaluationContext = evaluationContextFor(context);
   const provider = createFlagProvider(context.env);
   const evaluations = await Promise.all(
-    experimentDefinitions(context.env)
+    clientExperimentDefinitions(context.env)
       .list()
       .map(async (definition) => {
         const details =

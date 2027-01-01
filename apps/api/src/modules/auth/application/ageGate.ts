@@ -4,10 +4,10 @@ import {
   type AgeGateStatus,
 } from "@ngriffin_uk/polychat-schemas";
 import { wholeYearsSince } from "@ngriffin_uk/polychat-utility-core";
-import { readBooleanEnv } from "@ngriffin_uk/polychat-utility-server/env";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { Repositories } from "~/infrastructure/database/repositories";
+import { evaluateFlag } from "~/modules/experiments/application";
 import { AnonymousUserRepository } from "~/modules/user/infrastructure/AnonymousUserRepository";
 import { UserRepository } from "~/modules/user/infrastructure/UserRepository";
 import type { AnonymousUser, IEnv, User } from "~/types";
@@ -20,15 +20,15 @@ export interface AgeGatePrincipal {
   anonymousUser: AnonymousUser | null | undefined;
 }
 
-export function isAgeGateEnabled(env: Pick<IEnv, "AGE_GATE_ENABLED">): boolean {
-  return readBooleanEnv(env.AGE_GATE_ENABLED, true);
+export async function isAgeGateEnabled(env: IEnv): Promise<boolean> {
+  return evaluateFlag(env, "age_gate");
 }
 
-export function resolveAgeGateStatus(
-  env: Pick<IEnv, "AGE_GATE_ENABLED">,
+export async function resolveAgeGateStatus(
+  env: IEnv,
   principal: AgeGatePrincipal,
-): AgeGateStatus {
-  if (!isAgeGateEnabled(env)) {
+): Promise<AgeGateStatus> {
+  if (!(await isAgeGateEnabled(env))) {
     return "not_required";
   }
 
@@ -51,12 +51,12 @@ export async function recordAgeConfirmation({
   principal,
   birthDate,
 }: {
-  env: Pick<IEnv, "AGE_GATE_ENABLED">;
+  env: IEnv;
   repositories: Repositories;
   principal: AgeGatePrincipal;
   birthDate: string;
 }): Promise<AgeGateStatus> {
-  const currentStatus = resolveAgeGateStatus(env, principal);
+  const currentStatus = await resolveAgeGateStatus(env, principal);
 
   if (currentStatus !== "pending") {
     return currentStatus;

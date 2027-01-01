@@ -10,7 +10,7 @@ export async function requireAgeCheck(context: Context, next: Next) {
     return next();
   }
 
-  const status = resolveAgeGateStatus(context.env, {
+  const status = await resolveAgeGateStatus(context.env, {
     user: context.get("user"),
     anonymousUser: context.get("anonymousUser"),
   });

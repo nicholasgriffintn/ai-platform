@@ -10,7 +10,8 @@ import {
 import { generateId, isRecord, readOptionalString } from "@ngriffin_uk/polychat-utility-core";
 import { getErrorMessage, toError } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { evaluateServerFlag, isTaskFlagType, taskFlags } from "~/modules/experiments/application";
+import { TASK_TYPE_FLAGS } from "~/config/flags";
+import { evaluateFlag } from "~/modules/experiments/application";
 import { TaskRepository } from "~/modules/queue/infrastructure/TaskRepository";
 import type { IEnv } from "~/types";
 
@@ -276,10 +277,9 @@ export class TaskExecutor {
   }
 
   private async admit(message: TaskMessage): Promise<TaskStepOutcome> {
-    if (
-      isTaskFlagType(message.task_type) &&
-      !(await evaluateServerFlag(this.env, taskFlags(this.env)[message.task_type]))
-    ) {
+    const flagKey = TASK_TYPE_FLAGS[message.task_type];
+
+    if (flagKey && !(await evaluateFlag(this.env, flagKey))) {
       await this.taskRepository.updateTask(message.taskId, {
         status: "cancelled",
         completed_at: new Date().toISOString(),
