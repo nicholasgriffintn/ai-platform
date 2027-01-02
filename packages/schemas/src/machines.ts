@@ -44,13 +44,11 @@ export const machineModelSchema = z
 
 export type MachineModel = z.infer<typeof machineModelSchema>;
 
-export const machineAgentRuntimeSchema = z
-  .object({
-    kind: z.literal("agent"),
-    vendor: agentRuntimeVendorSchema,
-    readiness: agentToolStateSchema,
-  })
-  .strict();
+export const machineAgentRuntimeSchema = z.object({
+  kind: z.literal("agent"),
+  vendor: agentRuntimeVendorSchema,
+  readiness: agentToolStateSchema,
+});
 
 export type MachineAgentRuntime = z.infer<typeof machineAgentRuntimeSchema>;
 
