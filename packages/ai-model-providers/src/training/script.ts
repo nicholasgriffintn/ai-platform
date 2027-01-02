@@ -3,17 +3,17 @@ import type { TrainingMethod } from "@ngriffin_uk/polychat-schemas";
 export const TRAINING_IMAGE = "pytorch/pytorch:2.8.0-cuda12.8-cudnn9-runtime";
 
 export const TRAINING_BASE_PACKAGES = [
-  "trl==0.24.0",
+  "trl==1.21.0",
   "peft==0.17.1",
-  "transformers==4.56.2",
-  "datasets==4.1.1",
+  "transformers==5.27.1",
+  "datasets==5.2.0",
   "accelerate==1.10.1",
-  "huggingface_hub==0.35.3",
+  "huggingface_hub==2.9.0",
   "bitsandbytes==0.47.0",
 ];
 
 const METHOD_PACKAGES: Partial<Record<TrainingMethod, string[]>> = {
-  embedding: ["sentence-transformers==5.1.0"],
+  embedding: ["sentence-transformers==6.3.0"],
   quantise: ["llmcompressor==0.7.1", "gguf==0.17.1"],
 };
 
