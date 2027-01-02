@@ -1,5 +1,11 @@
 # @ngriffin_uk/polychat-schemas
 
+## 2.0.1
+
+### Patch Changes
+
+- 3e57cc8: Your computers show up again, and stay connected, when they run a desktop app older than 0.7.0. Opening Discover or a chat no longer fills the console with failed requests for them.
+
 ## 2.0.0
 
 ### Major Changes
