@@ -50,6 +50,7 @@ export const LISTENNOTES_SIGNALS: readonly DiscoverSignal[] = [
       page_size: LISTENNOTES_PAGE_SIZE,
       published_after: Date.parse(isoDaysBefore(now, LISTENNOTES_EPISODE_DAYS)),
     }),
+    judgedAs: ({ topics }) => `Podcast episodes about one of these: ${topics.join("; ")}`,
     items: (result) => listenNotesItems(result),
     digest: (result) =>
       lines(listenNotesEpisodes(result), (episode) =>

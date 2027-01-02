@@ -7,19 +7,20 @@ import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { inlineTaskSteps, type TaskSteps } from "@ngriffin_uk/polychat-ai-workflows";
 import {
   DISCOVER_RECIPE_ID,
-  DISCOVER_RESEARCH_METADATA_KEY,
   DISCOVER_SIGNAL_METADATA_KEY,
+  discoverResearchPlanSchema,
   recipeConnectorProviderSchema,
   type DiscoverGatherScope,
 } from "@ngriffin_uk/polychat-schemas";
 import {
   containsRecordList,
   describeZonedInstant,
+  groupBy,
   isoDaysBefore,
   readStringArray,
-  sha256Hex,
+  rejectAfter,
 } from "@ngriffin_uk/polychat-utility-core";
-import { mapWithConcurrency } from "@ngriffin_uk/polychat-utility-server/async";
+import { mapWithConcurrency, settleAll } from "@ngriffin_uk/polychat-utility-server/async";
 import {
   AssistantError,
   ErrorType,
@@ -28,23 +29,20 @@ import {
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
 import { z } from "zod/v4";
 
-import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import {
+  withConnectorRunContext,
+  type ServiceContext,
+} from "~/infrastructure/context/serviceContext";
 import { closeComposioConnectorRun } from "~/modules/connectors/application/composio-run";
-import { discoverTopicKey } from "~/modules/discover/domain/edition";
 import { isDiscoverGatherFresh } from "~/modules/discover/domain/freshness";
 import {
   listDiscoverCategoryNews,
   matchDiscoverNews,
   pickDiscoverHeadlines,
   selectDiscoverNewsCategories,
+  type DiscoverNewsItem,
 } from "~/modules/discover/domain/news-categories";
-import {
-  DISCOVER_HEADLINES_TOPIC,
-  keepDiscoverTopicResults,
-  mergeResearchDocument,
-  readResearchResults,
-  type DiscoverResearchResult,
-} from "~/modules/discover/domain/research";
+import { DISCOVER_HEADLINES_TOPIC, readResearchResults } from "~/modules/discover/domain/research";
 import {
   DISCOVER_SIGNALS,
   isDiscoverConnectorSignal,
@@ -65,15 +63,14 @@ import type {
   DiscoverSignal,
   DiscoverSignalRead,
 } from "~/modules/discover/domain/signal-sources/types";
-import { readKnowledgeText, withKnowledgeText } from "~/modules/knowledge/application/intake/body";
-import { findTopicArticles } from "~/modules/knowledge/application/syncs/topics";
+import { withKnowledgeText } from "~/modules/knowledge/application/intake/body";
 import { requirePolyContext } from "~/modules/poly/application/poly-context";
 import { isPolyContextPaused } from "~/modules/poly/domain/pause";
 import { getAssistantRecipe } from "~/modules/recipes/application";
 import { SourceRepository } from "~/modules/sources/infrastructure/SourceRepository";
 
-import { readDiscoverArticles } from "./articles";
 import { queueDiscoverCurrent } from "./current";
+import { ensureDiscoverResearchFolder } from "./folders";
 import { chooseDiscoverResearchTopics } from "./interests";
 import { discoverNewsItemsSchema, readDiscoverNews } from "./news";
 import {
@@ -83,18 +80,21 @@ import {
   readDiscoverDocuments,
   type DiscoverDocuments,
 } from "./notebook";
+import { judgeDiscoverResults } from "./relevance";
+import { planDiscoverResearch } from "./research-plan";
 import { readDiscoverRoutine, type DiscoverRoutineSettings } from "./settings";
 import { discoverSignalSourceId, writeDiscoverDocument } from "./signal-documents";
 import { readDiscoverSignalResult } from "./signal-reads";
+import { researchDiscoverTopic } from "./topic-research";
 
 const logger = getLogger({ prefix: "discover/gather" });
-const RESEARCH_RESULT_LIMIT = 8;
+const NEWS_CANDIDATE_LIMIT = 24;
 const HEADLINE_NEWS_DAYS = 1;
 const TOPIC_NEWS_DAYS = 3;
-const DISCOVER_NEWS_LANGUAGE = "en";
 const CURATE_TOPIC_LIMIT = 4;
 const TOPIC_RESEARCH_CONCURRENCY = 3;
-const NEWS_TOPIC_MIN_MATCHES = 3;
+const SIGNAL_PROVIDER_CONCURRENCY = 5;
+const SIGNAL_READ_TIMEOUT_MS = 30_000;
 
 export interface DiscoverGatherSummary {
   read: string[];
@@ -194,26 +194,54 @@ export function curateTopics(curate: string): string[] {
     .slice(0, CURATE_TOPIC_LIMIT);
 }
 
-async function researchSourceId(userId: number, topic: string): Promise<string> {
-  return `discover_research_${(await sha256Hex(`${userId}:${discoverTopicKey(topic)}`)).slice(0, 24)}`;
-}
-
 const discoverSignalOutcomeSchema = z.enum(["read", "failed", "exhausted"]);
+
+type DiscoverSignalOutcome = z.infer<typeof discoverSignalOutcomeSchema>;
+
+async function readSignalInTime(
+  context: ServiceContext,
+  signal: DiscoverSignal,
+  read: DiscoverSignalRead,
+): Promise<unknown> {
+  const run = withConnectorRunContext(context);
+
+  try {
+    return await rejectAfter(
+      readDiscoverSignalResult(run, signal, read),
+      SIGNAL_READ_TIMEOUT_MS,
+      `${signal.title} took too long to answer`,
+    );
+  } finally {
+    await closeComposioConnectorRun(run);
+  }
+}
 
 export async function readSignal(
   context: ServiceContext,
   notebookId: string,
   signal: DiscoverSignal,
   read: DiscoverSignalRead,
-): Promise<z.infer<typeof discoverSignalOutcomeSchema>> {
+): Promise<DiscoverSignalOutcome> {
   const user = context.requireUser();
   const sourceId = await discoverSignalSourceId(user.id, signal.id);
   const readAt = new Date().toISOString();
 
   try {
-    const result = await readDiscoverSignalResult(context, signal, read);
+    const result = await readSignalInTime(context, signal, read);
     const lines = signal.digest(result);
-    const feedItems = signal.items?.(result, read) ?? [];
+    const found = signal.items?.(result, read) ?? [];
+    const feedItems = signal.judgedAs
+      ? await judgeDiscoverResults(
+          context,
+          found,
+          { subject: signal.judgedAs(read), reader: read.topics },
+          readResearchResults(
+            parseJsonRecord(
+              (await context.repositories.get(SourceRepository).getSource(sourceId))?.metadata,
+            ).items,
+          ),
+        )
+      : found;
 
     if (
       lines.length === 0 &&
@@ -300,95 +328,30 @@ export async function readSignal(
   }
 }
 
-function headlinesQuery(location: string | null): string {
-  return location ? `${location} news` : "world news";
-}
+export async function readSignalsByProvider(
+  selected: readonly DiscoverSignal[],
+  readOne: (signal: DiscoverSignal) => Promise<DiscoverSignalOutcome>,
+): Promise<Pick<DiscoverGatherSummary, "read" | "stale">> {
+  const read = new Set<string>();
+  const stale = new Set<string>();
 
-interface ResearchRequest {
-  topic: string;
-  date: string;
-  country: string | null;
-  query?: string;
-  days?: number;
-  candidates?: readonly DiscoverResearchResult[];
-}
+  await mapWithConcurrency(
+    [...groupBy(selected, (signal) => signal.providerId)],
+    SIGNAL_PROVIDER_CONCURRENCY,
+    async ([providerId, signals]) => {
+      for (const signal of signals) {
+        const outcome = await readOne(signal);
 
-async function researchTopic(
-  context: ServiceContext,
-  notebookId: string,
-  { topic, date, country, query = topic, days = TOPIC_NEWS_DAYS, candidates }: ResearchRequest,
-): Promise<boolean> {
-  const user = context.requireUser();
-  const sourceId = await researchSourceId(user.id, topic);
-  const attemptedAt = new Date().toISOString();
+        (outcome === "read" ? read : stale).add(providerId);
 
-  try {
-    const found =
-      candidates ??
-      (await findTopicArticles(
-        context,
-        { userId: user.id, projectId: null },
-        {
-          kind: "news",
-          query,
-          days,
-          country,
-          language: DISCOVER_NEWS_LANGUAGE,
-          limit: RESEARCH_RESULT_LIMIT,
-        },
-      ));
-    const results = await readDiscoverArticles(context, notebookId, {
-      topic,
-      date,
-      results: candidates || query !== topic ? found : keepDiscoverTopicResults(topic, found),
-    });
-    const existing = await context.repositories.get(SourceRepository).getSource(sourceId);
+        if (outcome === "exhausted") {
+          return;
+        }
+      }
+    },
+  );
 
-    await writeDiscoverDocument(context, notebookId, {
-      id: sourceId,
-      origin: "research",
-      kind: "text",
-      title: `Research: ${topic}`.slice(0, 200),
-      provider: "web",
-      content: mergeResearchDocument(existing ? await readKnowledgeText(context, existing) : "", {
-        date,
-        results,
-      }),
-      metadata: {
-        [DISCOVER_RESEARCH_METADATA_KEY]: topic,
-        attemptedAt,
-        ...(results.length > 0
-          ? { readAt: attemptedAt, error: null }
-          : { error: `No news on this in the last ${days} days` }),
-      },
-    });
-
-    return results.length > 0;
-  } catch (error) {
-    const message = getErrorMessage(error, "This topic could not be researched");
-
-    logger.warn("A Discover topic could not be researched", { topic, error_message: message });
-    await writeDiscoverDocument(context, notebookId, {
-      id: sourceId,
-      origin: "research",
-      kind: "text",
-      title: `Research: ${topic}`.slice(0, 200),
-      provider: "web",
-      content: undefined,
-      metadata: {
-        [DISCOVER_RESEARCH_METADATA_KEY]: topic,
-        attemptedAt,
-        error: message.slice(0, 200),
-      },
-    }).catch((writeError: unknown) => {
-      logger.warn("A Discover research error could not be recorded", {
-        topic,
-        error_message: getErrorMessage(writeError),
-      });
-    });
-
-    return false;
-  }
+  return { read: [...read], stale: [...stale] };
 }
 
 export async function runDiscoverGather(
@@ -422,148 +385,139 @@ export async function runDiscoverGather(
 
   const timezone = settings.timezone ?? "UTC";
   const zoned = describeZonedInstant(now, timezone);
-  const notebookId = await steps.value(
-    "notebook",
-    z.string(),
-    async () => (await ensureDiscoverNotebook(context)).id,
-  );
+  const notebookId = await steps.value("notebook", z.string(), async () => {
+    const { id } = await ensureDiscoverNotebook(context);
+
+    await ensureDiscoverResearchFolder(context);
+
+    return id;
+  });
   const { selected: available } = await resolveDiscoverSignals(context, settings);
   const selected = scope === "full" ? available : available.filter(isDiscoverPublicSignal);
-  const read: string[] = [];
-  const stale: string[] = [];
-  let topics: string[] = [];
-
-  const signalTopics = selected.some((signal) => signal.needsTopics)
-    ? await steps.value("signal-topics", z.array(z.string()), () =>
-        chooseDiscoverResearchTopics(context, notebookId, {
-          asked: curateTopics(settings.curate),
-          today: zoned.date,
-          now,
-          timezone,
-          refresh: false,
-        }),
-      )
-    : [];
-
-  const exhausted = new Set<string>();
-
-  for (const signal of selected) {
-    if (signal.needsTopics && signalTopics.length === 0) {
-      continue;
-    }
-
-    if (exhausted.has(signal.providerId)) {
-      stale.push(signal.providerId);
-      continue;
-    }
-
-    const outcome = await steps.value(
-      `signal-read-${signal.id}`,
-      discoverSignalOutcomeSchema,
-      async () => {
-        try {
-          return await readSignal(context, notebookId, signal, {
-            date: zoned.date,
-            timezone,
-            now,
-            location: settings.location,
-            topics: signalTopics,
-          });
-        } finally {
-          await closeComposioConnectorRun(context);
-        }
-      },
-    );
-
-    (outcome === "read" ? read : stale).push(signal.providerId);
-
-    if (outcome === "exhausted") {
-      exhausted.add(signal.providerId);
-    }
-  }
-
-  if (scope === "feed") {
-    await steps.run("current", async () => {
-      await queueDiscoverCurrent(context);
-    });
-
-    return { read: [...new Set(read)], stale: [...new Set(stale)], topics };
-  }
-
-  const newsCategories = selectDiscoverNewsCategories(settings.newsCategoryIds);
-  const news =
-    newsCategories.length > 0
-      ? await steps.value("news", discoverNewsItemsSchema, () =>
-          readDiscoverNews(newsCategories, context.env.CACHE),
-        )
-      : [];
-  const headlineSince = isoDaysBefore(now, HEADLINE_NEWS_DAYS);
-  const topicSince = isoDaysBefore(now, TOPIC_NEWS_DAYS);
-
-  await steps.run("headlines", async () => {
-    await researchTopic(context, notebookId, {
-      topic: DISCOVER_HEADLINES_TOPIC,
-      date: zoned.date,
-      country: settings.country,
-      query: headlinesQuery(settings.location),
-      days: HEADLINE_NEWS_DAYS,
-      ...(news.length > 0
-        ? {
-            candidates: pickDiscoverHeadlines(news, {
-              since: headlineSince,
-              limit: RESEARCH_RESULT_LIMIT,
-            }),
-          }
-        : {}),
-    });
-  });
-
-  await mapWithConcurrency(newsCategories, TOPIC_RESEARCH_CONCURRENCY, (category) =>
-    steps.run(`news-${category.id}`, async () => {
-      await researchTopic(context, notebookId, {
-        topic: category.topic,
-        date: zoned.date,
-        country: settings.country,
-        candidates: listDiscoverCategoryNews(news, {
-          category: category.id,
-          since: topicSince,
-          limit: RESEARCH_RESULT_LIMIT,
-        }),
-      });
-    }),
-  );
-
-  topics = await steps.value("topics", z.array(z.string()), () =>
+  const chooseTopics = (refresh: boolean) =>
     chooseDiscoverResearchTopics(context, notebookId, {
       asked: curateTopics(settings.curate),
       today: zoned.date,
       now,
       timezone,
-      refresh: scope === "full",
-    }),
+      refresh,
+    });
+  const knownTopics = await steps.value("signal-topics", z.array(z.string()), () =>
+    chooseTopics(false),
+  );
+  const readSignals = () =>
+    readSignalsByProvider(
+      selected.filter((signal) => !signal.needsTopics || knownTopics.length > 0),
+      (signal) =>
+        steps.value(`signal-read-${signal.id}`, discoverSignalOutcomeSchema, () =>
+          readSignal(context, notebookId, signal, {
+            date: zoned.date,
+            timezone,
+            now,
+            location: settings.location,
+            topics: knownTopics,
+          }),
+        ),
+    );
+  const queueCurrent = () =>
+    steps.run("current", async () => {
+      await queueDiscoverCurrent(context);
+    });
+
+  if (scope === "feed") {
+    const signals = await readSignals();
+
+    await queueCurrent();
+
+    return { ...signals, topics: [] };
+  }
+
+  const shared = { reader: knownTopics, date: zoned.date, country: settings.country };
+  const headlineSince = isoDaysBefore(now, HEADLINE_NEWS_DAYS);
+  const topicSince = isoDaysBefore(now, TOPIC_NEWS_DAYS);
+  const place = settings.location ? ` for someone in ${settings.location}` : "";
+
+  const readNews = async (): Promise<DiscoverNewsItem[]> => {
+    const categories = selectDiscoverNewsCategories(settings.newsCategoryIds);
+    const news =
+      categories.length > 0
+        ? await steps.value("news", discoverNewsItemsSchema, () =>
+            readDiscoverNews(categories, context.env.CACHE),
+          )
+        : [];
+
+    await settleAll([
+      steps.run("headlines", async () => {
+        await researchDiscoverTopic(context, notebookId, {
+          ...shared,
+          topic: DISCOVER_HEADLINES_TOPIC,
+          subject: `The most important news of the day${place}`,
+          days: HEADLINE_NEWS_DAYS,
+          ...(news.length > 0
+            ? {
+                searches: [],
+                candidates: pickDiscoverHeadlines(news, {
+                  since: headlineSince,
+                  limit: NEWS_CANDIDATE_LIMIT,
+                }),
+              }
+            : { searches: [settings.location ? `${settings.location} news` : "world news"] }),
+        });
+      }),
+      mapWithConcurrency(categories, TOPIC_RESEARCH_CONCURRENCY, (category) =>
+        steps.run(`news-${category.id}`, async () => {
+          await researchDiscoverTopic(context, notebookId, {
+            ...shared,
+            topic: category.topic,
+            subject: `The ${category.topic} that matters most today`,
+            days: TOPIC_NEWS_DAYS,
+            searches: [],
+            candidates: listDiscoverCategoryNews(news, {
+              category: category.id,
+              since: topicSince,
+              limit: NEWS_CANDIDATE_LIMIT,
+            }),
+          });
+        }),
+      ),
+    ]);
+
+    return news;
+  };
+
+  const signals = await readSignals();
+  const news = await readNews();
+  const topics = await steps.value("topics", z.array(z.string()), () => chooseTopics(true));
+  const plan =
+    topics.length > 0
+      ? await steps.value("research-plan", discoverResearchPlanSchema.shape.topics, () =>
+          planDiscoverResearch(context, { topics, location: settings.location }),
+        )
+      : [];
+
+  await mapWithConcurrency(
+    plan,
+    TOPIC_RESEARCH_CONCURRENCY,
+    ({ topic, subject, searches }, index) =>
+      steps.run(`topic-${index}`, async () => {
+        await researchDiscoverTopic(context, notebookId, {
+          ...shared,
+          reader: topics,
+          topic,
+          subject,
+          days: TOPIC_NEWS_DAYS,
+          searches,
+          candidates: matchDiscoverNews(topic, news, {
+            since: topicSince,
+            limit: NEWS_CANDIDATE_LIMIT,
+          }),
+        });
+      }),
   );
 
-  await mapWithConcurrency(topics, TOPIC_RESEARCH_CONCURRENCY, (topic, index) =>
-    steps.run(`topic-${index}`, async () => {
-      const matched = matchDiscoverNews(topic, news, {
-        since: topicSince,
-        limit: RESEARCH_RESULT_LIMIT,
-      });
+  await queueCurrent();
 
-      await researchTopic(context, notebookId, {
-        topic,
-        date: zoned.date,
-        country: settings.country,
-        ...(matched.length >= NEWS_TOPIC_MIN_MATCHES ? { candidates: matched } : {}),
-      });
-    }),
-  );
-
-  await steps.run("current", async () => {
-    await queueDiscoverCurrent(context);
-  });
-
-  return { read: [...new Set(read)], stale: [...new Set(stale)], topics };
+  return { ...signals, topics };
 }
 
 export async function ensureDiscoverGathered(

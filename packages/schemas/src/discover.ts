@@ -89,139 +89,118 @@ export const discoverBriefLineSchema = z
   })
   .strict();
 
-const topicCardDraftSchema = z
-  .object({
-    kind: z.literal("topic"),
-    topic: topicSchema,
-    title: text().describe("A headline for today's angle on the topic."),
-    angle: text().describe("Two sentences on what is new or worth exploring today."),
-    prompt: text().describe("The first message of a chat that explores this angle."),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
+const topicCardDraftSchema = z.object({
+  kind: z.literal("topic"),
+  topic: topicSchema,
+  title: text().describe("A headline for today's angle on the topic."),
+  angle: text().describe("Two sentences on what is new or worth exploring today."),
+  prompt: text().describe("The first message of a chat that explores this angle."),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
 
-const readCardDraftSchema = z
-  .object({
-    kind: z.literal("read"),
-    topic: topicSchema,
-    title: text(),
-    url: externalHttpUrlSchema.describe("The page, exactly as web search returned it."),
-    source: text().describe("The publication or site name."),
-    summary: text().describe("What the page says, in one or two sentences."),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
+const readCardDraftSchema = z.object({
+  kind: z.literal("read"),
+  topic: topicSchema,
+  title: text(),
+  url: externalHttpUrlSchema.describe("The page, exactly as web search returned it."),
+  source: text().describe("The publication or site name."),
+  summary: text().describe("What the page says, in one or two sentences."),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
 
-const actionCardDraftSchema = z
-  .object({
-    kind: z.literal("action"),
-    title: text().describe("The thing worth doing, as a short imperative."),
-    detail: text().describe("What prompted it and what would happen."),
-    when: text().optional().describe("For a repeat, when it would run, such as Sundays 09:00."),
-    prompt: text().describe(
-      "The message that starts the work in a chat. Ask for confirmation before installing, sending or spending anything.",
+const actionCardDraftSchema = z.object({
+  kind: z.literal("action"),
+  title: text().describe("The thing worth doing, as a short imperative."),
+  detail: text().describe("What prompted it and what would happen."),
+  when: text().optional().describe("For a repeat, when it would run, such as Sundays 09:00."),
+  prompt: text().describe(
+    "The message that starts the work in a chat. Ask for confirmation before installing, sending or spending anything.",
+  ),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
+
+const resurfaceCardDraftSchema = z.object({
+  kind: z.literal("resurface"),
+  title: text().describe("What to look at again, from the list worth resurfacing."),
+  detail: text().describe("One line on why it is worth a second look today."),
+  href: discoverHrefSchema.describe("The link from the list worth resurfacing, exactly as given."),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
+
+const checkInCardDraftSchema = z.object({
+  kind: z.literal("check_in"),
+  question: text().describe("A friendly follow-up question about something they mentioned."),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
+
+const watchCardDraftSchema = z.object({
+  kind: z.literal("watch"),
+  topic: topicSchema,
+  title: text(),
+  url: externalHttpUrlSchema.describe("The video, exactly as the context gave it."),
+  source: text().describe("The channel or service it is on."),
+  summary: text().describe("What it is and why now, in one or two sentences."),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
+
+const listenCardDraftSchema = z.object({
+  kind: z.literal("listen"),
+  topic: topicSchema,
+  title: text(),
+  url: externalHttpUrlSchema.describe("The episode or album, exactly as the context gave it."),
+  source: text().describe("The show, artist or service."),
+  summary: text().describe("What it is and why now, in one or two sentences."),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
+
+const eventCardDraftSchema = z.object({
+  kind: z.literal("event"),
+  title: text().describe("What is happening: an episode airing, a release, a gig, a meeting."),
+  when: text().describe("When, as a readable day and time."),
+  endsOn: z.iso
+    .date()
+    .optional()
+    .describe(
+      "The last day it is still worth showing, as YYYY-MM-DD in their timezone: the day it ends, or the release day for a launch. The card disappears after it.",
     ),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
+  endTime: z.iso
+    .time({ precision: -1 })
+    .optional()
+    .describe("When it finishes on that day, as 24-hour HH:MM, only when the time is known."),
+  where: text().optional().describe("Where, when it has a place or a service."),
+  detail: text().describe("One or two sentences on what to expect."),
+  url: externalHttpUrlSchema.optional().describe("A link, only when the context gave one."),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
 
-const resurfaceCardDraftSchema = z
-  .object({
-    kind: z.literal("resurface"),
-    title: text().describe("What to look at again, from the list worth resurfacing."),
-    detail: text().describe("One line on why it is worth a second look today."),
-    href: discoverHrefSchema.describe(
-      "The link from the list worth resurfacing, exactly as given.",
-    ),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
+const inboxCardDraftSchema = z.object({
+  kind: z.literal("inbox"),
+  title: text().describe("The subject, tidied."),
+  source: text().describe("Who sent it."),
+  summary: text().describe("The one thing worth knowing from it."),
+  url: externalHttpUrlSchema.optional().describe("A link from the message, when there is one."),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
 
-const checkInCardDraftSchema = z
-  .object({
-    kind: z.literal("check_in"),
-    question: text().describe("A friendly follow-up question about something they mentioned."),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
-
-const watchCardDraftSchema = z
-  .object({
-    kind: z.literal("watch"),
-    topic: topicSchema,
-    title: text(),
-    url: externalHttpUrlSchema.describe("The video, exactly as the context gave it."),
-    source: text().describe("The channel or service it is on."),
-    summary: text().describe("What it is and why now, in one or two sentences."),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
-
-const listenCardDraftSchema = z
-  .object({
-    kind: z.literal("listen"),
-    topic: topicSchema,
-    title: text(),
-    url: externalHttpUrlSchema.describe("The episode or album, exactly as the context gave it."),
-    source: text().describe("The show, artist or service."),
-    summary: text().describe("What it is and why now, in one or two sentences."),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
-
-const eventCardDraftSchema = z
-  .object({
-    kind: z.literal("event"),
-    title: text().describe("What is happening: an episode airing, a release, a gig, a meeting."),
-    when: text().describe("When, as a readable day and time."),
-    endsOn: z.iso
-      .date()
-      .describe(
-        "The last day it is still worth showing, as YYYY-MM-DD in their timezone: the day it ends, or the release day for a launch. The card disappears after it.",
-      ),
-    endTime: z.iso
-      .time({ precision: -1 })
-      .optional()
-      .describe("When it finishes on that day, as 24-hour HH:MM, only when the time is known."),
-    where: text().optional().describe("Where, when it has a place or a service."),
-    detail: text().describe("One or two sentences on what to expect."),
-    url: externalHttpUrlSchema.optional().describe("A link, only when the context gave one."),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
-
-const inboxCardDraftSchema = z
-  .object({
-    kind: z.literal("inbox"),
-    title: text().describe("The subject, tidied."),
-    source: text().describe("Who sent it."),
-    summary: text().describe("The one thing worth knowing from it."),
-    url: externalHttpUrlSchema.optional().describe("A link from the message, when there is one."),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
-
-const windDownCardDraftSchema = z
-  .object({
-    kind: z.literal("wind_down"),
-    topic: topicSchema,
-    title: text().describe("Tonight's slow story, as a gentle title."),
-    premise: text().describe(
-      "Two sentences on where the story wanders: unhurried, low stakes, nothing alarming.",
-    ),
-    reason: reasonSchema,
-    sensitive: sensitiveSchema,
-  })
-  .strict();
+const windDownCardDraftSchema = z.object({
+  kind: z.literal("wind_down"),
+  topic: topicSchema,
+  title: text().describe("Tonight's slow story, as a gentle title."),
+  premise: text().describe(
+    "Two sentences on where the story wanders: unhurried, low stakes, nothing alarming.",
+  ),
+  reason: reasonSchema,
+  sensitive: sensitiveSchema,
+});
 
 export const discoverCardDraftSchema = z.discriminatedUnion("kind", [
   topicCardDraftSchema,
@@ -280,7 +259,7 @@ export const discoverCardSchema = z.discriminatedUnion("kind", [
   }),
   watchCardDraftSchema.extend({ ...cardIdentity, imageUrl: externalHttpUrlSchema.optional() }),
   listenCardDraftSchema.extend({ ...cardIdentity, imageUrl: externalHttpUrlSchema.optional() }),
-  eventCardDraftSchema.extend({ ...cardIdentity, endsOn: z.iso.date().optional() }),
+  eventCardDraftSchema.extend(cardIdentity),
   inboxCardDraftSchema.extend(cardIdentity),
   actionCardDraftSchema.extend(cardIdentity),
   checkInCardDraftSchema.extend(cardIdentity),
@@ -348,9 +327,45 @@ export const discoverInterestProfileSchema = z.object({
   ),
 });
 
+export const DISCOVER_TOPIC_SEARCH_LIMIT = 2;
+
+export const discoverResearchPlanSchema = z
+  .object({
+    topics: z
+      .array(
+        z
+          .object({
+            topic: text().describe("The topic exactly as given."),
+            subject: text()
+              .max(300)
+              .describe("One sentence on what belongs under this topic and what does not."),
+            searches: z
+              .array(text().max(100))
+              .min(1)
+              .max(DISCOVER_TOPIC_SEARCH_LIMIT)
+              .describe("News searches, each a few plain keywords."),
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict();
+
+export type DiscoverResearchPlan = z.infer<typeof discoverResearchPlanSchema>;
+
 export type DiscoverInterestProfile = z.infer<typeof discoverInterestProfileSchema>;
 
 export type DiscoverInterestInference = z.infer<typeof discoverInterestInferenceSchema>;
+
+function keepUsableDiscoverCards(cards: unknown): unknown {
+  if (!Array.isArray(cards)) {
+    return cards;
+  }
+
+  const usable = cards.filter((card) => discoverCardDraftSchema.safeParse(card).success);
+
+  return usable.length > 0 ? usable : cards;
+}
 
 export const composeDiscoverEditionInputSchema = z
   .object({
@@ -364,8 +379,7 @@ export const composeDiscoverEditionInputSchema = z
       .max(DISCOVER_MAX_BRIEF_LINES)
       .describe("The brief at the top of the page, most important first."),
     cards: z
-      .array(discoverCardDraftSchema)
-      .max(DISCOVER_MAX_CARDS)
+      .preprocess(keepUsableDiscoverCards, z.array(discoverCardDraftSchema).max(DISCOVER_MAX_CARDS))
       .describe("The cards, in the order they should appear."),
   })
   .strict();

@@ -162,7 +162,10 @@ export function buildDiscoverEdition(input: BuildDiscoverEditionInput): Discover
   const seen = collectSeenLinks(input.seenLinks);
   const cards: DiscoverCard[] = [];
 
-  for (const card of input.draft.cards) {
+  for (const drafted of input.draft.cards) {
+    const card =
+      drafted.kind === "event" ? { ...drafted, endsOn: drafted.endsOn ?? input.date } : drafted;
+
     if (isHidden(cardTopic(card), input.hiddenTopics) || isWithheld(card, cardTopic(card), input)) {
       continue;
     }

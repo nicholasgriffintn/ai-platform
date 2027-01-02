@@ -175,7 +175,8 @@ export const DAILY_SIGNALS: readonly DiscoverSignal[] = [
         joinParts(
           first(weather, ["name"]),
           first(weather, ["weather", 0, "description"]),
-          first(weather, ["main", "temp"]) && `${first(weather, ["main", "temp"])}°C`,
+          first(weather, ["main", "temp"]) &&
+            `${Math.round(Number(first(weather, ["main", "temp"])))}°C`,
         ),
       ),
   },

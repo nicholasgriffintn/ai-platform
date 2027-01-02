@@ -91,6 +91,8 @@ export const personalUtilityRecipes: CatalogRecipe[] = [
       "Use event cards for episodes airing, releases, gigs and meetings the context dates, set the day each one ends so it disappears afterwards, and never add one that is already over; watch and listen cards for videos, episodes and albums it names; inbox cards for newsletters worth a minute, naming the sender",
       "Give every followed topic one to three read cards citing only the pages the context listed for it; when none were listed, use a topic card instead",
       "Write each read card's summary from the page's own text in the context: what it reports, argues or announces, with the specific names, numbers and claims it makes, never a restatement of its title",
+      "Pages under each topic are listed strongest first: prefer the top of the list, and make one card for a story however many pages cover it",
+      "Every brief line tells them something they would want to know. Never write one to say that nothing is due, waiting or planned, and round temperatures and other measurements to whole numbers",
       "Use calendar and task lines for the brief, and newsletters and new episodes as read cards with their source named",
       "When something is worth resurfacing, add one resurface card using its link exactly as given",
       "Action cards only start work in a chat, and never send, spend, install or delete anything",

@@ -10,6 +10,7 @@ import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { readDeviceActivitySource } from "~/modules/discover/domain/device-activity";
 import { discoverTopicKey } from "~/modules/discover/domain/edition";
 import {
+  rankRelevantDiscoverResults,
   readResearchResults,
   type DiscoverResearchResult,
 } from "~/modules/discover/domain/research";
@@ -136,7 +137,7 @@ export function readDiscoverDocuments(sources: readonly SourceRecord[]): Discove
         timezone: readNonEmptyString(metadata.timezone) ?? null,
         error: readNonEmptyString(metadata.error) ?? null,
         lines: readStringArray(metadata.lines),
-        items: readResearchResults(metadata.items),
+        items: rankRelevantDiscoverResults(readResearchResults(metadata.items)),
       });
     } else if (typeof topic === "string" && topic) {
       research.push({

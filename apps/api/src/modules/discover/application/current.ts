@@ -3,7 +3,10 @@ import {
   type DiscoverRefreshResponse,
 } from "@ngriffin_uk/polychat-schemas";
 
-import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import {
+  withConnectorRunContext,
+  type ServiceContext,
+} from "~/infrastructure/context/serviceContext";
 import { mergeDiscoverLiveItems } from "~/modules/discover/domain/live";
 import { selectDiscoverNewsCategories } from "~/modules/discover/domain/news-categories";
 import { listStoryIntakeArticles } from "~/modules/discover/domain/story-intake";
@@ -102,26 +105,25 @@ export async function refreshDiscoverCurrent(
   const previousObservations =
     previous.profileRevision === profile.revision ? previous.observations : [];
   const location = currentDiscoverDeviceLocation(previous, now);
-  const gathered = await gatherDiscoverObservations(
-    context,
-    profile,
-    settings,
-    previousObservations,
-    now,
-    location,
-  );
-  const lineStatus = await gatherDiscoverLineStatus(context, {
-    profile,
-    settings,
-    live: previous,
-    previous: previousObservations,
-    now,
-  });
+  const [gathered, lineStatus, news] = await Promise.all([
+    gatherDiscoverObservations(
+      withConnectorRunContext(context),
+      profile,
+      settings,
+      previousObservations,
+      now,
+      location,
+    ),
+    gatherDiscoverLineStatus(withConnectorRunContext(context), {
+      profile,
+      settings,
+      live: previous,
+      previous: previousObservations,
+      now,
+    }),
+    readDiscoverNews(selectDiscoverNewsCategories(settings.newsCategoryIds), context.env.CACHE),
+  ]);
   const observations = [...lineStatus.observations, ...gathered].slice(0, 16);
-  const news = await readDiscoverNews(
-    selectDiscoverNewsCategories(settings.newsCategoryIds),
-    context.env.CACHE,
-  );
   const candidates = await collectDiscoverLiveCandidates(context, profile, settings, news, now);
   const intake = listStoryIntakeArticles(news);
 

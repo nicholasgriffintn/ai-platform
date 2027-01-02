@@ -49,6 +49,7 @@ export const PUBLIC_SIGNALS: readonly DiscoverPublicSignal[] = [
     description: "Reads the stories on the Hacker News front page.",
     format: "json",
     url: () => "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30",
+    judgedAs: () => "Technology, science and curiosities from the Hacker News front page",
     items: (result) =>
       hackerNewsStories(result).flatMap((story) => {
         const title = first(story, ["title"]);
@@ -81,6 +82,7 @@ export const PUBLIC_SIGNALS: readonly DiscoverPublicSignal[] = [
     description: "Reads the hottest stories on Lobsters.",
     format: "json",
     url: () => "https://lobste.rs/hottest.json",
+    judgedAs: () => "Programming and computing stories from Lobsters",
     items: (result) =>
       lobstersStories(result).flatMap((story) => {
         const title = first(story, ["title"]);
@@ -114,6 +116,7 @@ export const PUBLIC_SIGNALS: readonly DiscoverPublicSignal[] = [
     description: "Reads the AI research papers trending on Hugging Face.",
     format: "json",
     url: () => "https://huggingface.co/api/daily_papers?sort=trending&limit=30",
+    judgedAs: () => "AI research papers with a finding worth knowing about",
     items: (result, read) =>
       huggingFacePapers(result).flatMap((paper) => {
         const title = first(paper, ["title"], ["paper", "title"]);

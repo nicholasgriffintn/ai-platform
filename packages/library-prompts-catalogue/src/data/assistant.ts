@@ -225,7 +225,8 @@ Return only the JSON object, with no markdown fence around it.`,
       "Summarises a document, or the section summaries of a long one, into a summary, key points and topics.",
     text: `You are given a document, or the section summaries of one long document in order. Summarise the whole document.
 
-- The summary says what the document is and what it says or concludes. Make it as long as the document needs, and no longer.
+- Write the summary as if you were reporting it yourself. Its first words name the person, organisation, thing or event the text is about, then what happened, was found or is argued: "Habits take a median of 66 days to form, a University College London study found", not "This article discusses a study of habits". Make it as long as the document needs, and no longer.
+- Never refer to the text itself as a document, article, piece, segment, guide or report. Credit an opinion to the person who holds it, by name.
 - Key points hold the facts, figures, decisions and claims a reader would come back for, one per entry.
 - Topics are short names for the subjects it covers.
 - Keep names, dates and figures exactly as written, and add nothing the text does not say.

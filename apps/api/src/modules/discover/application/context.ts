@@ -39,7 +39,7 @@ import { summariseDiscoverFeedback } from "~/modules/discover/domain/feedback";
 import { isDiscoverSignalCurrent } from "~/modules/discover/domain/freshness";
 import type { DiscoverLink } from "~/modules/discover/domain/links";
 import { isActiveDiscoverReader } from "~/modules/discover/domain/listen";
-import { selectCurrentResearch } from "~/modules/discover/domain/research";
+import { describeResearchResult, selectCurrentResearch } from "~/modules/discover/domain/research";
 import { findDiscoverSignal } from "~/modules/discover/domain/signal-catalogue";
 import { condenseSignalLines } from "~/modules/discover/domain/signal-document";
 import { selectRecentChatTitles } from "~/modules/discover/domain/signals";
@@ -244,7 +244,11 @@ function describeDocuments(
           "signal",
         readAt: document.readAt,
         error: document.error,
-        lines: condenseSignalLines(document.lines),
+        lines: condenseSignalLines(
+          findDiscoverSignal(document.signalId)?.judgedAs
+            ? document.items.map(describeResearchResult)
+            : document.lines,
+        ),
         note: deviceActivityContextNote(document.providerId),
       })),
     research: selectCurrentResearch(documents.research, research),

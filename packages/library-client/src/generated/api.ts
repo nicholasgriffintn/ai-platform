@@ -17917,7 +17917,10 @@ export interface components {
             title: string;
             /** @description When, as a readable day and time. */
             when: string;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The last day it is still worth showing, as YYYY-MM-DD in their timezone: the day it ends, or the release day for a launch. The card disappears after it.
+             */
             endsOn?: string;
             /** @description When it finishes on that day, as 24-hour HH:MM, only when the time is known. */
             endTime?: string;

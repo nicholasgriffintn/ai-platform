@@ -187,6 +187,10 @@ function isDiscoverRewording(previous: DiscoverCard, next: DiscoverCard): boolea
   return before === after || isSameStory(headlineTerms(before), headlineTerms(after));
 }
 
+function renewDiscoverCard(previous: DiscoverCard, next: DiscoverCard): DiscoverCard {
+  return previous.kind === next.kind ? { ...previous, ...next } : next;
+}
+
 export function mergeDiscoverLiveItems(
   current: DiscoverLiveContent,
   candidates: readonly DiscoverLiveCandidate[],
@@ -233,7 +237,7 @@ export function mergeDiscoverLiveItems(
     if (previous?.fingerprint === candidate.fingerprint) {
       items.set(candidate.id, {
         ...previous,
-        card: { ...previous.card, ...candidate.card },
+        card: renewDiscoverCard(previous.card, candidate.card),
         observedAt: candidate.observedAt,
         providerId: candidate.providerId,
       });
@@ -247,7 +251,7 @@ export function mergeDiscoverLiveItems(
     if (previous && isDiscoverRewording(previous.card, candidate.card)) {
       items.set(candidate.id, {
         ...previous,
-        card: { ...previous.card, ...candidate.card },
+        card: renewDiscoverCard(previous.card, candidate.card),
         fingerprint: candidate.fingerprint,
         observedAt: candidate.observedAt,
         providerId: candidate.providerId,

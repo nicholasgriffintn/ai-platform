@@ -3,6 +3,7 @@ import {
   headlineTerms,
   isBoilerplate,
   isRecord,
+  isSameStory,
   leadParagraphs,
   markdownToPlainText,
   readUrlHost,
@@ -13,6 +14,7 @@ import { mergeDailyLog, parseDailyLog, renderDailyLog } from "./daily-log";
 import { discoverTopicKey } from "./edition";
 
 export const DISCOVER_HEADLINES_TOPIC = "Today's headlines";
+export const DISCOVER_RELEVANCE_FLOOR = 0.5;
 const RESEARCH_CURRENT_DAYS = 1;
 const RESEARCH_NOISE_HOSTS = [
   "accessnewswire.com",
@@ -42,6 +44,7 @@ export interface DiscoverResearchResult {
   media?: DiscoverResultMedia;
   image?: string;
   discussion?: string;
+  relevance?: number;
 }
 
 function readResultMedia(value: unknown): DiscoverResultMedia | undefined {
@@ -55,6 +58,7 @@ export interface DiscoverResearchSection {
 
 export interface DiscoverCurrentResearch extends DiscoverResearchSection {
   topic: string;
+  ranked?: boolean;
 }
 
 const RESULT_LINE =
@@ -97,10 +101,17 @@ export function readResearchResults(value: unknown): DiscoverResearchResult[] {
             ...(readResultMedia(entry.media) ? { media: readResultMedia(entry.media) } : {}),
             ...(typeof entry.image === "string" ? { image: entry.image } : {}),
             ...(typeof entry.discussion === "string" ? { discussion: entry.discussion } : {}),
+            ...(typeof entry.relevance === "number" ? { relevance: entry.relevance } : {}),
           },
         ]
       : [],
   );
+}
+
+export function describeResearchResult(result: DiscoverResearchResult): string {
+  return `${result.title} (${result.url})${
+    result.source ? ` [${result.source}${result.date ? `, ${result.date}` : ""}]` : ""
+  }${result.snippet ? `: ${result.snippet}` : ""}`;
 }
 
 function renderResearchLine(result: DiscoverResearchResult): string {
@@ -162,7 +173,7 @@ export function latestResearchSection(content: string): DiscoverResearchSection 
   return parseResearchDocument(content)[0] ?? null;
 }
 
-function isResearchNoise(result: DiscoverResearchResult): boolean {
+export function isResearchNoise(result: DiscoverResearchResult): boolean {
   const host = readUrlHost(result.url).toLowerCase();
 
   return (
@@ -183,6 +194,50 @@ export function keepDiscoverTopicResults<T extends DiscoverResearchResult>(
 
     return !isResearchNoise(result) && terms.filter((term) => text.has(term)).length >= needed;
   });
+}
+
+export function isJudgedDiscoverResult(result: DiscoverResearchResult): boolean {
+  return result.relevance !== undefined;
+}
+
+export function rankRelevantDiscoverResults<T extends DiscoverResearchResult>(
+  results: readonly T[],
+): T[] {
+  const relevance = (result: T) => result.relevance ?? DISCOVER_RELEVANCE_FLOOR;
+
+  return results
+    .filter((result) => relevance(result) >= DISCOVER_RELEVANCE_FLOOR)
+    .sort((left, right) => relevance(right) - relevance(left));
+}
+
+function leadWithDistinctStories<T extends DiscoverResearchResult>(results: readonly T[]): T[] {
+  const leads: Array<{ result: T; terms: ReadonlySet<string> }> = [];
+  const repeats: T[] = [];
+
+  for (const result of results) {
+    const terms = headlineTerms(result.title);
+
+    if (leads.some((lead) => isSameStory(lead.terms, terms))) {
+      repeats.push(result);
+    } else {
+      leads.push({ result, terms });
+    }
+  }
+
+  return [...leads.map((lead) => lead.result), ...repeats];
+}
+
+export function selectDiscoverTopicResults<T extends DiscoverResearchResult>(
+  results: readonly T[],
+  input: { limit: number; matchTopic: string | null },
+): T[] {
+  const kept = results.some(isJudgedDiscoverResult)
+    ? rankRelevantDiscoverResults(results)
+    : input.matchTopic
+      ? keepDiscoverTopicResults(input.matchTopic, results)
+      : results;
+
+  return leadWithDistinctStories(kept).slice(0, input.limit);
 }
 
 export function keepRecentDiscoverResults(
@@ -209,7 +264,7 @@ export function selectCurrentResearch(
       : latestResearchSection(document.content);
 
     return section && section.date >= earliest && section.results.length > 0
-      ? [{ topic: document.topic, ...section }]
+      ? [{ topic: document.topic, ranked: true, ...section }]
       : [];
   });
 }

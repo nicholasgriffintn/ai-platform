@@ -13,6 +13,7 @@ import {
   sha256Hex,
   truncateForModel,
 } from "@ngriffin_uk/polychat-utility-core";
+import { mapWithConcurrency } from "@ngriffin_uk/polychat-utility-server/async";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
 
@@ -48,6 +49,7 @@ import {
   withEditionRun,
   type StoredDiscoverEdition,
 } from "./editions";
+import { ensureDiscoverResearchFolder } from "./folders";
 import { listDiscoverFollows } from "./follows";
 import { ensureDiscoverNotebook } from "./notebook";
 import { readDiscoverRoutine } from "./settings";
@@ -56,6 +58,7 @@ import { discoverKnowledgeTarget, writeDiscoverDocument } from "./signal-documen
 const logger = getLogger({ prefix: "discover/briefings" });
 const SEARCH_RESULT_LIMIT = 5;
 const PAGE_READ_LIMIT = 4;
+const BRIEFING_CONCURRENCY = 2;
 const NEWS_DAYS = 7;
 const ARTICLE_LIMIT = 8;
 const ARTICLE_CHARACTERS = 8_000;
@@ -124,26 +127,26 @@ async function searchDeeper(
       ? []
       : [{ kind: "web" as const, query: topic, days: NEWS_DAYS }]),
   ];
-  const found: KnowledgeArticleCandidate[] = [];
-
-  for (const search of searches) {
-    try {
-      found.push(
-        ...(await findTopicArticles(
+  const found = await Promise.all(
+    searches.map(async (search) => {
+      try {
+        return await findTopicArticles(
           context,
           { userId: user.id, projectId: null },
           { ...search, country, language: NEWS_LANGUAGE, limit: SEARCH_RESULT_LIMIT },
-        )),
-      );
-    } catch (error) {
-      logger.warn("A Discover briefing search failed", {
-        topic,
-        error_message: getErrorMessage(error),
-      });
-    }
-  }
+        );
+      } catch (error) {
+        logger.warn("A Discover briefing search failed", {
+          topic,
+          error_message: getErrorMessage(error),
+        });
 
-  return found;
+        return [];
+      }
+    }),
+  );
+
+  return found.flat();
 }
 
 async function readArticles(
@@ -293,43 +296,34 @@ export async function ensureDiscoverBriefings(
   edition: StoredDiscoverEdition,
   topics: readonly string[],
 ): Promise<DiscoverBriefing[]> {
-  const briefings: DiscoverBriefing[] = [];
-  let research: { notebookId: string; country: string | null } | null = null;
+  if (topics.length === 0) {
+    return [];
+  }
 
-  for (const topic of topics) {
+  const [{ id: notebookId }, { country }] = await Promise.all([
+    ensureDiscoverNotebook(context),
+    readDiscoverRoutine(context),
+  ]);
+
+  await ensureDiscoverResearchFolder(context);
+
+  const briefings = await mapWithConcurrency(topics, BRIEFING_CONCURRENCY, async (topic) => {
     try {
-      const existing = await readDiscoverBriefing(context, edition.id, topic);
-
-      if (existing) {
-        briefings.push(existing);
-        continue;
-      }
-
-      research ??= {
-        notebookId: (await ensureDiscoverNotebook(context)).id,
-        country: (await readDiscoverRoutine(context)).country,
-      };
-
-      const made = await researchBriefing(
-        context,
-        edition,
-        topic,
-        research.notebookId,
-        research.country,
+      return (
+        (await readDiscoverBriefing(context, edition.id, topic)) ??
+        (await researchBriefing(context, edition, topic, notebookId, country))
       );
-
-      if (made) {
-        briefings.push(made);
-      }
     } catch (error) {
       logger.warn("A Discover topic could not be researched for a briefing", {
         topic,
         error_message: getErrorMessage(error),
       });
-    }
-  }
 
-  return briefings;
+      return null;
+    }
+  });
+
+  return briefings.filter((briefing) => briefing !== null);
 }
 
 export async function researchDiscoverEdition(

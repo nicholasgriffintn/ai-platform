@@ -31,7 +31,11 @@ export interface DiscoverFeedGroup {
 }
 
 export interface DiscoverFeedSources {
-  research: ReadonlyArray<{ topic: string; results: readonly DiscoverResearchResult[] }>;
+  research: ReadonlyArray<{
+    topic: string;
+    results: readonly DiscoverResearchResult[];
+    ranked?: boolean;
+  }>;
   signals: ReadonlyArray<{ title: string; items: readonly DiscoverResearchResult[] }>;
   headlinesTopic: string;
   followedTopics: ReadonlySet<string>;
@@ -113,6 +117,7 @@ export function buildDiscoverFeedGroups(sources: DiscoverFeedSources): DiscoverF
       lead: describeLead(document.topic, sources),
       items: document.results,
       spoken: researchRank(document.topic, sources) < 2,
+      ranked: document.ranked,
       weight: weighDiscoverFeedTopic(document.topic, preferences),
     }));
   const signals = sources.signals

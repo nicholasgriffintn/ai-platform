@@ -89,6 +89,7 @@ export const REDDIT_SIGNALS: readonly DiscoverSignal[] = [
     description: "Reads the best posts from the communities you subscribe to.",
     operation: "REDDIT_GET",
     parameters: () => ({ sort: "best", limit: 25 }),
+    judgedAs: () => "Popular posts from the Reddit communities this person subscribes to",
     items: (result) => redditPostItems(redditPosts(result), REDDIT_FRONT_MIN_SCORE),
     digest: (result) => redditPostLines(redditPosts(result)),
   },
@@ -110,6 +111,8 @@ export const REDDIT_SIGNALS: readonly DiscoverSignal[] = [
       time_filter: "week",
       limit: 25,
     }),
+    judgedAs: ({ topics }) =>
+      `Reddit posts that are really about one of these: ${topics.slice(0, REDDIT_TOPIC_LIMIT).join("; ")}`,
     items: (result) => redditPostItems(redditPosts(result), REDDIT_TOPIC_MIN_SCORE),
     digest: (result) => redditPostLines(redditPosts(result)),
   },

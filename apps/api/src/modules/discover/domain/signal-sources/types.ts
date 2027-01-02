@@ -40,6 +40,7 @@ interface DiscoverSignalBase {
   needsTopics?: boolean;
   notActivity?: boolean;
   isEmpty?: (result: unknown) => boolean;
+  judgedAs?: (read: DiscoverSignalRead) => string;
 }
 
 export interface DiscoverConnectorSignal extends DiscoverSignalBase {

@@ -1,3 +1,4 @@
+import { slugify } from "@ngriffin_uk/polychat-utility-core";
 import z from "zod/v4";
 
 import { narrationVoiceSchema } from "./speech-voices.js";
@@ -26,9 +27,12 @@ export const DISCOVER_SHOT_MOTIONS = [
 ] as const;
 export const discoverShotMotionSchema = z.enum(DISCOVER_SHOT_MOTIONS);
 
+const PLATE_NAME_LENGTH = 40;
+
 const plateSchema = z
   .string()
-  .regex(/^[a-z0-9-]{1,40}$/u)
+  .overwrite((value) => slugify(value, PLATE_NAME_LENGTH))
+  .min(1)
   .describe("A short lowercase-dashed name for a recurring person, creature or place.");
 
 function text() {
@@ -51,7 +55,7 @@ export const discoverSeasonPlanDraftSchema = z
           .object({
             title: text(),
             angle: text(),
-            beats: z.array(text()).min(2).max(5),
+            beats: z.array(text()).min(1).max(5),
           })
           .strict(),
       )

@@ -8,7 +8,8 @@ import {
   type DiscoverEpisodeContent,
   type NarrationVoice,
 } from "@ngriffin_uk/polychat-schemas";
-import { mapWithConcurrency } from "@ngriffin_uk/polychat-utility-server/async";
+import { sleep } from "@ngriffin_uk/polychat-utility-core";
+import { mapWithConcurrency, settleAll } from "@ngriffin_uk/polychat-utility-server/async";
 import {
   AssistantError,
   ErrorType,
@@ -50,7 +51,8 @@ const SHOT_BATCH = 6;
 const GROUNDING_REWRITES = 1;
 const SHOT_WIDTH = 1280;
 const SHOT_HEIGHT = 720;
-const SAVE_ATTEMPTS = 5;
+const SAVE_ATTEMPTS = 8;
+const SAVE_RETRY_MS = 150;
 
 interface ShotJob {
   key: string;
@@ -133,6 +135,8 @@ async function saveEpisode(
       if (!(error instanceof AssistantError) || error.type !== ErrorType.CONFLICT_ERROR) {
         throw error;
       }
+
+      await sleep(SAVE_RETRY_MS * (attempt + 1) * Math.random());
     }
   }
 
@@ -292,7 +296,8 @@ async function drawChapterShots(
   style: string,
   batch: readonly ShotJob[],
 ): Promise<void> {
-  const drawn = await mapWithConcurrency(batch, SHOT_CONCURRENCY, async (job) =>
+  const pictures = [...new Map(batch.map((job) => [job.key, job])).values()];
+  const drawn = await mapWithConcurrency(pictures, SHOT_CONCURRENCY, async (job) =>
     (await storeDrawnImage(context, job.key, {
       completionId: job.key.replaceAll("/", "-"),
       prompt: `${style}. ${job.visual}. ${TEXTLESS_PICTURE}`,
@@ -300,10 +305,13 @@ async function drawChapterShots(
       width: SHOT_WIDTH,
       height: SHOT_HEIGHT,
     }))
-      ? `${job.scene}:${job.shot}`
+      ? job.key
       : null,
   );
-  const ready = new Set(drawn.filter((key): key is string => key !== null));
+  const drawnKeys = new Set(drawn.filter((key) => key !== null));
+  const ready = new Set(
+    batch.filter((job) => drawnKeys.has(job.key)).map((job) => `${job.scene}:${job.shot}`),
+  );
 
   if (ready.size === 0) {
     return;
@@ -321,42 +329,75 @@ async function drawChapterShots(
   }));
 }
 
-async function renderEpisodeChapter(
+type EpisodeLane = <T>(work: () => Promise<T>) => Promise<T>;
+
+interface EpisodeLanes {
+  script: EpisodeLane;
+  narrate: EpisodeLane;
+  draw: EpisodeLane;
+}
+
+function createEpisodeLane(): EpisodeLane {
+  let last: Promise<unknown> = Promise.resolve();
+
+  return (work) => {
+    const next = last.then(work);
+
+    last = next.catch(() => undefined);
+
+    return next;
+  };
+}
+
+async function drawEpisodeChapter(
   context: ServiceContext,
   episodeId: string,
   chapterIndex: number,
   steps: TaskSteps,
 ): Promise<void> {
+  const { content } = await requireDiscoverEpisode(context, episodeId);
+  const style = VIDEO_STYLE_PROMPTS[content.style];
+  const jobs = chapterShotJobs(episodeId, content, chapterIndex);
+
+  for (let start = 0; start < jobs.length; start += SHOT_BATCH) {
+    await steps.run(`chapter-${chapterIndex}-shots-${start / SHOT_BATCH}`, () =>
+      drawChapterShots(
+        context,
+        episodeId,
+        chapterIndex,
+        style,
+        jobs.slice(start, start + SHOT_BATCH),
+      ),
+    );
+  }
+}
+
+async function renderEpisodeChapter(
+  context: ServiceContext,
+  episodeId: string,
+  chapterIndex: number,
+  steps: TaskSteps,
+  lanes: EpisodeLanes,
+): Promise<void> {
   const step = `chapter-${chapterIndex}`;
 
   try {
-    const scripted = await steps.value(`${step}-script`, z.boolean(), () =>
-      scriptEpisodeChapter(context, episodeId, chapterIndex),
+    const scripted = await lanes.script(() =>
+      steps.value(`${step}-script`, z.boolean(), () =>
+        scriptEpisodeChapter(context, episodeId, chapterIndex),
+      ),
     );
 
     if (!scripted) {
       return;
     }
 
-    await steps.run(`${step}-narrate`, () =>
-      narrateEpisodeChapter(context, episodeId, chapterIndex),
-    );
-
-    const { content } = await requireDiscoverEpisode(context, episodeId);
-    const style = VIDEO_STYLE_PROMPTS[content.style];
-    const jobs = chapterShotJobs(episodeId, content, chapterIndex);
-
-    for (let start = 0; start < jobs.length; start += SHOT_BATCH) {
-      await steps.run(`${step}-shots-${start / SHOT_BATCH}`, () =>
-        drawChapterShots(
-          context,
-          episodeId,
-          chapterIndex,
-          style,
-          jobs.slice(start, start + SHOT_BATCH),
-        ),
-      );
-    }
+    await settleAll([
+      lanes.narrate(() =>
+        steps.run(`${step}-narrate`, () => narrateEpisodeChapter(context, episodeId, chapterIndex)),
+      ),
+      lanes.draw(() => drawEpisodeChapter(context, episodeId, chapterIndex, steps)),
+    ]);
   } catch (error) {
     logger.error("Episode chapter failed", {
       episodeId,
@@ -379,9 +420,17 @@ export async function renderDiscoverEpisode(
 ): Promise<void> {
   const { content } = await requireDiscoverEpisode(context, episodeId);
 
-  for (let index = fromChapter; index < content.chapters.length; index += 1) {
-    await renderEpisodeChapter(context, episodeId, index, steps);
-  }
+  const lanes = {
+    script: createEpisodeLane(),
+    narrate: createEpisodeLane(),
+    draw: createEpisodeLane(),
+  };
+
+  await settleAll(
+    [...content.chapters.keys()]
+      .slice(fromChapter)
+      .map((index) => renderEpisodeChapter(context, episodeId, index, steps, lanes)),
+  );
 
   await steps.run("extras", async () => {
     const { content: latest } = await requireDiscoverEpisode(context, episodeId);

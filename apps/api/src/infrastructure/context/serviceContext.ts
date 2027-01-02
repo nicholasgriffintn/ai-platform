@@ -131,6 +131,21 @@ export function withExecutionActivityContext(
   });
 }
 
+export function withConnectorRunContext(context: ServiceContext): ServiceContext {
+  const connectorRunId = `connector_run_${generateId()}`;
+  const requestCache = createRequestCache();
+
+  return new Proxy(context, {
+    get(target, property, receiver) {
+      if (property === "connectorRunId") {
+        return connectorRunId;
+      }
+
+      return property === "requestCache" ? requestCache : Reflect.get(target, property, receiver);
+    },
+  });
+}
+
 let operationsCacheWarmed = false;
 
 export const createServiceContext = ({

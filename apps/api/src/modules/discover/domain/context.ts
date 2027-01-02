@@ -11,6 +11,7 @@ import {
 } from "@ngriffin_uk/polychat-utility-core";
 
 import type { DiscoverFeedbackSummary } from "./feedback";
+import { describeResearchResult } from "./research";
 import type { DiscoverResearchResult } from "./research";
 import type { ResurfaceCandidate } from "./resurface";
 import { findStoryByUrl, type DiscoverStoriesByUrl } from "./story-cards";
@@ -51,12 +52,6 @@ export interface DiscoverContextSnapshot {
   stories: DiscoverStoriesByUrl;
   parked: readonly string[];
   story: { topic: string; part: number; summary: string | null } | null;
-}
-
-function describeResearchResult(result: DiscoverResearchResult): string {
-  return `${result.title} (${result.url})${
-    result.source ? ` [${result.source}${result.date ? `, ${result.date}` : ""}]` : ""
-  }${result.snippet ? `: ${result.snippet}` : ""}`;
 }
 
 function describeResearchStories(

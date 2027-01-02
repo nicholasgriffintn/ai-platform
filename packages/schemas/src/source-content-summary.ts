@@ -7,9 +7,7 @@ export const sourceContentSummaryDraftSchema = z.object({
     .string()
     .trim()
     .min(1)
-    .describe(
-      "What the source is and what it says or concludes, in plain prose, as long as the source needs.",
-    ),
+    .describe("What the source says or concludes, in plain prose, as long as the source needs."),
   keyPoints: z
     .array(z.string().trim().min(1))
     .describe("The important facts, figures, decisions and claims, one per entry."),

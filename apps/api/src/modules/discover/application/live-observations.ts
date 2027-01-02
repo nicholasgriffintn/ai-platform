@@ -12,7 +12,6 @@ import {
 } from "@ngriffin_uk/polychat-utility-core";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import { closeComposioConnectorRun } from "~/modules/connectors/application/composio-run";
 import { readConnectorJourney } from "~/modules/connectors/application/places";
 import { readConnectorWeather } from "~/modules/connectors/application/weather";
 import {
@@ -24,7 +23,8 @@ import { readDeviceActivitySource } from "~/modules/discover/domain/device-activ
 import { readUpcomingDeviceEvents } from "~/modules/discover/domain/device-calendar";
 import { findDiscoverSignal } from "~/modules/discover/domain/signal-catalogue";
 
-import { readSignal, resolveDiscoverSignals } from "./gather";
+import { ensureDiscoverResearchFolder } from "./folders";
+import { readSignal, readSignalsByProvider, resolveDiscoverSignals } from "./gather";
 import { ensureDiscoverNotebook, listDiscoverDocuments } from "./notebook";
 import type { DiscoverRoutineSettings } from "./settings";
 
@@ -117,19 +117,16 @@ export async function gatherDiscoverObservations(
   if (due.length > 0) {
     const notebook = await ensureDiscoverNotebook(context);
 
-    for (const signal of due) {
-      try {
-        await readSignal(context, notebook.id, signal, {
-          date: local.date,
-          timezone: profile.timezone,
-          now,
-          location: settings.location,
-          topics: profile.topics,
-        });
-      } finally {
-        await closeComposioConnectorRun(context);
-      }
-    }
+    await ensureDiscoverResearchFolder(context);
+    await readSignalsByProvider(due, (signal) =>
+      readSignal(context, notebook.id, signal, {
+        date: local.date,
+        timezone: profile.timezone,
+        now,
+        location: settings.location,
+        topics: profile.topics,
+      }),
+    );
   }
 
   const fresh = due.length > 0 ? await listDiscoverDocuments(context, user.id) : documents;
