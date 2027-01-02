@@ -57,6 +57,12 @@
   ],
   "packageRules": [
     {
+      "description": "Keep security overrides on the major version that their dependants import",
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "description": "Update ACP packages together",
       "matchPackageNames": ["@agentclientprotocol/**"],
       "groupName": "ACP"
@@ -69,18 +75,22 @@
     {
       "description": "Automerge devDependencies after 14-day soak period",
       "matchDepTypes": ["devDependencies"],
-      "excludePackageNames": ["@changesets/cli"],
       "abandonmentThreshold": "1 year",
       "minimumReleaseAge": "14 days",
-      "automerge": true
+      "automerge": true,
+      "matchPackageNames": [
+        "!@changesets/cli"
+      ]
     },
     {
       "description": "Automerge non-major updates after 14-day soak period",
       "matchUpdateTypes": ["minor", "patch"],
-      "excludePackageNames": ["@changesets/cli"],
       "abandonmentThreshold": "1 year",
       "minimumReleaseAge": "14 days",
-      "automerge": true
+      "automerge": true,
+      "matchPackageNames": [
+        "!@changesets/cli"
+      ]
     },
     {
       "description": "AI SDK and provider packages need review — API shapes change between versions",
