@@ -2,10 +2,9 @@ import type { RealtimeLiveProviderDescriptor } from "@ngriffin_uk/polychat-schem
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
-import { resolveHostProviderApiKey } from "../../../credentials.js";
-import type { ProviderRuntime } from "../../../runtime.js";
-import { formatProviderError } from "../../../utils/errors.js";
-import type { RealtimeProvider, RealtimeSessionRequest } from "../index.js";
+import { fetchProviderJson } from "../../../fetch.js";
+import { BaseRealtimeProvider, resolveSessionTransport } from "../base.js";
+import type { RealtimeSessionRequest } from "../index.js";
 
 export const MISTRAL_VOICE_AGENT_DESCRIPTOR = {
   id: "mistral-voice",
@@ -57,14 +56,11 @@ export function buildMistralVoiceAgentSessionRequest(
   };
 }
 
-export class MistralVoiceAgentProvider implements RealtimeProvider {
-  constructor(protected readonly runtime: ProviderRuntime) {}
-
+export class MistralVoiceAgentProvider extends BaseRealtimeProvider {
   name = MISTRAL_VOICE_AGENT_DESCRIPTOR.id;
   descriptor = MISTRAL_VOICE_AGENT_DESCRIPTOR;
   configuration = {
-    acceptsUserApiKey: true,
-    environmentVariables: ["MISTRAL_API_KEY"],
+    apiKeyName: "MISTRAL_API_KEY",
     modelProvider: "mistral",
   };
   models = [MISTRAL_VOICE_AGENT_DESCRIPTOR.defaultModelId];
@@ -82,35 +78,13 @@ export class MistralVoiceAgentProvider implements RealtimeProvider {
       throw new AssistantError("Invalid session type", ErrorType.PARAMS_ERROR);
     }
 
-    if (request.transport && request.transport !== "livekit") {
-      throw new AssistantError("Unsupported realtime transport specified", ErrorType.PARAMS_ERROR);
-    }
+    resolveSessionTransport(request, "livekit");
 
-    const apiKey = await resolveHostProviderApiKey(this.runtime.host, {
-      env: request.env,
-      providerName: this.configuration.modelProvider,
-      envKeyName: "MISTRAL_API_KEY",
-      userId: request.user.id,
-      credentialAuthority: request.credentialAuthority,
+    const session = await fetchProviderJson(this.name, MISTRAL_SESSIONS_URL, {
+      apiKey: await this.getApiKey(request),
+      body: buildMistralVoiceAgentSessionRequest(request),
     });
-    const response = await fetch(MISTRAL_SESSIONS_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(buildMistralVoiceAgentSessionRequest(request)),
-    });
-
-    if (!response.ok) {
-      throw new AssistantError(
-        await formatProviderError(response, "Mistral voice agent session failed"),
-        ErrorType.PROVIDER_ERROR,
-        response.status,
-      );
-    }
-
-    const parsed = mistralVoiceSessionSchema.safeParse(await response.json());
+    const parsed = mistralVoiceSessionSchema.safeParse(session);
 
     if (!parsed.success) {
       throw new AssistantError(

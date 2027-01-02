@@ -1,4 +1,3 @@
-import type { RealtimeProviderConfiguration } from "@ngriffin_uk/polychat-ai-providers";
 import {
   realtimeLiveProviderDescriptorSchema,
   type ModelConfig,
@@ -7,32 +6,9 @@ import {
 } from "@ngriffin_uk/polychat-schemas";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import { hasUserProviderApiKey } from "~/infrastructure/providers/credentials";
+import { isProviderAvailable } from "~/infrastructure/providers/credentials";
 import { providerLibrary } from "~/infrastructure/providers/library";
 import { listModels } from "~/modules/models/application";
-
-function hasConfiguredEnvironmentVariable(env: object, name: string): boolean {
-  const value = Reflect.get(env, name);
-
-  return typeof value === "string" && value.trim().length > 0;
-}
-
-function hasConfiguredBinding(env: object, name: string): boolean {
-  const binding = Reflect.get(env, name);
-
-  return binding !== undefined && binding !== null;
-}
-
-export function hasPlatformRealtimeConfiguration(
-  env: object,
-  { bindings = [], environmentVariables }: RealtimeProviderConfiguration,
-): boolean {
-  return (
-    environmentVariables.length + bindings.length > 0 &&
-    environmentVariables.every((variable) => hasConfiguredEnvironmentVariable(env, variable)) &&
-    bindings.every((binding) => hasConfiguredBinding(env, binding))
-  );
-}
 
 function hasAccessibleDefaultModel(
   models: Record<string, Pick<ModelConfig[string], "matchingModel" | "name">>,
@@ -112,22 +88,15 @@ export async function listRealtimeLiveProviders(
       }
 
       try {
-        const hasPlatformConfiguration = hasPlatformRealtimeConfiguration(
-          context.env,
-          provider.configuration,
-        );
-        const hasUserConfiguration =
-          !hasPlatformConfiguration &&
-          provider.configuration.acceptsUserApiKey &&
-          (await hasUserProviderApiKey({
-            env: context.env,
-            user,
-            providerName: provider.configuration.modelProvider ?? descriptorResult.data.id,
-          }));
+        const hasConfiguration = await isProviderAvailable({
+          env: context.env,
+          user,
+          providerName: provider.configuration.modelProvider ?? descriptorResult.data.id,
+        });
         const readiness = resolveRealtimeProviderReadiness({
           descriptor: descriptorResult.data,
           hasAccessibleModel: hasAccessibleDefaultModel(models, descriptorResult.data),
-          hasConfiguration: hasPlatformConfiguration || hasUserConfiguration,
+          hasConfiguration,
         });
 
         return { ...descriptorResult.data, ...readiness };

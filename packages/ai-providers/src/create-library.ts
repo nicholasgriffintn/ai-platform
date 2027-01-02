@@ -9,18 +9,19 @@ import {
 import { registerAudioProviders } from "./registrations/audio.js";
 import { registerBatchProviders } from "./registrations/batch.js";
 import { registerChatProviders } from "./registrations/chat.js";
+import { registerConversionProviders } from "./registrations/conversion.js";
 import { registerDecisionProviders } from "./registrations/decision.js";
+import { registerEmbeddingProviders } from "./registrations/embedding.js";
 import { registerExtractionProviders } from "./registrations/extraction.js";
 import { registerGuardrailProviders } from "./registrations/guardrails.js";
-import { registerImageProviders } from "./registrations/image.js";
-import { registerMusicProviders } from "./registrations/music.js";
+import { registerInferenceProviders } from "./registrations/inference.js";
+import { registerMediaProviders } from "./registrations/media.js";
 import { registerOcrProviders } from "./registrations/ocr.js";
 import { registerRealtimeProviders } from "./registrations/realtime.js";
 import { registerRerankingProviders } from "./registrations/reranking.js";
 import { registerResearchProviders } from "./registrations/research.js";
 import { registerSearchProviders } from "./registrations/search.js";
 import { registerTranscriptionProviders } from "./registrations/transcription.js";
-import { registerVideoProviders } from "./registrations/video.js";
 import type {
   AiProviderMap,
   AiProviderResolver,
@@ -46,18 +47,21 @@ export function createAiProviderBootstrappers(
     audio: [(registry) => registerAudioProviders(registry, runtime)],
     batch: [(registry) => registerBatchProviders(registry, runtime)],
     chat: [(registry) => registerChatProviders(registry, runtime)],
+    conversion: [(registry) => registerConversionProviders(registry, runtime)],
     decision: [(registry) => registerDecisionProviders(registry, runtime)],
+    embedding: [(registry) => registerEmbeddingProviders(registry, runtime)],
     extraction: [(registry) => registerExtractionProviders(registry, runtime)],
     guardrails: [(registry) => registerGuardrailProviders(registry, runtime)],
-    image: [(registry) => registerImageProviders(registry, runtime)],
-    music: [(registry) => registerMusicProviders(registry, runtime)],
+    image: [(registry) => registerMediaProviders(registry, runtime, "image")],
+    inference: [(registry) => registerInferenceProviders(registry, runtime)],
+    music: [(registry) => registerMediaProviders(registry, runtime, "music")],
     ocr: [(registry) => registerOcrProviders(registry, runtime)],
     realtime: [(registry) => registerRealtimeProviders(registry, runtime)],
     research: [(registry) => registerResearchProviders(registry, runtime)],
     reranking: [(registry) => registerRerankingProviders(registry, runtime)],
     search: [(registry) => registerSearchProviders(registry, runtime)],
     transcription: [(registry) => registerTranscriptionProviders(registry, runtime)],
-    video: [(registry) => registerVideoProviders(registry, runtime)],
+    video: [(registry) => registerMediaProviders(registry, runtime, "video")],
   };
 }
 

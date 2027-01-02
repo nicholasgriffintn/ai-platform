@@ -3,6 +3,7 @@ import { identifierToWords } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { AwsClient } from "aws4fetch";
 
+import { resolveAwsCredentials } from "../../../credentials.js";
 import type { ProviderEnv, ProviderUser } from "../../../env.js";
 import type { ProviderRuntime } from "../../../runtime.js";
 import type {
@@ -12,7 +13,6 @@ import type {
   GuardrailSource,
 } from "../../../types/index.js";
 import { formatProviderError } from "../../../utils/errors.js";
-import { parseAwsCredentials } from "../../../utils/helpers.js";
 import { normaliseGuardrailInput } from "../content.js";
 
 const logger = getLogger({ prefix: "lib/guardrails/bedrock" });
@@ -21,8 +21,6 @@ export interface BedrockGuardrailsConfig {
   guardrailId: string;
   guardrailVersion?: string;
   region?: string;
-  accessKeyId?: string;
-  secretAccessKey?: string;
   env: ProviderEnv;
 }
 
@@ -33,8 +31,6 @@ export class BedrockGuardrailsProvider implements GuardrailsProvider {
   private bedrockRuntimeEndpoint: string;
   private env: ProviderEnv;
   private user?: ProviderUser;
-  private defaultAccessKeyId: string;
-  private defaultSecretAccessKey: string;
 
   constructor(
     config: BedrockGuardrailsConfig,
@@ -47,41 +43,17 @@ export class BedrockGuardrailsProvider implements GuardrailsProvider {
     this.bedrockRuntimeEndpoint = `https://bedrock-runtime.${this.region}.amazonaws.com`;
     this.env = config.env;
     this.user = user;
-    this.defaultAccessKeyId = config.accessKeyId || "";
-    this.defaultSecretAccessKey = config.secretAccessKey || "";
   }
 
   async validateContent(input: GuardrailInput, source: GuardrailSource): Promise<GuardrailResult> {
     try {
       logger.debug("Validating content with Bedrock Guardrails");
       const content = normaliseGuardrailInput(input).text;
-      let accessKeyId = this.defaultAccessKeyId;
-      let secretAccessKey = this.defaultSecretAccessKey;
-
-      const keyStore = this.user?.id ? this.runtime.host.keyStore(this.env) : undefined;
-
-      if (this.user?.id && keyStore) {
-        try {
-          const userApiKey = await keyStore.getProviderApiKey(this.user.id, "bedrock");
-
-          if (userApiKey) {
-            const credentials = parseAwsCredentials(userApiKey);
-
-            accessKeyId = credentials.accessKey;
-            secretAccessKey = credentials.secretKey;
-          }
-        } catch (error) {
-          logger.warn("Failed to get user API key for bedrock:", { error });
-        }
-      }
-
-      if (!accessKeyId || !secretAccessKey) {
-        throw new AssistantError(
-          "No valid credentials found for Bedrock Guardrails",
-          ErrorType.CONFIGURATION_ERROR,
-        );
-      }
-
+      const { accessKey: accessKeyId, secretKey: secretAccessKey } = await resolveAwsCredentials(
+        this.runtime.host,
+        { env: this.env, user: this.user },
+        "bedrock",
+      );
       const aws = new AwsClient({
         accessKeyId,
         secretAccessKey,

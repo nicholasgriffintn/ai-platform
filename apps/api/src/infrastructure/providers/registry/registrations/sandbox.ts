@@ -1,10 +1,11 @@
+import { ensureEnv, ensureUser } from "@ngriffin_uk/polychat-ai-providers";
+
 import {
   OpenAIAgentsSandboxProvider,
   PolychatSandboxProvider,
   type SandboxProvider,
 } from "../../capabilities/sandbox";
 import type { ProviderRegistration, ProviderRegistry } from "../types";
-import { ensureEnv, ensureUser } from "./utils";
 
 const sandboxProviders: ProviderRegistration<SandboxProvider>[] = [
   {

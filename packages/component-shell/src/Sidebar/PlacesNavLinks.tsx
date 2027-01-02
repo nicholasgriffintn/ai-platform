@@ -1,5 +1,9 @@
-import { SidebarNavLink } from "@ngriffin_uk/polychat-component-navigation";
-import { getPlacePaths, type ProductMode } from "@ngriffin_uk/polychat-library-react";
+import { SidebarNavButton, SidebarNavLink } from "@ngriffin_uk/polychat-component-navigation";
+import {
+  getPlacePaths,
+  type ProductMode,
+  useStartNewChat,
+} from "@ngriffin_uk/polychat-library-react";
 import { polyPlaceAnchor } from "@ngriffin_uk/polychat-schemas";
 import {
   BellRing,
@@ -7,6 +11,7 @@ import {
   FolderOpen,
   LayoutTemplate,
   Plug,
+  Plus,
   Sunrise,
   UsersRound,
 } from "lucide-react";
@@ -22,9 +27,21 @@ export function PlacesNavLinks({
 }) {
   const places = getPlacePaths(mode);
   const needsYou = useInboxNeedsYou();
+  const startNewChat = useStartNewChat();
 
   return (
     <>
+      {mode === "chat" && (
+        <SidebarNavButton
+          icon={<Plus size={16} />}
+          onClick={() => {
+            startNewChat();
+            onNavigate?.();
+          }}
+        >
+          New chat
+        </SidebarNavButton>
+      )}
       {mode === "chat" && (
         <SidebarNavLink
           anchor={polyPlaceAnchor("discover")}

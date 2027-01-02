@@ -10,8 +10,8 @@ import { z } from "zod";
 
 import { resolveHostProviderApiKey } from "../../../credentials.js";
 import type { ProviderEnv, ProviderUser } from "../../../env.js";
-import { resolveAiGatewayId } from "../../../gateway.js";
 import type { ProviderRuntime } from "../../../runtime.js";
+import { resolveTransport } from "../../../transport.js";
 import type { OcrConfidenceGranularity, OcrDocument, OcrTableFormat } from "../types.js";
 
 const logger = getLogger({ prefix: "lib/providers/ocr/mistral-batch" });
@@ -347,13 +347,6 @@ export class MistralOcrBatchClient implements OcrBatchClient {
     init: RequestInit,
     allowNotFound = false,
   ): Promise<Response> {
-    if (!env.ACCOUNT_ID || !env.AI_GATEWAY_TOKEN) {
-      throw new AssistantError(
-        "Missing ACCOUNT_ID or AI_GATEWAY_TOKEN",
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
     const apiKey = await resolveHostProviderApiKey(this.runtime.host, {
       env,
       providerName: "mistral",
@@ -361,16 +354,21 @@ export class MistralOcrBatchClient implements OcrBatchClient {
       userId: user.id,
       logger,
     });
-    const url = `https://gateway.ai.cloudflare.com/v1/${env.ACCOUNT_ID}/${resolveAiGatewayId()}/mistral${path}`;
-    const response = await fetch(url, {
-      ...init,
+    const target = await resolveTransport({
+      provider: "mistral",
+      endpoint: path,
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${apiKey}`,
-        "cf-aig-authorization": env.AI_GATEWAY_TOKEN,
         ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
       },
+      env,
+      isOpenAiCompatible: false,
+      directBaseUrl: "https://api.mistral.ai",
+      userId: user.id,
+      keyStore: this.runtime.host.keyStore(env),
     });
+    const response = await fetch(target.url, { ...init, headers: target.headers });
 
     if (!response.ok && !(allowNotFound && response.status === 404)) {
       let responseText = "";

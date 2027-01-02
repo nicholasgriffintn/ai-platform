@@ -65,7 +65,7 @@ export { buildAiGenerationEvent, type AiGenerationEventInput } from "./ai-genera
 export { buildAiGenerationProperties } from "./ai-generation-properties.js";
 export {
   withEmbeddingTelemetry,
-  type EmbeddingProviderLike,
+  type EmbedderLike,
   type EmbeddingTelemetryOptions,
 } from "./embedding.js";
 export { shouldCaptureAiObservability } from "./config.js";

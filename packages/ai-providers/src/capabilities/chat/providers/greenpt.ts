@@ -39,32 +39,15 @@ export class GreenPtProvider extends BaseProvider {
     return GREENPT_API_KEY_ENV;
   }
 
-  private async getModelConfig(params: ChatCompletionParameters): Promise<ModelConfigItem> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
-    return modelConfig;
-  }
-
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
-    const operation = getGreenPtApiOperation(await this.getModelConfig(params));
+    const operation = getGreenPtApiOperation(await this.requireModelConfig(params));
     const path = operation ? GREENPT_OPERATION_ENDPOINTS[operation] : "chat/completions";
 
     return `${GREENPT_API_BASE_URL}/${path}`;
   }
 
   async mapParameters(params: ChatCompletionParameters) {
-    const modelConfig = await this.getModelConfig(params);
+    const modelConfig = await this.requireModelConfig(params);
 
     if (getGreenPtApiOperation(modelConfig) === "embeddings") {
       return {
@@ -75,14 +58,5 @@ export class GreenPtProvider extends BaseProvider {
     }
 
     return await this.defaultMapParameters(params);
-  }
-
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    };
   }
 }

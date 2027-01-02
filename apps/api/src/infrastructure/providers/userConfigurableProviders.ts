@@ -1,5 +1,6 @@
 import { formatProviderLabel } from "@ngriffin_uk/polychat-schemas";
 
+import { listConfigurableAudioProviders } from "~/infrastructure/providers/capabilities/audio";
 import {
   listChatProviders,
   listConfigurableChatProviders,
@@ -204,6 +205,7 @@ export function listConfigurableUserProviderIds(): string[] {
     new Set([
       "dynamodb-vectors",
       ...listConfigurableChatProviders(),
+      ...listConfigurableAudioProviders(),
       ...listConfigurableDecisionProviders().filter((providerId) => !isChatProviderId(providerId)),
       ...listConfigurableMessagingProviders(),
     ]),

@@ -1,9 +1,8 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ProviderEnv, ProviderUser } from "../env.js";
-import type { ProviderFactoryContext } from "../runtime.js";
 
-export function ensureEnv(context: ProviderFactoryContext): ProviderEnv {
+export function ensureEnv<TEnv extends ProviderEnv>(context: { env?: TEnv }): TEnv {
   if (!context.env) {
     throw new AssistantError(
       "Provider resolution requires an env context",
@@ -14,10 +13,15 @@ export function ensureEnv(context: ProviderFactoryContext): ProviderEnv {
   return context.env;
 }
 
-export function ensureUser(
-  context: ProviderFactoryContext,
+export function ensureUser<TUser extends ProviderUser>(context: { user?: TUser }): TUser;
+export function ensureUser<TUser extends ProviderUser>(
+  context: { user?: TUser },
+  options: { optional?: boolean },
+): TUser | undefined;
+export function ensureUser<TUser extends ProviderUser>(
+  context: { user?: TUser },
   options?: { optional?: boolean },
-): ProviderUser | undefined {
+): TUser | undefined {
   if (!context.user && !options?.optional) {
     throw new AssistantError(
       "Provider resolution requires a user context",
@@ -29,7 +33,7 @@ export function ensureUser(
 }
 
 export function ensureConfig<TConfig = Record<string, unknown>>(
-  context: ProviderFactoryContext,
+  context: { config?: unknown },
   message?: string,
 ): TConfig {
   if (!context.config) {

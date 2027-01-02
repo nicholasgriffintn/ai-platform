@@ -94,13 +94,4 @@ export class InceptionProvider extends BaseProvider {
 
     return await this.defaultMapParameters(params);
   }
-
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    };
-  }
 }

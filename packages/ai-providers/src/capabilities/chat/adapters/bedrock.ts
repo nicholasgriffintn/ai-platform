@@ -1,11 +1,10 @@
 import { isRecord } from "@ngriffin_uk/polychat-utility-core";
-import { base64ToBuffer } from "@ngriffin_uk/polychat-utility-server/base64";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ChatAdapter, ResponseFormatOptions } from "../../../formatter/adapter.js";
 import { formatSelectionText } from "../../../formatter/content-parts.js";
 import { getGeneratedMediaContext, getModalityState } from "../../../formatter/response-media.js";
-import { persistGeneratedAsset } from "../../../generated-media.js";
+import { persistEncodedMedia } from "../../../generated-media.js";
 import type { MessageContent } from "../../../types/index.js";
 import {
   alignToolTurns,
@@ -78,32 +77,9 @@ async function formatBedrockResponse(data: any, options: ResponseFormatOptions =
       throw new AssistantError("No images returned from Bedrock", ErrorType.PROVIDER_ERROR);
     }
 
-    const image = images[0];
-
-    const imageBytes = base64ToBuffer(
-      typeof image === "string" ? image.replace(/^data:image\/\w+;base64,/, "") : image,
-    );
-    const storedImage = await persistGeneratedAsset({
-      mediaContext: getGeneratedMediaContext(options),
-      extension: "png",
-      data: imageBytes,
-      mimeType: "image/png",
-      filename: "image.png",
-    });
-
     return {
       ...data,
-      response: [
-        {
-          type: "image_url",
-          image_url: { url: storedImage.url },
-        },
-      ],
-      data: {
-        outputId: storedImage.outputId,
-        url: storedImage.url,
-        key: storedImage.key,
-      },
+      ...(await persistEncodedMedia(getGeneratedMediaContext(options), "image", images[0])),
     };
   }
 

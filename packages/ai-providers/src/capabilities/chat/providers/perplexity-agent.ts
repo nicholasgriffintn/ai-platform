@@ -1,5 +1,3 @@
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-
 import type { ProviderStorage } from "../../../host.js";
 import { createStreamingParameters, getToolsForProvider } from "../../../parameters.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
@@ -24,32 +22,12 @@ export class PerplexityAgentProvider extends BaseProvider {
     return AGENT_ENDPOINT;
   }
 
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    };
-  }
-
   async mapParameters(
     params: ChatCompletionParameters,
     storageService?: ProviderStorage | null,
     assetsUrl?: string,
   ): Promise<Record<string, any>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     const providerParams = storageService
       ? await resolvePrivateAssetUrls({ params, storageService, assetsUrl })

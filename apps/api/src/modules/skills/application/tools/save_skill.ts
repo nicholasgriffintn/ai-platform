@@ -5,7 +5,7 @@ import {
 import { SKILL_SAVE_TOOL_NAME, type SaveSkillInput } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { createPersonalSkill, publishProjectSkill } from "~/modules/skills/application";
+import { createAuthoredSkill } from "~/modules/skills/application";
 import { resolveRequestProjectId } from "~/modules/tools/application/request-context";
 import type { IFunctionResponse } from "~/types";
 import type { ApiToolDefinition } from "~/types/functions";
@@ -60,9 +60,10 @@ export const save_skill: ApiToolDefinition = {
       ...(args.userInvocable === false ? { userInvocable: false } : {}),
       ...(args.disableModelInvocation ? { disableModelInvocation: true } : {}),
     });
-    const skill = projectId
-      ? await publishProjectSkill(context, user.id, projectId, { content })
-      : await createPersonalSkill(context, user.id, { content });
+    const skill = await createAuthoredSkill(
+      { context, userId: user.id, projectId: projectId ?? undefined },
+      { content },
+    );
     const scope = projectId ? "this project" : "your library";
 
     return {

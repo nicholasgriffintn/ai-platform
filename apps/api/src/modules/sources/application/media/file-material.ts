@@ -67,7 +67,7 @@ export async function readSourcePdfText(
   }
 
   const { result, error } = await convertBlobToMarkdownViaCloudflare(
-    context.env,
+    context,
     new Blob([await object.arrayBuffer()], { type: "application/pdf" }),
     source.filename ?? source.title,
   );

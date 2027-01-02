@@ -1,4 +1,3 @@
-import type { ExecutionContext } from "@cloudflare/workers-types";
 import { userCreditActor, recordModelTurnUsage } from "@ngriffin_uk/polychat-ai-billing";
 import { readProviderText } from "@ngriffin_uk/polychat-ai-providers";
 import {
@@ -9,36 +8,21 @@ import {
 import {
   assistantMessageAddedEvent,
   assistantMessageDoneEvent,
-  responseReceiptEvent,
   type ModelConfigInfo,
   type ResponseEventInput,
 } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { resolveTelemetryIdentity } from "~/infrastructure/telemetry";
-import {
-  runAgentLoop,
-  type AgentLoopExecutionParams,
-} from "~/modules/responses/application/engine/agent/agent-loop";
-import { createRunResourceCloser } from "~/modules/responses/application/engine/core/chat-stream";
-import {
-  recordTurnContinuityFinished,
-  type TurnContinuityOutcome,
-} from "~/modules/responses/application/engine/streaming/continuity-telemetry";
-import {
-  createChatSseStreamWriter,
-  startChatStreamHeartbeat,
-  type ChatEventSink,
-} from "~/modules/responses/application/engine/streaming/emitter";
+import { runAgentLoop } from "~/modules/responses/application/engine/agent/agent-loop";
+import type { ChatEventSink } from "~/modules/responses/application/engine/streaming/emitter";
 import { getAIResponse } from "~/modules/responses/application/engine/streaming/responses";
-import { writeTurnActivity } from "~/modules/responses/application/engine/streaming/turn-activity";
-import { watchTurnCancellation } from "~/modules/responses/application/engine/streaming/turn-cancellation";
 import { createChatContextPublisher } from "~/modules/responses/application/runs/context-state";
-import type { ChatRunLifecycle } from "~/modules/responses/application/runs/lifecycle";
 import { createChatRetryStatePublisher } from "~/modules/responses/application/runs/retry-state";
 import { createUsageRuntime } from "~/modules/usage/application/runtime";
 import type { Message } from "~/types";
+
+import { createTurnStream, type TurnStreamParams } from "./turn-stream";
 
 const logger = getLogger({ prefix: "services/chat/core/model-ensemble" });
 
@@ -49,257 +33,90 @@ function isPrimaryMessageCompletion(event: ResponseEventInput): boolean {
   );
 }
 
-export type CreateModelEnsembleStreamParams = Omit<AgentLoopExecutionParams, "sink" | "emit"> & {
+export type CreateModelEnsembleStreamParams = TurnStreamParams & {
   models: ModelConfigInfo[];
   usageScopeId: string;
-  executionCtx?: ExecutionContext;
-  onTurnEnd?: () => Promise<void>;
-  runLifecycle?: ChatRunLifecycle | null;
-  preludeEvents?: ResponseEventInput[];
 };
 
 export function createModelEnsembleStream(params: CreateModelEnsembleStreamParams): ReadableStream {
-  const startedAtMs = Date.now();
-  const stream = createChatSseStreamWriter({
-    conversationId: params.completionId,
-    responseId: params.runLifecycle?.run.id,
-  });
-  const closeRunResources = createRunResourceCloser(params);
-  const stopHeartbeat = startChatStreamHeartbeat(stream);
-  const runLifecycle = params.runLifecycle;
-  const stopSignal = watchTurnCancellation({
-    completionId: params.completionId,
-    isRunCancellationRequested: runLifecycle
-      ? () => runLifecycle.isCancellationRequested()
-      : undefined,
-  });
   const secondaryModels = params.models.slice(1);
-  const secondaryResponses = secondaryModels.map((modelConfig, index) =>
-    requestSecondaryAnswer(params, modelConfig, index),
-  );
 
-  const messageId = generateId();
-  const primarySink: ChatEventSink = {
-    write: async (event) => {
-      if (!isPrimaryMessageCompletion(event)) {
-        await stream.write(event);
-      }
-    },
-  };
-
-  const run = async () => {
-    let outcome: TurnContinuityOutcome = "failed";
-    let visibleStreamClosed = false;
-    let postTurn: (() => Promise<unknown>) | undefined;
-
-    const closeVisibleStream = async () => {
-      if (visibleStreamClosed) {
-        return;
-      }
-
-      visibleStreamClosed = true;
-      stopHeartbeat();
-
-      try {
-        await stream.writeDone();
-        await stream.close();
-      } catch (error) {
-        logger.error("Failed to close the model ensemble stream", { error });
-      }
-    };
-
-    let turnReleased = false;
-
-    const releaseTurn = async () => {
-      if (turnReleased) {
-        return;
-      }
-
-      turnReleased = true;
-      stopHeartbeat();
-      stopSignal.stop();
-      await params.conversationManager.releaseTurnReservation();
-      await closeRunResources();
-
-      try {
-        await params.onTurnEnd?.();
-      } catch (error) {
-        logger.error("Failed to finalise the turn", {
-          error,
-          completionId: params.completionId,
-        });
-      }
-    };
-
-    try {
-      if (params.runLifecycle) {
-        await stream.write(responseReceiptEvent(params.runLifecycle.receipt));
-      }
-
-      await writeTurnActivity(stream, { kind: "turn_started" });
-      await stream.write({ type: "response.phase", phase: "init" });
-
-      for (const prelude of params.preludeEvents ?? []) {
-        await stream.write(prelude);
-      }
-
-      const usageLimits = await params.conversationManager.getUsageLimits();
-
-      if (usageLimits) {
-        await stream.write({
-          type: "response.usage_limits",
-          usage_limits: usageLimits,
-        });
-      }
-
-      const header = `Using the following models: ${params.models
-        .map((modelConfig) => modelConfig.displayName)
-        .join(", ")}\n\n`;
-
-      await stream.write(
-        assistantMessageAddedEvent(messageId, {
-          created: Date.now(),
-          model: params.model,
-          provider: params.provider,
-          platform: params.platform,
-        }),
-      );
-      await stream.write({ type: "response.output_text.delta", item_id: messageId, delta: header });
-
-      const primary = await runAgentLoop({
-        ...params,
-        openedMessageId: messageId,
-        sink: primarySink,
-        shouldStop: stopSignal.shouldStop,
-        signal: stopSignal.signal,
-        onRetryState: createChatRetryStatePublisher({
-          sink: primarySink,
-          runLifecycle,
-        }),
-        onContextSnapshot:
-          createChatContextPublisher({ sink: primarySink, runLifecycle }) ??
-          params.onContextSnapshot,
-      });
-
-      postTurn = primary.postTurn;
-
-      outcome =
-        primary.response.status === "pending"
-          ? "waiting"
-          : primary.response.status === "stopped"
-            ? "cancelled"
-            : primary.response.status === "incomplete"
-              ? "failed"
-              : "completed";
-      const secondaryText = await streamSecondaryAnswers(
-        stream,
-        messageId,
-        secondaryModels,
-        secondaryResponses,
-      );
-
-      const merged = await mergeStoredAnswer({
-        params,
-        primaryMessage: primary.finalMessage,
-        content: `${header}${asText(primary.finalMessage)}${secondaryText}`,
-        secondaryModels,
-      });
-
-      await stream.write(
-        assistantMessageDoneEvent(
-          {
-            id: merged.id ?? messageId,
-            created: merged.timestamp,
-            model: merged.model,
-            provider: params.provider,
-            platform: merged.platform,
-            provenance: merged.provenance,
-            usage: merged.usage,
-            citations: merged.citations,
-            data: merged.data,
-            parts: merged.parts,
-          },
-          "stop",
-        ),
-      );
-      await stream.write({ type: "response.content_part.done", item_id: merged.id ?? messageId });
-      if (params.runLifecycle) {
-        await params.runLifecycle.complete(primary);
-        await stream.write(responseReceiptEvent(params.runLifecycle.receipt));
-      }
-
-      await writeTurnActivity(stream, { kind: "turn_finished", outcome });
-      await stream.write({ type: "response.phase", phase: "done" });
-
-      await closeVisibleStream();
-      await releaseTurn();
-
-      try {
-        await postTurn?.();
-      } catch (error) {
-        logger.error("Failed to finish model ensemble post-turn work", {
-          error,
-          completionId: params.completionId,
-        });
-      }
-    } catch (error) {
-      logger.error("Model ensemble stream failed", { error, completionId: params.completionId });
-
-      if (params.runLifecycle) {
-        try {
-          await params.runLifecycle.fail(error);
-          await stream.write(responseReceiptEvent(params.runLifecycle.receipt));
-        } catch (runError) {
-          logger.error("Failed to record model ensemble run failure", {
-            error: runError,
-            runId: params.runLifecycle.run.id,
-          });
+  return createTurnStream(params, async ({ stream, stopSignal }) => {
+    const secondaryResponses = secondaryModels.map((modelConfig, index) =>
+      requestSecondaryAnswer(params, modelConfig, index),
+    );
+    const messageId = generateId();
+    const primarySink: ChatEventSink = {
+      write: async (event) => {
+        if (!isPrimaryMessageCompletion(event)) {
+          await stream.write(event);
         }
-      }
+      },
+    };
+    const header = `Using the following models: ${params.models
+      .map((modelConfig) => modelConfig.displayName)
+      .join(", ")}\n\n`;
 
-      await writeTurnActivity(stream, { kind: "turn_finished", outcome: "failed" });
-      await stream.write({
-        type: "response.error",
-        error: {
-          message: error instanceof Error ? error.message : "Failed to complete the response",
-        },
-        code: error instanceof AssistantError ? error.type : ErrorType.PROVIDER_ERROR,
-      });
+    await stream.write(
+      assistantMessageAddedEvent(messageId, {
+        created: Date.now(),
+        model: params.model,
+        provider: params.provider,
+        platform: params.platform,
+      }),
+    );
+    await stream.write({ type: "response.output_text.delta", item_id: messageId, delta: header });
 
-      await closeVisibleStream();
-    } finally {
-      await releaseTurn();
-      await closeVisibleStream();
+    const primary = await runAgentLoop({
+      ...params,
+      openedMessageId: messageId,
+      sink: primarySink,
+      shouldStop: stopSignal.shouldStop,
+      signal: stopSignal.signal,
+      onRetryState: createChatRetryStatePublisher({
+        sink: primarySink,
+        runLifecycle: params.runLifecycle,
+      }),
+      onContextSnapshot:
+        createChatContextPublisher({ sink: primarySink, runLifecycle: params.runLifecycle }) ??
+        params.onContextSnapshot,
+    });
 
-      recordTurnContinuityFinished(
+    const secondaryText = await streamSecondaryAnswers(
+      stream,
+      messageId,
+      secondaryModels,
+      secondaryResponses,
+    );
+
+    const merged = await mergeStoredAnswer({
+      params,
+      primaryMessage: primary.finalMessage,
+      content: `${header}${asText(primary.finalMessage)}${secondaryText}`,
+      secondaryModels,
+    });
+
+    await stream.write(
+      assistantMessageDoneEvent(
         {
-          env: params.env,
-          executionCtx: params.executionCtx,
-          traceId: params.completionId,
-          identity: resolveTelemetryIdentity(params.context),
+          id: merged.id ?? messageId,
+          created: merged.timestamp,
+          model: merged.model,
+          provider: params.provider,
+          platform: merged.platform,
+          provenance: merged.provenance,
+          usage: merged.usage,
+          citations: merged.citations,
+          data: merged.data,
+          parts: merged.parts,
         },
-        {
-          platform: params.platform,
-          outcome,
-          startedAtMs,
-          finishedAtMs: Date.now(),
-          stream: stream.getContinuitySnapshot(),
-          cancellationObserved: stopSignal.wasCancellationObserved(),
-        },
-      );
-    }
-  };
+        "stop",
+      ),
+    );
+    await stream.write({ type: "response.content_part.done", item_id: merged.id ?? messageId });
 
-  const running = run().catch(async (error) => {
-    logger.error("Model ensemble runner crashed", { error, completionId: params.completionId });
-    stopHeartbeat();
-    stopSignal.stop();
-    await stream.abort(error);
+    return primary;
   });
-
-  params.executionCtx?.waitUntil(running);
-
-  return stream.readable;
 }
 
 async function requestSecondaryAnswer(

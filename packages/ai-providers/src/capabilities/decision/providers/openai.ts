@@ -4,7 +4,7 @@ import type { DecisionResponse } from "@ngriffin_uk/polychat-schemas";
 import { resolveHostProviderApiKey } from "../../../credentials.js";
 import type { ProviderEnv, ProviderUser } from "../../../env.js";
 import { fetchAIResponse } from "../../../fetch.js";
-import { trackProviderMetrics } from "../../../metrics.js";
+import { trackCapabilityRequest } from "../../../metrics.js";
 import type { ProviderRuntime } from "../../../runtime.js";
 import { directTarget } from "../../../transport.js";
 import type { DecisionProvider, DecisionRequest } from "../../../types/decision.js";
@@ -46,17 +46,12 @@ export class OpenAIDecisionProvider implements DecisionProvider {
       logger,
     });
 
-    return trackProviderMetrics(this.runtime.host, {
+    return trackCapabilityRequest(this.runtime.host, {
       provider: this.name,
       model,
       env: this.env,
-      userId: this.user?.id,
-      completion_id: request.completion_id,
-      request: {
-        env: this.env,
-        completion_id: request.completion_id,
-        conversationId: request.conversationId,
-      },
+      user: this.user,
+      request,
       settings: { questionCount: body.questions.length },
       operation: async () => {
         const raw = await fetchAIResponse<unknown>(

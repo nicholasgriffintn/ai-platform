@@ -1,10 +1,10 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
+import { sendGitHubApiRequest } from "~/infrastructure/github/api-client";
 import type { IEnv } from "~/types";
 
 import type { DesktopRelease } from "./assets";
 
-const GITHUB_API_ORIGIN = "https://api.github.com";
 const DEFAULT_REPOSITORY = "nicholasgriffintn/ai-platform";
 const RELEASE_TAG_PREFIX = "desktop-v";
 const RELEASE_CACHE_SECONDS = 300;
@@ -35,20 +35,6 @@ function repository(env: IEnv): string {
   return env.DESKTOP_RELEASES_REPOSITORY?.trim() || DEFAULT_REPOSITORY;
 }
 
-function requestHeaders(env: IEnv): HeadersInit {
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
-    "User-Agent": USER_AGENT,
-    "X-GitHub-Api-Version": "2022-11-28",
-  };
-
-  if (env.DESKTOP_RELEASES_TOKEN) {
-    headers.Authorization = `Bearer ${env.DESKTOP_RELEASES_TOKEN}`;
-  }
-
-  return headers;
-}
-
 function toDesktopRelease(release: GitHubRelease): DesktopRelease | null {
   const tag = release.tag_name;
 
@@ -71,13 +57,11 @@ function toDesktopRelease(release: GitHubRelease): DesktopRelease | null {
 }
 
 export async function fetchLatestDesktopRelease(env: IEnv): Promise<DesktopRelease | null> {
-  const response = await fetch(
-    `${GITHUB_API_ORIGIN}/repos/${repository(env)}/releases?per_page=30`,
-    {
-      headers: requestHeaders(env),
-      cf: { cacheTtl: RELEASE_CACHE_SECONDS, cacheEverything: true },
-    },
-  );
+  const response = await sendGitHubApiRequest({
+    path: `/repos/${repository(env)}/releases?per_page=30`,
+    token: env.DESKTOP_RELEASES_TOKEN,
+    cf: { cacheTtl: RELEASE_CACHE_SECONDS, cacheEverything: true },
+  });
 
   if (!response.ok) {
     throw new AssistantError(

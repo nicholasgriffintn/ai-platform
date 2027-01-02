@@ -1,12 +1,12 @@
 import { isoToEpochSeconds } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { requireAiBinding, type IEnv } from "~/types";
+import { MULTILINGUAL_EMBEDDING_MODEL } from "~/config/storage";
+import { canEmbedTexts, embedTexts } from "~/infrastructure/providers/capabilities/embedding";
+import type { IEnv, IUser } from "~/types";
 
 import { DevStoryVectorStore } from "./DevStoryVectorStore";
 import { VectorizeStoryVectorStore, type StoryVectorStore } from "./StoryVectorStore";
-
-export const STORY_EMBEDDING_MODEL = "@cf/baai/bge-m3";
 
 export interface ArticleVectorMatch {
   id: string;
@@ -65,16 +65,17 @@ export class StoryVectorIndex {
     return index;
   }
 
-  async embed(texts: readonly string[]): Promise<number[][]> {
-    if (texts.length === 0) {
-      return [];
-    }
+  canEmbed(): Promise<boolean> {
+    return canEmbedTexts(this.env);
+  }
 
-    const result = await requireAiBinding(this.env).run(STORY_EMBEDDING_MODEL, {
-      text: [...texts],
+  embed(texts: readonly string[], user?: IUser | null): Promise<number[][]> {
+    return embedTexts({
+      env: this.env,
+      user,
+      model: MULTILINGUAL_EMBEDDING_MODEL,
+      input: texts,
     });
-
-    return "data" in result && result.data ? result.data : [];
   }
 
   async queryArticles(

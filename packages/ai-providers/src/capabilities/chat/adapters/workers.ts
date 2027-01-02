@@ -1,9 +1,7 @@
-import { base64ToBuffer } from "@ngriffin_uk/polychat-utility-server/base64";
-
 import type { ChatAdapter, ResponseFormatOptions } from "../../../formatter/adapter.js";
 import { formatSelectionPart, toTextSystemMessage } from "../../../formatter/content-parts.js";
 import { getGeneratedMediaContext, getModalityState } from "../../../formatter/response-media.js";
-import { persistGeneratedAsset } from "../../../generated-media.js";
+import { persistEncodedMedia } from "../../../generated-media.js";
 import type { Message, MessageContent } from "../../../types/index.js";
 import { preprocessQwQResponse } from "../../../unterminated-thinking.js";
 import { formatOpenAIResponse } from "./openai.js";
@@ -38,68 +36,17 @@ async function formatWorkersResponse(data: any, options: ResponseFormatOptions =
   const isImageType = modalityState.producesImages && !modalityState.producesText;
   const isAudioType = modalityState.producesAudio && !modalityState.producesText;
 
-  if (isImageType && (data.image || typeof data === "string")) {
-    const imageContent = data.image || data;
+  for (const [kind, isOnlyOutput] of [
+    ["image", isImageType],
+    ["audio", isAudioType],
+  ] as const) {
+    const media = typeof data === "string" ? data : data[kind];
 
-    const imageBytes = base64ToBuffer(
-      typeof imageContent === "string"
-        ? imageContent.replace(/^data:image\/\w+;base64,/, "")
-        : imageContent,
-    );
-    const storedImage = await persistGeneratedAsset({
-      mediaContext: getGeneratedMediaContext(options),
-      extension: "png",
-      data: imageBytes,
-      mimeType: "image/png",
-      filename: "image.png",
-    });
+    if (isOnlyOutput && media) {
+      const stored = await persistEncodedMedia(getGeneratedMediaContext(options), kind, media);
 
-    return {
-      ...data,
-      response: [
-        {
-          type: "image_url",
-          image_url: { url: storedImage.url },
-        },
-      ],
-      data: {
-        url: storedImage.url,
-        key: storedImage.key,
-        outputId: storedImage.outputId,
-      },
-    };
-  }
-
-  if (isAudioType && (data.audio || typeof data === "string")) {
-    const audioContent = data.audio || data;
-
-    const audioBytes = base64ToBuffer(
-      typeof audioContent === "string"
-        ? audioContent.replace(/^data:audio\/\w+;base64,/, "")
-        : audioContent,
-    );
-    const storedAudio = await persistGeneratedAsset({
-      mediaContext: getGeneratedMediaContext(options),
-      extension: "mp3",
-      data: audioBytes,
-      mimeType: "audio/mpeg",
-      filename: "audio.mp3",
-    });
-
-    return {
-      ...data,
-      response: [
-        {
-          type: "audio_url",
-          audio_url: { url: storedAudio.url },
-        },
-      ],
-      data: {
-        url: storedAudio.url,
-        key: storedAudio.key,
-        outputId: storedAudio.outputId,
-      },
-    };
+      return typeof data === "string" ? stored : { ...data, ...stored };
+    }
   }
 
   if (Array.isArray(data.choices)) {

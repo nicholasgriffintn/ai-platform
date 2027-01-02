@@ -877,7 +877,7 @@ export class WorkspaceRepository extends BaseRepository {
       .where(inArray(project.workspace_id, workspaceIds));
   }
 
-  async listProjects(workspaceId: string): Promise<ProjectRow[]> {
+  private selectActiveProjects(condition: SQL) {
     return this.database
       .select({
         ...projectColumns,
@@ -901,40 +901,19 @@ export class WorkspaceRepository extends BaseRepository {
           eq(scopedConfiguration.attached, true),
         ),
       )
-      .where(and(eq(project.workspace_id, workspaceId), isNull(project.archived_at)))
-      .groupBy(project.id)
-      .orderBy(desc(project.updated_at), desc(project.created_at));
+      .where(and(condition, isNull(project.archived_at)))
+      .groupBy(project.id);
+  }
+
+  async listProjects(workspaceId: string): Promise<ProjectRow[]> {
+    return this.selectActiveProjects(eq(project.workspace_id, workspaceId)).orderBy(
+      desc(project.updated_at),
+      desc(project.created_at),
+    );
   }
 
   async getProject(projectId: string): Promise<ProjectRow | null> {
-    return (
-      (await this.database
-        .select({
-          ...projectColumns,
-          conversation_count: sql<
-            ProjectRow["conversation_count"]
-          >`COUNT(DISTINCT ${conversation.id})`,
-          capability_count: sql<
-            ProjectRow["capability_count"]
-          >`COUNT(DISTINCT ${scopedConfiguration.id})`,
-        })
-        .from(project)
-        .leftJoin(
-          conversation,
-          and(eq(conversation.project_id, project.id), eq(conversation.is_archived, false)),
-        )
-        .leftJoin(
-          scopedConfiguration,
-          and(
-            eq(scopedConfiguration.project_id, project.id),
-            eq(scopedConfiguration.kind, "capability"),
-            eq(scopedConfiguration.attached, true),
-          ),
-        )
-        .where(and(eq(project.id, projectId), isNull(project.archived_at)))
-        .groupBy(project.id)
-        .get()) ?? null
-    );
+    return (await this.selectActiveProjects(eq(project.id, projectId)).get()) ?? null;
   }
 
   async updateProject(projectId: string, updates: ProjectChanges): Promise<void> {

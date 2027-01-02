@@ -1,13 +1,11 @@
 import type { ModelConfigItem } from "@ngriffin_uk/polychat-schemas";
 import { isRecord, generateId } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { omitUndefinedValues } from "@ngriffin_uk/polychat-utility-server/objects";
 
 import { createAsyncInvocationMetadata } from "../../../async-invocation.js";
 import type { AsyncInvocationMetadata } from "../../../async-invocation.js";
 import { fetchAIResponse } from "../../../fetch.js";
 import type { FetchAIResponseOptions } from "../../../fetch.js";
-import { trackProviderMetrics } from "../../../metrics.js";
 import {
   createCommonParameters,
   getToolsForProvider,
@@ -42,12 +40,6 @@ export class HuggingFaceProvider extends BaseProvider {
     return "https://router.huggingface.co/v1/chat/completions";
   }
 
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return this.buildAiGatewayHeaders(params, apiKey);
-  }
-
   protected getFetchOptions(
     params: ChatCompletionParameters,
     modelConfig: ModelConfigItem,
@@ -56,18 +48,7 @@ export class HuggingFaceProvider extends BaseProvider {
   }
 
   async mapParameters(params: ChatCompletionParameters): Promise<Record<string, any>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     const commonParams = createCommonParameters(
       params,
@@ -140,56 +121,28 @@ export class HuggingFaceProvider extends BaseProvider {
     };
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    await this.validateParams(params);
+  protected async performRequest(
+    params: ChatCompletionParameters,
+    modelConfig: ModelConfigItem,
+    headers: Record<string, string>,
+    userId?: number,
+  ): Promise<ProviderResponse> {
+    try {
+      return await super.performRequest(params, modelConfig, headers, userId);
+    } catch (error) {
+      const loadingError = getHuggingFaceLoadingError(error);
 
-    const headers = await this.getHeaders(params);
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
+      if (!loadingError || params.stream) {
+        throw error;
+      }
 
-    if (!modelConfig) {
-      throw new AssistantError(`Model ${params.model} not found`, ErrorType.CONFIGURATION_ERROR);
+      return this.createLoadingResponse(
+        params,
+        await this.mapParameters(params),
+        await this.getEndpoint(params),
+        loadingError,
+      );
     }
-
-    return trackProviderMetrics(this.runtime.host, {
-      provider: this.name,
-      model: this.requireModel(params),
-      operation: async () => {
-        const body = await this.mapParameters(params);
-        const endpoint = await this.getEndpoint(params);
-        const target = await this.resolveRequestTarget(params, endpoint, headers);
-
-        try {
-          const data = await fetchAIResponse(
-            this.name,
-            target,
-            body,
-            this.getFetchOptions(params, modelConfig),
-          );
-
-          if (data instanceof ReadableStream) {
-            return data;
-          }
-
-          return await this.formatResponse(data, params);
-        } catch (error) {
-          const loadingError = getHuggingFaceLoadingError(error);
-
-          if (loadingError && !params.stream) {
-            return this.createLoadingResponse(params, body, endpoint, loadingError);
-          }
-
-          throw error;
-        }
-      },
-      settings: this.buildMetricsSettings(params),
-      userId,
-      completion_id: params.completion_id,
-      request: params,
-    });
   }
 
   async getAsyncInvocationStatus(
@@ -219,7 +172,7 @@ export class HuggingFaceProvider extends BaseProvider {
     };
 
     const apiKey = await this.getApiKey(pollParams, userId);
-    const headers = this.buildAiGatewayHeaders(pollParams, apiKey);
+    const headers = this.buildHeaders(pollParams, apiKey);
     const target = await this.resolveRequestTarget(pollParams, endpoint, headers);
     const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
       model,

@@ -3,8 +3,6 @@ import z from "zod/v4";
 
 import { githubApiRequest } from "./api-client";
 
-const GITHUB_API_BASE = "https://api.github.com";
-
 export const githubShaSchema = z.object({ sha: z.string().min(1) });
 export const githubRefSchema = z.object({ object: githubShaSchema });
 export const githubCommitSchema = z.object({ tree: githubShaSchema });
@@ -24,7 +22,6 @@ export function createGitHubRepositoryClient(
   repository: string,
   token: string,
 ): GitHubRepositoryClient {
-  const base = `${GITHUB_API_BASE}/repos/${repository}`;
   const send = async <T>(
     method: "GET" | "POST" | "PATCH",
     path: string,
@@ -33,7 +30,7 @@ export function createGitHubRepositoryClient(
   ) =>
     schema.parse(
       await (
-        await githubApiRequest({ url: `${base}${path}`, method, bearerToken: token, body })
+        await githubApiRequest({ path: `/repos/${repository}${path}`, method, token, body })
       ).json(),
     );
 

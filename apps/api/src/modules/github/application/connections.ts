@@ -3,8 +3,8 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import { getGitHubAppInstallationToken } from "~/infrastructure/github";
 import { githubApiRequest } from "~/infrastructure/github/api-client";
+import { getGitHubAppInstallationToken } from "~/infrastructure/github/installation-token";
 import { ProviderConnectionRepository } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
 import type { ProviderConnectionRecord } from "~/modules/connectors/infrastructure/ProviderConnectionRepository";
 
@@ -22,8 +22,6 @@ import {
 export const GITHUB_CONNECTION_KIND = "github_app";
 
 export type GitHubAppConnectionSummary = SandboxConnection;
-
-const GITHUB_API_BASE = "https://api.github.com";
 
 async function decodeConnectionRecord(
   context: ServiceContext,
@@ -244,9 +242,8 @@ export async function listGitHubInstallationRepositoriesForUser(
 
   while (page <= 10) {
     const response = await githubApiRequest({
-      url: `${GITHUB_API_BASE}/installation/repositories?per_page=100&page=${page}`,
-      method: "GET",
-      bearerToken: token,
+      path: `/installation/repositories?per_page=100&page=${page}`,
+      token,
     });
     const data = (await response.json()) as {
       repositories?: Array<{ full_name?: unknown }>;

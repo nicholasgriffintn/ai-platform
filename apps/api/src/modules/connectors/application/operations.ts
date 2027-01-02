@@ -110,6 +110,33 @@ export async function discoverRecipeConnectorTools(params: {
   });
 }
 
+function reportOperationFailure(
+  params: { context: ServiceContext; userId: number },
+  provider: string,
+  operation: { id: string; access: "read" | "write" },
+  error: unknown,
+): unknown {
+  const normalised = normaliseConnectorOperationFailure({
+    provider,
+    operation,
+    error,
+  });
+
+  if (normalised instanceof AssistantError && normalised.context?.outcome === "unknown") {
+    recordChatRunOperationalMetric(params.context.env, {
+      signal: "uncertain_tool_outcome",
+      runId: params.context.executionRunId,
+      attempt: params.context.executionRunAttempt,
+      provider,
+      operation: operation.id,
+      outcome: "unknown",
+      identity: { ...resolveTelemetryIdentity(params.context), userId: params.userId },
+    });
+  }
+
+  return normalised;
+}
+
 export async function executeRecipeConnectorOperation(params: {
   context: ServiceContext;
   userId: number;
@@ -191,25 +218,7 @@ export async function executeRecipeConnectorOperation(params: {
         },
       });
     } catch (error) {
-      const normalised = normaliseConnectorOperationFailure({
-        provider: adapter.provider.name,
-        operation,
-        error,
-      });
-
-      if (normalised instanceof AssistantError && normalised.context?.outcome === "unknown") {
-        recordChatRunOperationalMetric(params.context.env, {
-          signal: "uncertain_tool_outcome",
-          runId: params.context.executionRunId,
-          attempt: params.context.executionRunAttempt,
-          provider: adapter.provider.name,
-          operation: operation.id,
-          outcome: "unknown",
-          identity: { ...resolveTelemetryIdentity(params.context), userId: params.userId },
-        });
-      }
-
-      throw normalised;
+      throw reportOperationFailure(params, adapter.provider.name, operation, error);
     }
   }
 
@@ -238,24 +247,6 @@ export async function executeRecipeConnectorOperation(params: {
         })
       : adapter.executeOperation(token.accessToken, params.request.operation, operationParams));
   } catch (error) {
-    const normalised = normaliseConnectorOperationFailure({
-      provider: adapter.provider.name,
-      operation,
-      error,
-    });
-
-    if (normalised instanceof AssistantError && normalised.context?.outcome === "unknown") {
-      recordChatRunOperationalMetric(params.context.env, {
-        signal: "uncertain_tool_outcome",
-        runId: params.context.executionRunId,
-        attempt: params.context.executionRunAttempt,
-        provider: adapter.provider.name,
-        operation: operation.id,
-        outcome: "unknown",
-        identity: { ...resolveTelemetryIdentity(params.context), userId: params.userId },
-      });
-    }
-
-    throw normalised;
+    throw reportOperationFailure(params, adapter.provider.name, operation, error);
   }
 }

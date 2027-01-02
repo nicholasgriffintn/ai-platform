@@ -1,4 +1,5 @@
-import { ensureConfig } from "../../registry/registrations/utils";
+import { ensureConfig } from "@ngriffin_uk/polychat-ai-providers";
+
 import type { ProviderFactoryContext } from "../../registry/types";
 import type { MessagingProviderCredentials } from "./types";
 

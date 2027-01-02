@@ -8,7 +8,10 @@ import {
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import { parsePublicHttpUrl } from "@ngriffin_uk/polychat-utility-server/http";
 
-import { renderPageMarkdown } from "~/modules/tools/infrastructure/browser-rendering";
+import {
+  isBrowserRenderingConfigured,
+  renderPageMarkdown,
+} from "~/modules/tools/infrastructure/browser-rendering";
 import type { IEnv } from "~/types";
 
 const logger = getLogger({ prefix: "stories/bodies" });
@@ -70,7 +73,7 @@ export async function fetchArticleBodies(
     browserMs: 0,
   };
 
-  if (!env.ACCOUNT_ID || !env.BROWSER_RENDERING_API_KEY || requests.length === 0) {
+  if (!isBrowserRenderingConfigured(env) || requests.length === 0) {
     return outcome;
   }
 
@@ -104,8 +107,7 @@ export async function fetchArticleBodies(
 
     try {
       const page = await renderPageMarkdown({
-        accountId: env.ACCOUNT_ID,
-        apiKey: env.BROWSER_RENDERING_API_KEY,
+        env,
         url: url.toString(),
         timeoutMs: RENDER_TIMEOUT_MS,
       });

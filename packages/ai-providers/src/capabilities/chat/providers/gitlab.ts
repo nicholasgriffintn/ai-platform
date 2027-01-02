@@ -1,6 +1,7 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { createAccessTokenCache, type AccessToken } from "../../../utils/access-tokens.js";
 import { formatProviderError } from "../../../utils/errors.js";
 import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
@@ -9,16 +10,11 @@ const DEFAULT_INSTANCE_URL = "https://gitlab.com";
 const DEFAULT_AI_GATEWAY_URL = "https://cloud.gitlab.com";
 const DIRECT_ACCESS_TOKEN_TTL_MS = 25 * 60 * 1000;
 
-interface GitLabDirectAccessToken {
+interface GitLabDirectAccessToken extends AccessToken {
   headers: Record<string, string>;
-  token: string;
 }
 
-interface GitLabDirectAccessCacheEntry extends GitLabDirectAccessToken {
-  expiresAt: number;
-}
-
-const directAccessTokenCache = new Map<string, GitLabDirectAccessCacheEntry>();
+const directAccessToken = createAccessTokenCache<GitLabDirectAccessToken>();
 
 function resolveBaseUrl(value: unknown, fallback: string): string {
   const url = typeof value === "string" && value.trim() ? value.trim() : fallback;
@@ -49,13 +45,16 @@ export class GitLabDuoProvider extends BaseProvider {
   ): Promise<GitLabDirectAccessToken> {
     const instanceUrl = this.getInstanceUrl(params);
     const apiKey = await this.getApiKey(params, params.context?.user?.id);
-    const cacheKey = `${instanceUrl}:${apiKey}`;
-    const cached = directAccessTokenCache.get(cacheKey);
 
-    if (cached && cached.expiresAt > Date.now()) {
-      return cached;
-    }
+    return directAccessToken(`${instanceUrl}:${apiKey}`, () =>
+      this.requestDirectAccessToken(instanceUrl, apiKey),
+    );
+  }
 
+  private async requestDirectAccessToken(
+    instanceUrl: string,
+    apiKey: string,
+  ): Promise<GitLabDirectAccessToken> {
     const response = await fetch(`${instanceUrl}/api/v4/ai/third_party_agents/direct_access`, {
       method: "POST",
       headers: {
@@ -88,15 +87,11 @@ export class GitLabDuoProvider extends BaseProvider {
       );
     }
 
-    const entry: GitLabDirectAccessCacheEntry = {
+    return {
       headers: data.headers,
       token: data.token,
       expiresAt: Date.now() + DIRECT_ACCESS_TOKEN_TTL_MS,
     };
-
-    directAccessTokenCache.set(cacheKey, entry);
-
-    return entry;
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {

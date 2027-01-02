@@ -1,26 +1,9 @@
 import { millisecondsToSeconds } from "@ngriffin_uk/polychat-utility-core";
 import { omitNullishValues } from "@ngriffin_uk/polychat-utility-server/objects";
 
-import type { AiErrorInfo, TelemetryProperties } from "./types.js";
+import type { ResolvedAiEmbedding, TelemetryProperties } from "./types.js";
 
-type AiEmbeddingPropertiesInput = {
-  traceId: string;
-  sessionId?: string;
-  spanId?: string;
-  spanName?: string;
-  parentSpanId?: string;
-  model?: string;
-  provider?: string;
-  input?: string | string[];
-  inputTokens?: number;
-  latencyMs?: number;
-  httpStatus?: number;
-  error?: AiErrorInfo;
-  captureContent: boolean;
-  properties?: TelemetryProperties;
-};
-
-export function buildAiEmbeddingProperties(input: AiEmbeddingPropertiesInput): TelemetryProperties {
+export function buildAiEmbeddingProperties(input: ResolvedAiEmbedding): TelemetryProperties {
   return {
     ...omitNullishValues({
       $ai_trace_id: input.traceId,

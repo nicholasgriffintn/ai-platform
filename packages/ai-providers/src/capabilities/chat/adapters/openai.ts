@@ -1,4 +1,3 @@
-import { HOSTED_MCP_APPROVAL_TOOL_NAME } from "@ngriffin_uk/polychat-schemas";
 import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 import { base64ToBuffer } from "@ngriffin_uk/polychat-utility-server/base64";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
@@ -12,6 +11,7 @@ import {
   toTextSystemMessage,
 } from "../../../formatter/content-parts.js";
 import { getGeneratedMediaContext, getModalityState } from "../../../formatter/response-media.js";
+import { extractOpenAIResponsesToolCalls } from "../../../formatter/responses-tool-calls.js";
 import {
   persistBase64GeneratedImages,
   persistGeneratedAsset,
@@ -20,8 +20,6 @@ import {
 import { buildOpenAIResponseOutputParts } from "../../../openai-response-parts.js";
 import type { MessageContent } from "../../../types/index.js";
 import { preprocessQwQResponse } from "../../../unterminated-thinking.js";
-import { readGoogleThoughtSignature } from "../../../utils/googleThoughtSignatures.js";
-import { fromPerplexityAgentToolName } from "../../../utils/perplexityAgentToolNames.js";
 
 function formatOpenAIChatContent(item: MessageContent): MessageContent {
   if (item.type === "audio_url" && item.audio_url?.url.startsWith("data:")) {
@@ -359,55 +357,6 @@ function sanitiseOpenAIResponsesOutput(output: unknown): unknown {
     const { result: _base64Image, ...sanitisedItem } = item;
 
     return sanitisedItem;
-  });
-}
-
-function extractOpenAIResponsesToolCalls(output: any): any[] {
-  if (!Array.isArray(output)) {
-    return [];
-  }
-
-  return output.flatMap((item: any) => {
-    if (item?.type === "function_call" && item.call_id && item.name) {
-      return [
-        {
-          id: item.call_id,
-          type: "function",
-          function: {
-            name: fromPerplexityAgentToolName(item.name),
-            arguments: item.arguments || "{}",
-          },
-          ...(readGoogleThoughtSignature(item)
-            ? { thought_signature: readGoogleThoughtSignature(item) }
-            : {}),
-        },
-      ];
-    }
-
-    if (
-      item?.type === "mcp_approval_request" &&
-      typeof item.id === "string" &&
-      typeof item.server_label === "string" &&
-      typeof item.name === "string"
-    ) {
-      return [
-        {
-          id: item.id,
-          type: "function",
-          function: {
-            name: HOSTED_MCP_APPROVAL_TOOL_NAME,
-            arguments: JSON.stringify({
-              approvalRequestId: item.id,
-              serverLabel: item.server_label,
-              toolName: item.name,
-              arguments: item.arguments,
-            }),
-          },
-        },
-      ];
-    }
-
-    return [];
   });
 }
 

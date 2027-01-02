@@ -1,19 +1,18 @@
+import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import {
   createAsyncInvocationMetadata,
   type AsyncInvocationMetadata,
 } from "../../../async-invocation.js";
-import { fetchAIResponse } from "../../../fetch.js";
+import { fetchProviderJson } from "../../../fetch.js";
 import type { ProviderStorage } from "../../../host.js";
 import { buildInputSchemaInput } from "../../../input-schema.js";
-import { trackProviderMetrics } from "../../../metrics.js";
 import type {
   ProviderResponse,
   ProviderAsyncInvocationResult,
   ChatCompletionParameters,
 } from "../../../types/index.js";
-import { formatProviderError } from "../../../utils/errors.js";
 import { predictionAdapter } from "../adapters/prediction.js";
 import { BaseProvider } from "./base.js";
 
@@ -63,18 +62,7 @@ export class ReplicateProvider extends BaseProvider {
     _storageService?: ProviderStorage | null,
     _assetsUrl?: string,
   ): Promise<Record<string, any>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     const { input } = buildInputSchemaInput(params, modelConfig);
 
@@ -86,82 +74,49 @@ export class ReplicateProvider extends BaseProvider {
     return payload;
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    await this.validateParams(params);
+  protected async formatResponse(
+    data: unknown,
+    params: ChatCompletionParameters,
+    userId?: number,
+  ): Promise<ProviderResponse> {
+    if (!isRecord(data) || data.status === "succeeded") {
+      return super.formatResponse(data, params, userId);
+    }
 
-    const endpoint = await this.getEndpoint();
-    const headers = await this.getHeaders(params);
-    const target = await this.resolveRequestTarget(params, endpoint, headers);
-    const body = await this.mapParameters(params);
-    const resolvedModel = (body?.model as string) || params.model || params.version || "unknown";
+    if (typeof data.id !== "string" || !data.id) {
+      throw new AssistantError(
+        "Replicate async response did not include an id",
+        ErrorType.PROVIDER_ERROR,
+      );
+    }
 
-    return trackProviderMetrics(this.runtime.host, {
-      provider: this.name,
-      model: resolvedModel,
-      operation: async () => {
-        const initialResponse = await fetchAIResponse(this.name, target, body);
+    const placeholder = [
+      {
+        type: "text" as const,
+        text: "Generation in progress. We'll update this message once the results are ready.",
+      },
+    ];
 
-        if (initialResponse.status === "succeeded") {
-          return await this.formatResponse(initialResponse, params);
-        }
-
-        if (!initialResponse.id) {
-          throw new AssistantError(
-            "Replicate async response did not include an id",
-            ErrorType.PROVIDER_ERROR,
-          );
-        }
-
-        const placeholderContent = [
-          {
-            type: "text" as const,
-            text: "Generation in progress. We'll update this message once the results are ready.",
-          },
-        ];
-
-        const asyncInvocationData = createAsyncInvocationMetadata({
+    return {
+      response: placeholder,
+      status: "in_progress",
+      data: {
+        asyncInvocation: createAsyncInvocationMetadata({
           provider: this.name,
-          id: initialResponse.id,
+          id: data.id,
           type: "replicate.prediction",
           pollIntervalMs: 5000,
-          initialResponse,
-          context: {
-            version: params.version || params.model,
-          },
+          initialResponse: data,
+          context: { version: params.version || params.model },
           contentHints: {
-            placeholder: placeholderContent,
-            failure: [
-              {
-                type: "text",
-                text: "Generation failed. Please try again.",
-              },
-            ],
+            placeholder,
+            failure: [{ type: "text", text: "Generation failed. Please try again." }],
           },
-        });
-
-        return {
-          response: placeholderContent,
-          status: "in_progress",
-          data: {
-            asyncInvocation: asyncInvocationData,
-            id: initialResponse.id,
-            status: initialResponse.status,
-          },
-        };
+        }),
+        id: data.id,
+        status: data.status,
       },
-      settings: {
-        temperature: params.temperature,
-        max_tokens: params.max_tokens,
-        top_p: params.top_p,
-        top_k: params.top_k,
-        seed: params.seed,
-        repetition_penalty: params.repetition_penalty,
-        frequency_penalty: params.frequency_penalty,
-      },
-      userId,
-      completion_id: params.completion_id,
-      request: params,
-    });
+    };
   }
 
   async getAsyncInvocationStatus(
@@ -175,17 +130,10 @@ export class ReplicateProvider extends BaseProvider {
       Authorization: `Token ${apiKey}`,
     });
 
-    const response = await fetch(target.url, { headers: target.headers });
-
-    if (!response.ok) {
-      throw new AssistantError(
-        await formatProviderError(response, "Failed to poll Replicate prediction"),
-        ErrorType.PROVIDER_ERROR,
-        response.status,
-      );
-    }
-
-    const data = (await response.json()) as Record<string, any>;
+    const data = await fetchProviderJson<Record<string, unknown>>(this.name, target.url, {
+      method: "GET",
+      headers: target.headers,
+    });
     const status = String(data.status || "").toLowerCase();
 
     if (status === "succeeded") {

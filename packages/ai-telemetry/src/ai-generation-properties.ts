@@ -1,37 +1,10 @@
 import { millisecondsToSeconds } from "@ngriffin_uk/polychat-utility-core";
 import { omitNullishValues } from "@ngriffin_uk/polychat-utility-server/objects";
 
-import type { AiErrorInfo, TelemetryMessage, TelemetryProperties } from "./types.js";
+import type { ResolvedAiGeneration, TelemetryProperties } from "./types.js";
 import { normaliseTokenUsage } from "./usage/token-usage.js";
 
-type AiGenerationPropertiesInput = {
-  traceId: string;
-  sessionId?: string;
-  spanId?: string;
-  spanName?: string;
-  parentSpanId?: string;
-  model?: string;
-  provider?: string;
-  input?: TelemetryMessage[];
-  output?: TelemetryMessage;
-  usage?: Record<string, unknown>;
-  latencyMs?: number;
-  timeToFirstTokenMs?: number;
-  stream?: boolean;
-  stopReason?: string;
-  httpStatus?: number;
-  tools?: string[];
-  toolsCalled?: string[];
-  temperature?: number;
-  maxTokens?: number;
-  error?: AiErrorInfo;
-  captureContent: boolean;
-  properties?: TelemetryProperties;
-};
-
-export function buildAiGenerationProperties(
-  input: AiGenerationPropertiesInput,
-): TelemetryProperties {
+export function buildAiGenerationProperties(input: ResolvedAiGeneration): TelemetryProperties {
   const usage = normaliseTokenUsage(input.usage);
   const outputChoices = input.output
     ? [{ role: input.output.role, content: input.output.content }]

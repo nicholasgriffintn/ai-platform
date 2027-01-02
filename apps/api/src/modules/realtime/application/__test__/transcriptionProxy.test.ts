@@ -48,6 +48,17 @@ describe("realtime transcription proxy limits", () => {
     );
   });
 
+  it("rejects unsupported commands and malformed audio", () => {
+    expect(() =>
+      normalizeClientRealtimeMessage(JSON.stringify({ type: "session.update" })),
+    ).toThrow("Unsupported realtime message type");
+    expect(() =>
+      normalizeClientRealtimeMessage(
+        JSON.stringify({ type: "input_audio.append", audio: "not base64" }),
+      ),
+    ).toThrow("Invalid realtime audio payload");
+  });
+
   it("caps total audio for a session", () => {
     const limits = new RealtimeProxySessionLimits();
 
@@ -81,8 +92,11 @@ describe("realtime transcription proxy limits", () => {
       client: client as unknown as WebSocket,
       upstream: upstream as unknown as WebSocket,
       onSessionEnd: release,
-      toUpstreamMessage: () => null,
-      toClientMessage: () => undefined,
+      connection: {
+        connect: vi.fn(),
+        toUpstreamMessage: () => null,
+        toClientMessage: () => undefined,
+      },
     });
     client.emit("message", { data: new ArrayBuffer(32_000 * 2 + 1) });
     client.emit("close", { code: 1000, reason: "done" });

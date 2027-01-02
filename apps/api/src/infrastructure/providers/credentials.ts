@@ -1,5 +1,6 @@
 import {
   hasHostUserProviderApiKey,
+  isProviderAvailable as isHostProviderAvailable,
   isProviderError,
   resolveHostProviderApiKey,
   type ProviderApiKeyLogger,
@@ -37,4 +38,11 @@ export async function resolveProviderApiKey(
   } catch (error) {
     throw isProviderError(error) ? fromProviderError(error) : error;
   }
+}
+
+export function isProviderAvailable({
+  providerName,
+  ...access
+}: HasUserProviderApiKeyOptions): Promise<boolean> {
+  return isHostProviderAvailable(providerHost, access, providerName);
 }

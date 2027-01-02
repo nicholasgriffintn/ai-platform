@@ -4,12 +4,11 @@ import {
   usesAdaptiveThinkingApi,
 } from "@ngriffin_uk/polychat-ai-models";
 import type { ModelConfigItem } from "@ngriffin_uk/polychat-schemas";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { omitKeys } from "@ngriffin_uk/polychat-utility-server/objects";
 import { mergeToolDefinitionsByName } from "@ngriffin_uk/polychat-utility-server/tool-names";
 
+import { fetchProviderJson } from "../../../fetch.js";
 import type { ProviderStorage } from "../../../host.js";
-import { trackProviderMetrics } from "../../../metrics.js";
 import {
   calculateReasoningBudget,
   createCommonParameters,
@@ -22,7 +21,6 @@ import {
   buildAnthropicHostedTools,
   buildAnthropicToolChoice,
 } from "../../../utils/anthropicTools.js";
-import { formatProviderError } from "../../../utils/errors.js";
 import { resolvePrivateAssetUrls } from "../../../utils/privateAssets.js";
 import { anthropicAdapter } from "../adapters/anthropic.js";
 import { BaseProvider } from "./base.js";
@@ -86,15 +84,8 @@ export class AnthropicProvider extends BaseProvider {
     return "v1/messages";
   }
 
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-    const baseHeaders = this.buildAiGatewayHeaders(params, apiKey);
-
-    return {
-      ...baseHeaders,
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-    };
+  protected getAuthHeaders(apiKey: string): Record<string, string> {
+    return { "x-api-key": apiKey, "anthropic-version": "2023-06-01" };
   }
 
   async mapParameters(
@@ -105,18 +96,7 @@ export class AnthropicProvider extends BaseProvider {
     const providerParams = storageService
       ? await resolvePrivateAssetUrls({ params, storageService, assetsUrl })
       : params;
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      providerParams.model || "",
-      providerParams.env,
-      providerParams.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${providerParams.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(providerParams);
 
     const commonParams = createCommonParameters(
       providerParams,
@@ -194,18 +174,7 @@ export class AnthropicProvider extends BaseProvider {
   ): Promise<{ inputTokens: number }> {
     await this.validateParams(params);
 
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     const body = {
       model: modelConfig.matchingModel,
@@ -213,48 +182,20 @@ export class AnthropicProvider extends BaseProvider {
       messages: params.messages,
     };
 
-    return trackProviderMetrics(this.runtime.host, {
-      provider: this.name,
-      model: this.requireModel(params),
-      operation: async () => {
-        const apiKey = await this.getApiKey(params, userId);
-        const headers = {
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          "Content-Type": "application/json",
-        };
-        const target = await this.resolveRequestTarget(params, "v1/messages/count_tokens", headers);
+    return this.track(params, userId, async () => {
+      const apiKey = await this.getApiKey(params, userId);
+      const headers = {
+        ...this.getAuthHeaders(apiKey),
+        "Content-Type": "application/json",
+      };
+      const target = await this.resolveRequestTarget(params, "v1/messages/count_tokens", headers);
 
-        const response = await fetch(target.url, {
-          method: "POST",
-          headers: target.headers,
-          body: JSON.stringify(body),
-        });
+      const data = await fetchProviderJson<{ input_tokens: number }>(this.name, target.url, {
+        headers: target.headers,
+        body,
+      });
 
-        if (!response.ok) {
-          throw new AssistantError(
-            await formatProviderError(response, "Failed to count tokens with Anthropic"),
-            ErrorType.PROVIDER_ERROR,
-            response.status,
-          );
-        }
-
-        const data = (await response.json()) as { input_tokens: number };
-
-        return { inputTokens: data.input_tokens };
-      },
-      settings: {
-        temperature: params.temperature,
-        max_tokens: params.max_tokens,
-        top_p: params.top_p,
-        top_k: params.top_k,
-        seed: params.seed,
-        repetition_penalty: params.repetition_penalty,
-        frequency_penalty: params.frequency_penalty,
-        presence_penalty: params.presence_penalty,
-      },
-      userId,
-      completion_id: params.completion_id,
+      return { inputTokens: data.input_tokens };
     });
   }
 }

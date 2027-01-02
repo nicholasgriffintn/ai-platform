@@ -1,12 +1,10 @@
 import { SPEECH_PROVIDER_VOICES } from "@ngriffin_uk/polychat-schemas";
 import { readStreamBytes } from "@ngriffin_uk/polychat-utility-core";
-import { bufferToBase64 } from "@ngriffin_uk/polychat-utility-server/base64";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { resolveAiGatewayId } from "../../../gateway.js";
 import { requireRequestModel } from "../../../utils/required-model.js";
-import { BaseAudioProvider } from "../base.js";
-import type { AudioProvider, AudioSynthesisRequest, AudioSynthesisResult } from "../index.js";
+import { BaseAudioProvider, type SynthesisedSpeech } from "../base.js";
+import type { AudioSynthesisRequest } from "../index.js";
 
 const SPANISH_MODEL = "@cf/deepgram/aura-2-es";
 const SPANISH_VOICE = "aquila";
@@ -45,59 +43,28 @@ async function readSpeechBytes(result: unknown): Promise<Uint8Array> {
   throw new AssistantError("Workers AI returned no speech", ErrorType.PROVIDER_ERROR);
 }
 
-export class WorkersAiAudioProvider extends BaseAudioProvider implements AudioProvider {
+export class WorkersAiAudioProvider extends BaseAudioProvider {
   name = "workers-ai";
 
-  async synthesize(request: AudioSynthesisRequest): Promise<AudioSynthesisResult> {
-    if (!request.env.AI) {
-      throw new AssistantError("Workers AI is not configured", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    const requested = requireRequestModel(request.model, "speech");
-    const model = resolveSpeechModel(requested, request.locale);
+  protected async createSpeech(request: AudioSynthesisRequest): Promise<SynthesisedSpeech> {
+    const model = resolveSpeechModel(requireRequestModel(request.model, "speech"), request.locale);
     const voice =
       model === SPANISH_MODEL
         ? SPANISH_VOICE
         : (request.voice ?? SPEECH_PROVIDER_VOICES["workers-ai"].roles.narrator);
     const audio = await readSpeechBytes(
-      await request.env.AI.run(
+      await this.runtime.providers.resolve("inference", this.name, { env: request.env }).run({
+        env: request.env,
+        user: request.user,
         model,
-        { text: request.input, speaker: voice, encoding: "mp3" },
-        {
-          gateway: {
-            id: resolveAiGatewayId(),
-            skipCache: false,
-            metadata: request.user?.email ? { email: request.user.email } : {},
-          },
+        input: { text: request.input, speaker: voice, encoding: "mp3" },
+        gateway: {
+          skipCache: false,
+          metadata: request.user?.email ? { email: request.user.email } : {},
         },
-      ),
+      }),
     );
-    const metadata = {
-      ...request.metadata,
-      engine: "workers-ai",
-      model,
-      voice,
-    };
 
-    if (!request.store) {
-      const audioBase64 = bufferToBase64(audio);
-
-      return {
-        audioBase64,
-        audioDataUrl: `data:audio/mpeg;base64,${audioBase64}`,
-        audioMimeType: "audio/mpeg",
-        metadata,
-      };
-    }
-
-    const key = this.buildObjectKey(this.resolveSlugBase(request));
-
-    await this.requireStorage(request).uploadGeneratedMedia(key, audio, {
-      mimeType: "audio/mpeg",
-      model,
-      provider: this.name,
-    });
-
-    return { key, audioMimeType: "audio/mpeg", metadata };
+    return { audio, model, metadata: { voice } };
   }
 }

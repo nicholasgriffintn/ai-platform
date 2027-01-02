@@ -1,7 +1,8 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { appendUrlPath } from "@ngriffin_uk/polychat-utility-server/urls";
 
-import type { ProviderKeyStore } from "./api-keys.js";
+import { hasUserProviderApiKey, type ProviderKeyStore } from "./api-keys.js";
+import { hasConfigurationKeys } from "./credentials.js";
 import type { ProviderEnv } from "./env.js";
 import { resolveAiGatewayId } from "./gateway.js";
 import { parseStoredProviderConfiguration } from "./utils/helpers.js";
@@ -36,9 +37,39 @@ export interface UserGatewayConfig {
   token: string;
 }
 
-const USER_GATEWAY_PROVIDER = "cloudflare-ai-gateway";
+export const USER_GATEWAY_PROVIDER = "cloudflare-ai-gateway";
+export const USER_GATEWAY_KEYS = [
+  "CLOUDFLARE_ACCOUNT_ID",
+  "CLOUDFLARE_GATEWAY_ID",
+  "CLOUDFLARE_API_TOKEN",
+] as const;
+
 const GATEWAY_HEADER_PREFIX = "cf-aig-";
 const GATEWAY_HOST = "gateway.ai.cloudflare.com";
+const GATEWAY_IDENTIFIER = /^[\w-]+$/;
+
+export function gatewayUrl(accountId: string, gatewayId: string, segment: string): string {
+  if (!GATEWAY_IDENTIFIER.test(accountId) || !GATEWAY_IDENTIFIER.test(gatewayId)) {
+    throw new AssistantError(
+      "The AI gateway account ID and gateway ID may only contain letters, numbers, hyphens and underscores",
+      ErrorType.CONFIGURATION_ERROR,
+    );
+  }
+
+  return `https://${GATEWAY_HOST}/v1/${accountId}/${gatewayId}/${segment}`;
+}
+
+export async function resolvePlatformGateway(
+  env: ProviderEnv,
+  segment: string,
+): Promise<{ url: string; token: string } | null> {
+  return env.AI && env.AI_GATEWAY_TOKEN
+    ? {
+        url: await env.AI.gateway(resolveAiGatewayId()).getUrl(segment),
+        token: env.AI_GATEWAY_TOKEN,
+      }
+    : null;
+}
 
 function stripGatewayHeaders(headers: Record<string, string>): Record<string, string> {
   return Object.fromEntries(
@@ -62,22 +93,25 @@ export async function resolveUserGateway(
     return null;
   }
 
+  if (!(await hasUserProviderApiKey({ userId, keyStore, providerName: USER_GATEWAY_PROVIDER }))) {
+    return null;
+  }
+
   const raw = await keyStore.getProviderApiKey(userId, USER_GATEWAY_PROVIDER);
 
   if (!raw) {
     return null;
   }
 
-  const record = parseStoredProviderConfiguration(raw);
-  const accountId = record?.CLOUDFLARE_ACCOUNT_ID;
-  const gatewayId = record?.CLOUDFLARE_GATEWAY_ID;
-  const token = record?.CLOUDFLARE_API_TOKEN;
+  const record: object | null = parseStoredProviderConfiguration(raw);
 
-  if (!accountId || !gatewayId || !token) {
-    return null;
-  }
-
-  return { accountId, gatewayId, token };
+  return hasConfigurationKeys(record, USER_GATEWAY_KEYS)
+    ? {
+        accountId: record.CLOUDFLARE_ACCOUNT_ID,
+        gatewayId: record.CLOUDFLARE_GATEWAY_ID,
+        token: record.CLOUDFLARE_API_TOKEN,
+      }
+    : null;
 }
 
 export async function resolveTransport(input: TransportInput): Promise<RequestTarget> {
@@ -99,7 +133,7 @@ export async function resolveTransport(input: TransportInput): Promise<RequestTa
   const userGateway = await resolveUserGateway(userId, keyStore);
 
   if (userGateway) {
-    const base = `https://gateway.ai.cloudflare.com/v1/${userGateway.accountId}/${userGateway.gatewayId}/${segment}`;
+    const base = gatewayUrl(userGateway.accountId, userGateway.gatewayId, segment);
 
     return {
       mode: "user-gateway",
@@ -109,21 +143,13 @@ export async function resolveTransport(input: TransportInput): Promise<RequestTa
     };
   }
 
-  if (env.AI_GATEWAY_TOKEN) {
-    if (!env.AI) {
-      throw new AssistantError(
-        "AI binding is required for platform AI Gateway routing",
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+  const platformGateway = await resolvePlatformGateway(env, segment);
 
-    const gateway = env.AI.gateway(resolveAiGatewayId());
-    const base = await gateway.getUrl(segment);
-
+  if (platformGateway) {
     return {
       mode: "platform-gateway",
-      url: appendUrlPath(base, path),
-      headers: { ...headers, "cf-aig-authorization": env.AI_GATEWAY_TOKEN },
+      url: appendUrlPath(platformGateway.url, path),
+      headers: { ...headers, "cf-aig-authorization": platformGateway.token },
       gateway: true,
     };
   }

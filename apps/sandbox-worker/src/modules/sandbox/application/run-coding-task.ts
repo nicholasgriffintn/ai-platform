@@ -143,6 +143,37 @@ export async function runCodingTask(
     }
   };
 
+  const finish = async (
+    outcome: Pick<TaskResult, "success"> & Partial<TaskResult>,
+    { residualRisks, incompleteWork }: { residualRisks: string[]; incompleteWork: string[] },
+  ): Promise<TaskResult> => {
+    const result: TaskResult = {
+      ...outcome,
+      logs: truncateForModel(executionLogs.join("\n"), MAX_LOG_CHARS),
+      branchName,
+      pullRequestUrl,
+      environmentCache: environmentCacheRecord,
+      proof: buildProofEvidence({
+        baseRevision,
+        headRevision,
+        changedFiles,
+        validation,
+        environment: environmentEvidence,
+        services: serviceSupervisor?.getEvidence(),
+        deliveryPolicy,
+        branch: branchName,
+        commit: commitSha,
+        pullRequestUrl,
+        residualRisks: [...residualRisks, ...(await takeBlockedEgressRisks(sandbox))],
+        incompleteWork,
+      }),
+    };
+
+    await holdForInspection(result);
+
+    return result;
+  };
+
   try {
     await checkpoint("Sandbox run cancelled before task start");
 
@@ -500,37 +531,13 @@ export async function runCodingTask(
 
     await serviceSupervisor?.stop();
 
-    const egressRisks = await takeBlockedEgressRisks(sandbox);
-    const result: TaskResult = {
-      success: true,
-      logs: truncateForModel(executionLogs.join("\n"), MAX_LOG_CHARS),
-      diff,
-      branchName,
-      pullRequestUrl,
-      summary,
-      environmentCache: environmentCacheRecord,
-      proof: buildProofEvidence({
-        baseRevision,
-        headRevision,
-        changedFiles,
-        validation,
-        environment: environmentEvidence,
-        services: serviceSupervisor?.getEvidence(),
-        deliveryPolicy,
-        branch: branchName,
-        commit: commitSha,
-        pullRequestUrl,
-        residualRisks: [
-          ...(qualityGateResult.passed ? [] : [qualityGateResult.summary]),
-          ...egressRisks,
-        ],
+    return await finish(
+      { success: true, diff, summary },
+      {
+        residualRisks: qualityGateResult.passed ? [] : [qualityGateResult.summary],
         incompleteWork: deliveryIncompleteReason ? [deliveryIncompleteReason] : [],
-      }),
-    };
-
-    await holdForInspection(result);
-
-    return result;
+      },
+    );
   } catch (error) {
     const classified = classifySandboxError(error);
 
@@ -539,8 +546,6 @@ export async function runCodingTask(
 
     await serviceSupervisor?.stop();
 
-    const egressRisks = await takeBlockedEgressRisks(sandbox);
-
     await emit({
       type: classified.type === "cancelled" ? "task_cancelled" : "task_failed",
       error: classified.message,
@@ -548,34 +553,18 @@ export async function runCodingTask(
       retryable: classified.retryable,
     });
 
-    const result: TaskResult = {
-      success: false,
-      logs: truncateForModel(executionLogs.join("\n"), MAX_LOG_CHARS),
-      branchName,
-      pullRequestUrl,
-      error: classified.message,
-      errorType: classified.type,
-      retryable: classified.retryable,
-      environmentCache: environmentCacheRecord,
-      proof: buildProofEvidence({
-        baseRevision,
-        headRevision,
-        changedFiles,
-        validation,
-        environment: environmentEvidence,
-        services: serviceSupervisor?.getEvidence(),
-        deliveryPolicy,
-        branch: branchName,
-        commit: commitSha,
-        pullRequestUrl,
-        residualRisks: [classified.message, ...egressRisks],
+    return await finish(
+      {
+        success: false,
+        error: classified.message,
+        errorType: classified.type,
+        retryable: classified.retryable,
+      },
+      {
+        residualRisks: [classified.message],
         incompleteWork: ["The run ended before the objective was completed."],
-      }),
-    };
-
-    await holdForInspection(result);
-
-    return result;
+      },
+    );
   } finally {
     fileWatcher?.stop();
     await serviceSupervisor?.stop();

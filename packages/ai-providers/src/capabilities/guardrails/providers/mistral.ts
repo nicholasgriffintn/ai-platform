@@ -1,4 +1,3 @@
-import type { Ai } from "@cloudflare/workers-types";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { identifierToWords } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
@@ -31,7 +30,6 @@ const moderationResponseSchema = z.object({
 });
 
 export interface MistralGuardConfig {
-  ai: Ai;
   env: ProviderEnv;
   user?: ProviderUser;
   model: string;

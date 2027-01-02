@@ -192,7 +192,7 @@ export class MachineRunCoordinator extends Agent<IEnv> implements MachineRunCoor
       await this.ctx.storage.put(`conversation:${request.conversationId}`, request.id);
     }
 
-    await this.ctx.storage.setAlarm(now + RETENTION_MS);
+    await this.schedule(RETENTION_MS / 1000, "pruneRuns", undefined, { idempotent: true });
 
     return { ok: true, value: run.snapshot };
   }
@@ -295,20 +295,11 @@ export class MachineRunCoordinator extends Agent<IEnv> implements MachineRunCoor
     await this.cancelOpenRun(await this.conversationRun(await this.loadRuns(), conversationId));
   }
 
-  override async alarm(): Promise<void> {
-    const runs = await this.ctx.storage.list<StoredRun>({ prefix: "run:" });
-    let next = Infinity;
+  async pruneRuns(): Promise<void> {
+    const expiries = [...(await this.loadRuns()).values()].map((run) => run.expiresAt);
 
-    for (const [key, run] of runs) {
-      if (run.expiresAt <= Date.now()) {
-        await this.ctx.storage.delete(key);
-      } else {
-        next = Math.min(next, run.expiresAt);
-      }
-    }
-
-    if (Number.isFinite(next)) {
-      await this.ctx.storage.setAlarm(next);
+    if (expiries.length > 0) {
+      await this.schedule(new Date(Math.min(...expiries)), "pruneRuns");
     }
   }
 }

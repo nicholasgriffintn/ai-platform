@@ -14785,8 +14785,6 @@ export interface components {
             kind: "none";
         };
         /** @enum {string} */
-        ModelModality: "text" | "image" | "audio" | "video" | "pdf" | "document" | "embedding" | "moderation" | "speech" | "voice-activity-detection" | "guardrails" | "reranking" | "search" | "creative" | "instruction" | "summarization" | "multilingual" | "general_knowledge" | "coding" | "reasoning" | "vision" | "chat" | "math" | "analysis" | "tool_use" | "academic" | "research" | "agents" | "ocr" | "transcription" | "decision" | "extraction";
-        /** @enum {string} */
         ReadinessState: "ready" | "setup_required" | "unavailable" | "unknown";
         /** @enum {string} */
         ReadinessReasonCode: "ready" | "account_required" | "plan_required" | "credential_required" | "permission_denied" | "provider_unavailable" | "model_unavailable" | "attachment_incompatible" | "active_run" | "pending_interaction" | "check_failed" | "no_match" | "runtime_not_configured" | "runtime_unreachable" | "runtime_model_missing" | "runtime_model_loading" | "machine_offline" | "desktop_required" | "agent_workspace_required" | "agent_not_installed" | "agent_signed_out" | "agent_metered";
@@ -15046,6 +15044,8 @@ export interface components {
             capabilities: string[];
             readonly modalities: components["schemas"]["ModelModality"][];
         };
+        /** @enum {string} */
+        ModelModality: "text" | "image" | "audio" | "video" | "pdf" | "document" | "embedding" | "moderation" | "speech" | "voice-activity-detection" | "guardrails" | "reranking" | "search" | "creative" | "instruction" | "summarization" | "multilingual" | "general_knowledge" | "coding" | "reasoning" | "vision" | "chat" | "math" | "analysis" | "tool_use" | "academic" | "research" | "agents" | "ocr" | "transcription" | "decision" | "extraction";
         ModelCatalogue: {
             /** @constant */
             object: "list";
@@ -16335,8 +16335,6 @@ export interface components {
             bedrock_guardrail_id?: string;
             bedrock_guardrail_version?: string;
             embedding_provider?: components["schemas"]["EmbeddingProvider"];
-            bedrock_knowledge_base_id?: string;
-            bedrock_knowledge_base_custom_data_source_id?: string;
             bedrock_agent_runtime_arn?: string;
             bedrock_agent_role_arn?: string;
             s3vectors_bucket_name?: components["schemas"]["S3VectorsBucketName"];
@@ -20742,18 +20740,22 @@ export interface components {
             expectedRevision?: number;
         };
         UpdateTeammate: {
-            /** @description New teammate name */
+            /** @description Name of the teammate */
             name?: string;
-            /** @description New teammate description */
+            /** @description Whether this teammate works as a colleague or as a bot */
+            kind?: components["schemas"]["TeammateKind"];
+            /** @description Whether every project in the owning workspace gets this teammate without being asked */
+            workspace_default?: boolean;
+            /** @description Optional teammate description */
             description?: string;
-            /** @description New avatar URL, or null to remove the existing one */
+            /** @description Optional avatar image URL */
             avatar_url?: string | null;
             character_id?: components["schemas"]["TeammateCharacterId"] | null;
-            /** @description Updated MCP servers list */
+            /** @description List of MCP server configurations */
             servers?: components["schemas"]["TeammateMcpServerInput"][];
             /** @description Model ID to use with this teammate */
             model?: string;
-            /** @description Temperature override; null restores automatic sampling */
+            /** @description Temperature override; null uses automatic sampling */
             temperature?: number | null;
             /** @description Maximum number of steps for the teammate */
             max_steps?: number;
@@ -20763,14 +20765,10 @@ export interface components {
             few_shot_examples?: components["schemas"]["FewShotExample"][];
             /** @description Tools enabled by default for this teammate */
             enabled_tools?: components["schemas"]["AssistantActionToolIds"];
-            /** @description Updated skills this teammate loads */
+            /** @description Skills this teammate loads, named as the skill catalogue names them */
             skill_ids?: components["schemas"]["SkillId"][];
-            /** @description Updated teammate mode; null lets the caller's mode win */
+            /** @description Teammate mode this teammate runs in; null lets the caller's mode win */
             mode?: components["schemas"]["AgentMode"] | null;
-            /** @description Updated teammate kind */
-            kind?: components["schemas"]["TeammateKind"];
-            /** @description Whether every project in the owning workspace gets this teammate */
-            workspace_default?: boolean;
         };
         TeammateFeedbackResponse: {
             recorded: boolean;
@@ -27902,8 +27900,8 @@ export interface operations {
         parameters: {
             query?: {
                 capability?: string;
-                modality?: "text" | "image" | "audio" | "video" | "pdf" | "document" | "embedding" | "moderation" | "speech" | "voice-activity-detection" | "guardrails" | "reranking" | "search" | "creative" | "instruction" | "summarization" | "multilingual" | "general_knowledge" | "coding" | "reasoning" | "vision" | "chat" | "math" | "analysis" | "tool_use" | "academic" | "research" | "agents" | "ocr" | "transcription" | "decision" | "extraction";
-                output?: "text" | "image" | "audio" | "video" | "pdf" | "document" | "embedding" | "moderation" | "speech" | "voice-activity-detection" | "guardrails" | "reranking" | "search" | "creative" | "instruction" | "summarization" | "multilingual" | "general_knowledge" | "coding" | "reasoning" | "vision" | "chat" | "math" | "analysis" | "tool_use" | "academic" | "research" | "agents" | "ocr" | "transcription" | "decision" | "extraction";
+                modality?: components["schemas"]["ModelModality"];
+                output?: components["schemas"]["ModelModality"];
             };
             header?: never;
             path?: never;
@@ -33265,7 +33263,7 @@ export interface operations {
                 instructions?: string;
                 voice?: string;
                 speakers?: "true";
-                provider: "mistral" | "elevenlabs" | "cartesia" | "greenpt" | "workers-ai";
+                provider: string;
             };
             header?: never;
             path?: never;

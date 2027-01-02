@@ -1,6 +1,6 @@
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, exists, isNull, sql } from "drizzle-orm";
 
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
 import {
@@ -763,40 +763,38 @@ export class AuthoredSkillRepository extends BaseRepository {
       conditions.push(eq(resource.state_version, expectedStateVersion));
     }
 
-    const [archived] = await this.database
-      .update(resource)
-      .set({
-        archived_at: now,
-        updated_at: now,
-        state_version: sql`${resource.state_version} + 1`,
-      })
-      .where(and(...conditions))
-      .returning();
-
-    return archived ? mapSkill(archived) : null;
-  }
-
-  async purge(
-    skillId: string,
-    expectedStateVersion: number,
-    expectedRevisionId: string,
-  ): Promise<boolean> {
-    const purged = await this.database
-      .delete(resource)
-      .where(
+    const [[archived]] = await this.database.batch([
+      this.database
+        .update(resource)
+        .set({
+          archived_at: now,
+          updated_at: now,
+          state_version: sql`${resource.state_version} + 1`,
+        })
+        .where(and(...conditions))
+        .returning(),
+      this.database.delete(scopedConfiguration).where(
         and(
-          eq(resource.resource_type, "skill"),
-          and(
-            eq(resource.id, skillId),
-            eq(resource.state_version, expectedStateVersion),
-            eq(resource.draft_revision_id, expectedRevisionId),
-            eq(resource.stable_revision_id, expectedRevisionId),
-            isNull(resource.archived_at),
+          eq(scopedConfiguration.kind, "capability"),
+          eq(scopedConfiguration.target_kind, "skill"),
+          exists(
+            this.database
+              .select({ id: resource.id })
+              .from(resource)
+              .where(
+                and(
+                  eq(resource.id, skillId),
+                  eq(resource.archived_at, now),
+                  eq(resource.scope_type, "project"),
+                  eq(resource.scope_id, scopedConfiguration.project_id),
+                  eq(resource.title, scopedConfiguration.target_id),
+                ),
+              ),
           ),
         ),
-      )
-      .returning({ id: resource.id });
+      ),
+    ]);
 
-    return purged.length > 0;
+    return archived ? mapSkill(archived) : null;
   }
 }

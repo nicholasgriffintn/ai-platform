@@ -1,4 +1,5 @@
 import { cloudflareWebSearchResponseSchema } from "@ngriffin_uk/polychat-schemas";
+import { cloudflareAccountUrl } from "@ngriffin_uk/polychat-utility-server/cloudflare";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ProviderEnv } from "../../../env.js";
@@ -32,7 +33,7 @@ export class CloudflareWebSearchProvider implements SearchProvider {
 
     try {
       const response = await postCloudflareSearch(
-        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/websearch/`,
+        cloudflareAccountUrl(accountId, "ai/websearch/"),
         token,
         { query, ...settings, limit, options: { gateway: { id: resolveAiGatewayId() } } },
       );

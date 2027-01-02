@@ -15,7 +15,7 @@
     "check:env": "pnpm --filter @assistant/api env:check",
     "check:migrations": "pnpm --filter @assistant/api db:check",
     "check:references": "node scripts/sync-project-references.mjs --check",
-    "check:unused": "knip",
+    "check:unused": "pnpm --filter @assistant/app typegen && knip",
     "coverage": "vitest run --coverage",
     "deploy": "pnpm --filter @assistant/api --filter @assistant/app deploy",
     "deploy:api": "pnpm --filter @assistant/api deploy",

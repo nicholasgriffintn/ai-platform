@@ -1,16 +1,9 @@
-import { getModelIdsByOutput, getProviderModels } from "@ngriffin_uk/polychat-ai-models";
 import { imagePromptStyles } from "@ngriffin_uk/polychat-ai-prompts";
 import { jsonSchemaToZod } from "@ngriffin_uk/polychat-library-tools";
 
-import { IMAGE_PROVIDERS } from "~/config/providers";
 import type { FunctionToolDescriptor } from "~/types/functions";
 
-function listImageModels(): string[] {
-  return [
-    ...getModelIdsByOutput(getProviderModels("replicate"), "replicate", "image"),
-    ...getModelIdsByOutput(getProviderModels("workers-ai"), "workers-ai", "image"),
-  ].sort((left, right) => left.localeCompare(right));
-}
+import { mediaModelProperties } from "./media-model";
 
 let cachedInputSchema: ReturnType<typeof jsonSchemaToZod> | undefined;
 
@@ -37,16 +30,7 @@ export const create_image: FunctionToolDescriptor = {
           minimum: 1,
           maximum: 8,
         },
-        provider: {
-          type: "string",
-          description: "Image generation provider",
-          enum: Array.from(IMAGE_PROVIDERS),
-        },
-        model: {
-          type: "string",
-          description: "Specific image generation model to use",
-          enum: listImageModels(),
-        },
+        ...mediaModelProperties("Image", "image"),
         aspect_ratio: {
           type: "string",
           description: "Aspect ratio for the generated image",

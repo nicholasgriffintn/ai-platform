@@ -1,7 +1,7 @@
 import { putAwsS3Object, formatProviderError } from "@ngriffin_uk/polychat-ai-providers";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
-import { base64ToBuffer } from "@ngriffin_uk/polychat-utility-server/base64";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { readResponseBytesWithinLimit } from "@ngriffin_uk/polychat-utility-server/http";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import { getExtensionFromMimeType } from "@ngriffin_uk/polychat-utility-server/mime";
 import { getStringRecordValue } from "@ngriffin_uk/polychat-utility-server/objects";
@@ -16,10 +16,10 @@ import { trimSmsBody } from "../sms";
 import type {
   AwsSmsCredentials,
   IncomingMessage,
-  MessagingControlMessage,
   MessagingProvider,
   MessagingWebhookMessage,
 } from "../types";
+import { confirmSnsSubscription, readVerifiedSnsEnvelope, type SnsEnvelope } from "./aws-sns";
 
 const AWS_END_USER_MESSAGING_SERVICE = "sms-voice";
 const AWS_END_USER_MESSAGING_SMS_V2_ENDPOINT_PREFIX = "sms-voice.pinpoint";
@@ -27,20 +27,6 @@ const AWS_END_USER_MESSAGING_TARGET_PREFIX = "PinpointSMSVoiceV2";
 const AWS_S3_MEDIA_URL_PATTERN = /^s3:\/\/([a-z0-9.-]{3,63})\/.+$/;
 const AWS_MMS_MEDIA_MIME_PREFIXES = ["image/", "audio/", "video/"];
 const AWS_MMS_MAX_REMOTE_MEDIA_BYTES = 5 * 1024 * 1024;
-
-interface SnsEnvelope {
-  Type: "Notification" | "SubscriptionConfirmation" | "UnsubscribeConfirmation";
-  MessageId: string;
-  TopicArn: string;
-  Message: string;
-  Timestamp: string;
-  SignatureVersion: "1" | "2";
-  Signature: string;
-  SigningCertURL: string;
-  Subject?: string;
-  SubscribeURL?: string;
-  Token?: string;
-}
 
 function normaliseAwsMediaInput(mediaUrls: string[] | undefined): string | null {
   const [url, ...extraUrls] = (mediaUrls ?? []).map((value) => value.trim()).filter(Boolean);
@@ -57,292 +43,6 @@ function normaliseAwsMediaInput(mediaUrls: string[] | undefined): string | null 
   }
 
   return url;
-}
-
-function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const copy = new Uint8Array(bytes.byteLength);
-
-  copy.set(bytes);
-
-  return copy.buffer;
-}
-
-function parseSnsEnvelope(value: unknown): SnsEnvelope {
-  if (!value || typeof value !== "object") {
-    throw new AssistantError("AWS SNS payload must be an object", ErrorType.PARAMS_ERROR);
-  }
-
-  const record = value as Record<string, unknown>;
-  const type = getStringRecordValue(record, "Type");
-  const signatureVersion = getStringRecordValue(record, "SignatureVersion");
-
-  if (
-    (type !== "Notification" &&
-      type !== "SubscriptionConfirmation" &&
-      type !== "UnsubscribeConfirmation") ||
-    (signatureVersion !== "1" && signatureVersion !== "2")
-  ) {
-    throw new AssistantError("Unsupported AWS SNS payload", ErrorType.PARAMS_ERROR);
-  }
-
-  const messageId = getStringRecordValue(record, "MessageId");
-  const topicArn = getStringRecordValue(record, "TopicArn");
-  const message = getStringRecordValue(record, "Message");
-  const timestamp = getStringRecordValue(record, "Timestamp");
-  const signature = getStringRecordValue(record, "Signature");
-  const signingCertUrl = getStringRecordValue(record, "SigningCertURL");
-  const subject = getStringRecordValue(record, "Subject");
-  const subscribeUrl = getStringRecordValue(record, "SubscribeURL");
-  const token = getStringRecordValue(record, "Token");
-
-  if (!messageId || !topicArn || !message || !timestamp || !signature || !signingCertUrl) {
-    throw new AssistantError("AWS SNS payload is incomplete", ErrorType.PARAMS_ERROR);
-  }
-
-  if (
-    (type === "SubscriptionConfirmation" || type === "UnsubscribeConfirmation") &&
-    (!subscribeUrl || !token)
-  ) {
-    throw new AssistantError("AWS SNS subscription payload is incomplete", ErrorType.PARAMS_ERROR);
-  }
-
-  return {
-    Type: type,
-    MessageId: messageId,
-    TopicArn: topicArn,
-    Message: message,
-    Timestamp: timestamp,
-    SignatureVersion: signatureVersion,
-    Signature: signature,
-    SigningCertURL: signingCertUrl,
-    Subject: subject,
-    SubscribeURL: subscribeUrl,
-    Token: token,
-  };
-}
-
-function assertTopicRegion(topicArn: string, region: string): void {
-  const parts = topicArn.split(":");
-
-  if (parts.length < 6 || parts[0] !== "arn" || parts[2] !== "sns" || parts[3] !== region) {
-    throw new AssistantError(
-      "AWS SNS topic region does not match configuration",
-      ErrorType.AUTHENTICATION_ERROR,
-    );
-  }
-}
-
-function assertTopicArn(topicArn: string, expected: string | undefined): void {
-  if (expected && topicArn !== expected) {
-    throw new AssistantError(
-      "AWS SNS topic does not match configuration",
-      ErrorType.AUTHENTICATION_ERROR,
-    );
-  }
-}
-
-function validateSnsUrl(rawUrl: string, region: string, options?: { certificate?: boolean }): URL {
-  let url: URL;
-
-  try {
-    url = new URL(rawUrl);
-  } catch {
-    throw new AssistantError("AWS SNS URL is invalid", ErrorType.AUTHENTICATION_ERROR);
-  }
-
-  if (
-    url.protocol !== "https:" ||
-    url.username ||
-    url.password ||
-    url.hostname !== `sns.${region}.amazonaws.com`
-  ) {
-    throw new AssistantError("AWS SNS URL is not trusted", ErrorType.AUTHENTICATION_ERROR);
-  }
-
-  if (
-    options?.certificate &&
-    (!url.pathname.startsWith("/SimpleNotificationService-") || !url.pathname.endsWith(".pem"))
-  ) {
-    throw new AssistantError(
-      "AWS SNS signing certificate URL is not trusted",
-      ErrorType.AUTHENTICATION_ERROR,
-    );
-  }
-
-  return url;
-}
-
-function buildSnsCanonicalMessage(envelope: SnsEnvelope): string {
-  if (envelope.Type === "Notification") {
-    const parts = [
-      ["Message", envelope.Message],
-      ["MessageId", envelope.MessageId],
-    ];
-
-    if (envelope.Subject) {
-      parts.push(["Subject", envelope.Subject]);
-    }
-
-    parts.push(
-      ["Timestamp", envelope.Timestamp],
-      ["TopicArn", envelope.TopicArn],
-      ["Type", envelope.Type],
-    );
-
-    return parts.flat().join("\n") + "\n";
-  }
-
-  return (
-    [
-      "Message",
-      envelope.Message,
-      "MessageId",
-      envelope.MessageId,
-      "SubscribeURL",
-      envelope.SubscribeURL ?? "",
-      "Timestamp",
-      envelope.Timestamp,
-      "Token",
-      envelope.Token ?? "",
-      "TopicArn",
-      envelope.TopicArn,
-      "Type",
-      envelope.Type,
-    ].join("\n") + "\n"
-  );
-}
-
-interface DerElement {
-  tag: number;
-  start: number;
-  end: number;
-  bodyStart: number;
-  bodyEnd: number;
-}
-
-function readDerElement(bytes: Uint8Array, offset: number): DerElement {
-  const tag = bytes[offset];
-  const lengthByte = bytes[offset + 1];
-
-  if (tag === undefined || lengthByte === undefined) {
-    throw new AssistantError("Invalid AWS SNS signing certificate", ErrorType.AUTHENTICATION_ERROR);
-  }
-
-  let length = 0;
-  let headerLength = 2;
-
-  if (lengthByte < 0x80) {
-    length = lengthByte;
-  } else {
-    const lengthBytes = lengthByte & 0x7f;
-
-    if (lengthBytes === 0 || lengthBytes > 4 || offset + 2 + lengthBytes > bytes.length) {
-      throw new AssistantError(
-        "Invalid AWS SNS signing certificate",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    headerLength += lengthBytes;
-    for (const byte of bytes.subarray(offset + 2, offset + 2 + lengthBytes)) {
-      length = (length << 8) | byte;
-    }
-  }
-
-  const bodyStart = offset + headerLength;
-  const bodyEnd = bodyStart + length;
-
-  if (bodyEnd > bytes.length) {
-    throw new AssistantError("Invalid AWS SNS signing certificate", ErrorType.AUTHENTICATION_ERROR);
-  }
-
-  return { tag, start: offset, end: bodyEnd, bodyStart, bodyEnd };
-}
-
-function readDerChildren(bytes: Uint8Array, element: DerElement): DerElement[] {
-  const children: DerElement[] = [];
-  let offset = element.bodyStart;
-
-  while (offset < element.bodyEnd) {
-    const child = readDerElement(bytes, offset);
-
-    children.push(child);
-    offset = child.end;
-  }
-
-  if (offset !== element.bodyEnd) {
-    throw new AssistantError("Invalid AWS SNS signing certificate", ErrorType.AUTHENTICATION_ERROR);
-  }
-
-  return children;
-}
-
-function extractSpkiFromCertificate(pem: string): Uint8Array {
-  const base64 = pem
-    .replace(/-----BEGIN CERTIFICATE-----/g, "")
-    .replace(/-----END CERTIFICATE-----/g, "")
-    .replace(/\s/g, "");
-  const der = base64ToBuffer(base64);
-  const certificate = readDerElement(der, 0);
-
-  if (certificate.tag !== 0x30 || certificate.end !== der.length) {
-    throw new AssistantError("Invalid AWS SNS signing certificate", ErrorType.AUTHENTICATION_ERROR);
-  }
-
-  const certificateChildren = readDerChildren(der, certificate);
-  const tbsCertificate = certificateChildren[0];
-
-  if (!tbsCertificate || tbsCertificate.tag !== 0x30) {
-    throw new AssistantError("Invalid AWS SNS signing certificate", ErrorType.AUTHENTICATION_ERROR);
-  }
-
-  const tbsChildren = readDerChildren(der, tbsCertificate);
-  const firstFieldIsVersion = tbsChildren[0]?.tag === 0xa0;
-  const subjectPublicKeyInfoIndex = (firstFieldIsVersion ? 1 : 0) + 5;
-  const subjectPublicKeyInfo = tbsChildren[subjectPublicKeyInfoIndex];
-
-  if (!subjectPublicKeyInfo || subjectPublicKeyInfo.tag !== 0x30) {
-    throw new AssistantError("Invalid AWS SNS signing certificate", ErrorType.AUTHENTICATION_ERROR);
-  }
-
-  return der.slice(subjectPublicKeyInfo.start, subjectPublicKeyInfo.end);
-}
-
-async function verifySnsSignature(
-  envelope: SnsEnvelope,
-  region: string,
-  expectedTopicArn?: string,
-): Promise<void> {
-  assertTopicRegion(envelope.TopicArn, region);
-  assertTopicArn(envelope.TopicArn, expectedTopicArn);
-  const certificateUrl = validateSnsUrl(envelope.SigningCertURL, region, { certificate: true });
-  const certificateResponse = await fetch(certificateUrl);
-
-  if (!certificateResponse.ok) {
-    throw new AssistantError(
-      "AWS SNS signing certificate could not be loaded",
-      ErrorType.AUTHENTICATION_ERROR,
-    );
-  }
-
-  const hash = envelope.SignatureVersion === "1" ? "SHA-1" : "SHA-256";
-  const key = await crypto.subtle.importKey(
-    "spki",
-    copyToArrayBuffer(extractSpkiFromCertificate(await certificateResponse.text())),
-    { name: "RSASSA-PKCS1-v1_5", hash },
-    false,
-    ["verify"],
-  );
-  const verified = await crypto.subtle.verify(
-    "RSASSA-PKCS1-v1_5",
-    key,
-    copyToArrayBuffer(base64ToBuffer(envelope.Signature)),
-    new TextEncoder().encode(buildSnsCanonicalMessage(envelope)),
-  );
-
-  if (!verified) {
-    throw new AssistantError("Invalid AWS SNS signature", ErrorType.AUTHENTICATION_ERROR);
-  }
 }
 
 export function parseIncomingAwsSmsMessage(envelope: SnsEnvelope): IncomingMessage {
@@ -370,37 +70,6 @@ export function parseIncomingAwsSmsMessage(envelope: SnsEnvelope): IncomingMessa
   }
 
   return { kind: "message", messageId, from, to, body };
-}
-
-async function confirmSnsSubscription(
-  envelope: SnsEnvelope,
-  region: string,
-): Promise<MessagingControlMessage> {
-  if (!envelope.SubscribeURL) {
-    throw new AssistantError(
-      "AWS SNS subscription confirmation is missing a URL",
-      ErrorType.PARAMS_ERROR,
-    );
-  }
-
-  const subscribeUrl = validateSnsUrl(envelope.SubscribeURL, region);
-  const response = await fetch(subscribeUrl);
-
-  if (!response.ok) {
-    throw new AssistantError(
-      `AWS SNS subscription confirmation failed: ${response.statusText}`,
-      ErrorType.EXTERNAL_API_ERROR,
-    );
-  }
-
-  return {
-    kind: "control",
-    response: {
-      success: true,
-      message: "AWS SNS subscription confirmed",
-      messageId: envelope.MessageId,
-    },
-  };
 }
 
 export class AwsSmsProvider implements MessagingProvider {
@@ -466,42 +135,20 @@ export class AwsSmsProvider implements MessagingProvider {
       this.serviceContext.requireUser();
       const response = await fetch(mediaUrl);
 
-      if (!response.ok) {
+      const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+
+      if (!response.ok || !mimeType?.startsWith("image/")) {
+        await response.body?.cancel();
         throw new AssistantError(
           "Failed to fetch QR image for AWS End User Messaging MMS",
           ErrorType.EXTERNAL_API_ERROR,
         );
       }
 
-      const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-
-      if (!mimeType?.startsWith("image/")) {
-        throw new AssistantError(
-          "QR image renderer returned unsupported media",
-          ErrorType.EXTERNAL_API_ERROR,
-        );
-      }
-
-      const contentLength = Number.parseInt(response.headers.get("content-length") ?? "", 10);
-
-      if (Number.isFinite(contentLength) && contentLength > AWS_MMS_MAX_REMOTE_MEDIA_BYTES) {
-        throw new AssistantError(
-          "QR image is too large for AWS End User Messaging MMS",
-          ErrorType.PARAMS_ERROR,
-        );
-      }
-
-      const body = await response.arrayBuffer();
-
-      if (body.byteLength > AWS_MMS_MAX_REMOTE_MEDIA_BYTES) {
-        throw new AssistantError(
-          "QR image is too large for AWS End User Messaging MMS",
-          ErrorType.PARAMS_ERROR,
-        );
-      }
-
       return this.uploadMmsMedia({
-        body,
+        body: new Uint8Array(
+          await readResponseBytesWithinLimit(response, AWS_MMS_MAX_REMOTE_MEDIA_BYTES),
+        ).buffer,
         mimeType,
       });
     }
@@ -575,26 +222,28 @@ export class AwsSmsProvider implements MessagingProvider {
   }
 
   async parseIncoming(c: Context): Promise<MessagingWebhookMessage> {
-    const envelope = parseSnsEnvelope(await c.req.json());
+    const { region, topicArn } = this.credentials;
+    const envelope = await readVerifiedSnsEnvelope(await c.req.json(), { region, topicArn });
 
-    await verifySnsSignature(envelope, this.credentials.region, this.credentials.topicArn);
+    if (envelope.Type === "Notification") {
+      return parseIncomingAwsSmsMessage(envelope);
+    }
 
     if (envelope.Type === "SubscriptionConfirmation") {
-      return confirmSnsSubscription(envelope, this.credentials.region);
+      await confirmSnsSubscription(envelope, region);
     }
 
-    if (envelope.Type === "UnsubscribeConfirmation") {
-      return {
-        kind: "control",
-        response: {
-          success: true,
-          message: "AWS SNS unsubscribe confirmation verified",
-          messageId: envelope.MessageId,
-        },
-      };
-    }
-
-    return parseIncomingAwsSmsMessage(envelope);
+    return {
+      kind: "control",
+      response: {
+        success: true,
+        message:
+          envelope.Type === "SubscriptionConfirmation"
+            ? "AWS SNS subscription confirmed"
+            : "AWS SNS unsubscribe confirmation verified",
+        messageId: envelope.MessageId,
+      },
+    };
   }
 
   async send(params: { to: string; body: string; mediaUrls?: string[] }): Promise<void> {

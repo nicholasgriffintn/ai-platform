@@ -16,19 +16,7 @@ export const queryEmbeddingRuntime = async ({
   scopeTag: string;
 }): Promise<EmbeddingQueryResult> => {
   try {
-    const queryVector = await embedder.getQuery(query);
-
-    const providerQuery = Array.isArray(queryVector.data) ? queryVector.data[0] : queryVector.data;
-
-    if (!queryVector.status.success || providerQuery === undefined || providerQuery === null) {
-      throw new AssistantError(
-        "Embedding provider could not encode the query",
-        ErrorType.PROVIDER_ERROR,
-        502,
-      );
-    }
-
-    return await vectorStore.getMatches(providerQuery, {
+    return await vectorStore.getMatches(await embedder.embedQuery(query), {
       scopeTag,
       contentType: type,
       topK: 15,

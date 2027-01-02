@@ -17,6 +17,7 @@ import {
 } from "~/modules/stories/infrastructure/ArticleFactRepository";
 import { DevStoryVectorStore } from "~/modules/stories/infrastructure/DevStoryVectorStore";
 import { StoryRepository } from "~/modules/stories/infrastructure/StoryRepository";
+import { StoryVectorIndex } from "~/modules/stories/infrastructure/StoryVectorIndex";
 import type { IEnv } from "~/types";
 
 import { BACKFILL_DEFAULT_TIME, readStandfirst, toIntakeArticle } from "./backfill";
@@ -95,6 +96,14 @@ export async function reclusterStories(
   articles: readonly StoryIntakeArticle[],
 ): Promise<StoryIngestOutcome & { merged: number }> {
   assertDevelopmentRecluster(env);
+
+  if (!(await StoryVectorIndex.require(env).canEmbed())) {
+    throw new AssistantError(
+      "Reclustering stories requires platform Workers AI access",
+      ErrorType.CONFIGURATION_ERROR,
+      503,
+    );
+  }
 
   await new StoryRepository(env).clearGraph();
   await new DevStoryVectorStore(env, "articles").clear();

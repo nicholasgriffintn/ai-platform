@@ -1,4 +1,3 @@
-import { getModelIdsByOutput, getProviderModels } from "@ngriffin_uk/polychat-ai-models";
 import { jsonSchemaToZod } from "@ngriffin_uk/polychat-library-tools";
 
 import {
@@ -12,15 +11,9 @@ import {
   VIDEO_MIN_GUIDANCE_SCALE,
   VIDEO_MIN_INFER_STEPS,
 } from "~/config/limits";
-import { VIDEO_PROVIDERS } from "~/config/providers";
 import type { FunctionToolDescriptor } from "~/types/functions";
 
-function listVideoModels(): string[] {
-  return [
-    ...getModelIdsByOutput(getProviderModels("workers-ai"), "workers-ai", "video"),
-    ...getModelIdsByOutput(getProviderModels("replicate"), "replicate", "video"),
-  ].sort((left, right) => left.localeCompare(right));
-}
+import { mediaModelProperties } from "./media-model";
 
 let cachedInputSchema: ReturnType<typeof jsonSchemaToZod> | undefined;
 
@@ -78,17 +71,7 @@ export const create_video: FunctionToolDescriptor = {
           default: VIDEO_DEFAULT_WIDTH,
           maximum: VIDEO_MAX_DIMENSION,
         },
-        provider: {
-          type: "string",
-          description: "Video generation provider",
-          enum: Array.from(VIDEO_PROVIDERS),
-          default: "replicate",
-        },
-        model: {
-          type: "string",
-          description: "Specific video generation model to use",
-          enum: listVideoModels(),
-        },
+        ...mediaModelProperties("Video", "video"),
         aspect_ratio: {
           type: "string",
           description: "Aspect ratio for the generated video",

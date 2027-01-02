@@ -1,5 +1,6 @@
 import { fetchProviderJson } from "@ngriffin_uk/polychat-ai-providers";
 import { cloudflareAiSearchResponseSchema } from "@ngriffin_uk/polychat-schemas";
+import { cloudflareAccountUrl } from "@ngriffin_uk/polychat-utility-server/cloudflare";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { KnowledgeBaseHit, KnowledgeBaseProvider } from "../types";
@@ -15,7 +16,10 @@ export class CloudflareAiSearchKnowledgeProvider implements KnowledgeBaseProvide
     const { token, accountId, instance } = this.credentials;
     const response = await fetchProviderJson<unknown>(
       this.id,
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai-search/namespaces/default/instances/${encodeURIComponent(instance)}/search`,
+      cloudflareAccountUrl(
+        accountId,
+        `ai-search/namespaces/default/instances/${encodeURIComponent(instance)}/search`,
+      ),
       {
         apiKey: token,
         body: {

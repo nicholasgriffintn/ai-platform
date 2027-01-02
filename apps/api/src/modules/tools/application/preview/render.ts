@@ -3,7 +3,10 @@ import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import { redactSensitiveTokens } from "@ngriffin_uk/polychat-utility-server/redaction";
 import z from "zod/v4";
 
-import { callCloudflareBrowserRendering } from "~/modules/tools/infrastructure/browser-rendering";
+import {
+  callBrowserRendering,
+  isBrowserRenderingConfigured,
+} from "~/modules/tools/infrastructure/browser-rendering";
 import type { IEnv } from "~/types";
 
 import { buildPreviewDocument, readPreviewReport, type PreviewReport } from "./capture";
@@ -53,7 +56,7 @@ async function renderViewport(params: {
   const { env } = params;
   const viewport = params.viewport.name;
 
-  if (!env.ACCOUNT_ID || !env.BROWSER_RENDERING_API_KEY) {
+  if (!isBrowserRenderingConfigured(env)) {
     return { viewport, status: "unavailable", reason: "Browser rendering is not configured" };
   }
 
@@ -61,9 +64,8 @@ async function renderViewport(params: {
 
   try {
     const snapshot = snapshotSchema.safeParse(
-      await callCloudflareBrowserRendering({
-        accountId: env.ACCOUNT_ID,
-        apiKey: env.BROWSER_RENDERING_API_KEY,
+      await callBrowserRendering({
+        env,
         path: "snapshot",
         body: {
           html: buildPreviewDocument({ html: params.html, css: params.css, reportId }),

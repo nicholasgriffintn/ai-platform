@@ -1,4 +1,4 @@
-import type { ProviderEnv } from "./env.js";
+import type { ProviderEnv, ProviderUser } from "./env.js";
 import type { ProviderHost } from "./host.js";
 
 export interface TrackProviderMetricsOptions<T> {
@@ -24,4 +24,29 @@ export function trackProviderMetrics<T>(
     { ...metrics, env: metrics.env ?? metrics.request?.env },
     operation,
   );
+}
+
+export interface TrackCapabilityRequestOptions<T> {
+  provider: string;
+  model: string;
+  env: ProviderEnv;
+  user?: Pick<ProviderUser, "id">;
+  request: { completion_id?: string; conversationId?: string };
+  settings?: Record<string, unknown>;
+  operation: () => Promise<T>;
+}
+
+export function trackCapabilityRequest<T>(
+  host: ProviderHost,
+  { env, user, request, ...options }: TrackCapabilityRequestOptions<T>,
+): Promise<T> {
+  const { completion_id, conversationId } = request;
+
+  return trackProviderMetrics(host, {
+    ...options,
+    env,
+    userId: user?.id,
+    completion_id,
+    request: { env, completion_id, conversationId },
+  });
 }

@@ -3,6 +3,7 @@ import type { OAuthTokenSet } from "@ngriffin_uk/auth-oauth2";
 import { getStringRecordValue } from "@ngriffin_uk/polychat-utility-server/objects";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import { githubApiRequest } from "~/infrastructure/github/api-client";
 import {
   type AssistantAuthUser,
   initialiseAssistantUser,
@@ -15,20 +16,11 @@ export async function resolveGitHubIdentity(
   _claims: unknown,
   context: Readonly<Record<string, string>>,
 ): Promise<ExternalIdentity> {
-  const headers = {
-    Accept: "application/vnd.github+json",
-    Authorization: `Bearer ${tokens.accessToken}`,
-    "User-Agent": "Assistant",
-    "X-GitHub-Api-Version": "2022-11-28",
-  };
+  const token = tokens.accessToken;
   const [profileResponse, emailsResponse] = await Promise.all([
-    fetch("https://api.github.com/user", { headers }),
-    fetch("https://api.github.com/user/emails", { headers }),
+    githubApiRequest({ path: "/user", token }),
+    githubApiRequest({ path: "/user/emails", token }),
   ]);
-
-  if (!profileResponse.ok || !emailsResponse.ok) {
-    throw new Error("GitHub profile request failed.");
-  }
 
   const profile = await profileResponse.json();
   const emails = await emailsResponse.json();

@@ -1,66 +1,26 @@
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { SPEECH_PROVIDER_VOICES } from "@ngriffin_uk/polychat-schemas";
 
 import { requireRequestModel } from "../../../utils/required-model.js";
-import { ElevenLabsProvider } from "../../chat/providers/elevenlabs.js";
-import { BaseAudioProvider } from "../base.js";
-import type { AudioProvider, AudioSynthesisRequest, AudioSynthesisResult } from "../index.js";
+import { BaseAudioProvider, type SynthesisedSpeech } from "../base.js";
+import type { AudioSynthesisRequest } from "../index.js";
 
-export class ElevenLabsAudioProvider extends BaseAudioProvider implements AudioProvider {
+export class ElevenLabsAudioProvider extends BaseAudioProvider {
   name = "elevenlabs";
-  private readonly provider = new ElevenLabsProvider(this.runtime);
 
-  async synthesize(request: AudioSynthesisRequest): Promise<AudioSynthesisResult> {
-    const slugBase = this.resolveSlugBase(request);
-    const objectKey = this.buildObjectKey(slugBase);
-
-    const response = await this.provider.getResponse({
-      model: requireRequestModel(request.model, "speech"),
-      voice: request.voice,
-      message: request.input,
-      env: request.env,
-      messages: [],
-      context: { env: request.env, user: request.user },
-    });
-
-    if (!(response instanceof Response)) {
-      throw new AssistantError(
-        "ElevenLabs returned an unexpected payload",
-        ErrorType.PROVIDER_ERROR,
-      );
-    }
-
-    const audioData = await response.arrayBuffer();
-
-    if (!audioData || audioData.byteLength === 0) {
-      throw new AssistantError("No audio data returned by ElevenLabs", ErrorType.PROVIDER_ERROR);
-    }
-
-    if (!request.store) {
-      const audioDataUrl = this.buildAudioDataUrl(audioData);
-
-      return {
-        audioBase64: audioDataUrl.replace(/^data:audio\/mpeg;base64,/, ""),
-        audioDataUrl,
-        audioMimeType: "audio/mpeg",
-        metadata: {
-          voice: request.voice,
-        },
-      };
-    }
-
-    const storage = this.requireStorage(request);
-
-    await storage.uploadGeneratedMedia(objectKey, audioData, {
-      mimeType: "audio/mpeg",
-      model: request.model,
-      provider: this.name,
-    });
-
-    return {
-      key: objectKey,
-      metadata: {
-        voice: request.voice,
+  protected async createSpeech(request: AudioSynthesisRequest): Promise<SynthesisedSpeech> {
+    const model = requireRequestModel(request.model, "speech");
+    const voice = request.voice ?? SPEECH_PROVIDER_VOICES.elevenlabs.roles.narrator;
+    const audio = await this.requestAudio(
+      request,
+      {
+        baseUrl: "https://api.elevenlabs.io",
+        path: `v1/text-to-speech/${encodeURIComponent(voice)}`,
+        apiKeyName: "ELEVENLABS_API_KEY",
+        authHeaders: (apiKey) => ({ "xi-api-key": apiKey }),
       },
-    };
+      { text: request.input, model_id: model, output_format: "mp3_44100_128" },
+    );
+
+    return { audio, model, metadata: { voice } };
   }
 }

@@ -97,55 +97,9 @@ export const createTeammateSchema = z.object({
   }),
 });
 
-export const updateTeammateSchema = z
-  .object({
-    name: z.string().optional().meta({ description: "New teammate name" }),
-    description: z.string().optional().meta({ description: "New teammate description" }),
-    avatar_url: z
-      .url()
-      .nullable()
-      .optional()
-      .meta({ description: "New avatar URL, or null to remove the existing one" }),
-    character_id: teammateCharacterIdSchema.nullable().optional(),
-    servers: z
-      .array(teammateMcpServerInputSchema)
-      .max(10)
-      .optional()
-      .meta({ description: "Updated MCP servers list" }),
-    model: z.string().optional().meta({ description: "Model ID to use with this teammate" }),
-    temperature: z
-      .number()
-      .min(0)
-      .max(2)
-      .nullable()
-      .optional()
-      .meta({ description: "Temperature override; null restores automatic sampling" }),
-    max_steps: z
-      .int()
-      .positive()
-      .optional()
-      .meta({ description: "Maximum number of steps for the teammate" }),
-    system_prompt: z.string().optional().meta({ description: "System prompt for the teammate" }),
-    few_shot_examples: z
-      .array(fewShotExampleSchema)
-      .optional()
-      .meta({ description: "Few-shot examples for the teammate" }),
-    enabled_tools: toolIdsSchema.optional().meta({
-      description: "Tools enabled by default for this teammate",
-    }),
-    skill_ids: teammateSkillIdsSchema.optional().meta({
-      description: "Updated skills this teammate loads",
-    }),
-    mode: agentModeSchema.nullable().optional().meta({
-      description: "Updated teammate mode; null lets the caller's mode win",
-    }),
-    kind: teammateKindSchema.optional().meta({
-      description: "Updated teammate kind",
-    }),
-    workspace_default: z.boolean().optional().meta({
-      description: "Whether every project in the owning workspace gets this teammate",
-    }),
-  })
+export const updateTeammateSchema = createTeammateSchema
+  .omit({ workspace_id: true })
+  .partial()
   .refine((data) => Object.keys(data).length > 0, {
     error: "At least one field must be provided",
   });

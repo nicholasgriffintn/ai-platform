@@ -1,5 +1,4 @@
 import { mapWithConcurrency } from "@ngriffin_uk/polychat-utility-server/async";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { Embedder, EmbeddingVector } from "~/types";
 
@@ -34,19 +33,10 @@ export const generateEmbeddingVectors = async (
       chunkIndex: chunk.index,
       type,
     };
-    const vectors = await embedder.generate(type, chunk.content, chunk.vectorId, trustedMetadata);
-
-    if (vectors.length !== 1 || !vectors[0]?.values) {
-      throw new AssistantError(
-        "Embedding provider returned an invalid vector",
-        ErrorType.PROVIDER_ERROR,
-        502,
-      );
-    }
 
     return {
       id: chunk.vectorId,
-      values: vectors[0].values,
+      values: await embedder.embedDocument(chunk.content),
       metadata: trustedMetadata,
       content: chunk.content,
     };

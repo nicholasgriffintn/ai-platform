@@ -11,14 +11,9 @@ const logger = getLogger({ prefix: "ai-telemetry/embedding" });
 const EMBED_DOCUMENT_SPAN_NAME = "embed_document";
 const EMBED_QUERY_SPAN_NAME = "embed_query";
 
-export interface EmbeddingProviderLike {
-  generate(
-    type: string,
-    content: string,
-    id: string,
-    metadata: Record<string, unknown>,
-  ): Promise<unknown>;
-  getQuery(query: string): Promise<unknown>;
+export interface EmbedderLike {
+  embedDocument(content: string): Promise<number[]>;
+  embedQuery(content: string): Promise<number[]>;
 }
 
 export type EmbeddingTelemetryOptions = {
@@ -39,10 +34,10 @@ type EmbeddingOutcome = {
   error?: AiErrorInfo;
 };
 
-export function withEmbeddingTelemetry<T extends EmbeddingProviderLike>(
-  provider: T,
+export function withEmbeddingTelemetry(
+  embedder: EmbedderLike,
   options: EmbeddingTelemetryOptions,
-): T {
+): EmbedderLike {
   const telemetry = options.telemetry ?? createWorkerTelemetry({ env: options.env ?? {} });
 
   const emit = (outcome: EmbeddingOutcome): void => {
@@ -90,20 +85,10 @@ export function withEmbeddingTelemetry<T extends EmbeddingProviderLike>(
     }
   };
 
-  return new Proxy(provider, {
-    get(target, property, receiver) {
-      if (property === "generate") {
-        return (type: string, content: string, id: string, metadata: Record<string, unknown>) =>
-          track(EMBED_DOCUMENT_SPAN_NAME, content, () =>
-            target.generate(type, content, id, metadata),
-          );
-      }
-
-      if (property === "getQuery") {
-        return (query: string) => track(EMBED_QUERY_SPAN_NAME, query, () => target.getQuery(query));
-      }
-
-      return Reflect.get(target, property, receiver);
-    },
-  });
+  return {
+    embedDocument: (content) =>
+      track(EMBED_DOCUMENT_SPAN_NAME, content, () => embedder.embedDocument(content)),
+    embedQuery: (content) =>
+      track(EMBED_QUERY_SPAN_NAME, content, () => embedder.embedQuery(content)),
+  };
 }

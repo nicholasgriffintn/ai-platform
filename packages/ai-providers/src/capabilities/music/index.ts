@@ -1,30 +1,13 @@
-import type { ProviderEnv, ProviderUser } from "../../env.js";
-import type { ProviderStorage } from "../../host.js";
+import type {
+  MediaGenerationRequest,
+  MediaGenerationResult,
+  MediaProvider,
+} from "../media/index.js";
 
-export interface MusicGenerationRequest {
-  prompt: string;
-  env: ProviderEnv;
-  user?: ProviderUser;
-  completion_id?: string;
-  app_url?: string;
-  slug?: string;
-  storage?: ProviderStorage;
+export interface MusicGenerationRequest extends MediaGenerationRequest {
   inputAudio?: string;
   duration?: number;
-  model?: string;
-  metadata?: Record<string, unknown>;
 }
 
-export interface MusicGenerationResult {
-  key?: string;
-  url?: string;
-  response?: string;
-  metadata?: Record<string, unknown>;
-  raw?: unknown;
-}
-
-export interface MusicProvider {
-  name: string;
-  models?: string[];
-  generate(request: MusicGenerationRequest): Promise<MusicGenerationResult>;
-}
+export type MusicGenerationResult = MediaGenerationResult;
+export type MusicProvider = MediaProvider<MusicGenerationRequest>;

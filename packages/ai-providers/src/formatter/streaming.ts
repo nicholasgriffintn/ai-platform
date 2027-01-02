@@ -1,11 +1,10 @@
 import { extractImpactPayload, extractUsagePayload } from "@ngriffin_uk/polychat-ai-telemetry";
-import { HOSTED_MCP_APPROVAL_TOOL_NAME } from "@ngriffin_uk/polychat-schemas";
 import type { InferenceImpact } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 
 import { readGoogleThoughtSignature } from "../utils/googleThoughtSignatures.js";
-import { fromPerplexityAgentToolName } from "../utils/perplexityAgentToolNames.js";
 import { extractReasoningContentBlocks } from "./content-blocks.js";
+import { extractOpenAIResponsesToolCalls } from "./responses-tool-calls.js";
 
 export class StreamingFormatter {
   static extractContentFromChunk(data: any, currentEventType = "") {
@@ -150,50 +149,7 @@ export class StreamingFormatter {
         : data.type === "response.output_item.done" && data.item
           ? [data.item]
           : [];
-    const responseFunctionCalls = responseOutputItems
-      .flatMap((item: any) => {
-        if (item?.type === "function_call") {
-          return [
-            {
-              id: item.call_id || item.id,
-              type: "function",
-              function: {
-                name: item.name && fromPerplexityAgentToolName(item.name),
-                arguments: item.arguments || "{}",
-              },
-              ...(readGoogleThoughtSignature(item)
-                ? { thought_signature: readGoogleThoughtSignature(item) }
-                : {}),
-            },
-          ];
-        }
-
-        if (
-          item?.type === "mcp_approval_request" &&
-          typeof item.id === "string" &&
-          typeof item.server_label === "string" &&
-          typeof item.name === "string"
-        ) {
-          return [
-            {
-              id: item.id,
-              type: "function",
-              function: {
-                name: HOSTED_MCP_APPROVAL_TOOL_NAME,
-                arguments: JSON.stringify({
-                  approvalRequestId: item.id,
-                  serverLabel: item.server_label,
-                  toolName: item.name,
-                  arguments: item.arguments,
-                }),
-              },
-            },
-          ];
-        }
-
-        return [];
-      })
-      .filter((toolCall: any) => toolCall.id && toolCall.function.name);
+    const responseFunctionCalls = extractOpenAIResponsesToolCalls(responseOutputItems);
 
     if (responseFunctionCalls.length > 0) {
       return {

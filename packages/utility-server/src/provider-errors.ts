@@ -10,6 +10,7 @@ export interface ProviderErrorBody {
   type?: unknown;
   message?: unknown;
   error?: unknown;
+  errors?: unknown;
   detail?: unknown;
 }
 
@@ -82,6 +83,14 @@ export function getProviderErrorMessage(
     const message = (nestedError as { message?: unknown }).message;
 
     return typeof message === "string" ? message : undefined;
+  }
+
+  if (Array.isArray(responseJson?.errors)) {
+    const messages = responseJson.errors.flatMap((error: unknown) =>
+      isPlainObject(error) && typeof error.message === "string" ? error.message : [],
+    );
+
+    return messages.length > 0 ? messages.join("; ") : undefined;
   }
 
   return typeof responseJson?.detail === "string" ? responseJson.detail : undefined;

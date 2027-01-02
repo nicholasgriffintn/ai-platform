@@ -9,6 +9,7 @@ import {
   createAsyncInvocationMetadata,
   type AsyncInvocationMetadata,
 } from "../../../async-invocation.js";
+import { fetchProviderJson } from "../../../fetch.js";
 import type { ProviderStorage } from "../../../host.js";
 import {
   extractTextFromMessageContent,
@@ -26,7 +27,6 @@ import type {
   ChatCompletionParameters,
   MessageContent,
 } from "../../../types/index.js";
-import { safeParseJSON } from "../../../utils/helpers.js";
 import { resolveHostedMcpCredentials } from "../../../utils/mcpCredentials.js";
 import {
   buildOpenAIResponsesBody,
@@ -87,7 +87,7 @@ export class OpenAIProvider extends BaseProvider {
     const endpoint = await this.getEndpoint(params);
     const isImageEdits = endpoint.includes("images/edits");
 
-    const headers = this.buildAiGatewayHeaders(params, apiKey);
+    const headers = this.buildHeaders(params, apiKey);
 
     if (isImageEdits) {
       delete headers["Content-Type"];
@@ -270,20 +270,8 @@ export class OpenAIProvider extends BaseProvider {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     });
-    const response = await fetch(target.url, {
-      method: "GET",
-      headers: target.headers,
-    });
 
-    if (!response.ok) {
-      throw new AssistantError(
-        `Failed to retrieve OpenAI response ${responseId}`,
-        ErrorType.PROVIDER_ERROR,
-        response.status,
-      );
-    }
-
-    return await safeParseJSON(response, this.name);
+    return fetchProviderJson(this.name, target.url, { method: "GET", headers: target.headers });
   }
 
   async getAsyncInvocationStatus(
@@ -321,18 +309,7 @@ export class OpenAIProvider extends BaseProvider {
     _storageService?: ProviderStorage | null,
     _assetsUrl?: string,
   ): Promise<Record<string, any>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     const inputs = modelConfig?.modalities?.input ?? ["text"];
     const outputs = modelConfig?.modalities?.output ?? inputs;

@@ -1,8 +1,7 @@
-import { isRecord } from "@ngriffin_uk/polychat-utility-core";
-
-import { misconfigured, modelProviderErrorFromStatus } from "../errors.js";
-import { type Fetcher, readUpstreamError } from "../http.js";
+import { misconfigured } from "../errors.js";
+import type { Fetcher } from "../http.js";
 import type { ProviderCredentials } from "../types.js";
+import { OAuthTokenSource } from "./oauth.js";
 
 const MANAGEMENT_SCOPE = "https://management.azure.com/.default";
 
@@ -38,56 +37,22 @@ export function readAzureSettings(credentials: ProviderCredentials): AzureSettin
   };
 }
 
-export class AzureTokenSource {
-  private cached: { token: string; expiresAt: number } | null = null;
-
-  constructor(
-    private readonly settings: AzureSettings,
-    private readonly fetcher: Fetcher,
-  ) {}
-
-  async token(scope = MANAGEMENT_SCOPE): Promise<string> {
-    const now = Math.floor(Date.now() / 1000);
-
-    if (scope === MANAGEMENT_SCOPE && this.cached && this.cached.expiresAt - 60 > now) {
-      return this.cached.token;
-    }
-
-    const response = await this.fetcher(
-      `https://login.microsoftonline.com/${encodeURIComponent(this.settings.tenantId)}/oauth2/v2.0/token`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          grant_type: "client_credentials",
-          client_id: this.settings.clientId,
-          client_secret: this.settings.clientSecret,
-          scope,
-        }),
+export function createAzureTokenSource(
+  settings: AzureSettings,
+  fetcher: Fetcher,
+): OAuthTokenSource {
+  return new OAuthTokenSource(
+    fetcher,
+    (scope) => ({
+      url: `https://login.microsoftonline.com/${encodeURIComponent(settings.tenantId)}/oauth2/v2.0/token`,
+      context: "Signing in to Azure",
+      parameters: {
+        grant_type: "client_credentials",
+        client_id: settings.clientId,
+        client_secret: settings.clientSecret,
+        scope,
       },
-    );
-
-    if (!response.ok) {
-      throw modelProviderErrorFromStatus(
-        response.status,
-        "Signing in to Azure",
-        await readUpstreamError(response),
-      );
-    }
-
-    const body: unknown = await response.json();
-
-    if (!isRecord(body) || typeof body.access_token !== "string") {
-      throw misconfigured("Azure did not return an access token");
-    }
-
-    if (scope === MANAGEMENT_SCOPE) {
-      this.cached = {
-        token: body.access_token,
-        expiresAt: now + (typeof body.expires_in === "number" ? body.expires_in : 3600),
-      };
-    }
-
-    return body.access_token;
-  }
+    }),
+    MANAGEMENT_SCOPE,
+  );
 }

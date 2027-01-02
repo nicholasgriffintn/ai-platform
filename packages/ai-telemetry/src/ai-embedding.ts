@@ -1,29 +1,15 @@
 import { buildAiEmbeddingProperties } from "./ai-embedding-properties.js";
 import { AI_EMBEDDING_EVENT_NAME, AI_OBSERVABILITY_EVENT_CATEGORY } from "./constants.js";
 import type {
-  AiErrorInfo,
+  ResolvedAiEmbedding,
   TelemetryEvent,
+  TelemetryIdentity,
   TelemetryPersonProperties,
-  TelemetryProperties,
 } from "./types.js";
 
-export type AiEmbeddingEventInput = {
+export type AiEmbeddingEventInput = Omit<ResolvedAiEmbedding, keyof TelemetryIdentity> & {
   distinctId: string;
   personProperties?: TelemetryPersonProperties;
-  traceId: string;
-  sessionId?: string;
-  spanId?: string;
-  spanName?: string;
-  parentSpanId?: string;
-  model?: string;
-  provider?: string;
-  input?: string | string[];
-  inputTokens?: number;
-  latencyMs?: number;
-  httpStatus?: number;
-  error?: AiErrorInfo;
-  captureContent: boolean;
-  properties?: TelemetryProperties;
 };
 
 export function buildAiEmbeddingEvent(input: AiEmbeddingEventInput): TelemetryEvent {

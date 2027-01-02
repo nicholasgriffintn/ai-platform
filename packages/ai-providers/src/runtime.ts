@@ -1,7 +1,10 @@
 import type { AudioProvider } from "./capabilities/audio/index.js";
 import type { BatchProvider } from "./capabilities/batch/types.js";
 import type { AIProvider } from "./capabilities/chat/providers/base.js";
+import type { DocumentConversionProvider } from "./capabilities/conversion/index.js";
+import type { EmbeddingProvider } from "./capabilities/embedding/index.js";
 import type { ImageProvider } from "./capabilities/image/index.js";
+import type { InferenceProvider } from "./capabilities/inference/index.js";
 import type { MusicProvider } from "./capabilities/music/index.js";
 import type { OcrProvider } from "./capabilities/ocr/types.js";
 import type { RealtimeProvider } from "./capabilities/realtime/index.js";
@@ -22,10 +25,13 @@ export type AiProviderMap = {
   audio: AudioProvider;
   batch: BatchProvider;
   chat: AIProvider;
+  conversion: DocumentConversionProvider;
   decision: DecisionProvider;
+  embedding: EmbeddingProvider;
   extraction: ExtractionProvider;
   guardrails: GuardrailsProvider;
   image: ImageProvider;
+  inference: InferenceProvider;
   music: MusicProvider;
   ocr: OcrProvider;
   realtime: RealtimeProvider;

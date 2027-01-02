@@ -43,7 +43,7 @@ import {
   type StoryVersionRecord,
 } from "~/modules/stories/infrastructure/StoryRepository";
 import { StoryVectorIndex } from "~/modules/stories/infrastructure/StoryVectorIndex";
-import type { IEnv } from "~/types";
+import type { IEnv, IUser } from "~/types";
 
 const STORY_PAGE_ARTICLE_LIMIT = 60;
 const STORY_PAGE_QUOTE_LIMIT = 12;
@@ -230,6 +230,7 @@ export async function readEntityPage(env: IEnv, entityId: string): Promise<Entit
 export async function findRelatedStories(
   env: IEnv,
   input: { storyId?: string; query?: string; limit: number },
+  user: IUser,
 ): Promise<RelatedStory[]> {
   if (input.storyId) {
     await requireStory(env, input.storyId);
@@ -241,7 +242,7 @@ export async function findRelatedStories(
   }
 
   const index = StoryVectorIndex.require(env);
-  const [vector] = input.query ? await index.embed([input.query]) : [];
+  const [vector] = input.query ? await index.embed([input.query], user) : [];
 
   if (!vector) {
     return [];

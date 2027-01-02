@@ -7,6 +7,7 @@ import type { AsyncInvocationMetadata } from "../../../async-invocation.js";
 import { resolveHostProviderApiKey } from "../../../credentials.js";
 import { fetchAIResponse, type FetchAIResponseOptions } from "../../../fetch.js";
 import { formatProviderResponse, type ChatAdapter } from "../../../formatter/index.js";
+import { getAiGatewayCacheHeaders, getAiGatewayMetadataHeaders } from "../../../gateway.js";
 import type { ProviderStorage } from "../../../host.js";
 import { trackProviderMetrics } from "../../../metrics.js";
 import {
@@ -22,7 +23,6 @@ import type {
   ProviderResponse,
 } from "../../../types/index.js";
 import {
-  buildAiGatewayHeaders,
   buildMetricsSettings,
   parseStoredProviderConfiguration,
   requireStoredConfigurationValue,
@@ -62,20 +62,7 @@ export abstract class BaseProvider implements AIProvider {
     storageService?: ProviderStorage | null,
     assetsUrl?: string,
   ): Promise<Record<string, unknown>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-      params.context?.user?.id,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
+    const modelConfig = await this.requireModelConfig(params);
     const providerParams = storageService
       ? await resolvePrivateAssetUrls({
           params,
@@ -168,15 +155,61 @@ export abstract class BaseProvider implements AIProvider {
     return params.model;
   }
 
-  protected buildAiGatewayHeaders(
+  protected findModelConfig(
     params: ChatCompletionParameters,
-    apiKey: string,
-  ): Record<string, string> {
-    return buildAiGatewayHeaders(params, apiKey);
+  ): Promise<ModelConfigItem | null | undefined> {
+    return this.runtime.host.models.getModelConfigByMatchingModel(
+      params.model || "",
+      params.env,
+      params.provider || this.name,
+      params.context?.user?.id,
+    );
   }
 
-  protected buildMetricsSettings(params: ChatCompletionParameters): Record<string, unknown> {
-    return buildMetricsSettings(params);
+  protected async requireModelConfig(params: ChatCompletionParameters): Promise<ModelConfigItem> {
+    const modelConfig = await this.findModelConfig(params);
+
+    if (!modelConfig) {
+      throw new AssistantError(
+        `Model configuration not found for ${params.model}`,
+        ErrorType.CONFIGURATION_ERROR,
+      );
+    }
+
+    return modelConfig;
+  }
+
+  protected getAuthHeaders(apiKey: string): Record<string, string> {
+    return { Authorization: `Bearer ${apiKey}` };
+  }
+
+  protected buildHeaders(params: ChatCompletionParameters, apiKey: string): Record<string, string> {
+    return {
+      ...this.getAuthHeaders(apiKey),
+      "Content-Type": "application/json",
+      "cf-aig-metadata": JSON.stringify(getAiGatewayMetadataHeaders(params)),
+      ...getAiGatewayCacheHeaders(params),
+    };
+  }
+
+  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
+    return this.buildHeaders(params, await this.getApiKey(params, params.context?.user?.id));
+  }
+
+  protected track<T>(
+    params: ChatCompletionParameters,
+    userId: number | undefined,
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    return trackProviderMetrics(this.runtime.host, {
+      provider: this.name,
+      model: this.requireModel(params),
+      operation,
+      settings: buildMetricsSettings(params),
+      userId,
+      completion_id: params.completion_id,
+      request: params,
+    });
   }
 
   protected getFetchOptions(
@@ -191,21 +224,12 @@ export abstract class BaseProvider implements AIProvider {
 
   protected abstract getEndpoint(params: ChatCompletionParameters): Promise<string>;
 
-  protected abstract getHeaders(
-    params: ChatCompletionParameters,
-  ): Promise<Record<string, string>> | Record<string, string>;
-
   protected async formatResponse(
     data: unknown,
     params: ChatCompletionParameters,
     userId?: number,
   ): Promise<ProviderResponse> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-      params.context?.user?.id,
-    );
+    const modelConfig = await this.findModelConfig(params);
 
     return await formatProviderResponse(this, data, {
       model: params.model,
@@ -220,7 +244,7 @@ export abstract class BaseProvider implements AIProvider {
     });
   }
 
-  private async getParameterMapping(
+  protected async getParameterMapping(
     params: ChatCompletionParameters,
     storageService?: ProviderStorage | null,
     assetsUrl?: string,
@@ -239,34 +263,13 @@ export abstract class BaseProvider implements AIProvider {
   async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
     await this.validateParams(params);
 
-    const model = params.model;
-
-    if (!model) {
-      throw new AssistantError("Missing model", ErrorType.PARAMS_ERROR);
-    }
-
+    this.requireModel(params);
     const headers = await this.getHeaders(params);
+    const modelConfig = await this.requireModelConfig(params);
 
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      model,
-      params.env,
-      params.provider || this.name,
-      params.context?.user?.id,
+    return this.track(params, userId, () =>
+      this.performRequest(params, modelConfig, headers, userId),
     );
-
-    if (!modelConfig) {
-      throw new AssistantError(`Model ${params.model} not found`, ErrorType.CONFIGURATION_ERROR);
-    }
-
-    return trackProviderMetrics(this.runtime.host, {
-      provider: this.name,
-      model,
-      operation: this.performRequest.bind(this, params, modelConfig, headers, userId),
-      settings: this.buildMetricsSettings(params),
-      userId,
-      completion_id: params.completion_id,
-      request: params,
-    });
   }
 
   protected async resolveRequestTarget(
@@ -286,7 +289,7 @@ export abstract class BaseProvider implements AIProvider {
     });
   }
 
-  private async performRequest(
+  protected async performRequest(
     params: ChatCompletionParameters,
     modelConfig: ModelConfigItem,
     headers: Record<string, string>,

@@ -88,8 +88,6 @@ export const updateUserSettingsSchema = z
     bedrock_guardrail_id: z.string().optional(),
     bedrock_guardrail_version: z.string().optional(),
     embedding_provider: embeddingProviderSchema.optional(),
-    bedrock_knowledge_base_id: z.string().optional(),
-    bedrock_knowledge_base_custom_data_source_id: z.string().optional(),
     bedrock_agent_runtime_arn: z.string().trim().optional(),
     bedrock_agent_role_arn: z.string().trim().optional(),
     s3vectors_bucket_name: s3VectorsBucketNameSchema.optional(),

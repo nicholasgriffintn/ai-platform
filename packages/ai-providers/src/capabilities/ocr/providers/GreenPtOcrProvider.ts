@@ -1,5 +1,3 @@
-import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { base64ToBuffer } from "@ngriffin_uk/polychat-utility-server/base64";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import {
@@ -11,25 +9,12 @@ import {
 } from "@ngriffin_uk/polychat-utility-server/http";
 import z from "zod/v4";
 
-import type { ProviderRuntime } from "../../../runtime.js";
 import { formatProviderError } from "../../../utils/errors.js";
 import { greenPtRequest, resolveGreenPtApiKey } from "../../../utils/greenpt.js";
-import { requireOcrAccess } from "../access.js";
-import {
-  buildOcrMarkdown,
-  normaliseOcrResponse,
-  persistOcrOutput,
-  type OcrApiResponse,
-} from "../format.js";
-import type {
-  OcrDocument,
-  OcrExtractionRequest,
-  OcrExtractionResult,
-  OcrProvider,
-} from "../types.js";
+import { BaseOcrProvider, type OcrRecognition } from "../base.js";
+import type { OcrApiResponse } from "../format.js";
+import type { OcrDocument, OcrExtractionRequest } from "../types.js";
 
-const logger = getLogger({ prefix: "lib/providers/ocr/greenpt" });
-const MAX_INLINE_OCR_TEXT_LENGTH = 20_000;
 const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
 const DATA_URL_PATTERN = /^data:([^;,]+)?(;base64)?,(.*)$/s;
 
@@ -156,102 +141,46 @@ export function buildGreenPtOcrResponse(
   };
 }
 
-export class GreenPtOcrProvider implements OcrProvider {
-  constructor(protected readonly runtime: ProviderRuntime) {}
-
+export class GreenPtOcrProvider extends BaseOcrProvider {
   name = "greenpt";
   models = [GREENPT_OCR_MODEL];
+  protected readonly vendor = "GreenPT";
 
-  async extractText(request: OcrExtractionRequest): Promise<OcrExtractionResult> {
-    try {
-      if (!request.document) {
-        throw new AssistantError("Document is required", ErrorType.PARAMS_ERROR);
-      }
-
-      if (!request.user?.id) {
-        throw new AssistantError("User data required", ErrorType.AUTHENTICATION_ERROR);
-      }
-
-      await requireOcrAccess(this.runtime.host, {
-        env: request.env,
-        user: request.user,
-        providerName: this.name,
-      });
-
-      const requestId = request.id || generateId();
-      const loaded = await this.loadDocument(request.document);
-      const apiKey = await resolveGreenPtApiKey(this.runtime.host, {
-        env: request.env,
-        userId: request.user.id,
-      });
-      const rawResponse = await greenPtRequest({
-        apiKey,
+  protected async recognise(request: OcrExtractionRequest): Promise<OcrRecognition> {
+    const loaded = await this.loadDocument(request.document);
+    const parsed = greenPtDocumentResponseSchema.safeParse(
+      await greenPtRequest({
+        apiKey: await resolveGreenPtApiKey(this.runtime.host, {
+          env: request.env,
+          userId: request.user?.id,
+        }),
         path: "/tools/documents/convert/file",
         body: this.buildFormData(request, loaded),
         label: "GreenPT document conversion",
-      });
-      const parsed = greenPtDocumentResponseSchema.safeParse(rawResponse);
+      }),
+    );
 
-      if (!parsed.success) {
-        throw new AssistantError(
-          "GreenPT returned an unexpected document conversion payload",
-          ErrorType.PROVIDER_ERROR,
-          502,
-        );
-      }
-
-      const data = parsed.data;
-
-      if (data.status && data.status !== "completed" && data.status !== "success") {
-        throw new AssistantError(
-          `GreenPT document conversion ${data.status}`,
-          ErrorType.EXTERNAL_API_ERROR,
-        );
-      }
-
-      const response = buildGreenPtOcrResponse(data, loaded.bytes.byteLength);
-      const outputFormat = request.output_format ?? "markdown";
-      const storage = this.runtime.host.storage.forContext({
-        env: request.env,
-        user: request.user,
-      });
-
-      if (!storage) {
-        throw new AssistantError(
-          "Storage is not configured for OCR output",
-          ErrorType.CONFIGURATION_ERROR,
-        );
-      }
-
-      const asset = await persistOcrOutput({
-        requestId,
-        response,
-        outputFormat,
-        storage,
-        ownerUserId: request.user.id,
-        projectId: request.projectId,
-        conversationId: request.conversationId,
-        parentOutputId: request.parentOutputId,
-      });
-
-      return {
-        model: GREENPT_OCR_MODEL,
-        ...asset,
-        extractedText: buildOcrMarkdown(response).slice(0, MAX_INLINE_OCR_TEXT_LENGTH),
-        response: normaliseOcrResponse(response),
-      };
-    } catch (error) {
-      logger.error("GreenPT OCR error:", { error });
-
-      if (error instanceof AssistantError) {
-        throw error;
-      }
-
+    if (!parsed.success) {
       throw new AssistantError(
-        await formatProviderError(error, "GreenPT OCR error"),
+        "GreenPT returned an unexpected document conversion payload",
+        ErrorType.PROVIDER_ERROR,
+        502,
+      );
+    }
+
+    const { status } = parsed.data;
+
+    if (status && status !== "completed" && status !== "success") {
+      throw new AssistantError(
+        `GreenPT document conversion ${status}`,
         ErrorType.EXTERNAL_API_ERROR,
       );
     }
+
+    return {
+      model: GREENPT_OCR_MODEL,
+      response: buildGreenPtOcrResponse(parsed.data, loaded.bytes.byteLength),
+    };
   }
 
   private async loadDocument(document: OcrDocument): Promise<LoadedDocument> {

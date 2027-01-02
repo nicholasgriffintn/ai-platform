@@ -41,14 +41,14 @@ async function modelGuardrailsProvider(
     return providerLibrary.resolve("guardrails", "mistral", {
       env,
       user,
-      config: { ai: env.AI, env, user, model },
+      config: { env, user, model },
     });
   }
 
   return providerLibrary.resolve("guardrails", "llamaguard", {
     env,
     user,
-    config: { ai: env.AI, env, user },
+    config: { env, user },
   });
 }
 
@@ -76,8 +76,6 @@ export async function getGuardrailsProvider(
         guardrailVersion:
           userSettings.bedrock_guardrail_version || DEFAULT_BEDROCK_GUARDRAIL_VERSION,
         region: env.AWS_REGION || "us-east-1",
-        accessKeyId: env.BEDROCK_AWS_ACCESS_KEY,
-        secretAccessKey: env.BEDROCK_AWS_SECRET_KEY,
         env,
       },
     });

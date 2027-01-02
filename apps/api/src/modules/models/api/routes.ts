@@ -1,4 +1,4 @@
-import { availableModalities, getAvailableStrengths } from "@ngriffin_uk/polychat-ai-models";
+import { getAvailableStrengths } from "@ngriffin_uk/polychat-ai-models";
 import {
   modelListSchema,
   modelCatalogueSchema,
@@ -14,6 +14,7 @@ import {
   suggestSystemModelChoicesSchema,
   updateSystemModelChoicesSchema,
   type ModelConfig,
+  modelModalitySchema,
 } from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { Hono } from "hono";
@@ -39,11 +40,10 @@ import { getLineupModelsForUser } from "~/modules/models/application/resolve";
 import { resolveTierLineup } from "~/modules/models/application/tiers";
 
 const app = new Hono();
-const modalitySchema = z.enum(availableModalities);
 const listModelsQuerySchema = z.object({
   capability: z.string().min(1).optional(),
-  modality: modalitySchema.optional(),
-  output: modalitySchema.optional(),
+  modality: modelModalitySchema.optional(),
+  output: modelModalitySchema.optional(),
 });
 
 function modelPage(models: ModelConfig) {

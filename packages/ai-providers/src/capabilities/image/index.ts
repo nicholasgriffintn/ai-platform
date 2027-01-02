@@ -1,34 +1,29 @@
 import type { ProviderEnv, ProviderUser } from "../../env.js";
-import type { ProviderStorage } from "../../host.js";
+import type {
+  MediaGenerationRequest,
+  MediaGenerationResult,
+  MediaProvider,
+} from "../media/index.js";
 
-export interface ImageGenerationRequest {
-  prompt: string;
-  env: ProviderEnv;
-  user?: ProviderUser;
-  completion_id?: string;
-  app_url?: string;
-  slug?: string;
-  storage?: ProviderStorage;
+export interface ImageGenerationRequest extends MediaGenerationRequest {
   style?: string;
   aspectRatio?: string;
   width?: number;
   height?: number;
   steps?: number;
   seed?: number;
-  model?: string;
-  metadata?: Record<string, unknown>;
 }
 
-export interface ImageGenerationResult {
-  key?: string;
-  url?: string;
-  response?: string;
-  metadata?: Record<string, unknown>;
-  raw?: unknown;
+export type ImageGenerationResult = MediaGenerationResult;
+
+export interface ImageEditRequest {
+  env: ProviderEnv;
+  user?: ProviderUser;
+  model: string;
+  prompt: string;
+  image: Blob;
 }
 
-export interface ImageProvider {
-  name: string;
-  models?: string[];
-  generate(request: ImageGenerationRequest): Promise<ImageGenerationResult>;
+export interface ImageProvider extends MediaProvider<ImageGenerationRequest> {
+  edit?(request: ImageEditRequest): Promise<Uint8Array>;
 }

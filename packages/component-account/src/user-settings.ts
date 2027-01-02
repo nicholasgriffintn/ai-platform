@@ -33,8 +33,6 @@ export interface UserSettings {
   bedrock_guardrail_id?: string;
   bedrock_guardrail_version?: string;
   embedding_provider?: string;
-  bedrock_knowledge_base_id?: string;
-  bedrock_knowledge_base_custom_data_source_id?: string;
   bedrock_agent_runtime_arn?: string;
   bedrock_agent_role_arn?: string;
   s3vectors_bucket_name?: string;
@@ -122,9 +120,6 @@ export function buildUserSettingsFormData(userSettings: UserSettings | null): Us
       userSettings?.embedding_provider === "dynamodb-vectors"
         ? userSettings.embedding_provider
         : "vectorize",
-    bedrock_knowledge_base_id: userSettings?.bedrock_knowledge_base_id || "",
-    bedrock_knowledge_base_custom_data_source_id:
-      userSettings?.bedrock_knowledge_base_custom_data_source_id || "",
     bedrock_agent_runtime_arn: userSettings?.bedrock_agent_runtime_arn || "",
     bedrock_agent_role_arn: userSettings?.bedrock_agent_role_arn || "",
     s3vectors_bucket_name: userSettings?.s3vectors_bucket_name || "",

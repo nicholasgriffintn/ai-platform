@@ -1,6 +1,10 @@
+import type {
+  RealtimeAudioMessage,
+  RealtimeTranscriptionConnection,
+} from "@ngriffin_uk/polychat-ai-providers";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { NO_STORE } from "@ngriffin_uk/polychat-schemas";
-import { base64ToBuffer, bufferToBase64 } from "@ngriffin_uk/polychat-utility-server/base64";
+import { bufferToBase64 } from "@ngriffin_uk/polychat-utility-server/base64";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import type { Context } from "hono";
@@ -88,7 +92,7 @@ export class RealtimeProxySessionLimits {
     }
   }
 
-  addPendingFrame(frame: string): void {
+  addPendingFrame(frame: string | ArrayBuffer): void {
     const byteLength = dataByteLength(frame);
 
     if (
@@ -102,9 +106,9 @@ export class RealtimeProxySessionLimits {
     this.pendingBytes += byteLength;
   }
 
-  releasePendingFrame(frame: string): void {
-    this.pendingFrames = Math.max(0, this.pendingFrames - 1);
-    this.pendingBytes = Math.max(0, this.pendingBytes - dataByteLength(frame));
+  releasePendingFrames(): void {
+    this.pendingFrames = 0;
+    this.pendingBytes = 0;
   }
 
   assertUpstreamFrame(data: unknown): void {
@@ -160,17 +164,10 @@ export type RealtimeUpstreamConnector = () => Promise<RealtimeUpstreamResponse>;
 export interface RealtimeTranscriptionProxyOptions {
   context: Context;
   providerLabel: string;
-  connectUpstream: RealtimeUpstreamConnector;
-  toUpstreamMessage: (message: NormalizedClientRealtimeMessage) => string | ArrayBuffer | null;
-  toClientMessage: (message: unknown) => string | string[] | undefined;
+  connection: RealtimeTranscriptionConnection;
   onSessionEnd?: RealtimeProxySessionEndHandler;
   maxSessionDurationMs?: number;
 }
-
-export type NormalizedClientRealtimeMessage =
-  | { type: "input_audio.append"; audio: string }
-  | { type: "input_audio.flush" }
-  | { type: "input_audio.end" };
 
 export function createRealtimeProxySessionEnd(
   onSessionEnd: RealtimeProxySessionEndHandler | undefined,
@@ -207,7 +204,7 @@ export function closeRealtimeSocket(
 export function normalizeClientRealtimeMessage(
   data: unknown,
   limits = new RealtimeProxySessionLimits(),
-): NormalizedClientRealtimeMessage {
+): RealtimeAudioMessage {
   limits.assertClientFrame(data);
 
   if (data instanceof ArrayBuffer) {
@@ -253,12 +250,6 @@ export function normalizeClientRealtimeMessage(
   limits.recordAudioFrame(decodedBase64ByteLength(audio));
 
   return { type: "input_audio.append", audio };
-}
-
-export function serializeNormalizedClientRealtimeMessage(
-  message: NormalizedClientRealtimeMessage,
-): string {
-  return JSON.stringify(message);
 }
 
 function getProxyFailureStatus(providerStatus: number): 400 | 401 | 403 | 404 | 429 | 502 {
@@ -316,45 +307,63 @@ function sendClientError(client: WebSocket): void {
 
 export function bridgeRealtimeTranscriptionSockets({
   client,
+  connection,
   onSessionEnd,
   upstream,
-  toUpstreamMessage,
-  toClientMessage,
-  maxSessionDurationMs,
-}: {
+  maxSessionDurationMs = REALTIME_PROXY_LIMITS.sessionDurationMs,
+}: Pick<
+  RealtimeTranscriptionProxyOptions,
+  "connection" | "onSessionEnd" | "maxSessionDurationMs"
+> & {
   client: WebSocket;
   upstream: RealtimeUpstreamSocket;
-  toUpstreamMessage: RealtimeTranscriptionProxyOptions["toUpstreamMessage"];
-  toClientMessage: RealtimeTranscriptionProxyOptions["toClientMessage"];
-  onSessionEnd?: RealtimeTranscriptionProxyOptions["onSessionEnd"];
-  maxSessionDurationMs?: number;
 }): void {
+  const { handshake } = connection;
   const limits = new RealtimeProxySessionLimits();
   const endSession = createRealtimeProxySessionEnd(onSessionEnd, limits);
-  const sessionTimer = setTimeout(() => {
-    closeRealtimeSocket(client, 1008, "Realtime session duration limit reached");
-    closeRealtimeSocket(upstream, 1008, "Realtime session duration limit reached");
+  let heldMessages: (string | ArrayBuffer)[] | null = handshake ? [] : null;
+
+  const closeBoth = (code: number, reason: string) => {
+    clearTimeout(sessionTimer);
+    closeRealtimeSocket(client, code, reason);
+    closeRealtimeSocket(upstream, code, reason);
     endSession();
-  }, maxSessionDurationMs ?? REALTIME_PROXY_LIMITS.sessionDurationMs);
-  const clearSessionTimer = () => clearTimeout(sessionTimer);
+  };
+
+  const closeForError = (error: unknown, code: number, reason: string) =>
+    error instanceof RealtimeProxyLimitError
+      ? closeBoth(error.closeCode, error.message)
+      : closeBoth(code, reason);
+  const sessionTimer = setTimeout(
+    () => closeBoth(1008, "Realtime session duration limit reached"),
+    maxSessionDurationMs,
+  );
+
+  const sendUpstream = (message: string | ArrayBuffer) => {
+    if (upstream.readyState === WebSocket.OPEN) {
+      upstream.send(message);
+    }
+  };
 
   client.addEventListener("message", (event) => {
     try {
-      const message = normalizeClientRealtimeMessage(event.data, limits);
-      const upstreamMessage = toUpstreamMessage(message);
+      const message = connection.toUpstreamMessage(
+        normalizeClientRealtimeMessage(event.data, limits),
+      );
 
-      if (upstreamMessage !== null && upstream.readyState === WebSocket.OPEN) {
-        upstream.send(upstreamMessage);
+      if (message === null) {
+        return;
+      }
+
+      if (heldMessages) {
+        limits.addPendingFrame(message);
+        heldMessages.push(message);
+      } else {
+        sendUpstream(message);
       }
     } catch (error) {
       sendClientError(client);
-      const code = error instanceof RealtimeProxyLimitError ? error.closeCode : 1003;
-      const reason =
-        error instanceof RealtimeProxyLimitError ? error.message : "Invalid realtime message";
-
-      closeRealtimeSocket(client, code, reason);
-      closeRealtimeSocket(upstream, code, reason);
-      endSession();
+      closeForError(error, 1003, "Invalid realtime message");
     }
   });
 
@@ -362,69 +371,35 @@ export function bridgeRealtimeTranscriptionSockets({
     try {
       limits.assertUpstreamFrame(event.data);
 
+      if (handshake && heldMessages && handshake.isReady(event.data)) {
+        const held = heldMessages;
+
+        heldMessages = null;
+        sendUpstream(handshake.message);
+        held.forEach(sendUpstream);
+        limits.releasePendingFrames();
+      }
+
       if (client.readyState !== WebSocket.OPEN) {
         return;
       }
 
-      const clientMessage = toClientMessage(event.data);
+      const messages = [connection.toClientMessage(event.data) ?? []].flat();
 
-      if (Array.isArray(clientMessage)) {
-        limits.assertMappedFrames(clientMessage);
+      limits.assertMappedFrames(messages);
 
-        for (const message of clientMessage) {
-          client.send(message);
-        }
-      } else if (clientMessage) {
-        limits.assertMappedFrames([clientMessage]);
-        client.send(clientMessage);
+      for (const message of messages) {
+        client.send(message);
       }
     } catch (error) {
-      const code = error instanceof RealtimeProxyLimitError ? error.closeCode : 1011;
-      const reason =
-        error instanceof RealtimeProxyLimitError ? error.message : "Invalid provider message";
-
-      closeRealtimeSocket(client, code, reason);
-      closeRealtimeSocket(upstream, code, reason);
-      endSession();
+      closeForError(error, 1011, "Invalid provider message");
     }
   });
 
-  client.addEventListener("close", () => {
-    clearSessionTimer();
-    closeRealtimeSocket(upstream);
-    endSession();
-  });
-  client.addEventListener("error", () => {
-    clearSessionTimer();
-    closeRealtimeSocket(upstream, 1011, "Client socket error");
-    endSession();
-  });
-  upstream.addEventListener("close", (event) => {
-    clearSessionTimer();
-    closeRealtimeSocket(client, event.code, event.reason);
-    endSession();
-  });
-  upstream.addEventListener("error", () => {
-    clearSessionTimer();
-    closeRealtimeSocket(client, 1011, "Upstream socket error");
-    endSession();
-  });
-}
-
-export function base64AudioToBuffer(base64Audio: string): ArrayBuffer {
-  const bytes = base64ToBuffer(base64Audio);
-  const buffer = new ArrayBuffer(bytes.byteLength);
-
-  new Uint8Array(buffer).set(bytes);
-
-  return buffer;
-}
-
-export function connectRealtimeWebSocketUpstream(
-  upstreamUrl: URL,
-  headers: Record<string, string>,
-): RealtimeUpstreamConnector {
-  return () => fetch(upstreamUrl, { headers: { ...headers, Upgrade: "websocket" } });
+  client.addEventListener("close", () => closeBoth(1000, ""));
+  client.addEventListener("error", () => closeBoth(1011, "Client socket error"));
+  upstream.addEventListener("close", (event) => closeBoth(event.code, event.reason));
+  upstream.addEventListener("error", () => closeBoth(1011, "Upstream socket error"));
 }
 
 export async function openRealtimeProxySockets({
@@ -479,27 +454,26 @@ export async function openRealtimeProxySockets({
 }
 
 export async function createRealtimeTranscriptionProxyResponse({
-  connectUpstream,
+  connection,
   context,
-  onSessionEnd,
   providerLabel,
-  toClientMessage,
-  toUpstreamMessage,
-  maxSessionDurationMs,
+  ...session
 }: RealtimeTranscriptionProxyOptions): Promise<Response> {
-  const sockets = await openRealtimeProxySockets({ connectUpstream, context, providerLabel });
+  const sockets = await openRealtimeProxySockets({
+    connectUpstream: connection.connect,
+    context,
+    providerLabel,
+  });
 
   if (!sockets.ok) {
     return sockets.response;
   }
 
   bridgeRealtimeTranscriptionSockets({
+    ...session,
     client: sockets.client,
-    onSessionEnd,
+    connection,
     upstream: sockets.upstream,
-    toClientMessage,
-    toUpstreamMessage,
-    maxSessionDurationMs,
   });
 
   return sockets.response;

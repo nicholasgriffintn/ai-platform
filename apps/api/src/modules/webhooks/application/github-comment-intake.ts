@@ -4,7 +4,7 @@ import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
 import { createServiceContext, type ServiceContext } from "~/infrastructure/context/serviceContext";
-import { extractSandboxCommand } from "~/infrastructure/github";
+import { extractSandboxCommand } from "~/infrastructure/github/command";
 import { getGitHubAppConnectionForUserInstallation } from "~/modules/github/application/connections";
 import { startPullRequestReview } from "~/modules/project-tasks/application/pull-request-review";
 import { ProjectTaskIntegrationRepository } from "~/modules/project-tasks/infrastructure/ProjectTaskIntegrationRepository";

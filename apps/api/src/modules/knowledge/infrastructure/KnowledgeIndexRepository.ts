@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/sqlite-core";
 
+import { WORKERS_EMBEDDING_PROVIDER } from "~/config/storage";
 import { BaseRepository } from "~/infrastructure/database/BaseRepository";
 import type { DatabaseClient } from "~/infrastructure/database/client";
 import {
@@ -694,11 +695,15 @@ export class KnowledgeIndexRepository extends BaseRepository<Pick<IEnv, "DB">> {
       );
   }
 
-  maintenance(
-    includeSemantic: boolean,
-    includeCleanup: boolean,
-    semanticPlanIds: readonly string[],
-  ): Promise<KnowledgeIndexCandidate[]> {
+  maintenance({
+    semantic,
+    platformEmbeddings,
+    semanticPlanIds,
+  }: {
+    semantic: boolean;
+    platformEmbeddings: boolean;
+    semanticPlanIds: readonly string[];
+  }): Promise<KnowledgeIndexCandidate[]> {
     const s = indexedResources(this.database);
 
     return this.database.all<KnowledgeIndexCandidate>(sql`WITH candidates AS (
@@ -713,9 +718,9 @@ export class KnowledgeIndexRepository extends BaseRepository<Pick<IEnv, "DB">> {
              OR (s.resource_type = 'memory' AND s.kind IN (SELECT value
                FROM json_each(${JSON.stringify(INDEXED_MEMORY_KINDS)}))))
            AND length(trim(COALESCE(s.content, ''))) > 0 AND (d.id IS NULL
-             OR (${includeSemantic ? 1 : 0} = 1 AND d.status = 'lexical'))
+             OR (${semantic ? 1 : 0} = 1 AND d.status = 'lexical'))
          UNION SELECT resource_type, source_id AS id, user_id, project_id, status AS document_status
-           FROM search_document WHERE document_type = 'source' AND status = 'stale' AND ${includeCleanup ? 1 : 0} = 1),
+           FROM search_document WHERE document_type = 'source' AND status = 'stale'),
        resolved AS (
        SELECT c.resource_type, c.id, c.document_status,
          (SELECT id FROM project WHERE id = c.project_id) AS project_id,
@@ -736,7 +741,10 @@ export class KnowledgeIndexRepository extends BaseRepository<Pick<IEnv, "DB">> {
          AND json_extract(t.task_data, '$.sourceId') = c.id))
        SELECT r.resource_type, r.id, r.project_id, r.search_revision, r.user_id FROM resolved r
        WHERE r.document_status IS NOT 'lexical' OR EXISTS (SELECT 1 FROM user u
-         WHERE u.id = r.user_id AND u.plan_id IN (SELECT value FROM json_each(${JSON.stringify(semanticPlanIds)})))
+         WHERE u.id = r.user_id AND u.plan_id IN (SELECT value FROM json_each(${JSON.stringify(semanticPlanIds)}))
+         AND (${platformEmbeddings ? 1 : 0} = 1 OR EXISTS (SELECT 1 FROM scoped_configuration c
+           WHERE c.kind = 'provider' AND c.user_id = u.id AND c.target_id = ${WORKERS_EMBEDDING_PROVIDER}
+             AND c.encrypted_value IS NOT NULL)))
        LIMIT 100`);
   }
 }

@@ -11,6 +11,7 @@ import { omitUndefinedProperties } from "@ngriffin_uk/polychat-utility-core";
 import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import { Agent, type FiberContext, type FiberRecoveryContext, type StartFiberResult } from "agents";
 
+import { TopicEventBus, type BusEvent } from "~/infrastructure/durable-objects/event-bus";
 import { processSandboxRunDispatch } from "~/modules/sandbox/application/dispatch";
 import { createSandboxSyncNotifier } from "~/modules/sandbox/application/sync-events";
 import type { IEnv } from "~/types";
@@ -31,10 +32,17 @@ import type { CoordinatorEventEnvelope, CoordinatorInstructionEnvelope } from ".
 const logger = getLogger({ prefix: "modules/sandbox/run-coordinator" });
 
 const CONTROL_KEY = "control";
-const EVENTS_KEY = "events";
-const EVENT_INDEX_KEY = "event-index";
+const EVENTS_TOPIC = "run";
 const MAX_STORED_EVENTS = 500;
 const TERMINAL_EVENTS = new Set(["run_completed", "run_failed", "run_cancelled"]);
+
+function toEventEnvelope({
+  seq,
+  at,
+  payload,
+}: BusEvent<SandboxRunEvent>): CoordinatorEventEnvelope {
+  return { index: seq, event: payload, recordedAt: at };
+}
 
 export type RunControlUpdate = Partial<Omit<SandboxRunControl, "runId">> & {
   expectedUpdatedAt?: string;
@@ -57,6 +65,9 @@ export interface SandboxRunCoordinatorRpc {
 
 export class SandboxRunCoordinator extends Agent<IEnv> implements SandboxRunCoordinatorRpc {
   private notifySync = createSandboxSyncNotifier(this.env, (work) => this.ctx.waitUntil(work));
+  private events = new TopicEventBus<SandboxRunEvent>(this.ctx.storage, "sandbox_run", {
+    retentionLimit: MAX_STORED_EVENTS,
+  });
   private previews = new PreviewSessionStore(this.ctx.storage);
   private instructions = new RunInstructionStore(this.ctx.storage, (runId) =>
     this.notifySync(runId),
@@ -171,18 +182,8 @@ export class SandboxRunCoordinator extends Agent<IEnv> implements SandboxRunCoor
   }
 
   async recordEvent(event: SandboxRunEvent): Promise<void> {
-    const index = ((await this.ctx.storage.get<number>(EVENT_INDEX_KEY)) ?? 0) + 1;
-    const envelope: CoordinatorEventEnvelope = {
-      index,
-      event,
-      recordedAt: new Date().toISOString(),
-    };
+    const envelope = toEventEnvelope(this.events.append(EVENTS_TOPIC, event).event);
 
-    await this.ctx.storage.put(EVENT_INDEX_KEY, index);
-    await this.ctx.storage.put(
-      EVENTS_KEY,
-      JSON.stringify([...(await this.listEvents(0)), envelope].slice(-MAX_STORED_EVENTS)),
-    );
     await this.applyEventEffects(event);
     this.broadcastEnvelope(envelope);
 
@@ -192,10 +193,7 @@ export class SandboxRunCoordinator extends Agent<IEnv> implements SandboxRunCoor
   }
 
   async listEvents(after: number): Promise<CoordinatorEventEnvelope[]> {
-    const raw = await this.ctx.storage.get<string>(EVENTS_KEY);
-    const events = raw ? (safeParseJson<CoordinatorEventEnvelope[]>(raw) ?? []) : [];
-
-    return events.filter((entry) => entry.index > after);
+    return this.events.listRetained(EVENTS_TOPIC, after).map(toEventEnvelope);
   }
 
   async submitInstruction(request: InstructionRequest): Promise<InstructionResult> {

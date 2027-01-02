@@ -69,6 +69,19 @@ export interface ConnectorOperationApprovalRecord {
   executionResult: Record<string, unknown> | null;
 }
 
+export type NewConnectorOperationApproval = Omit<
+  ConnectorOperationApprovalRecord,
+  | "id"
+  | "state"
+  | "createdAt"
+  | "resolvedAt"
+  | "consumedAt"
+  | "executionState"
+  | "executionToken"
+  | "executionLeaseExpiresAt"
+  | "executionResult"
+> & { createdAt?: string };
+
 function parseApproval(record: ConnectorOperationApproval): ConnectorOperationApprovalRecord {
   return {
     id: record.id,
@@ -212,25 +225,7 @@ export class ConnectorOperationApprovalRepository extends BaseRepository {
     return result ? parseApproval(result) : null;
   }
 
-  async create(input: {
-    userId: number;
-    runId: string;
-    runAttempt: number;
-    completionId: string;
-    provider: string;
-    operation: string;
-    connectedAccountId: string;
-    channel: string;
-    argumentDigest: string;
-    arguments: Record<string, unknown>;
-    authorityRevision: number;
-    recipeId?: string;
-    installationId?: string;
-    projectId?: string;
-    teammateContextId?: string;
-    createdAt?: string;
-    expiresAt: string;
-  }): Promise<ConnectorOperationApprovalRecord> {
+  async create(input: NewConnectorOperationApproval): Promise<ConnectorOperationApprovalRecord> {
     const result = await this.database
       .insert(approval)
       .values({

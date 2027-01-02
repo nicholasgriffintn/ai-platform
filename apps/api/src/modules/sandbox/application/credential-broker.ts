@@ -9,6 +9,7 @@ import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import z from "zod/v4";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import { sendGitHubApiRequest } from "~/infrastructure/github/api-client";
 import { ActivityRepository } from "~/modules/activity/infrastructure/ActivityRepository";
 import { parseSandboxRunData } from "~/modules/sandbox/application/run-data";
 
@@ -21,7 +22,6 @@ import { inspectGitReceivePackBody } from "./git-receive-pack";
 import { resolveSandboxGitHubToken } from "./github-credentials";
 import { getRunCoordinatorControl } from "./run-coordinator";
 
-const GITHUB_API_BASE = "https://api.github.com";
 const GITHUB_GIT_BASE = "https://github.com";
 
 export const sandboxBrokerParamsSchema = z.object({
@@ -163,25 +163,6 @@ function gitProtocolHeader(request: Request): Record<string, string> {
   return request.headers.get("Git-Protocol") === "version=2" ? { "Git-Protocol": "version=2" } : {};
 }
 
-function githubApiRequest(params: {
-  githubToken: string;
-  path: string;
-  method: "GET" | "POST" | "PATCH" | "DELETE";
-  body?: Record<string, unknown>;
-}): Promise<Response> {
-  return fetch(`${GITHUB_API_BASE}${params.path}`, {
-    method: params.method,
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${params.githubToken}`,
-      ...(params.body ? { "Content-Type": "application/json" } : {}),
-      "User-Agent": "Polychat-Sandbox-Broker",
-      "X-GitHub-Api-Version": "2022-11-28",
-    },
-    body: params.body ? JSON.stringify(params.body) : undefined,
-  });
-}
-
 export async function proxySandboxGitInfoRefs(params: {
   context: ServiceContext;
   request: Request;
@@ -291,8 +272,8 @@ async function proxyGitHubApi(params: {
 
   params.validateClaims?.(claims);
 
-  const response = await githubApiRequest({
-    githubToken,
+  const response = await sendGitHubApiRequest({
+    token: githubToken,
     path: params.path(claims.repo),
     method: params.method,
     body: params.body,
@@ -331,8 +312,8 @@ export async function proxySandboxBranchDelivery(params: {
     );
   }
 
-  const headResponse = await githubApiRequest({
-    githubToken,
+  const headResponse = await sendGitHubApiRequest({
+    token: githubToken,
     path: `${repositoryApiPath(claims.repo)}/git/ref/heads/${encodeURIComponent(params.body.head)}`,
     method: "GET",
   });
@@ -351,8 +332,8 @@ export async function proxySandboxBranchDelivery(params: {
     );
   }
 
-  const deliveryResponse = await githubApiRequest({
-    githubToken,
+  const deliveryResponse = await sendGitHubApiRequest({
+    token: githubToken,
     path: `${repositoryApiPath(claims.repo)}/git/refs/heads/${encodeURIComponent(
       params.body.target,
     )}`,
@@ -361,8 +342,8 @@ export async function proxySandboxBranchDelivery(params: {
   });
 
   if (deliveryResponse.ok) {
-    await githubApiRequest({
-      githubToken,
+    await sendGitHubApiRequest({
+      token: githubToken,
       path: `${repositoryApiPath(claims.repo)}/git/refs/heads/${encodeURIComponent(
         params.body.head,
       )}`,

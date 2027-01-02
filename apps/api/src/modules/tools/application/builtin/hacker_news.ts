@@ -5,13 +5,8 @@ import { get_hacker_news_stories as get_hacker_news_storiesDescriptor } from "./
 
 export const get_hacker_news_stories: ApiToolDefinition = {
   ...get_hacker_news_storiesDescriptor,
-  execute: async (args, context) => {
-    const request = context.request;
-    const stories = await retrieveHackerNewsTopStories({
-      count: Number(args.count) || 10,
-      env: request.env,
-      user: request.user,
-    });
+  execute: async (args) => {
+    const stories = await retrieveHackerNewsTopStories(Number(args.count) || 10);
 
     if (stories.length === 0) {
       return {

@@ -97,6 +97,10 @@ export interface ResearchTaskHandle {
   run: ParallelTaskRun | ExaTaskRun;
 }
 
+export function getResearchRunId(run: ResearchTaskHandle["run"]): string {
+  return "run_id" in run ? run.run_id : run.research_id;
+}
+
 export interface ParallelTaskSchema {
   type: "json" | "text" | "auto";
   json_schema?: Record<string, unknown>;
@@ -135,7 +139,6 @@ export interface ResearchProvider {
     input: unknown,
     options?: ResearchOptions,
   ): Promise<ResearchTaskHandle | ResearchResultError>;
-  fetchResearchRun(runId: string): Promise<ParallelTaskRun | ExaTaskRun | ResearchResultError>;
   fetchResearchResult(runId: string, options?: ResearchOptions): Promise<ResearchResult>;
   performResearch(input: unknown, options?: ResearchOptions): Promise<ResearchResult>;
 }

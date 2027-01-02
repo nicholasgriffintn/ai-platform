@@ -6,11 +6,13 @@ import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import {
   defaultShouldCommitForSandboxCommand,
   defaultTaskForSandboxCommand,
-  formatResultComment,
-  getGitHubAppInstallationToken,
   getSandboxFunctionName,
-  postCommentToIssue,
-} from "~/infrastructure/github";
+} from "~/infrastructure/github/command";
+import {
+  formatSandboxResultComment,
+  postCommentToIssueOrPullRequest,
+} from "~/infrastructure/github/comments";
+import { getGitHubAppInstallationToken } from "~/infrastructure/github/installation-token";
 import { runFunctionWithOutput } from "~/modules/outputs/application/run-with-output";
 import type { IEnv, IRequest, IUser } from "~/types";
 
@@ -106,11 +108,12 @@ export async function postWebhookSandboxResultComment(params: {
     installationId: params.connection.installationId,
   });
 
-  await postCommentToIssue(
-    params.repo,
-    params.issueNumber,
-    params.body ??
-      formatResultComment({
+  await postCommentToIssueOrPullRequest({
+    repo: params.repo,
+    issueOrPrNumber: params.issueNumber,
+    body:
+      params.body ??
+      formatSandboxResultComment({
         command: params.command,
         success: params.result.success,
         summary: params.result.summary,
@@ -119,5 +122,5 @@ export async function postWebhookSandboxResultComment(params: {
         responseId: params.result.responseId,
       }),
     token,
-  );
+  });
 }

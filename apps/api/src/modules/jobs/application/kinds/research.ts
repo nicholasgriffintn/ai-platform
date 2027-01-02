@@ -1,8 +1,10 @@
+import { getResearchRunId } from "@ngriffin_uk/polychat-ai-providers";
 import { researchStatusSchema } from "@ngriffin_uk/polychat-schemas";
 import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 
 import { createFunctionOutput } from "~/modules/outputs/application/run-with-output";
-import { getResearchTaskStatus, startResearchTask } from "~/modules/research/application/task";
+import { syncResearchOutcome } from "~/modules/research/application/outcome";
+import { startResearchTask } from "~/modules/research/application/task";
 
 import type { JobKindDefinition } from "../../domain/job-kind";
 import { requireScopedOutput } from "../outputs";
@@ -18,14 +20,6 @@ function readResearchData(content: Record<string, unknown>): Record<string, unkn
   return readRecord(readRecord(content.result).data);
 }
 
-function researchRunId(run: Record<string, unknown>): string {
-  if (typeof run.run_id === "string") {
-    return run.run_id;
-  }
-
-  return typeof run.research_id === "string" ? run.research_id : "";
-}
-
 export const researchJobs: JobKindDefinition<"research"> = {
   kind: "research",
   outputCapability: RESEARCH_CAPABILITY,
@@ -37,13 +31,13 @@ export const researchJobs: JobKindDefinition<"research"> = {
       provider: input.provider,
       options: input.options,
     });
-    const runId = researchRunId(readRecord(handle.run));
+    const runId = getResearchRunId(handle.run);
     const record = await createFunctionOutput(
       scope.context,
       scope.user.id,
       RESEARCH_CAPABILITY,
       { result: { status: "in_progress", data: { provider: handle.provider, run: handle.run } } },
-      runId || undefined,
+      runId,
       scope.projectId,
     );
     const job = researchJobs.present(await requireScopedOutput(scope, record.id));
@@ -77,7 +71,7 @@ export const researchJobs: JobKindDefinition<"research"> = {
       return record;
     }
 
-    await getResearchTaskStatus({
+    await syncResearchOutcome({
       env: scope.context.env,
       user: scope.user,
       runId: record.group_id,

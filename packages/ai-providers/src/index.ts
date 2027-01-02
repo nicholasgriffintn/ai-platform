@@ -1,9 +1,6 @@
 export { ProviderError, isProviderError, type ProviderErrorCode } from "./errors.js";
 export { ProviderRegistry } from "./registry.js";
-export {
-  isModelRuntimeAvailable,
-  isModelRuntimeAvailable as isRerankingModelRuntimeAvailable,
-} from "./utils/model-runtime.js";
+export { isModelRuntimeAvailable } from "./utils/model-runtime.js";
 export { selectRerankingModel } from "./model-resolver.js";
 export {
   ProviderLibrary,
@@ -41,8 +38,10 @@ export {
 } from "./api-keys.js";
 export {
   hasHostUserProviderApiKey,
+  isProviderAvailable,
   resolveHostProviderApiKey,
   type HostProviderApiKeyOptions,
+  type ProviderAccess,
 } from "./credentials.js";
 export type { ProviderEnv, ProviderRequestContext, ProviderUser } from "./env.js";
 export type {
@@ -122,10 +121,14 @@ export { resolvePrivateAssetUrls } from "./utils/privateAssets.js";
 export * from "./capabilities/audio/index.js";
 export * from "./capabilities/audio/formats.js";
 export * from "./capabilities/chat/index.js";
+export type * from "./capabilities/conversion/index.js";
+export type * from "./capabilities/inference/index.js";
 export * from "./capabilities/decision/index.js";
+export * from "./capabilities/embedding/index.js";
 export * from "./capabilities/extraction/index.js";
 export * from "./capabilities/guardrails/index.js";
 export * from "./capabilities/image/index.js";
+export * from "./capabilities/media/index.js";
 export * from "./capabilities/music/index.js";
 export * from "./capabilities/ocr/index.js";
 export * from "./capabilities/ocr/access.js";
@@ -141,3 +144,4 @@ export * from "./capabilities/search/index.js";
 export * from "./capabilities/transcription/index.js";
 export * from "./capabilities/video/index.js";
 export { isPinnedSafetyInput } from "./safety-inputs.js";
+export { ensureConfig, ensureEnv, ensureUser } from "./registrations/utils.js";

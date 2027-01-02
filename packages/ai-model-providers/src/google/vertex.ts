@@ -15,7 +15,12 @@ import {
   slugify,
 } from "@ngriffin_uk/polychat-utility-core";
 
-import { GoogleTokenSource, readGoogleSettings, type GoogleSettings } from "../auth/google.js";
+import {
+  createGoogleTokenSource,
+  readGoogleSettings,
+  type GoogleSettings,
+} from "../auth/google.js";
+import type { OAuthTokenSource } from "../auth/oauth.js";
 import { unsupported } from "../errors.js";
 import { bearer, JsonHttpClient } from "../http.js";
 import { invokeOpenAiCompatible } from "../openai-compatible.js";
@@ -187,11 +192,11 @@ const JOB_STATES: Record<string, TrainingRunStatus> = {
 class VertexClient {
   readonly settings: GoogleSettings;
   readonly http: JsonHttpClient;
-  private readonly tokens: GoogleTokenSource;
+  private readonly tokens: OAuthTokenSource;
 
   constructor(context: ProviderAdapterContext) {
     this.settings = readGoogleSettings(context.credentials);
-    this.tokens = new GoogleTokenSource(this.settings.account, context.fetcher);
+    this.tokens = createGoogleTokenSource(this.settings.account, context.fetcher);
     this.http = new JsonHttpClient(
       `https://${this.settings.region}-aiplatform.googleapis.com`,
       async () => bearer(await this.tokens.token()),

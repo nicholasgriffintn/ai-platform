@@ -2,11 +2,10 @@ import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { resolveHostProviderApiKey } from "../../../credentials.js";
-import { resolveAiGatewayId } from "../../../gateway.js";
+import { resolveTransport } from "../../../transport.js";
 import { formatProviderError } from "../../../utils/errors.js";
 import { BaseTranscriptionProvider } from "../base.js";
 import type { TranscriptionRequest, TranscriptionResult } from "../index.js";
-import { readTranscriptionTimings } from "../timings.js";
 
 const logger = getLogger({ prefix: "lib/transcription/mistral" });
 
@@ -20,96 +19,65 @@ function resolveMistralTranscriptionModel(model?: string): string {
 }
 
 export class MistralTranscriptionProvider extends BaseTranscriptionProvider {
-  name = "mistral";
+  readonly name = "mistral";
+  protected readonly label = "Mistral";
 
-  protected getProviderKeyName(): string {
-    return "MISTRAL_API_KEY";
-  }
-
-  async transcribe(request: TranscriptionRequest): Promise<TranscriptionResult> {
-    this.validateRequest(request);
-
+  protected async transcribeAudio(request: TranscriptionRequest): Promise<TranscriptionResult> {
     const { audio, env, language, model, timestamps = false, user, vocabulary = [] } = request;
 
-    if (!env.AI_GATEWAY_TOKEN || !env.ACCOUNT_ID) {
-      throw new AssistantError(
-        "Missing AI_GATEWAY_TOKEN or ACCOUNT_ID",
-        ErrorType.CONFIGURATION_ERROR,
-      );
+    const apiKey = await resolveHostProviderApiKey(this.runtime.host, {
+      env,
+      providerName: this.name,
+      envKeyName: "MISTRAL_API_KEY",
+      userId: user?.id,
+      logger,
+    });
+    const formData = new FormData();
+
+    formData.append("file", audio.file, "audio");
+
+    formData.append("model", resolveMistralTranscriptionModel(model));
+
+    if (language) {
+      formData.append("language", language);
     }
 
-    try {
-      const apiKey = await resolveHostProviderApiKey(this.runtime.host, {
-        env,
-        providerName: this.name,
-        envKeyName: this.getProviderKeyName(),
-        userId: user?.id,
-        logger,
-      });
-      const formData = new FormData();
+    if (timestamps) {
+      formData.append("timestamp_granularities", "segment");
+      formData.append("diarize", "true");
+    }
 
-      formData.append("file", audio.file, "audio");
+    for (const term of vocabulary) {
+      formData.append("context_bias", term);
+    }
 
-      formData.append("model", resolveMistralTranscriptionModel(model));
+    const target = await resolveTransport({
+      provider: this.name,
+      endpoint: "v1/audio/transcriptions",
+      headers: { "cf-aig-skip-cache": "true", Authorization: `Bearer ${apiKey}` },
+      env,
+      isOpenAiCompatible: false,
+      directBaseUrl: "https://api.mistral.ai",
+      userId: user?.id,
+      keyStore: this.runtime.host.keyStore(env),
+    });
 
-      if (language) {
-        formData.append("language", language);
-      }
+    const response = await fetch(target.url, {
+      method: "POST",
+      headers: target.headers,
+      body: formData,
+    });
 
-      if (timestamps) {
-        formData.append("timestamp_granularities", "segment");
-        formData.append("diarize", "true");
-      }
-
-      for (const term of vocabulary) {
-        formData.append("context_bias", term);
-      }
-
-      const gatewayUrl = `https://gateway.ai.cloudflare.com/v1/${env.ACCOUNT_ID}/${resolveAiGatewayId()}/mistral/v1/audio/transcriptions`;
-
-      const response = await fetch(gatewayUrl, {
-        method: "POST",
-        headers: {
-          "cf-aig-authorization": env.AI_GATEWAY_TOKEN,
-          "cf-aig-skip-cache": "true",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new AssistantError(
-          await formatProviderError(response, "Mistral transcription failed"),
-          ErrorType.EXTERNAL_API_ERROR,
-          response.status,
-        );
-      }
-
-      const result: unknown = await response.json();
-      const { text, segments, words } = readTranscriptionTimings(result);
-
-      if (!text) {
-        throw new AssistantError(
-          "No transcription text returned from Mistral",
-          ErrorType.EXTERNAL_API_ERROR,
-        );
-      }
-
-      return {
-        text,
-        segments,
-        words,
-        data: result,
-      };
-    } catch (error) {
-      if (error instanceof AssistantError) {
-        throw error;
-      }
-
+    if (!response.ok) {
       throw new AssistantError(
-        await formatProviderError(error, "Mistral transcription error"),
+        await formatProviderError(response, "Mistral transcription failed"),
         ErrorType.EXTERNAL_API_ERROR,
+        response.status,
       );
     }
+
+    const result: unknown = await response.json();
+
+    return this.toResult(result);
   }
 }

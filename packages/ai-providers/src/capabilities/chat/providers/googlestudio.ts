@@ -1,7 +1,5 @@
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { omitUndefinedValues } from "@ngriffin_uk/polychat-utility-server/objects";
 
-import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../../../gateway.js";
 import type { ProviderStorage } from "../../../host.js";
 import { getToolsForProvider } from "../../../parameters.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
@@ -36,16 +34,8 @@ export class GoogleStudioProvider extends BaseProvider {
     return `v1beta/models/${params.model}:generateContent`;
   }
 
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return {
-      "cf-aig-authorization": params.env.AI_GATEWAY_TOKEN || "",
-      "x-goog-api-key": apiKey,
-      "Content-Type": "application/json",
-      "cf-aig-metadata": JSON.stringify(getAiGatewayMetadataHeaders(params)),
-      ...getAiGatewayCacheHeaders(params),
-    };
+  protected getAuthHeaders(apiKey: string): Record<string, string> {
+    return { "x-goog-api-key": apiKey };
   }
 
   async mapParameters(
@@ -53,18 +43,7 @@ export class GoogleStudioProvider extends BaseProvider {
     _storageService?: ProviderStorage | null,
     _assetsUrl?: string,
   ): Promise<Record<string, any>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     const toolsParams = getToolsForProvider(params, modelConfig, this.name);
     const providerParams = {

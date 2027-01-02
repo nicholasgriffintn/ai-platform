@@ -26,24 +26,22 @@ import { defineResource } from "~/infrastructure/http/resource";
 import { projectScopeQuerySchema } from "~/modules/workspaces/application/access";
 
 import {
+  createAuthoredSkill,
   createTeachingSkillDraft,
+  deleteAuthoredSkill,
+  getAuthoredSkill,
+  getAuthoredSkillHistory,
+  getAuthoredSkillRevision,
   getPersonalSkillAvailability,
+  importAuthoredSkill,
+  listAuthoredSkills,
+  promoteAuthoredSkillDraft,
+  rollbackAuthoredSkill,
+  saveAuthoredSkillDraft,
   setPersonalSkillEnabled,
+  updateAuthoredSkill,
 } from "../application";
 import { listGuides } from "../application/guides";
-import {
-  createScopedSkill,
-  deleteScopedSkill,
-  getScopedSkill,
-  getScopedSkillHistory,
-  getScopedSkillRevision,
-  importScopedSkill,
-  listScopedSkills,
-  promoteScopedSkillDraft,
-  rollbackScopedSkill,
-  saveScopedSkillDraft,
-  updateScopedSkill,
-} from "../application/scoped";
 
 const app = new Hono();
 const skillParamsSchema = z.object({ skill_id: skillIdSchema });
@@ -97,8 +95,11 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       },
       handler: async ({ query, serviceContext, user }) =>
         listPageOf(
-          (await listScopedSkills({ context: serviceContext, user, projectId: query.project_id }))
-            .skills,
+          await listAuthoredSkills({
+            context: serviceContext,
+            userId: user.id,
+            projectId: query.project_id,
+          }),
           (skill) => skill.id,
         ),
     })
@@ -121,7 +122,7 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
         400: { description: "Teaching drafts are personal", schema: errorResponseSchema },
       },
       handler: ({ body, query, serviceContext, user }) => {
-        const scope = { context: serviceContext, user, projectId: query.project_id };
+        const scope = { context: serviceContext, userId: user.id, projectId: query.project_id };
 
         if ("recordingId" in body) {
           if (query.project_id) {
@@ -135,7 +136,9 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
           return createTeachingSkillDraft(serviceContext, user.id, body);
         }
 
-        return "source" in body ? importScopedSkill(scope, body) : createScopedSkill(scope, body);
+        return "source" in body
+          ? importAuthoredSkill(scope, body)
+          : createAuthoredSkill(scope, body);
       },
     })
     .read({
@@ -148,8 +151,8 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
         404: { description: "Skill not found", schema: errorResponseSchema },
       },
       handler: ({ params, query, serviceContext, user }) =>
-        getScopedSkill(
-          { context: serviceContext, user, projectId: query.project_id },
+        getAuthoredSkill(
+          { context: serviceContext, userId: user.id, projectId: query.project_id },
           params.document_id,
         ),
     })
@@ -161,8 +164,8 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       bodySchema: authoredSkillInputSchema,
       responses: { 200: { description: "The skill", schema: authoredSkillDocumentSchema } },
       handler: ({ body, params, query, serviceContext, user }) =>
-        updateScopedSkill(
-          { context: serviceContext, user, projectId: query.project_id },
+        updateAuthoredSkill(
+          { context: serviceContext, userId: user.id, projectId: query.project_id },
           params.document_id,
           body,
         ),
@@ -174,8 +177,8 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
       querySchema: projectScopeQuerySchema,
       responses: { 200: { description: "Deleted", schema: deletedResponseSchema } },
       handler: ({ params, query, serviceContext, user }) =>
-        deleteScopedSkill(
-          { context: serviceContext, user, projectId: query.project_id },
+        deleteAuthoredSkill(
+          { context: serviceContext, userId: user.id, projectId: query.project_id },
           params.document_id,
         ),
     })
@@ -189,8 +192,8 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
         200: { description: "Revision history", schema: authoredSkillRevisionListSchema },
       },
       handler: async ({ params, query, serviceContext, user }) => {
-        const history = await getScopedSkillHistory(
-          { context: serviceContext, user, projectId: query.project_id },
+        const history = await getAuthoredSkillHistory(
+          { context: serviceContext, userId: user.id, projectId: query.project_id },
           params.document_id,
         );
 
@@ -210,8 +213,8 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
         200: { description: "The revision", schema: authoredSkillVersionedDocumentSchema },
       },
       handler: ({ params, query, serviceContext, user }) =>
-        getScopedSkillRevision(
-          { context: serviceContext, user, projectId: query.project_id },
+        getAuthoredSkillRevision(
+          { context: serviceContext, userId: user.id, projectId: query.project_id },
           params.document_id,
           params.revision_id,
         ),
@@ -226,8 +229,8 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
         200: { description: "The skill", schema: authoredSkillVersionedDocumentSchema },
       },
       handler: ({ body, params, query, serviceContext, user }) =>
-        saveScopedSkillDraft(
-          { context: serviceContext, user, projectId: query.project_id },
+        saveAuthoredSkillDraft(
+          { context: serviceContext, userId: user.id, projectId: query.project_id },
           params.document_id,
           body,
         ),
@@ -242,8 +245,8 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
         200: { description: "The skill", schema: authoredSkillVersionedDocumentSchema },
       },
       handler: ({ body, params, query, serviceContext, user }) =>
-        promoteScopedSkillDraft(
-          { context: serviceContext, user, projectId: query.project_id },
+        promoteAuthoredSkillDraft(
+          { context: serviceContext, userId: user.id, projectId: query.project_id },
           params.document_id,
           body,
         ),
@@ -258,8 +261,8 @@ defineResource(app, { idParam: "skill_id", tags: ["skills"] }, (skills) => {
         200: { description: "The skill", schema: authoredSkillVersionedDocumentSchema },
       },
       handler: ({ body, params, query, serviceContext, user }) =>
-        rollbackScopedSkill(
-          { context: serviceContext, user, projectId: query.project_id },
+        rollbackAuthoredSkill(
+          { context: serviceContext, userId: user.id, projectId: query.project_id },
           params.document_id,
           body,
         ),

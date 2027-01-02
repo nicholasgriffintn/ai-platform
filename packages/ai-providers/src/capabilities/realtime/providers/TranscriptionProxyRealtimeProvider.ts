@@ -1,48 +1,40 @@
-import type {
-  ModelConfigItem,
-  RealtimeLiveProviderDescriptor,
-} from "@ngriffin_uk/polychat-schemas";
+import type { ModelConfigItem } from "@ngriffin_uk/polychat-schemas";
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { resolveHostProviderApiKey } from "../../../credentials.js";
-import type { ProviderRuntime } from "../../../runtime.js";
+import { BaseRealtimeProvider } from "../base.js";
+import type { RealtimeSessionRequest, RealtimeTranscriptionDelay } from "../index.js";
 import type {
-  RealtimeProvider,
-  RealtimeProviderConfiguration,
-  RealtimeSessionRequest,
-  RealtimeTranscriptionDelay,
-} from "../index.js";
+  RealtimeTranscriptionConnection,
+  RealtimeTranscriptionRequest,
+} from "../transcription.js";
 import { buildGrantedRealtimeProxyUrl, REALTIME_TRANSCRIPTION_PROXY_PATH } from "./proxyUrl.js";
 
 const DEFAULT_TRANSCRIPTION_DELAY: RealtimeTranscriptionDelay = "low";
 const PROXY_AUDIO_FORMAT = { encoding: "pcm_s16le", sample_rate: 16000 } as const;
 
-export abstract class TranscriptionProxyRealtimeProvider implements RealtimeProvider {
-  abstract readonly name: string;
-  abstract readonly descriptor: RealtimeLiveProviderDescriptor;
-  abstract readonly configuration: RealtimeProviderConfiguration;
-  abstract readonly models: string[];
+export type ResolvedTranscriptionRequest = RealtimeTranscriptionRequest & { model: string };
 
-  constructor(protected readonly runtime: ProviderRuntime) {}
+export abstract class TranscriptionProxyRealtimeProvider extends BaseRealtimeProvider {
+  protected abstract createConnection(
+    request: ResolvedTranscriptionRequest,
+  ): Promise<RealtimeTranscriptionConnection>;
 
-  async getApiKey(request: RealtimeSessionRequest): Promise<string> {
-    const envKeyName = this.configuration.environmentVariables[0];
+  async openTranscription(
+    request: RealtimeTranscriptionRequest,
+  ): Promise<RealtimeTranscriptionConnection> {
+    return this.createConnection({ ...request, model: this.resolveUpstreamModel(request.model) });
+  }
 
-    if (!envKeyName) {
+  protected resolveUpstreamModel(model = this.descriptor.defaultModelId): string {
+    if (!this.models.includes(model)) {
       throw new AssistantError(
-        `${this.descriptor.shortLabel} does not use an API key`,
-        ErrorType.CONFIGURATION_ERROR,
+        `Invalid ${this.descriptor.shortLabel} realtime model`,
+        ErrorType.PARAMS_ERROR,
       );
     }
 
-    return resolveHostProviderApiKey(this.runtime.host, {
-      env: request.env,
-      providerName: this.name,
-      envKeyName,
-      userId: request.user.id,
-      credentialAuthority: request.credentialAuthority,
-    });
+    return model;
   }
 
   getDefaultModel(type: RealtimeSessionRequest["type"]): string {
@@ -57,7 +49,9 @@ export abstract class TranscriptionProxyRealtimeProvider implements RealtimeProv
     return { ...PROXY_AUDIO_FORMAT };
   }
 
-  getTranscriptionDelay(request: RealtimeSessionRequest): RealtimeTranscriptionDelay {
+  getTranscriptionDelay(
+    request: Pick<RealtimeSessionRequest, "delay">,
+  ): RealtimeTranscriptionDelay {
     return request.delay ?? this.descriptor.defaultDelay ?? DEFAULT_TRANSCRIPTION_DELAY;
   }
 
@@ -83,34 +77,12 @@ export abstract class TranscriptionProxyRealtimeProvider implements RealtimeProv
     return {};
   }
 
-  private async resolveModel(request: RealtimeSessionRequest): Promise<string> {
-    const requestedModel = request.model || this.getDefaultModel(request.type);
-
-    if (!this.models.includes(requestedModel)) {
-      throw new AssistantError("Invalid model specified", ErrorType.PARAMS_ERROR);
-    }
-
-    const modelConfig = await this.runtime.host.models.getModelConfigByModel(
-      requestedModel,
-      request.env,
-    );
-
-    if (!modelConfig || modelConfig.provider !== this.name) {
-      throw new AssistantError(
-        `Model configuration not found for ${requestedModel}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
-    return this.toUpstreamModel(modelConfig);
-  }
-
   async createSession(request: RealtimeSessionRequest): Promise<unknown> {
     if (request.type !== "transcription") {
       throw new AssistantError("Invalid session type", ErrorType.PARAMS_ERROR);
     }
 
-    const model = await this.resolveModel(request);
+    const model = this.toUpstreamModel(await this.resolveModelConfig(request, this.models));
     const sessionId = generateId();
     const proxy = await buildGrantedRealtimeProxyUrl({
       host: this.runtime.host,

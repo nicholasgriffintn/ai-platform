@@ -3,20 +3,20 @@ import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { sha256Hex } from "@ngriffin_uk/polychat-utility-server/crypto";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { resolveHostProviderApiKey } from "../../../credentials.js";
-import type { ProviderRuntime } from "../../../runtime.js";
-import { formatProviderError } from "../../../utils/errors.js";
+import { fetchProviderJson } from "../../../fetch.js";
+import {
+  BaseRealtimeProvider,
+  resolveSessionModalities,
+  resolveSessionTransport,
+  type RealtimeSessionSupportByType,
+} from "../base.js";
 import type {
-  RealtimeProvider,
+  RealtimeCallRequest,
   RealtimeSessionType,
   RealtimeSessionRequest,
   RealtimeTranscriptionDelay,
 } from "../index.js";
-import {
-  validateRealtimeModalities,
-  type RealtimeModality,
-  type RealtimeTransport,
-} from "../modalities.js";
+import type { RealtimeModality, RealtimeTransport } from "../modalities.js";
 import { buildGrantedRealtimeProxyUrl } from "./proxyUrl.js";
 
 export const OPENAI_REALTIME_DESCRIPTOR = {
@@ -38,9 +38,8 @@ const DEFAULT_REALTIME_MODEL = OPENAI_REALTIME_DESCRIPTOR.defaultModelId;
 
 export const OPENAI_LIVE_MODEL = "gpt-live-1";
 export const OPENAI_LIVE_PROTOCOL = "openai-live";
-export const OPENAI_LIVE_SESSIONS_URL = "https://api.openai.com/v1/live/sessions";
+const OPENAI_LIVE_SESSIONS_URL = "https://api.openai.com/v1/live/sessions";
 const OPENAI_LIVE_PROXY_PATH = "/realtime/openai/live/calls";
-const API_KEY_ENVIRONMENT_VARIABLE = "OPENAI_API_KEY";
 const DEFAULT_TRANSLATION_MODEL = "gpt-realtime-translate";
 const DEFAULT_TRANSCRIPTION_MODEL = "gpt-live-transcribe";
 const DEFAULT_REALTIME_INPUT_TRANSCRIPTION_MODEL = "gpt-live-transcribe";
@@ -54,11 +53,6 @@ const DEFAULT_MODELS_BY_TYPE = {
   translation: DEFAULT_TRANSLATION_MODEL,
   transcription: DEFAULT_TRANSCRIPTION_MODEL,
 } satisfies Record<RealtimeSessionRequest["type"], string>;
-const SESSION_MODELS_BY_TYPE: Record<RealtimeSessionRequest["type"], string[]> = {
-  realtime: [DEFAULT_REALTIME_MODEL, "gpt-realtime-2.1-mini", "gpt-realtime-2", OPENAI_LIVE_MODEL],
-  translation: [DEFAULT_TRANSLATION_MODEL],
-  transcription: [DEFAULT_TRANSCRIPTION_MODEL, "gpt-realtime-whisper"],
-};
 const LANGUAGE_LIST_TRANSCRIPTION_MODELS = new Set([DEFAULT_TRANSCRIPTION_MODEL]);
 const DEFAULT_LANGUAGE = "en";
 const DEFAULT_VOICE = "marin";
@@ -79,50 +73,25 @@ const REALTIME_TURN_DETECTION = {
   interrupt_response: true,
 };
 
-const SUPPORTED_INPUT_MODALITIES_BY_TYPE: Record<RealtimeSessionType, RealtimeModality[]> = {
-  realtime: ["text", "audio", "image"],
-  translation: ["audio"],
-  transcription: ["audio"],
+const SESSIONS: RealtimeSessionSupportByType = {
+  realtime: {
+    models: [DEFAULT_REALTIME_MODEL, "gpt-realtime-2.1-mini", "gpt-realtime-2", OPENAI_LIVE_MODEL],
+    input: { supported: ["text", "audio", "image"], default: ["text", "audio"] },
+    output: { supported: ["text", "audio"], default: ["audio"] },
+  },
+  translation: {
+    models: [DEFAULT_TRANSLATION_MODEL],
+    input: { supported: ["audio"], default: ["audio"] },
+    output: { supported: ["text", "audio"], default: ["text", "audio"] },
+  },
+  transcription: {
+    models: [DEFAULT_TRANSCRIPTION_MODEL, "gpt-realtime-whisper"],
+    input: { supported: ["audio"], default: ["audio"] },
+    output: { supported: ["text"], default: ["text"] },
+  },
 };
 
-const SUPPORTED_OUTPUT_MODALITIES_BY_TYPE: Record<RealtimeSessionType, RealtimeModality[]> = {
-  realtime: ["text", "audio"],
-  translation: ["text", "audio"],
-  transcription: ["text"],
-};
-
-const DEFAULT_INPUT_MODALITIES_BY_TYPE: Record<RealtimeSessionType, RealtimeModality[]> = {
-  realtime: ["text", "audio"],
-  translation: ["audio"],
-  transcription: ["audio"],
-};
-
-const DEFAULT_OUTPUT_MODALITIES_BY_TYPE: Record<RealtimeSessionType, RealtimeModality[]> = {
-  realtime: ["audio"],
-  translation: ["text", "audio"],
-  transcription: ["text"],
-};
-
-export function buildOpenAILiveSessionConfig({
-  model,
-  instructions,
-  voice,
-  delegationModel,
-}: {
-  model: string;
-  instructions?: string;
-  voice?: string;
-  delegationModel?: string;
-}): Record<string, unknown> {
-  return {
-    model,
-    ...(instructions ? { instructions } : {}),
-    audio: { output: { voice: voice ?? DEFAULT_VOICE } },
-    ...(delegationModel
-      ? { delegation: { type: "responses", responses: { model: delegationModel } } }
-      : {}),
-  };
-}
+const PASSED_THROUGH_CALL_STATUSES = new Set([400, 401, 403, 429]);
 
 interface OpenAIRealtimeClientSecretResponse {
   value: string;
@@ -132,64 +101,20 @@ interface OpenAIRealtimeClientSecretResponse {
   };
 }
 
-export class OpenAIRealtimeProvider implements RealtimeProvider {
-  constructor(protected readonly runtime: ProviderRuntime) {}
-
+export class OpenAIRealtimeProvider extends BaseRealtimeProvider {
   name = "openai";
   descriptor = OPENAI_REALTIME_DESCRIPTOR;
-  configuration = {
-    acceptsUserApiKey: true,
-    environmentVariables: [API_KEY_ENVIRONMENT_VARIABLE],
-  };
-  models = [
-    ...SESSION_MODELS_BY_TYPE.realtime,
-    DEFAULT_TRANSLATION_MODEL,
-    ...SESSION_MODELS_BY_TYPE.transcription,
-  ];
+  configuration = { apiKeyName: "OPENAI_API_KEY" };
+  models = Object.values(SESSIONS).flatMap(({ models }) => models);
 
-  private getProviderKeyName(): string {
-    return API_KEY_ENVIRONMENT_VARIABLE;
-  }
-
-  async getApiKey(request: RealtimeSessionRequest): Promise<string> {
-    return resolveHostProviderApiKey(this.runtime.host, {
-      env: request.env,
-      providerName: this.name,
-      envKeyName: this.getProviderKeyName(),
-      userId: request.user.id,
-      credentialAuthority: request.credentialAuthority,
-    });
-  }
-
-  private async getSafetyIdentifier(request: RealtimeSessionRequest): Promise<string> {
-    return sha256Hex(`user:${request.user.id}`);
-  }
-
-  getDefaultModel(type: RealtimeSessionRequest["type"]): string {
+  getDefaultModel(type: RealtimeSessionType): string {
     return DEFAULT_MODELS_BY_TYPE[type];
   }
 
   private async resolveModel(request: RealtimeSessionRequest): Promise<string> {
-    const requestedModel = request.model || this.getDefaultModel(request.type);
-    const supportedModels = SESSION_MODELS_BY_TYPE[request.type];
+    const { matchingModel } = await this.resolveModelConfig(request, SESSIONS[request.type].models);
 
-    if (!supportedModels.includes(requestedModel)) {
-      throw new AssistantError("Invalid model specified", ErrorType.PARAMS_ERROR);
-    }
-
-    const modelConfig = await this.runtime.host.models.getModelConfigByModel(
-      requestedModel,
-      request.env,
-    );
-
-    if (!modelConfig || modelConfig.provider !== this.name) {
-      throw new AssistantError(
-        `Model configuration not found for ${requestedModel}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
-    return modelConfig.matchingModel;
+    return matchingModel;
   }
 
   private buildTranscriptionLanguage(
@@ -203,39 +128,13 @@ export class OpenAIRealtimeProvider implements RealtimeProvider {
       : { language: resolvedLanguage };
   }
 
-  private getTransport(request: RealtimeSessionRequest): RealtimeTransport {
-    const transport = request.transport ?? DEFAULT_TRANSPORT;
-
-    if (transport !== "webrtc") {
-      throw new AssistantError("Unsupported realtime transport specified", ErrorType.PARAMS_ERROR);
-    }
-
-    return transport;
-  }
-
-  private getInputModalities(request: RealtimeSessionRequest): RealtimeModality[] {
-    validateRealtimeModalities({
-      requested: request.inputModalities,
-      supported: SUPPORTED_INPUT_MODALITIES_BY_TYPE[request.type],
-      label: "input",
-    });
-
-    return request.inputModalities ?? DEFAULT_INPUT_MODALITIES_BY_TYPE[request.type];
-  }
-
-  private getOutputModalities(request: RealtimeSessionRequest): RealtimeModality[] {
-    validateRealtimeModalities({
-      requested: request.outputModalities,
-      supported: SUPPORTED_OUTPUT_MODALITIES_BY_TYPE[request.type],
-      label: "output",
-    });
-
-    const modalities = request.outputModalities ?? DEFAULT_OUTPUT_MODALITIES_BY_TYPE[request.type];
+  private resolveModalities(request: RealtimeSessionRequest) {
+    const modalities = resolveSessionModalities(request, SESSIONS[request.type]);
 
     if (
       request.type === "realtime" &&
-      modalities.includes("audio") &&
-      modalities.includes("text")
+      modalities.outputModalities.includes("audio") &&
+      modalities.outputModalities.includes("text")
     ) {
       throw new AssistantError(
         "OpenAI realtime sessions support audio or text output, not both",
@@ -290,7 +189,7 @@ export class OpenAIRealtimeProvider implements RealtimeProvider {
     request: RealtimeSessionRequest,
   ): Promise<Record<string, unknown>> {
     const model = await this.resolveModel(request);
-    const outputModalities = this.getOutputModalities(request);
+    const { outputModalities } = this.resolveModalities(request);
     const audioOutput = outputModalities.includes("audio")
       ? {
           output: {
@@ -412,6 +311,57 @@ export class OpenAIRealtimeProvider implements RealtimeProvider {
     };
   }
 
+  private async post<T>(
+    url: string,
+    request: Pick<RealtimeSessionRequest, "env" | "user" | "credentialAuthority">,
+    body: Record<string, unknown>,
+  ): Promise<T> {
+    return fetchProviderJson<T>(this.name, url, {
+      apiKey: await this.getApiKey(request),
+      headers: { "OpenAI-Safety-Identifier": await sha256Hex(`user:${request.user.id}`) },
+      body,
+    });
+  }
+
+  async answerCall(request: RealtimeCallRequest): Promise<string> {
+    const { model, instructions, voice, delegationModel, offer } = request;
+
+    if (model !== OPENAI_LIVE_MODEL) {
+      throw new AssistantError("Invalid model specified", ErrorType.PARAMS_ERROR);
+    }
+
+    const { transport } = await this.post<{ transport?: { sdp?: string } }>(
+      OPENAI_LIVE_SESSIONS_URL,
+      request,
+      {
+        session: {
+          model,
+          ...(instructions ? { instructions } : {}),
+          audio: { output: { voice: voice ?? DEFAULT_VOICE } },
+          ...(delegationModel
+            ? { delegation: { type: "responses", responses: { model: delegationModel } } }
+            : {}),
+        },
+        transport: { type: "webrtc", sdp: offer },
+      },
+    ).catch((cause: unknown) => {
+      const status = cause instanceof AssistantError ? cause.statusCode : 502;
+
+      throw new AssistantError(
+        "GPT-Live session failed",
+        ErrorType.PROVIDER_ERROR,
+        PASSED_THROUGH_CALL_STATUSES.has(status) ? status : 502,
+        { cause },
+      );
+    });
+
+    if (!transport?.sdp?.trim()) {
+      throw new AssistantError("GPT-Live session failed", ErrorType.PROVIDER_ERROR, 502);
+    }
+
+    return transport.sdp;
+  }
+
   async createSession(request: RealtimeSessionRequest): Promise<unknown> {
     if (
       request.type !== "realtime" &&
@@ -421,9 +371,8 @@ export class OpenAIRealtimeProvider implements RealtimeProvider {
       throw new AssistantError("Invalid session type", ErrorType.PARAMS_ERROR);
     }
 
-    const transport = this.getTransport(request);
-    const inputModalities = this.getInputModalities(request);
-    const outputModalities = this.getOutputModalities(request);
+    const transport = resolveSessionTransport(request, DEFAULT_TRANSPORT);
+    const { inputModalities, outputModalities } = this.resolveModalities(request);
 
     if (request.type === "realtime") {
       const model = await this.resolveModel(request);
@@ -438,7 +387,6 @@ export class OpenAIRealtimeProvider implements RealtimeProvider {
       }
     }
 
-    const apiKey = await this.getApiKey(request);
     const body =
       request.type === "realtime"
         ? await this.buildRealtimeSessionBody(request)
@@ -450,25 +398,11 @@ export class OpenAIRealtimeProvider implements RealtimeProvider {
         ? OPENAI_TRANSLATION_CLIENT_SECRETS_URL
         : OPENAI_CLIENT_SECRETS_URL;
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "OpenAI-Safety-Identifier": await this.getSafetyIdentifier(request),
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      throw new AssistantError(
-        await formatProviderError(response, "Failed to create realtime session"),
-        ErrorType.EXTERNAL_API_ERROR,
-        response.status,
-      );
-    }
-
-    const clientSecret = (await response.json()) as OpenAIRealtimeClientSecretResponse;
+    const clientSecret = await this.post<OpenAIRealtimeClientSecretResponse>(
+      endpoint,
+      request,
+      body,
+    );
 
     return {
       ...(this.normalizeClientSecretResponse(clientSecret, request.type) as Record<

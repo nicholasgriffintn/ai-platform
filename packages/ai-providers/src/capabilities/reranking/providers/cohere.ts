@@ -1,149 +1,57 @@
-import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import type { RerankingRequest, RerankingResponse } from "@ngriffin_uk/polychat-schemas";
+import type { RerankingRequest } from "@ngriffin_uk/polychat-schemas";
 import { isRecord } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { resolveHostProviderApiKey } from "../../../credentials.js";
-import type { ProviderEnv, ProviderUser } from "../../../env.js";
 import { fetchAIResponse } from "../../../fetch.js";
-import { trackProviderMetrics } from "../../../metrics.js";
-import type { ProviderRuntime } from "../../../runtime.js";
 import { directTarget } from "../../../transport.js";
-import type { RerankingProvider } from "../../../types/reranking.js";
-import { requireRequestModel } from "../../../utils/required-model.js";
-import {
-  assertRerankingResultCount,
-  normaliseIndexedRerankingResponse,
-  validateRerankingRequest,
-} from "../normalise.js";
-
-const logger = getLogger({ prefix: "lib/reranking/cohere" });
+import { BaseRerankingProvider, readUsageCount, type Ranking } from "../base.js";
 
 export const COHERE_RERANKING_PROVIDER_NAME = "cohere";
 export const COHERE_API_BASE_URL = "https://api.cohere.com";
 
-function readResponse(
-  raw: unknown,
-  request: RerankingRequest,
-): {
-  results: { index: unknown; score: unknown }[];
-  searchUnits?: number;
-} {
-  if (!isRecord(raw) || !Array.isArray(raw.results)) {
-    throw new AssistantError(
-      "Cohere returned an unexpected reranking payload",
-      ErrorType.PROVIDER_ERROR,
-      502,
-    );
-  }
-
-  assertRerankingResultCount(COHERE_RERANKING_PROVIDER_NAME, request, raw.results.length);
-
-  const results = raw.results.map((result) => {
-    if (!isRecord(result)) {
-      throw new AssistantError(
-        "Cohere returned an unexpected reranking result",
-        ErrorType.PROVIDER_ERROR,
-        502,
-      );
-    }
-
-    return { index: result.index, score: result.relevance_score };
-  });
-  const billedUnits =
-    isRecord(raw.meta) && isRecord(raw.meta.billed_units) ? raw.meta.billed_units : undefined;
-  const searchUnits = billedUnits?.search_units;
-
-  return {
-    results,
-    searchUnits:
-      typeof searchUnits === "number" && Number.isSafeInteger(searchUnits) && searchUnits >= 0
-        ? searchUnits
-        : undefined,
-  };
-}
-
-export class CohereRerankingProvider implements RerankingProvider {
+export class CohereRerankingProvider extends BaseRerankingProvider {
   readonly name = COHERE_RERANKING_PROVIDER_NAME;
+  protected readonly vendor = "Cohere";
 
-  constructor(
-    private readonly env: ProviderEnv,
-    private readonly user: ProviderUser | undefined,
-    private readonly runtime: ProviderRuntime,
-  ) {}
-
-  async rerank(unvalidatedRequest: RerankingRequest): Promise<RerankingResponse> {
-    const request = validateRerankingRequest(unvalidatedRequest);
-    const model = requireRequestModel(request.model, "reranking");
+  protected async requestRanking(model: string, request: RerankingRequest): Promise<unknown> {
     const apiKey = await resolveHostProviderApiKey(this.runtime.host, {
       env: this.env,
       providerName: this.name,
       envKeyName: "COHERE_API_KEY",
       userId: this.user?.id,
-      logger,
     });
 
-    return trackProviderMetrics(this.runtime.host, {
-      provider: this.name,
-      model,
-      env: this.env,
-      userId: this.user?.id,
-      completion_id: request.completion_id,
-      request: {
-        env: this.env,
-        completion_id: request.completion_id,
-        conversationId: request.conversationId,
+    return fetchAIResponse(
+      this.name,
+      directTarget(`${COHERE_API_BASE_URL}/v2/rerank`, {
+        Accept: "application/json",
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      }),
+      {
+        model,
+        query: request.query,
+        documents: request.documents.map((document) => document.text),
+        top_n: request.topK,
       },
-      settings: { documentCount: request.documents.length, topK: request.topK },
-      operation: async () => {
-        let raw: Record<string, unknown>;
-
-        try {
-          raw = await fetchAIResponse<Record<string, unknown>>(
-            this.name,
-            directTarget(`${COHERE_API_BASE_URL}/v2/rerank`, {
-              Accept: "application/json",
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-            }),
-            {
-              model,
-              query: request.query,
-              documents: request.documents.map((document) => document.text),
-              ...(request.topK === undefined ? {} : { top_n: request.topK }),
-            },
-            {
-              maxAttempts: 1,
-              responseType: "json",
-              maxResponseBytes: 1_024 * 1_024,
-              includeErrorBodyInLogs: false,
-            },
-          );
-        } catch (error) {
-          logger.error("Cohere reranking failed", {
-            errorType: error instanceof AssistantError ? error.type : "unknown",
-          });
-
-          if (error instanceof AssistantError) {
-            throw new AssistantError("Cohere reranking failed", error.type, error.statusCode, {
-              retryAfterMs: error.context?.retryAfterMs,
-            });
-          }
-
-          throw new AssistantError("Cohere reranking failed", ErrorType.EXTERNAL_API_ERROR);
-        }
-
-        const response = readResponse(raw, request);
-
-        return normaliseIndexedRerankingResponse({
-          provider: this.name,
-          model,
-          request,
-          results: response.results,
-          usage:
-            response.searchUnits === undefined ? undefined : { search_units: response.searchUnits },
-        });
+      {
+        maxAttempts: 1,
+        responseType: "json",
+        maxResponseBytes: 1_024 * 1_024,
+        includeErrorBodyInLogs: false,
       },
-    });
+    );
+  }
+
+  protected readRanking(raw: unknown): Ranking {
+    const response = isRecord(raw) ? raw : {};
+    const searchUnits = isRecord(response.meta)
+      ? readUsageCount(response.meta.billed_units, "search_units")
+      : undefined;
+
+    return {
+      results: this.readResults(response.results, { index: "index", score: "relevance_score" }),
+      usage: searchUnits === undefined ? undefined : { search_units: searchUnits },
+    };
   }
 }

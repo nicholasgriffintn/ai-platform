@@ -1,16 +1,9 @@
-import { getModelIdsByOutput, getProviderModels } from "@ngriffin_uk/polychat-ai-models";
 import { jsonSchemaToZod } from "@ngriffin_uk/polychat-library-tools";
 
 import { MUSIC_DEFAULT_DURATION } from "~/config/limits";
-import { MUSIC_PROVIDERS } from "~/config/providers";
 import type { FunctionToolDescriptor } from "~/types/functions";
 
-function listMusicModels(): string[] {
-  return [
-    ...getModelIdsByOutput(getProviderModels("workers-ai"), "workers-ai", "audio"),
-    ...getModelIdsByOutput(getProviderModels("replicate"), "replicate", "audio"),
-  ].sort((left, right) => left.localeCompare(right));
-}
+import { mediaModelProperties } from "./media-model";
 
 let cachedInputSchema: ReturnType<typeof jsonSchemaToZod> | undefined;
 
@@ -36,17 +29,7 @@ export const create_music: FunctionToolDescriptor = {
           description: `The duration of the generated music in seconds. Defaults to ${MUSIC_DEFAULT_DURATION} seconds.`,
           default: MUSIC_DEFAULT_DURATION,
         },
-        provider: {
-          type: "string",
-          description: "Music generation provider",
-          enum: Array.from(MUSIC_PROVIDERS),
-          default: "replicate",
-        },
-        model: {
-          type: "string",
-          description: "Specific music generation model to use",
-          enum: listMusicModels(),
-        },
+        ...mediaModelProperties("Music", "audio"),
       },
       required: ["prompt"],
     });

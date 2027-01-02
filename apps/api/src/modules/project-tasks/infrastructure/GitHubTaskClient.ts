@@ -7,8 +7,8 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import z from "zod/v4";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import { getGitHubAppInstallationToken } from "~/infrastructure/github";
 import { githubApiRequest } from "~/infrastructure/github/api-client";
+import { getGitHubAppInstallationToken } from "~/infrastructure/github/installation-token";
 import { getGitHubTaskConnection } from "~/modules/github/application/connections";
 
 import type { ReviewPublicationResult, TaskReviewClient } from "./integrations/types";
@@ -95,9 +95,8 @@ export class GitHubTaskClient implements TaskReviewClient {
 
   private async get(path: string): Promise<unknown> {
     const response = await githubApiRequest({
-      url: `https://api.github.com/repos/${this.repository}/${path}`,
-      method: "GET",
-      bearerToken: this.token,
+      path: `/repos/${this.repository}/${path}`,
+      token: this.token,
     });
 
     return response.json();
@@ -243,9 +242,9 @@ export class GitHubTaskClient implements TaskReviewClient {
 
     try {
       response = await githubApiRequest({
-        url: `https://api.github.com/repos/${this.repository}/pulls/${target.pullRequestNumber}/reviews`,
+        path: `/repos/${this.repository}/pulls/${target.pullRequestNumber}/reviews`,
         method: "POST",
-        bearerToken: this.token,
+        token: this.token,
         body: { commit_id: target.headSha, event: "COMMENT", body },
       });
     } catch (error) {

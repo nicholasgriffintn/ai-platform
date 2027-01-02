@@ -51,14 +51,10 @@ interface PersistRemoteGeneratedAssetsRequest {
   };
 }
 
-interface PersistGeneratedOutputRequest {
-  mediaContext: GeneratedMediaContext;
-  output: ReadableStream | string | ArrayBuffer | Uint8Array;
-  extension: string;
-  mimeType: string;
-  filename: string;
-  dataUrlMimePattern?: string;
-}
+const ENCODED_MEDIA_FORMATS = {
+  image: { extension: "png", mimeType: "image/png" },
+  audio: { extension: "mp3", mimeType: "audio/mpeg" },
+} as const;
 
 function requireStorage(mediaContext: GeneratedMediaContext): ProviderStorage {
   if (!mediaContext.storage) {
@@ -166,53 +162,35 @@ function byteLengthOf(data: PersistGeneratedAssetRequest["data"]): number | null
   return typeof data === "string" ? new TextEncoder().encode(data).byteLength : data.byteLength;
 }
 
-async function readGeneratedOutput(
-  output: PersistGeneratedOutputRequest["output"],
-  dataUrlMimePattern?: string,
-): Promise<ArrayBuffer | Uint8Array | string> {
-  if (output instanceof ReadableStream) {
-    const reader = output.getReader();
-    const chunks: Uint8Array[] = [];
-    let done = false;
-
-    while (!done) {
-      const result = await reader.read();
-
-      done = result.done;
-      if (result.value) {
-        chunks.push(result.value);
-      }
-    }
-
-    return new Uint8Array(chunks.reduce<number[]>((acc, chunk) => acc.concat([...chunk]), []));
+export async function readEncodedMedia(
+  media: string | ArrayBuffer | Uint8Array | ReadableStream,
+): Promise<ArrayBuffer | Uint8Array> {
+  if (media instanceof ReadableStream) {
+    return new Response(media).arrayBuffer();
   }
 
-  if (typeof output !== "string") {
-    return output;
-  }
-
-  const base64Data = dataUrlMimePattern
-    ? output.replace(new RegExp(`^data:${dataUrlMimePattern};base64,`), "")
-    : output;
-
-  return base64ToBuffer(base64Data);
+  return typeof media === "string"
+    ? base64ToBuffer(media.replace(/^data:\w+\/[\w.+-]+;base64,/, ""))
+    : media;
 }
 
-export async function persistGeneratedOutput({
-  mediaContext,
-  output,
-  extension,
-  mimeType,
-  filename,
-  dataUrlMimePattern,
-}: PersistGeneratedOutputRequest): Promise<PersistedGeneratedAsset> {
-  return await persistGeneratedAsset({
+export async function persistEncodedMedia(
+  mediaContext: GeneratedMediaContext,
+  kind: "image" | "audio",
+  media: string | ArrayBuffer | Uint8Array,
+) {
+  const format = ENCODED_MEDIA_FORMATS[kind];
+  const { outputId, url, key } = await persistGeneratedAsset({
     mediaContext,
-    extension,
-    data: await readGeneratedOutput(output, dataUrlMimePattern),
-    mimeType,
-    filename,
+    ...format,
+    data: await readEncodedMedia(media),
+    filename: `${kind}.${format.extension}`,
   });
+
+  return {
+    response: [{ type: `${kind}_url`, [`${kind}_url`]: { url } }],
+    data: { url, key, outputId },
+  };
 }
 
 export async function persistInlineGeneratedAsset(

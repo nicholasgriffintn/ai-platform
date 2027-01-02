@@ -1,6 +1,6 @@
 # @ngriffin_uk/polychat-ai-providers
 
-Provider primitives for Polychat backends, including every provider implementation: chat, decision, extraction, reranking, image, audio, speech, transcription, video, music, OCR, realtime, search, research, and guardrails. A host supplies a `ProviderHost` (model resolution, storage, key store, metrics) and gets a `ProviderLibrary` that bootstraps each category lazily, resolves by name or alias, handles lifecycles, and maps errors. The package does not know about Cloudflare, D1, or a specific host's error type.
+Provider primitives for Polychat backends, including every provider implementation: chat, inference, embedding, conversion, decision, extraction, reranking, image, audio, speech, transcription, video, music, OCR, realtime, search, research, batch, and guardrails. A host supplies a `ProviderHost` (model resolution, storage, key store, metrics) and gets a `ProviderLibrary` that bootstraps each category lazily, resolves by name or alias, handles lifecycles, and maps errors. The package does not know about Cloudflare, D1, or a specific host's error type.
 
 ```ts
 import { createProviderLibrary } from "@ngriffin_uk/polychat-ai-providers";
@@ -41,9 +41,19 @@ Failures throw `ProviderError` with a `code`:
 
 `resolveProviderApiKey` prefers a user's stored key, read through the host's `ProviderKeyStore`, and falls back to the platform key named by `envKeyName`, unless `credentialAuthority` is `"byok"`. `isProviderPlatformEnabled` and `getPlatformEnabledProviders` answer whether the platform holds credentials for a provider id, using `PROVIDER_PLATFORM_ENV_KEYS`, where each provider lists alternative groups of environment keys that must all be present.
 
+`resolveProviderConfiguration` does the same for providers that need several values, such as an account ID with a token, and returns `null` when nothing is configured so the provider can use its own last resort. `isProviderAvailable` answers whether a user can reach a provider through any of those levels; use it to gate optional work.
+
+## Transport
+
+`resolveTransport` picks the user's own AI gateway, then the platform gateway, then the provider's own API. `fetch.ts` and `transport.ts` stay vendor-neutral: anything specific to one vendor belongs in that vendor's provider.
+
+## Inference
+
+The `inference` category runs a model by id with its native input, for platforms that host many kinds of model behind one call. Providers in other categories resolve it from the runtime and only shape input and output. Workers AI is the first implementation: it uses the user's stored configuration, then `CLOUDFLARE_ACCOUNT_ID` with `CLOUDFLARE_API_KEY`, then the `AI` binding, and otherwise reports what is missing.
+
 ## Decisions
 
-The `decision` category wraps typed decision models: a `DecisionProvider` takes a `state` and a map of typed questions (`choice`, `score`, `noul`) from `@ngriffin_uk/polychat-schemas` and returns calibrated answers, never text. TypeSafe's Jev is the first implementation (`typesafe`, aliases `typesafe-ai` and `jev`), authenticated with `TYPESAFE_API_KEY` or a user's stored key; `TYPESAFE_BASE_URL` overrides the endpoint. Workers AI implements the same contract (`workers-ai`, alias `workers`) through the `AI` binding with Clef and Clef Flash. Pass `@cf/cloudflare/clef` or `@cf/cloudflare/clef-flash` as the model; the adapter also accepts `clef` and `clef-flash`, defaults to Flash, and records the canonical model ID. Workers AI requests support text or structured state, with at most 64 questions and 100-character question IDs. OpenAI (`openai`) uses `/v1/decisions` with `gpt-6-luna` by default and reuses `OPENAI_API_KEY` or the user's stored OpenAI key. It maps the shared text and structured-state contract to OpenAI questions, preserves score rubrics and usage, and rejects refusals or mismatched answers. Questions in one request are independent and run in parallel, so ask everything that might matter in one call. `ProviderHost.models.getAuxiliaryDecisionModel` tells the package whether a decision model is available for the account. The `typesafe` guardrails provider is built on it and screens with four hazard nouls plus a severity score.
+The `decision` category wraps typed decision models: a `DecisionProvider` takes a `state` and a map of typed questions (`choice`, `score`, `noul`) from `@ngriffin_uk/polychat-schemas` and returns calibrated answers, never text. TypeSafe's Jev is the first implementation (`typesafe`, aliases `typesafe-ai` and `jev`), authenticated with `TYPESAFE_API_KEY` or a user's stored key; `TYPESAFE_BASE_URL` overrides the endpoint. Workers AI implements the same contract (`workers-ai`, alias `workers`) with Clef and Clef Flash. Pass `@cf/cloudflare/clef` or `@cf/cloudflare/clef-flash` as the model; the adapter also accepts `clef` and `clef-flash`, defaults to Flash, and records the canonical model ID. Workers AI requests support text or structured state, with at most 64 questions and 100-character question IDs. OpenAI (`openai`) uses `/v1/decisions` with `gpt-6-luna` by default and reuses `OPENAI_API_KEY` or the user's stored OpenAI key. It maps the shared text and structured-state contract to OpenAI questions, preserves score rubrics and usage, and rejects refusals or mismatched answers. Questions in one request are independent and run in parallel, so ask everything that might matter in one call. `ProviderHost.models.getAuxiliaryDecisionModel` tells the package whether a decision model is available for the account. The `typesafe` guardrails provider is built on it and screens with four hazard nouls plus a severity score.
 
 ## Image safety
 
@@ -51,7 +61,7 @@ The `decision` category wraps typed decision models: a `DecisionProvider` takes 
 
 ## Reranking
 
-The `extraction` category wraps typed extraction models: an `ExtractionProvider` takes a text `state`, optional embedded images and a map of typed fields (`text`, `number`, `date`, `time`, `datetime`, `duration`, `list`, `estimate`, `forecast`) and returns one typed answer per field, never prose. Workers AI implements it (`workers-ai`, alias `workers`) with Clairic (`@cf/cloudflare/clairic`, selector `clairic`) through the `AI` binding. The adapter validates the request before inference and rejects answers whose names or types do not match the requested fields. The `extraction` system role selects the model.
+The `extraction` category wraps typed extraction models: an `ExtractionProvider` takes a text `state`, optional embedded images and a map of typed fields (`text`, `number`, `date`, `time`, `datetime`, `duration`, `list`, `estimate`, `forecast`) and returns one typed answer per field, never prose. Workers AI implements it (`workers-ai`, alias `workers`) with Clairic (`@cf/cloudflare/clairic`, selector `clairic`). The adapter validates the request before inference and rejects answers whose names or types do not match the requested fields. The `extraction` system role selects the model.
 
 The `reranking` category gives retrieval callers one provider-neutral Interface for ordering documents against a query. Requests carry opaque document ids and text; responses return the same ids with relevance scores. The shared schemas and provider adapters reject incomplete, duplicate or foreign results before they reach callers.
 

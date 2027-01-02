@@ -8,12 +8,12 @@ import { mapWithConcurrency } from "@ngriffin_uk/polychat-utility-server/async";
 import { fuseRankedResults, toFtsQuery } from "@ngriffin_uk/polychat-utility-server/search-ranking";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import { getEmbeddingRuntimeForTarget } from "~/infrastructure/providers/capabilities/embedding/helpers";
-import { decodeEmbeddingRuntimeTarget } from "~/infrastructure/providers/capabilities/embedding/target";
+import { getEmbeddingRuntimeForTarget } from "~/infrastructure/providers/capabilities/vector-store/runtime";
+import { decodeEmbeddingRuntimeTarget } from "~/infrastructure/providers/capabilities/vector-store/target";
 import {
   getPersonalEmbeddingScopeTag,
   getProjectEmbeddingScopeTag,
-} from "~/infrastructure/providers/capabilities/embedding/utils/scope";
+} from "~/infrastructure/providers/capabilities/vector-store/utils/scope";
 import { queryEmbeddingRuntime } from "~/modules/knowledge/application/index/provider-query";
 import {
   searchExternalKnowledge,

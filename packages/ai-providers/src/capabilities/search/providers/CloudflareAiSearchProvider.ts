@@ -1,4 +1,5 @@
 import { cloudflareAiSearchResponseSchema } from "@ngriffin_uk/polychat-schemas";
+import { cloudflareAccountUrl } from "@ngriffin_uk/polychat-utility-server/cloudflare";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ProviderEnv } from "../../../env.js";
@@ -36,7 +37,10 @@ export class CloudflareAiSearchProvider implements SearchProvider {
 
     try {
       const response = await postCloudflareSearch(
-        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai-search/namespaces/${namespace}/instances/${instance}/search`,
+        cloudflareAccountUrl(
+          accountId,
+          `ai-search/namespaces/${namespace}/instances/${instance}/search`,
+        ),
         token,
         {
           messages: [{ role: "user", content: query }],

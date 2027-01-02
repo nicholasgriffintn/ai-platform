@@ -59,7 +59,7 @@ export const find_related_stories: ApiToolDefinition = {
   inputSchema: findRelatedStoriesInputSchema,
   execute: async (args: z.infer<typeof findRelatedStoriesInputSchema>, toolContext) => {
     const context = requireSignedIn(toolContext);
-    const stories = await findRelatedStories(context.env, args);
+    const stories = await findRelatedStories(context.env, args, context.requireUser());
 
     return {
       name: "find_related_stories",

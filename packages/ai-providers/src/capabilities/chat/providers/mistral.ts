@@ -43,31 +43,14 @@ export class MistralProvider extends BaseProvider {
     return "MISTRAL_API_KEY";
   }
 
-  private async getModelConfig(params: ChatCompletionParameters): Promise<ModelConfigItem> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
-    return modelConfig;
-  }
-
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
-    const operation = getMistralApiOperation(await this.getModelConfig(params));
+    const operation = getMistralApiOperation(await this.requireModelConfig(params));
 
     return operation ? MISTRAL_OPERATION_ENDPOINTS[operation] : "v1/chat/completions";
   }
 
   async mapParameters(params: ChatCompletionParameters) {
-    const modelConfig = await this.getModelConfig(params);
+    const modelConfig = await this.requireModelConfig(params);
 
     const operation = getMistralApiOperation(modelConfig);
 
@@ -88,11 +71,5 @@ export class MistralProvider extends BaseProvider {
     }
 
     return await this.defaultMapParameters(params);
-  }
-
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return this.buildAiGatewayHeaders(params, apiKey);
   }
 }

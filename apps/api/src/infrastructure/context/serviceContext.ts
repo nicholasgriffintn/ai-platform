@@ -257,30 +257,6 @@ function readOriginDeviceId(c: Context): string | null {
   return parsed.success ? parsed.data : null;
 }
 
-export const serviceContextMiddleware: MiddlewareHandler = async (c, next) => {
-  const existing = c.get(SERVICE_CONTEXT_KEY);
-
-  if (!existing) {
-    const user = c.get("user") as IUser | null | undefined;
-    const anonymousUser = c.get("anonymousUser") as AnonymousUser | undefined;
-    const requestId = c.get("requestId") as string | undefined;
-    const context = createServiceContext({
-      env: c.env as IEnv,
-      user,
-      anonymousUser: anonymousUser ?? null,
-      requestId,
-      originDeviceId: readOriginDeviceId(c),
-      waitUntil: (work) => c.executionCtx?.waitUntil(work),
-      outboundGateway: loopbackOutboundGateway(() => hostExecutionContext(c)),
-      executionCtx: cloudflareExecutionContext(c),
-    });
-
-    c.set(SERVICE_CONTEXT_KEY, context);
-  }
-
-  await next();
-};
-
 export const getServiceContext = (c: Context): ServiceContext => {
   const existing = c.get(SERVICE_CONTEXT_KEY) as ServiceContext | undefined;
 
@@ -305,4 +281,10 @@ export const getServiceContext = (c: Context): ServiceContext => {
   c.set(SERVICE_CONTEXT_KEY, context);
 
   return context;
+};
+
+export const serviceContextMiddleware: MiddlewareHandler = async (c, next) => {
+  getServiceContext(c);
+
+  await next();
 };

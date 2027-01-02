@@ -2,6 +2,7 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 
 import type { ProviderStorage } from "../../../host.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { createAccessTokenCache, requestOAuthToken } from "../../../utils/access-tokens.js";
 import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
@@ -9,16 +10,9 @@ const IAM_TOKEN_URL = "https://iam.cloud.ibm.com/identity/token";
 const IAM_GRANT_TYPE = "urn:ibm:params:oauth:grant-type:apikey";
 const DEFAULT_REGION = "us-south";
 const API_VERSION = "2024-10-08";
-const DEFAULT_TOKEN_EXPIRES_IN_SECONDS = 3600;
-/** Refresh the IAM token this far ahead of its expiry. */
-const TOKEN_EXPIRY_MARGIN_MS = 5 * 60 * 1000;
+const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
 
-interface IamTokenCacheEntry {
-  token: string;
-  expiresAt: number;
-}
-
-const iamTokenCache = new Map<string, IamTokenCacheEntry>();
+const iamToken = createAccessTokenCache(TOKEN_REFRESH_MARGIN_MS);
 
 export class WatsonxProvider extends BaseProvider {
   name = "watsonx";
@@ -66,57 +60,11 @@ export class WatsonxProvider extends BaseProvider {
 
   private async getIamToken(params: ChatCompletionParameters): Promise<string> {
     const apiKey = await this.getConfiguredApiKey(params);
-    const cached = iamTokenCache.get(apiKey);
-    const now = Date.now();
+    const { token } = await iamToken(apiKey, () =>
+      requestOAuthToken(IAM_TOKEN_URL, { grant_type: IAM_GRANT_TYPE, apikey: apiKey }, this.name),
+    );
 
-    if (cached && cached.expiresAt - TOKEN_EXPIRY_MARGIN_MS > now) {
-      return cached.token;
-    }
-
-    const response = await fetch(IAM_TOKEN_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Accept: "application/json",
-      },
-      body: new URLSearchParams({
-        grant_type: IAM_GRANT_TYPE,
-        apikey: apiKey,
-      }).toString(),
-    });
-
-    if (!response.ok) {
-      throw new AssistantError(
-        `Failed to exchange the watsonx API key for an IAM token: ${response.statusText}`,
-        ErrorType.PROVIDER_ERROR,
-        response.status,
-      );
-    }
-
-    const data = (await response.json()) as {
-      access_token?: string;
-      expires_in?: number;
-    };
-
-    if (typeof data.access_token !== "string" || !data.access_token) {
-      throw new AssistantError(
-        "IBM Cloud IAM token response did not include an access token",
-        ErrorType.PROVIDER_ERROR,
-        response.status,
-      );
-    }
-
-    const expiresInSeconds =
-      typeof data.expires_in === "number" && data.expires_in > 0
-        ? data.expires_in
-        : DEFAULT_TOKEN_EXPIRES_IN_SECONDS;
-
-    iamTokenCache.set(apiKey, {
-      token: data.access_token,
-      expiresAt: now + expiresInSeconds * 1000,
-    });
-
-    return data.access_token;
+    return token;
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
@@ -126,12 +74,7 @@ export class WatsonxProvider extends BaseProvider {
   }
 
   protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const token = await this.getIamToken(params);
-
-    return {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    };
+    return this.buildHeaders(params, await this.getIamToken(params));
   }
 
   async mapParameters(

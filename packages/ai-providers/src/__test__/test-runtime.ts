@@ -1,3 +1,4 @@
+import { createProviderLibrary } from "../create-library.js";
 import type { ProviderHost, ProviderStorage } from "../host.js";
 import { createCatalogueModelResolver } from "../model-resolver.js";
 import type { AiProviderResolver, ProviderRuntime } from "../runtime.js";
@@ -29,11 +30,9 @@ export function createTestHost(overrides: Partial<ProviderHost> = {}): ProviderH
 
 export function createTestRuntime(
   overrides: Partial<ProviderHost> = {},
-  providers: AiProviderResolver = {
-    resolve: () => {
-      throw new Error("No providers registered in the test runtime");
-    },
-  },
+  providers?: AiProviderResolver,
 ): ProviderRuntime {
-  return { host: createTestHost(overrides), providers };
+  const host = createTestHost(overrides);
+
+  return { host, providers: providers ?? createProviderLibrary({ host }) };
 }

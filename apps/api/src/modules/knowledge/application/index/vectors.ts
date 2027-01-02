@@ -3,12 +3,12 @@ import { paginate } from "@ngriffin_uk/polychat-utility-server/arrays";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { createServiceContext, type ServiceContext } from "~/infrastructure/context/serviceContext";
-import { getEmbeddingRuntimeForTarget } from "~/infrastructure/providers/capabilities/embedding/helpers";
-import { decodeEmbeddingRuntimeTarget } from "~/infrastructure/providers/capabilities/embedding/target";
+import { getEmbeddingRuntimeForTarget } from "~/infrastructure/providers/capabilities/vector-store/runtime";
+import { decodeEmbeddingRuntimeTarget } from "~/infrastructure/providers/capabilities/vector-store/target";
 import {
   getPersonalEmbeddingScopeTag,
   getProjectEmbeddingScopeTag,
-} from "~/infrastructure/providers/capabilities/embedding/utils/scope";
+} from "~/infrastructure/providers/capabilities/vector-store/utils/scope";
 import { generateEmbeddingVectors } from "~/modules/knowledge/application/index/chunks";
 import {
   KnowledgeIndexRepository,

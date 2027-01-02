@@ -1,24 +1,21 @@
 import type { RealtimeTranscriptionDelay } from "@ngriffin_uk/polychat-ai-providers";
+import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
+import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import type { Context } from "hono";
 
+import { getRealtimeProvider } from "~/infrastructure/providers/capabilities/realtime";
+import { providerHost } from "~/infrastructure/providers/host";
+import { recordProviderQuotaExhausted } from "~/modules/user/application/provider-quota";
+import { UserSettingsRepository } from "~/modules/user/infrastructure/UserSettingsRepository";
 import type { IEnv, IUser } from "~/types";
 
-import { createCartesiaRealtimeProxyResponse } from "./cartesia";
-import { createElevenLabsRealtimeProxyResponse } from "./elevenlabs";
-import { createGreenPtRealtimeProxyResponse } from "./greenpt";
-import { createMistralRealtimeProxyResponse } from "./mistral";
-import type { RealtimeProxySessionEndHandler } from "./transcriptionProxy";
-import { createWorkersAiRealtimeProxyResponse } from "./workersAi";
+import { resolveRealtimeMaxSessionSeconds } from "./sessionLimits";
+import {
+  createRealtimeTranscriptionProxyResponse,
+  type RealtimeProxySessionEndHandler,
+} from "./transcriptionProxy";
 
-export const TRANSCRIPTION_PROXY_PROVIDERS = [
-  "mistral",
-  "elevenlabs",
-  "cartesia",
-  "greenpt",
-  "workers-ai",
-] as const;
-
-export type TranscriptionProxyProvider = (typeof TRANSCRIPTION_PROXY_PROVIDERS)[number];
+const logger = getLogger({ prefix: "modules/realtime/transcription" });
 
 export interface TranscriptionProxyRequest {
   context: Context;
@@ -32,20 +29,40 @@ export interface TranscriptionProxyRequest {
   onSessionEnd: RealtimeProxySessionEndHandler;
 }
 
-const TRANSCRIPTION_PROXIES: Record<
-  TranscriptionProxyProvider,
-  (request: TranscriptionProxyRequest) => Promise<Response>
-> = {
-  mistral: (request) => createMistralRealtimeProxyResponse(request),
-  elevenlabs: (request) => createElevenLabsRealtimeProxyResponse(request),
-  cartesia: (request) => createCartesiaRealtimeProxyResponse(request),
-  greenpt: (request) => createGreenPtRealtimeProxyResponse(request),
-  "workers-ai": (request) => createWorkersAiRealtimeProxyResponse(request),
-};
-
-export function createTranscriptionProxyResponse(
-  provider: TranscriptionProxyProvider,
-  request: TranscriptionProxyRequest,
+export async function createTranscriptionProxyResponse(
+  providerName: string,
+  { context, onSessionEnd, waitUntil, ...request }: TranscriptionProxyRequest,
 ): Promise<Response> {
-  return TRANSCRIPTION_PROXIES[provider](request);
+  const { env, user } = request;
+  const provider = getRealtimeProvider(providerName, { env, user });
+
+  if (!provider.openTranscription) {
+    throw new AssistantError(
+      `${provider.descriptor.shortLabel} does not offer live transcription`,
+      ErrorType.PARAMS_ERROR,
+    );
+  }
+
+  const settings = await new UserSettingsRepository(env).getUserSettings(user.id);
+  const connection = await provider.openTranscription({
+    ...request,
+    vocabulary: settings?.transcription_vocabulary ?? [],
+    onQuotaExhausted: () =>
+      waitUntil(
+        recordProviderQuotaExhausted(providerHost, env, {
+          provider: providerName,
+          userId: user.id,
+        }).catch((error: unknown) =>
+          logger.error("Failed to record provider quota exhaustion", { error, providerName }),
+        ),
+      ),
+  });
+
+  return createRealtimeTranscriptionProxyResponse({
+    context,
+    connection,
+    onSessionEnd,
+    providerLabel: provider.descriptor.shortLabel,
+    maxSessionDurationMs: resolveRealtimeMaxSessionSeconds(env) * 1000,
+  });
 }

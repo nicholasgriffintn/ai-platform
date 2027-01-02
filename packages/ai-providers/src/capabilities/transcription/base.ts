@@ -1,35 +1,19 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import type { ProviderEnv } from "../../env.js";
 import type { ProviderRuntime } from "../../runtime.js";
+import { formatProviderError } from "../../utils/errors.js";
 import type { TranscriptionProvider, TranscriptionRequest, TranscriptionResult } from "./index.js";
+import { readTranscriptionTimings } from "./timings.js";
 
 export abstract class BaseTranscriptionProvider implements TranscriptionProvider {
-  abstract name: string;
+  abstract readonly name: string;
+  protected abstract readonly label: string;
 
   constructor(protected readonly runtime: ProviderRuntime) {}
 
-  protected getProviderKeyName(): string | undefined {
-    return undefined;
-  }
+  protected abstract transcribeAudio(request: TranscriptionRequest): Promise<TranscriptionResult>;
 
-  protected getApiKey(env: ProviderEnv): string {
-    const keyName = this.getProviderKeyName();
-
-    if (!keyName) {
-      return "";
-    }
-
-    const envKey = env[keyName];
-
-    if (typeof envKey !== "string" || !envKey) {
-      throw new AssistantError(`Missing ${keyName}`, ErrorType.CONFIGURATION_ERROR);
-    }
-
-    return envKey;
-  }
-
-  protected validateRequest(request: TranscriptionRequest): void {
+  async transcribe(request: TranscriptionRequest): Promise<TranscriptionResult> {
     if (!request.audio?.file) {
       throw new AssistantError("Missing audio", ErrorType.PARAMS_ERROR);
     }
@@ -37,7 +21,31 @@ export abstract class BaseTranscriptionProvider implements TranscriptionProvider
     if (!request.user) {
       throw new AssistantError("Missing user", ErrorType.PARAMS_ERROR);
     }
+
+    try {
+      return await this.transcribeAudio(request);
+    } catch (error) {
+      if (error instanceof AssistantError) {
+        throw error;
+      }
+
+      throw new AssistantError(
+        await formatProviderError(error, `${this.label} transcription error`),
+        ErrorType.EXTERNAL_API_ERROR,
+      );
+    }
   }
 
-  abstract transcribe(request: TranscriptionRequest): Promise<TranscriptionResult>;
+  protected toResult(data: unknown): TranscriptionResult {
+    const { text, segments, words } = readTranscriptionTimings(data);
+
+    if (!text) {
+      throw new AssistantError(
+        `No transcription text returned from ${this.label}`,
+        ErrorType.EXTERNAL_API_ERROR,
+      );
+    }
+
+    return { text, segments, words, data };
+  }
 }

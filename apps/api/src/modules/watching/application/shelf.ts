@@ -57,7 +57,7 @@ export async function saveToShelf(
   const saved = findShelfEntry(shelf, details.id);
 
   if (hasProEntitlement(context.user)) {
-    await indexTitleIfMissing(context.env, details.id);
+    await indexTitleIfMissing(context.env, context.requireUser(), details.id);
   }
 
   return {

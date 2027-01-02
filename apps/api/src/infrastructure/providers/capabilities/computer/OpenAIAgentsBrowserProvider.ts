@@ -12,14 +12,14 @@ import {
 import { sha256Hex } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import type { OpenAIAgentsClient } from "~/infrastructure/providers/agents/OpenAIAgentsClient";
+import type { HostedAgentsClient } from "~/infrastructure/providers/agents/HostedAgentsClient";
 
 import type { ComputerSessionProvider } from "./types";
 
 export class OpenAIAgentsBrowserProvider implements ComputerSessionProvider {
   readonly name = "openai";
 
-  constructor(private readonly client: OpenAIAgentsClient) {}
+  constructor(private readonly client: HostedAgentsClient) {}
 
   async create(input: {
     model: string;

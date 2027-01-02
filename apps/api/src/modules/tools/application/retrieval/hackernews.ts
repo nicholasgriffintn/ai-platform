@@ -1,108 +1,33 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-
-import type { IEnv, IUser } from "~/types";
+import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
+import z from "zod/v4";
 
 const logger = getLogger({ prefix: "services/apps/retrieval/hackernews" });
+const FRONT_PAGE_URL = "https://hn.algolia.com/api/v1/search?tags=front_page";
 
-export async function retrieveHackerNewsTopStories({
-  count,
-  env,
-  user: _user,
-}: {
-  count: number;
-  env: IEnv;
-  user?: IUser;
-}) {
+const frontPageSchema = z.object({
+  hits: z.array(z.object({ objectID: z.string(), title: z.string(), url: z.string().nullish() })),
+});
+
+export async function retrieveHackerNewsTopStories(
+  count: number,
+): Promise<{ title: string; link: string }[]> {
   try {
-    if (!env.ACCOUNT_ID) {
-      throw new AssistantError("Cloudflare Account ID not configured", ErrorType.PARAMS_ERROR);
-    }
-
-    if (!env.BROWSER_RENDERING_API_KEY) {
-      throw new AssistantError("Browser Rendering API Key not configured", ErrorType.PARAMS_ERROR);
-    }
-
-    const baseUrl = "https://news.ycombinator.com";
-
-    const apiUrl = `https://api.cloudflare.com/client/v4/accounts/${env.ACCOUNT_ID}/browser-rendering/scrape`;
-
-    const requestBody = {
-      url: baseUrl,
-      elements: [
-        {
-          selector: ".athing",
-        },
-      ],
-    };
-
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${env.BROWSER_RENDERING_API_KEY}`,
-      },
-      body: JSON.stringify(requestBody),
-    });
+    const response = await fetch(`${FRONT_PAGE_URL}&hitsPerPage=${count}`);
 
     if (!response.ok) {
-      const errorText = await response.text();
-
-      throw new AssistantError(
-        `Error retrieving HackerNews stories: ${errorText}`,
-        ErrorType.PROVIDER_ERROR,
-      );
+      throw new Error(`Hacker News returned ${response.status}`);
     }
 
-    const responseJson = (await response.json()) as {
-      status: boolean;
-      result?: {
-        results: {
-          attributes: { name: string; value: string }[];
-          height: number;
-          html: string;
-          left: number;
-          text: string;
-          top: number;
-          width: number;
-        }[];
-        selector: string;
-      }[];
-    };
+    const { hits } = frontPageSchema.parse(await response.json());
 
-    if (!responseJson?.result?.[0]?.results || responseJson.result[0].results.length === 0) {
-      throw new AssistantError(
-        "Error retrieving HackerNews stories: No results found",
-        ErrorType.PROVIDER_ERROR,
-      );
-    }
-
-    const stories: { title: string; link: string }[] = [];
-    const storyElements = responseJson.result[0].results;
-
-    const itemsToProcess = storyElements.slice(0, count);
-
-    for (const result of itemsToProcess) {
-      const html = result.html;
-      const [, link, text] = html.match(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/) ?? [];
-
-      if (link && text) {
-        const title = text.trim();
-
-        const fullLink = link.startsWith("http")
-          ? link
-          : link.startsWith("/")
-            ? `${baseUrl}${link}`
-            : `${baseUrl}/${link}`;
-
-        stories.push({ title, link: fullLink });
-      }
-    }
-
-    return stories;
+    return hits.map(({ objectID, title, url }) => ({
+      title,
+      link: url || `https://news.ycombinator.com/item?id=${objectID}`,
+    }));
   } catch (error) {
     logger.error("Error retrieving HackerNews top stories", {
-      error_message: error instanceof Error ? error.message : "Unknown error",
+      error_message: getErrorMessage(error),
     });
 
     return [];

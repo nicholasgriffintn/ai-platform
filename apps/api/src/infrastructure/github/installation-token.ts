@@ -5,13 +5,11 @@ import { githubApiRequest } from "./api-client";
 import { createGitHubAppJwt } from "./app-jwt";
 
 const logger = getLogger({ prefix: "lib/github/installation-token" });
-const GITHUB_API_BASE = "https://api.github.com";
 
 async function getInstallationIdForRepo(repo: string, appJwt: string): Promise<number> {
   const response = await githubApiRequest({
-    url: `${GITHUB_API_BASE}/repos/${repo}/installation`,
-    method: "GET",
-    bearerToken: appJwt,
+    path: `/repos/${repo}/installation`,
+    token: appJwt,
   });
   const data = (await response.json()) as { id?: number };
 
@@ -43,9 +41,9 @@ export async function getGitHubAppInstallationToken(params: {
     }
 
     const tokenResponse = await githubApiRequest({
-      url: `${GITHUB_API_BASE}/app/installations/${resolvedInstallationId}/access_tokens`,
+      path: `/app/installations/${resolvedInstallationId}/access_tokens`,
       method: "POST",
-      bearerToken: appJwt,
+      token: appJwt,
       body: {},
     });
     const tokenData = (await tokenResponse.json()) as {

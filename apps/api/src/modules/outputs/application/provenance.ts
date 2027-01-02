@@ -86,24 +86,13 @@ export function addOutputProvenanceSources(
   };
 }
 
-export function createChatRunProvenance(run: ChatRun): OutputProvenance {
-  const snapshot = run.context ?? null;
-
-  return createOutputProvenance({
-    origin: "generated",
-    capturedAt: run.completedAt ?? run.updatedAt,
-    run: { id: run.id, attempt: run.attempt },
-    model:
-      snapshot?.model && snapshot.provider
-        ? { id: snapshot.model, provider: snapshot.provider }
-        : null,
+function snapshotProvenance(snapshot: ChatRun["context"] | null | undefined) {
+  return {
     skills:
       snapshot?.skills
         .filter((skill) => skill.state === "loaded")
-        .map((skill) =>
-          skill.revision === undefined
-            ? { id: skill.id, name: skill.name }
-            : { id: skill.id, name: skill.name, revision: skill.revision },
+        .map(({ id, name, revision }) =>
+          revision === undefined ? { id, name } : { id, name, revision },
         ) ?? [],
     sources:
       snapshot?.sources.map((source) => ({
@@ -112,13 +101,29 @@ export function createChatRunProvenance(run: ChatRun): OutputProvenance {
         state: source.status === "unavailable" ? ("unavailable" as const) : ("referenced" as const),
       })) ?? [],
     approvals:
-      snapshot?.approvals?.map((approval) => ({
-        id: approval.id,
-        type: approval.type,
-        status: approval.status,
-        toolName: approval.toolName,
+      snapshot?.approvals?.map(({ id, type, status, toolName }) => ({
+        id,
+        type,
+        status,
+        toolName,
       })) ?? [],
-    completeness: snapshot?.model && snapshot.provider ? "complete" : "partial",
+  };
+}
+
+export function createChatRunProvenance(run: ChatRun): OutputProvenance {
+  const snapshot = run.context;
+  const model =
+    snapshot?.model && snapshot.provider
+      ? { id: snapshot.model, provider: snapshot.provider }
+      : null;
+
+  return createOutputProvenance({
+    origin: "generated",
+    capturedAt: run.completedAt ?? run.updatedAt,
+    run: { id: run.id, attempt: run.attempt },
+    model,
+    ...snapshotProvenance(snapshot),
+    completeness: model ? "complete" : "partial",
   });
 }
 
@@ -145,27 +150,7 @@ export async function createExecutionOutputProvenance(
     capturedAt: input.capturedAt,
     run: run ? { id: run.id, attempt: run.attempt } : null,
     model: modelId && provider ? { id: modelId, provider } : null,
-    skills:
-      snapshot?.skills
-        .filter((skill) => skill.state === "loaded")
-        .map((skill) =>
-          skill.revision === undefined
-            ? { id: skill.id, name: skill.name }
-            : { id: skill.id, name: skill.name, revision: skill.revision },
-        ) ?? [],
-    sources:
-      snapshot?.sources.map((source) => ({
-        id: source.id,
-        name: source.name,
-        state: "referenced" as const,
-      })) ?? [],
-    approvals:
-      snapshot?.approvals?.map((approval) => ({
-        id: approval.id,
-        type: approval.type,
-        status: approval.status,
-        toolName: approval.toolName,
-      })) ?? [],
+    ...snapshotProvenance(snapshot),
     completeness: modelId && provider && (!input.runId || run) ? "complete" : "partial",
   });
 }

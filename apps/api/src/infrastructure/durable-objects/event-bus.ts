@@ -129,7 +129,18 @@ export class TopicEventBus<TPayload> {
       return { events: [], latestSeq, oldestRetainedSeq, resetRequired: true };
     }
 
-    const rows = this.sql
+    return {
+      events: this.listRetained(topic, after, limit),
+      latestSeq,
+      oldestRetainedSeq,
+      resetRequired: false,
+    };
+  }
+
+  public listRetained(topic: string, after = 0, limit = this.retentionLimit): BusEvent<TPayload>[] {
+    this.ensureSchema();
+
+    return this.sql
       .exec<{ seq: number; at: string; payload: string }>(
         `SELECT seq, at, payload FROM ${this.table}
          WHERE topic = ? AND seq > ?
@@ -139,18 +150,12 @@ export class TopicEventBus<TPayload> {
         after,
         limit,
       )
-      .toArray();
-
-    return {
-      events: rows.map((row) => ({
+      .toArray()
+      .map((row) => ({
         seq: row.seq,
         at: row.at,
         payload: JSON.parse(row.payload) as TPayload,
-      })),
-      latestSeq,
-      oldestRetainedSeq,
-      resetRequired: false,
-    };
+      }));
   }
 
   public clear(topic: string): void {

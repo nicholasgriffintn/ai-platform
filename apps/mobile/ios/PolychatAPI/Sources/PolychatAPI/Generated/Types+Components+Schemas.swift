@@ -4701,10 +4701,6 @@ extension Components {
             public var bedrockGuardrailVersion: Swift.String?
             /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/embedding_provider`.
             public var embeddingProvider: Components.Schemas.EmbeddingProvider?
-            /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/bedrock_knowledge_base_id`.
-            public var bedrockKnowledgeBaseId: Swift.String?
-            /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/bedrock_knowledge_base_custom_data_source_id`.
-            public var bedrockKnowledgeBaseCustomDataSourceId: Swift.String?
             /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/bedrock_agent_runtime_arn`.
             public var bedrockAgentRuntimeArn: Swift.String?
             /// - Remark: Generated from `#/components/schemas/UpdateUserSettings/bedrock_agent_role_arn`.
@@ -4787,8 +4783,6 @@ extension Components {
             ///   - bedrockGuardrailId:
             ///   - bedrockGuardrailVersion:
             ///   - embeddingProvider:
-            ///   - bedrockKnowledgeBaseId:
-            ///   - bedrockKnowledgeBaseCustomDataSourceId:
             ///   - bedrockAgentRuntimeArn:
             ///   - bedrockAgentRoleArn:
             ///   - s3vectorsBucketName:
@@ -4834,8 +4828,6 @@ extension Components {
                 bedrockGuardrailId: Swift.String? = nil,
                 bedrockGuardrailVersion: Swift.String? = nil,
                 embeddingProvider: Components.Schemas.EmbeddingProvider? = nil,
-                bedrockKnowledgeBaseId: Swift.String? = nil,
-                bedrockKnowledgeBaseCustomDataSourceId: Swift.String? = nil,
                 bedrockAgentRuntimeArn: Swift.String? = nil,
                 bedrockAgentRoleArn: Swift.String? = nil,
                 s3vectorsBucketName: Components.Schemas.S3VectorsBucketName? = nil,
@@ -4881,8 +4873,6 @@ extension Components {
                 self.bedrockGuardrailId = bedrockGuardrailId
                 self.bedrockGuardrailVersion = bedrockGuardrailVersion
                 self.embeddingProvider = embeddingProvider
-                self.bedrockKnowledgeBaseId = bedrockKnowledgeBaseId
-                self.bedrockKnowledgeBaseCustomDataSourceId = bedrockKnowledgeBaseCustomDataSourceId
                 self.bedrockAgentRuntimeArn = bedrockAgentRuntimeArn
                 self.bedrockAgentRoleArn = bedrockAgentRoleArn
                 self.s3vectorsBucketName = s3vectorsBucketName
@@ -4929,8 +4919,6 @@ extension Components {
                 case bedrockGuardrailId = "bedrock_guardrail_id"
                 case bedrockGuardrailVersion = "bedrock_guardrail_version"
                 case embeddingProvider = "embedding_provider"
-                case bedrockKnowledgeBaseId = "bedrock_knowledge_base_id"
-                case bedrockKnowledgeBaseCustomDataSourceId = "bedrock_knowledge_base_custom_data_source_id"
                 case bedrockAgentRuntimeArn = "bedrock_agent_runtime_arn"
                 case bedrockAgentRoleArn = "bedrock_agent_role_arn"
                 case s3vectorsBucketName = "s3vectors_bucket_name"

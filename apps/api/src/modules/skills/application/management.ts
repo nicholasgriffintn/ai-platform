@@ -1,127 +1,120 @@
 import type {
   AuthoredSkill,
   AuthoredSkillDocument,
+  AuthoredSkillDraftInput,
+  AuthoredSkillHistoryResponse,
+  AuthoredSkillImportInput,
   AuthoredSkillInput,
+  AuthoredSkillPromotionInput,
+  AuthoredSkillRollbackInput,
+  AuthoredSkillState,
+  AuthoredSkillVersionedDocument,
 } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import type { CreateWorkspaceAuditRecordInput } from "~/modules/audit/infrastructure/AuditRepository";
+import type { AuthoredSkillScope } from "~/modules/skills/infrastructure/AuthoredSkillRepository";
 import { requireProjectAccess } from "~/modules/workspaces/application/access";
 import { recordProjectAudit } from "~/modules/workspaces/application/audit";
-import { WorkspaceRepository } from "~/modules/workspaces/infrastructure/WorkspaceRepository";
 
 import { getSkillDefinition } from "./catalog";
 import {
-  getPublishedSkillCapability,
+  listPublishedSkillNames,
   parseAuthoredSkillDocument,
   personalSkillScope,
   projectSkillScope,
-  requirePublishedProjectSkill,
 } from "./management-policy";
 import {
   archiveStoredSkill,
   createStoredSkill,
   getStoredSkill,
+  getStoredSkillHistory,
+  getStoredSkillState,
+  getStoredSkillVersion,
+  importStoredSkillRevision,
   listStoredSkills,
-  purgeStoredSkillAfterFailedCreate,
+  promoteStoredSkillDraft,
+  rollbackStoredSkill,
   saveStoredSkillDraft,
 } from "./persistence";
-import { SKILL_CAPABILITY_KIND } from "./scope";
+import { assertSkillPassesScan } from "./scan-gate";
 
-export {
-  getPersonalSkillHistory,
-  getPersonalSkillState,
-  getPersonalSkillVersion,
-  getProjectSkillHistory,
-  getProjectSkillVersion,
-  importPersonalSkill,
-  importProjectSkill,
-  promotePersonalSkillDraft,
-  promoteProjectSkillDraft,
-  rollbackPersonalSkill,
-  rollbackProjectSkill,
-  savePersonalSkillDraft,
-  saveProjectSkillDraft,
-} from "./lifecycle";
-
-async function parseAvailableName(input: AuthoredSkillInput) {
-  const document = parseAuthoredSkillDocument(input.content);
-
-  if (await getSkillDefinition(document.frontmatter.name)) {
-    throw new AssistantError(
-      `The name ${document.frontmatter.name} is reserved by a built-in skill`,
-      ErrorType.CONFLICT_ERROR,
-      409,
-    );
-  }
-
-  return document;
+export interface SkillScope {
+  context: ServiceContext;
+  userId: number;
+  projectId?: string;
 }
 
-function readCapabilityConfiguration(value: string | Record<string, unknown> | null) {
-  if (typeof value === "string") {
-    return safeParseJson<Record<string, unknown>>(value) ?? {};
-  }
-
-  return value ?? {};
-}
-
-export async function createPersonalSkill(
-  context: ServiceContext,
-  userId: number,
-  input: AuthoredSkillInput,
-): Promise<AuthoredSkillDocument> {
-  const document = await parseAvailableName(input);
-  const scope = personalSkillScope(userId);
-  const created = await createStoredSkill(context, scope, document.frontmatter.name, {
-    description: document.frontmatter.description,
-    content: input.content,
-    resources: input.resources,
-    createdByUserId: userId,
-  });
-
-  return created.document;
-}
-
-export async function listPersonalSkills(
-  context: ServiceContext,
-  userId: number,
-): Promise<{ skills: AuthoredSkill[] }> {
-  return { skills: await listStoredSkills(context, personalSkillScope(userId)) };
-}
-
-export async function getPersonalSkill(
-  context: ServiceContext,
-  userId: number,
+type SkillAuditBuilder = (
+  action: string,
   skillId: string,
-): Promise<AuthoredSkillDocument> {
-  const skill = await getStoredSkill(context, personalSkillScope(userId), skillId);
+  metadata?: Record<string, unknown>,
+) => CreateWorkspaceAuditRecordInput;
 
-  if (!skill) {
-    throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
-  }
-
-  return skill;
+interface ManagedSkillScope {
+  stored: AuthoredSkillScope;
+  projectId?: string;
+  audit?: SkillAuditBuilder;
 }
 
-export async function updatePersonalSkill(
-  context: ServiceContext,
-  userId: number,
-  skillId: string,
-  input: AuthoredSkillInput,
-): Promise<AuthoredSkillDocument> {
-  const scope = personalSkillScope(userId);
-  const existing = await getStoredSkill(context, scope, skillId);
-
-  if (!existing) {
-    throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
+function found<T>(value: T | null | undefined, subject = "Skill"): T {
+  if (!value) {
+    throw new AssistantError(`${subject} not found`, ErrorType.NOT_FOUND, 404);
   }
 
-  const document = parseAuthoredSkillDocument(input.content);
+  return value;
+}
 
-  if (document.frontmatter.name !== skillId) {
+async function requirePublished(
+  context: ServiceContext,
+  projectId: string,
+  skillId: string,
+): Promise<void> {
+  const published = await listPublishedSkillNames(context, projectId);
+
+  found(published.has(skillId));
+}
+
+async function manageSkills(
+  { context, userId, projectId }: SkillScope,
+  skillId?: string,
+): Promise<ManagedSkillScope> {
+  if (!projectId) {
+    return { stored: personalSkillScope(userId) };
+  }
+
+  const { project } = await requireProjectAccess(context, projectId, ["owner", "admin"]);
+
+  if (skillId) {
+    await requirePublished(context, projectId, skillId);
+  }
+
+  return {
+    stored: projectSkillScope(projectId),
+    projectId,
+    audit: (action, targetId, metadata = {}) => ({
+      workspaceId: project.workspace_id,
+      actorUserId: userId,
+      action,
+      targetType: "skill",
+      targetId,
+      metadata: { name: targetId, ...metadata },
+    }),
+  };
+}
+
+function publication(
+  { projectId, audit }: ManagedSkillScope,
+  ...event: Parameters<SkillAuditBuilder>
+) {
+  return projectId && audit ? { projectPublication: { projectId, audit: audit(...event) } } : {};
+}
+
+function parseRevision(skillId: string, input: AuthoredSkillInput) {
+  const { frontmatter } = parseAuthoredSkillDocument(input.content);
+
+  if (frontmatter.name !== skillId) {
     throw new AssistantError(
       "A skill name cannot be changed after it is created",
       ErrorType.PARAMS_ERROR,
@@ -129,209 +122,253 @@ export async function updatePersonalSkill(
     );
   }
 
-  const saved = await saveStoredSkillDraft(
-    context,
-    scope,
-    skillId,
-    {
-      description: document.frontmatter.description,
-      content: input.content,
-      resources: input.resources,
-      createdByUserId: existing.createdByUserId,
-    },
-    { activate: true },
-  );
-
-  if (!saved) {
-    throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
-  }
-
-  return saved;
-}
-
-export async function deletePersonalSkill(
-  context: ServiceContext,
-  userId: number,
-  skillId: string,
-): Promise<void> {
-  if (!(await archiveStoredSkill(context, personalSkillScope(userId), skillId))) {
-    throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
-  }
-}
-
-export async function publishProjectSkill(
-  context: ServiceContext,
-  userId: number,
-  projectId: string,
-  input: AuthoredSkillInput,
-): Promise<AuthoredSkillDocument> {
-  await requireProjectAccess(context, projectId, ["owner", "admin"]);
-  const document = await parseAvailableName(input);
-  const scope = projectSkillScope(projectId);
-  const created = await createStoredSkill(context, scope, document.frontmatter.name, {
-    description: document.frontmatter.description,
+  return {
+    description: frontmatter.description,
     content: input.content,
     resources: input.resources,
-    createdByUserId: userId,
-  });
-  const skill = created.document;
+  };
+}
 
-  try {
-    await context.repositories.get(WorkspaceRepository).addProjectCapability({
-      id: generateId(),
-      projectId,
-      kind: SKILL_CAPABILITY_KIND,
-      capabilityId: skill.name,
-      configuration: {},
-      createdBy: userId,
-    });
-  } catch (error) {
-    await purgeStoredSkillAfterFailedCreate(context, created);
-    throw error;
+export async function listAuthoredSkills(scope: SkillScope): Promise<AuthoredSkill[]> {
+  const { context, projectId, userId } = scope;
+
+  if (!projectId) {
+    return listStoredSkills(context, personalSkillScope(userId));
   }
 
-  await recordProjectAudit(context, projectId, {
-    actorUserId: userId,
-    action: "skill.published",
-    targetType: "skill",
-    targetId: skill.name,
-    metadata: { name: skill.name },
-  });
-
-  return skill;
-}
-
-export async function listProjectSkills(
-  context: ServiceContext,
-  projectId: string,
-): Promise<{ skills: AuthoredSkill[] }> {
   await requireProjectAccess(context, projectId);
-  const [stored, capabilities] = await Promise.all([
+  const [stored, published] = await Promise.all([
     listStoredSkills(context, projectSkillScope(projectId), "stable"),
-    context.repositories.get(WorkspaceRepository).listProjectCapabilities(projectId),
+    listPublishedSkillNames(context, projectId),
   ]);
-  const publishedNames = new Set(
-    capabilities
-      .filter((capability) => capability.kind === SKILL_CAPABILITY_KIND)
-      .map((capability) => capability.capability_id),
-  );
 
-  return { skills: stored.filter((skill) => publishedNames.has(skill.name)) };
+  return stored.filter((skill) => published.has(skill.name));
 }
 
-export async function getProjectSkill(
-  context: ServiceContext,
-  projectId: string,
+export async function getAuthoredSkill(
+  { context, projectId, userId }: SkillScope,
   skillId: string,
 ): Promise<AuthoredSkillDocument> {
-  await requireProjectAccess(context, projectId);
-  await requirePublishedProjectSkill(context, projectId, skillId);
-
-  const skill = await getStoredSkill(context, projectSkillScope(projectId), skillId, "stable");
-
-  if (!skill) {
-    throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
+  if (!projectId) {
+    return found(await getStoredSkill(context, personalSkillScope(userId), skillId));
   }
 
-  return skill;
+  await requireProjectAccess(context, projectId);
+  await requirePublished(context, projectId, skillId);
+
+  return found(await getStoredSkill(context, projectSkillScope(projectId), skillId, "stable"));
 }
 
-export async function updateProjectSkill(
-  context: ServiceContext,
-  userId: number,
-  projectId: string,
-  skillId: string,
+export async function createAuthoredSkill(
+  scope: SkillScope,
   input: AuthoredSkillInput,
 ): Promise<AuthoredSkillDocument> {
-  await requireProjectAccess(context, projectId, ["owner", "admin"]);
-  await getProjectSkill(context, projectId, skillId);
-  const document = parseAuthoredSkillDocument(input.content);
+  const managed = await manageSkills(scope);
+  const { frontmatter } = parseAuthoredSkillDocument(input.content);
 
-  if (document.frontmatter.name !== skillId) {
+  if (await getSkillDefinition(frontmatter.name)) {
     throw new AssistantError(
-      "A skill name cannot be changed after it is published",
-      ErrorType.PARAMS_ERROR,
-      400,
+      `The name ${frontmatter.name} is reserved by a built-in skill`,
+      ErrorType.CONFLICT_ERROR,
+      409,
     );
   }
 
-  const skill = await saveStoredSkillDraft(
-    context,
-    projectSkillScope(projectId),
-    skillId,
+  const created = await createStoredSkill(
+    scope.context,
+    managed.stored,
+    frontmatter.name,
     {
-      description: document.frontmatter.description,
+      description: frontmatter.description,
       content: input.content,
       resources: input.resources,
-      createdByUserId: userId,
+      createdByUserId: scope.userId,
     },
-    { activate: true },
+    publication(managed, "skill.published", frontmatter.name),
   );
 
-  if (!skill) {
-    throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
-  }
-
-  await recordProjectAudit(context, projectId, {
-    actorUserId: userId,
-    action: "skill.updated",
-    targetType: "skill",
-    targetId: skillId,
-    metadata: { name: skillId },
-  });
-
-  return skill;
+  return created.document;
 }
 
-export async function deleteProjectSkill(
-  context: ServiceContext,
-  userId: number,
-  projectId: string,
+export async function updateAuthoredSkill(
+  scope: SkillScope,
   skillId: string,
-): Promise<void> {
-  await requireProjectAccess(context, projectId, ["owner", "admin"]);
-  const capability = await getPublishedSkillCapability(context, projectId, skillId);
+  input: AuthoredSkillInput,
+): Promise<AuthoredSkillDocument> {
+  const { stored, audit } = await manageSkills(scope, skillId);
 
-  if (!capability) {
-    throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
+  return found(
+    await saveStoredSkillDraft(
+      scope.context,
+      stored,
+      skillId,
+      { ...parseRevision(skillId, input), createdByUserId: scope.userId },
+      { activate: true, audit: audit?.("skill.updated", skillId) },
+    ),
+  );
+}
+
+export async function deleteAuthoredSkill(
+  scope: SkillScope,
+  skillId: string,
+): Promise<{ deleted: true }> {
+  const { stored, projectId } = await manageSkills(scope, skillId);
+
+  found(await archiveStoredSkill(scope.context, stored, skillId));
+
+  if (projectId) {
+    await recordProjectAudit(scope.context, projectId, {
+      actorUserId: scope.userId,
+      action: "skill.unpublished",
+      targetType: "skill",
+      targetId: skillId,
+      metadata: { name: skillId },
+    });
   }
 
-  await context.repositories
-    .get(WorkspaceRepository)
-    .removeProjectCapability(projectId, capability.id);
+  return { deleted: true };
+}
 
-  try {
-    if (!(await archiveStoredSkill(context, projectSkillScope(projectId), skillId))) {
-      throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
-    }
-  } catch (error) {
-    try {
-      await context.repositories.get(WorkspaceRepository).addProjectCapability({
-        id: capability.id,
-        projectId,
-        kind: SKILL_CAPABILITY_KIND,
-        capabilityId: skillId,
-        configuration: readCapabilityConfiguration(capability.configuration),
-        createdBy: capability.created_by,
-      });
-    } catch (restoreError) {
-      context
-        .getLogger({ prefix: "services/skills" })
-        .error("Failed to restore project skill capability after archival failure", {
-          restoreError,
-          projectId,
-          skillId,
-        });
-    }
+export async function getAuthoredSkillState(
+  scope: SkillScope,
+  skillId: string,
+): Promise<AuthoredSkillState> {
+  const { stored } = await manageSkills(scope, skillId);
 
-    throw error;
-  }
+  return found(await getStoredSkillState(scope.context, stored, skillId));
+}
 
-  await recordProjectAudit(context, projectId, {
-    actorUserId: userId,
-    action: "skill.unpublished",
-    targetType: "skill",
-    targetId: skillId,
-    metadata: { name: skillId },
-  });
+export async function getAuthoredSkillHistory(
+  scope: SkillScope,
+  skillId: string,
+): Promise<AuthoredSkillHistoryResponse> {
+  const { stored } = await manageSkills(scope, skillId);
+
+  return found(await getStoredSkillHistory(scope.context, stored, skillId));
+}
+
+export async function getAuthoredSkillRevision(
+  scope: SkillScope,
+  skillId: string,
+  revisionId: string,
+): Promise<AuthoredSkillVersionedDocument> {
+  const { stored } = await manageSkills(scope, skillId);
+
+  return found(
+    await getStoredSkillVersion(scope.context, stored, skillId, revisionId),
+    "Skill revision",
+  );
+}
+
+export async function saveAuthoredSkillDraft(
+  scope: SkillScope,
+  skillId: string,
+  input: AuthoredSkillDraftInput,
+): Promise<AuthoredSkillVersionedDocument> {
+  const { stored, audit } = await manageSkills(scope, skillId);
+
+  return found(
+    await saveStoredSkillDraft(
+      scope.context,
+      stored,
+      skillId,
+      {
+        ...parseRevision(skillId, input),
+        createdByUserId: scope.userId,
+        changeNote: input.changeNote,
+      },
+      {
+        expectedStateVersion: input.expectedStateVersion,
+        audit: audit?.("skill.draft_saved", skillId),
+      },
+    ),
+  );
+}
+
+export async function promoteAuthoredSkillDraft(
+  scope: SkillScope,
+  skillId: string,
+  input: AuthoredSkillPromotionInput,
+): Promise<AuthoredSkillVersionedDocument> {
+  const { stored, audit } = await manageSkills(scope, skillId);
+  const draft = found(
+    await getStoredSkillVersion(scope.context, stored, skillId, input.revisionId),
+    "Skill revision",
+  );
+
+  assertSkillPassesScan(draft, "promote");
+
+  return found(
+    await promoteStoredSkillDraft(
+      scope.context,
+      stored,
+      skillId,
+      input.revisionId,
+      input.expectedStateVersion,
+      { audit: audit?.("skill.promoted", skillId) },
+    ),
+  );
+}
+
+export async function rollbackAuthoredSkill(
+  scope: SkillScope,
+  skillId: string,
+  input: AuthoredSkillRollbackInput,
+): Promise<AuthoredSkillVersionedDocument> {
+  const { stored, audit } = await manageSkills(scope, skillId);
+
+  return found(
+    await rollbackStoredSkill(
+      scope.context,
+      stored,
+      skillId,
+      input.revisionId,
+      input.expectedStateVersion,
+      scope.userId,
+      input.changeNote,
+      {
+        audit: audit?.("skill.rolled_back", skillId, { sourceRevisionId: input.revisionId }),
+      },
+    ),
+    "Skill revision",
+  );
+}
+
+export async function importAuthoredSkill(
+  scope: SkillScope,
+  { source }: AuthoredSkillImportInput,
+): Promise<AuthoredSkillVersionedDocument> {
+  const { context, userId } = scope;
+  const target = await manageSkills(scope);
+  const { stored: sourceScope } = await manageSkills(
+    {
+      context,
+      userId,
+      projectId: source.scope.type === "project" ? source.scope.projectId : undefined,
+    },
+    source.skillId,
+  );
+  const revision = found(
+    await getStoredSkillVersion(context, sourceScope, source.skillId, source.revisionId),
+    "Source skill revision",
+  );
+
+  assertSkillPassesScan(revision, "import");
+
+  const created = found(
+    await importStoredSkillRevision(
+      context,
+      sourceScope,
+      source.skillId,
+      source.revisionId,
+      target.stored,
+      userId,
+      publication(target, "skill.imported", source.skillId, {
+        sourceRevisionId: source.revisionId,
+      }),
+    ),
+    "Source skill revision",
+  );
+
+  return getAuthoredSkillRevision(scope, created.document.name, created.draftRevisionId);
 }

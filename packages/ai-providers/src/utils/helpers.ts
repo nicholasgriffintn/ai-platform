@@ -2,22 +2,8 @@ import { isRecord } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { redactSensitiveTokens } from "@ngriffin_uk/polychat-utility-server/redaction";
 
-import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../gateway.js";
 import { isProviderPayload } from "../types/index.js";
 import type { ProviderResponse, ChatCompletionParameters } from "../types/index.js";
-
-export function buildAiGatewayHeaders(
-  params: ChatCompletionParameters,
-  apiKey: string,
-): Record<string, string> {
-  return {
-    "cf-aig-authorization": params.env.AI_GATEWAY_TOKEN || "",
-    Authorization: `Bearer ${apiKey}`,
-    "Content-Type": "application/json",
-    "cf-aig-metadata": JSON.stringify(getAiGatewayMetadataHeaders(params)),
-    ...getAiGatewayCacheHeaders(params),
-  };
-}
 
 export function buildMetricsSettings(params: ChatCompletionParameters): Record<string, any> {
   return {

@@ -1,6 +1,5 @@
-import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import type { ModelConfigItem } from "@ngriffin_uk/polychat-schemas";
-import { readTrimmedString } from "@ngriffin_uk/polychat-utility-core";
+import { isRecord, readTrimmedString } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { AwsClient } from "aws4fetch";
 
@@ -8,16 +7,11 @@ import {
   createAsyncInvocationMetadata,
   type AsyncInvocationMetadata,
 } from "../../../async-invocation.js";
-import { resolveAiGatewayId } from "../../../gateway.js";
+import { resolveAwsCredentials } from "../../../credentials.js";
 import type { ProviderStorage } from "../../../host.js";
-import {
-  extractTextFromMessageContent,
-  formatMessages,
-  requireMessages,
-} from "../../../messages.js";
-import { trackProviderMetrics } from "../../../metrics.js";
+import { extractTextFromMessageContent, formatMessages } from "../../../messages.js";
 import { createCommonParameters, getToolsForProvider } from "../../../parameters.js";
-import { resolveUserGateway } from "../../../transport.js";
+import { gatewayUrl, resolvePlatformGateway, resolveUserGateway } from "../../../transport.js";
 import type {
   ProviderResponse,
   ProviderAsyncInvocationResult,
@@ -27,11 +21,11 @@ import { createEventStreamParser } from "../../../utils/awsEventStream.js";
 import { formatBedrockMessages } from "../../../utils/bedrockContent.js";
 import { buildBedrockReasoningRequest } from "../../../utils/bedrockReasoning.js";
 import { formatProviderError } from "../../../utils/errors.js";
-import { parseAwsCredentials } from "../../../utils/helpers.js";
+import { safeParseJSON } from "../../../utils/helpers.js";
 import { bedrockAdapter } from "../adapters/bedrock.js";
 import { BaseProvider } from "./base.js";
 
-const logger = getLogger({ prefix: "lib/providers/bedrock" });
+const DEFAULT_OUTPUT_BUCKET = "polychat-embeddings";
 
 function getModalityInfo(modelConfig?: ModelConfigItem | null) {
   const inputs = modelConfig?.modalities?.input ?? ["text"];
@@ -44,15 +38,8 @@ function getModalityInfo(modelConfig?: ModelConfigItem | null) {
   };
 }
 
-type AsyncOperationStatus =
-  | "IN_PROGRESS"
-  | "SUCCESS"
-  | "SUCCEEDED"
-  | "COMPLETED"
-  | "FAILED"
-  | "ERROR"
-  | "CANCELLED"
-  | "TIMED_OUT";
+const ASYNC_SUCCESS_STATUSES = new Set(["SUCCEEDED", "SUCCESS", "COMPLETED"]);
+const ASYNC_FAILURE_STATUSES = new Set(["FAILED", "ERROR", "CANCELLED", "TIMED_OUT"]);
 
 export class BedrockProvider extends BaseProvider {
   name = "bedrock";
@@ -68,21 +55,11 @@ export class BedrockProvider extends BaseProvider {
     return "us-east-1";
   }
 
-  private getEmbeddingsBucket(params: ChatCompletionParameters): string {
-    return params.env.EMBEDDINGS_OUTPUT_BUCKET || "polychat-embeddings";
-  }
-
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
-    const region = this.getRegion();
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-      params.context?.user?.id,
+    return this.buildOperationUrl(
+      params,
+      this.resolveOperationPath(params, await this.findModelConfig(params)),
     );
-    const operationPath = this.resolveOperationPath(params, modelConfig);
-
-    return this.buildOperationUrl(params, operationPath, region);
   }
 
   private resolveOperationPath(
@@ -126,183 +103,44 @@ export class BedrockProvider extends BaseProvider {
     const userGateway = await resolveUserGateway(params.context?.user?.id, keyStore);
 
     if (userGateway) {
-      url.host = "gateway.ai.cloudflare.com";
-      url.pathname = `/v1/${userGateway.accountId}/${userGateway.gatewayId}/aws-bedrock/${gatewayPath}`;
+      const base = new URL(gatewayUrl(userGateway.accountId, userGateway.gatewayId, "aws-bedrock"));
+
+      url.host = base.host;
+      url.pathname = `${base.pathname}/${gatewayPath}`;
 
       return { url: url.toString(), authorization: `Bearer ${userGateway.token}` };
     }
 
-    if (params.env.AI_GATEWAY_TOKEN) {
-      if (!params.env.AI) {
-        throw new AssistantError(
-          "AI binding is required for platform AI Gateway routing",
-          ErrorType.CONFIGURATION_ERROR,
-        );
-      }
+    const platformGateway = await resolvePlatformGateway(params.env, "aws-bedrock");
 
-      const base = new URL(await params.env.AI.gateway(resolveAiGatewayId()).getUrl("aws-bedrock"));
+    if (platformGateway) {
+      const base = new URL(platformGateway.url);
 
       url.host = base.host;
       url.pathname = `${base.pathname.replace(/\/$/, "")}/${gatewayPath}`;
 
-      return { url: url.toString(), authorization: params.env.AI_GATEWAY_TOKEN };
+      return { url: url.toString(), authorization: platformGateway.token };
     }
 
     return { url: presignedUrl };
   }
 
-  private buildOperationUrl(
-    params: ChatCompletionParameters,
-    operationPath: string,
-    region: string,
-  ): string {
-    if (this.isAsyncOperation(operationPath)) {
-      return `https://bedrock-runtime.${region}.amazonaws.com/async-invoke`;
-    }
+  private buildOperationUrl(params: ChatCompletionParameters, operationPath: string): string {
+    const baseUrl = this.getRuntimeUrl(this.getRegion());
 
-    return `https://bedrock-runtime.${region}.amazonaws.com/model/${params.model}/${operationPath}`;
+    return this.isAsyncOperation(operationPath)
+      ? `${baseUrl}/async-invoke`
+      : `${baseUrl}/model/${params.model}/${operationPath}`;
   }
 
-  protected async getHeaders(_params: ChatCompletionParameters): Promise<Record<string, string>> {
+  private getRuntimeUrl(region: string): string {
+    return `https://bedrock-runtime.${region}.amazonaws.com`;
+  }
+
+  protected async getHeaders(): Promise<Record<string, string>> {
     return {
       "Content-Type": "application/json",
     };
-  }
-
-  private async fetchAsyncInvokeStatus(
-    awsClient: AwsClient,
-    invocationArn: string,
-    params: ChatCompletionParameters,
-    region: string,
-    baseHeaders: Record<string, string>,
-  ): Promise<{
-    data: Record<string, any>;
-    status: AsyncOperationStatus | string | undefined;
-  }> {
-    const encodedArn = encodeURIComponent(invocationArn);
-    const pollAwsUrl = `https://bedrock-runtime.${region}.amazonaws.com/async-invoke/${encodedArn}`;
-
-    const pollHeaders = { ...baseHeaders };
-
-    delete pollHeaders["Content-Type"];
-
-    const pollRequest = await awsClient.sign(pollAwsUrl, {
-      method: "GET",
-      headers: pollHeaders,
-    });
-
-    if (!pollRequest.url) {
-      throw new AssistantError(
-        "Failed to get presigned async poll request from Bedrock",
-        ErrorType.PROVIDER_ERROR,
-      );
-    }
-
-    const pollTarget = await this.resolveBedrockTarget(params, pollRequest.url, region);
-
-    if (pollTarget.authorization) {
-      pollRequest.headers.set("cf-aig-authorization", pollTarget.authorization);
-    }
-
-    const pollResponse = await fetch(pollTarget.url, {
-      method: "GET",
-      headers: pollRequest.headers,
-    });
-
-    if (!pollResponse.ok) {
-      throw new AssistantError(
-        await formatProviderError(
-          pollResponse,
-          "Failed to poll async invocation status from Bedrock",
-        ),
-        ErrorType.PROVIDER_ERROR,
-        pollResponse.status,
-      );
-    }
-
-    let pollData: Record<string, any>;
-
-    try {
-      pollData = (await pollResponse.json()) as Record<string, any>;
-    } catch (jsonError) {
-      throw new AssistantError(
-        await formatProviderError(
-          jsonError,
-          "Failed to parse async invocation poll response from Bedrock",
-        ),
-        ErrorType.PROVIDER_ERROR,
-      );
-    }
-
-    const eventId = pollResponse.headers.get("cf-aig-event-id");
-    const logId = pollResponse.headers.get("cf-aig-log-id");
-    const cacheStatus = pollResponse.headers.get("cf-aig-cache-status");
-
-    if (eventId || logId || cacheStatus) {
-      pollData = {
-        ...pollData,
-        eventId,
-        log_id: logId,
-        cacheStatus,
-      };
-    }
-
-    const status = pollData.status || pollData.invocationStatus || pollData.response?.status;
-
-    return { data: pollData, status };
-  }
-
-  async getMediaSourceFromMessages(params: ChatCompletionParameters): Promise<Record<string, any>> {
-    if (!params.env.EMBEDDINGS_OUTPUT_BUCKET_OWNER) {
-      throw new AssistantError(
-        "Missing EMBEDDINGS_OUTPUT_BUCKET_OWNER",
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
-    const lastMessage = requireMessages(params).at(-1);
-
-    if (!lastMessage || !Array.isArray(lastMessage.content)) {
-      throw new AssistantError(
-        "Last message content must be an array",
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
-    const videoContent = lastMessage.content.find((item: any) => item.type === "video_url");
-
-    if (!videoContent?.video_url?.url) {
-      throw new AssistantError(
-        "Video URL not found in last message content",
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
-    if (videoContent.video_url.url.startsWith("s3://")) {
-      return {
-        s3Location: {
-          uri: videoContent.video_url.url,
-          bucketOwner: params.env.EMBEDDINGS_OUTPUT_BUCKET_OWNER,
-        },
-      };
-    }
-
-    if (videoContent.video_url.url.startsWith("data:")) {
-      const base64Data = videoContent.video_url.url.replace(/^data:.*?;base64,/, "");
-
-      return {
-        base64String: base64Data,
-      };
-    }
-
-    throw new AssistantError(
-      "Could not get media source from messages",
-      ErrorType.CONFIGURATION_ERROR,
-    );
-  }
-
-  async getInputPromptFromMessages(params: ChatCompletionParameters): Promise<string> {
-    return extractTextFromMessageContent(params.messages?.at(-1)?.content);
   }
 
   async mapParameters(
@@ -310,68 +148,15 @@ export class BedrockProvider extends BaseProvider {
     _storageService?: ProviderStorage | null,
     _assetsUrl?: string,
   ): Promise<Record<string, any>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-      params.context?.user?.id,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
-
-    const isTwelveLabsEmbed = params.model?.includes("twelvelabs.marengo-embed");
-
-    if (isTwelveLabsEmbed) {
-      const mediaSource = await this.getMediaSourceFromMessages(params);
-
-      return {
-        modelId: params.model,
-        modelInput: {
-          inputType: "video",
-          mediaSource,
-        },
-        outputDataConfig: {
-          s3OutputDataConfig: {
-            s3Uri: `s3://${this.getEmbeddingsBucket(params)}/${params.model}/${params.completion_id || Date.now()}`,
-          },
-        },
-      };
-    }
-
-    const isTwelveLabsPegasus = params.model?.includes("twelvelabs.pegasus");
-
-    if (isTwelveLabsPegasus) {
-      const inputPrompt = await this.getInputPromptFromMessages(params);
-      const mediaSource = await this.getMediaSourceFromMessages(params);
-
-      const requestBody: Record<string, any> = {
-        inputPrompt,
-        mediaSource,
-      };
-
-      if (params.temperature !== undefined) {
-        requestBody.temperature = params.temperature;
-      }
-
-      if (params.max_tokens !== undefined) {
-        requestBody.maxOutputTokens = params.max_tokens;
-      }
-
-      return requestBody;
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     const modalityInfo = getModalityInfo(modelConfig);
     const isImageType = modalityInfo.outputSet.has("image");
     const isVideoType = modalityInfo.outputSet.has("video");
 
     if (isVideoType) {
-      const prompt = await this.getInputPromptFromMessages(params);
-      const bucket = this.getEmbeddingsBucket(params);
+      const prompt = extractTextFromMessageContent(params.messages?.at(-1)?.content);
+      const bucket = params.env.EMBEDDINGS_OUTPUT_BUCKET || DEFAULT_OUTPUT_BUCKET;
       const sanitizedBucket = bucket.replace(/^s3:\/\//, "");
       const outputPrefix = `${params.model}/${params.completion_id || Date.now()}`;
       const s3Uri = `s3://${sanitizedBucket}/${outputPrefix}/`;
@@ -469,135 +254,45 @@ export class BedrockProvider extends BaseProvider {
     };
   }
 
-  private async getAwsCredentials(
+  private async sendRequest(
     params: ChatCompletionParameters,
-    userId?: number,
-  ): Promise<{ accessKey: string; secretKey: string }> {
-    let accessKey = params.env.BEDROCK_AWS_ACCESS_KEY || "";
-    let secretKey = params.env.BEDROCK_AWS_SECRET_KEY || "";
-
-    if (userId) {
-      try {
-        const userApiKey = await this.getApiKey(params, userId);
-
-        if (userApiKey) {
-          const credentials = parseAwsCredentials(userApiKey);
-
-          if (credentials.accessKey) {
-            accessKey = credentials.accessKey;
-          }
-
-          if (credentials.secretKey) {
-            secretKey = credentials.secretKey;
-          }
-        }
-      } catch (error) {
-        logger.warn("Failed to get user AWS credentials, using environment variables:", { error });
-      }
-    }
-
-    if (!accessKey || !secretKey) {
-      throw new AssistantError("Missing AWS credentials", ErrorType.CONFIGURATION_ERROR);
-    }
-
-    return { accessKey, secretKey };
-  }
-
-  private async enhanceAsyncResult(
-    formatted: any,
-    raw: Record<string, any>,
-    params: ChatCompletionParameters,
-    _userId?: number,
-  ): Promise<any> {
-    try {
-      const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-        params.model || "",
-        params.env,
-        params.provider || this.name,
-        params.context?.user?.id,
-      );
-      const modalityInfo = getModalityInfo(modelConfig);
-      const isVideoType = modalityInfo.outputSet.has("video");
-
-      if (!isVideoType) {
-        return formatted;
-      }
-
-      const videoUrl = formatted?.outputDataConfig?.s3OutputDataConfig?.s3Uri;
-
-      let responseText = "";
-
-      if (!videoUrl) {
-        responseText = "Your video is being processed...";
-      } else {
-        responseText = `Your video is ready. You will find the video here: ${videoUrl}`;
-      }
-
-      const mergedData: Record<string, any> = {
-        ...formatted?.data,
-      };
-
-      return {
-        ...formatted,
-        response: responseText,
-        data: mergedData,
-      };
-    } catch (_error) {
-      logger.error("Failed to enhance Bedrock async result", {
-        error: _error,
-        model: params.model,
-      });
-
-      return {
-        ...formatted,
-        response: formatted.response || "Failed to enhance video result.",
-      };
-    }
-  }
-
-  private async makeBedrockRequest(
-    endpoint: string,
-    body: Record<string, any>,
-    params: ChatCompletionParameters,
-    userId?: number,
+    request: {
+      url: string;
+      method: "GET" | "POST";
+      region: string;
+      body?: Record<string, unknown>;
+      userId?: number;
+      failure: string;
+    },
   ): Promise<Response> {
-    const { accessKey, secretKey } = await this.getAwsCredentials(params, userId);
-    const region = this.getRegion();
-
-    const awsClient = new AwsClient({
+    const { url, method, region, userId, failure } = request;
+    const { accessKey, secretKey } = await resolveAwsCredentials(
+      this.runtime.host,
+      {
+        env: params.env,
+        user: userId ? { id: userId } : params.context?.user,
+        credentialAuthority: params.credentialAuthority,
+      },
+      this.name,
+    );
+    const body = request.body && JSON.stringify(request.body);
+    const signed = await new AwsClient({
       accessKeyId: accessKey,
       secretAccessKey: secretKey,
       region,
       service: "bedrock",
-    });
-
-    const headers = await this.getHeaders(params);
-
-    const presignedRequest = await awsClient.sign(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-    });
-
-    if (!presignedRequest.url) {
-      throw new AssistantError("Failed to get presigned request from Bedrock");
-    }
-
-    const target = await this.resolveBedrockTarget(params, presignedRequest.url, region);
+    }).sign(url, { method, headers: body ? await this.getHeaders() : {}, body });
+    const target = await this.resolveBedrockTarget(params, signed.url, region);
 
     if (target.authorization) {
-      presignedRequest.headers.set("cf-aig-authorization", target.authorization);
+      signed.headers.set("cf-aig-authorization", target.authorization);
     }
 
-    const response = await fetch(target.url, {
-      method: "POST",
-      headers: presignedRequest.headers,
-      body: JSON.stringify(body),
-    });
+    const response = await fetch(target.url, { method, headers: signed.headers, body });
 
     if (!response.ok) {
       throw new AssistantError(
-        await formatProviderError(response, "Failed to get response from Bedrock"),
+        await formatProviderError(response, failure),
         ErrorType.PROVIDER_ERROR,
         response.status,
       );
@@ -606,222 +301,145 @@ export class BedrockProvider extends BaseProvider {
     return response;
   }
 
+  private async readResponse(response: Response): Promise<Record<string, any>> {
+    return {
+      ...(await safeParseJSON<Record<string, any>>(response, "Bedrock")),
+      eventId: response.headers.get("cf-aig-event-id"),
+      log_id: response.headers.get("cf-aig-log-id"),
+      cacheStatus: response.headers.get("cf-aig-cache-status"),
+    };
+  }
+
   async countTokens(
     params: ChatCompletionParameters,
     userId?: number,
   ): Promise<{ inputTokens: number }> {
     await this.validateParams(params);
 
-    const region = this.getRegion();
-    const endpoint = `https://bedrock-runtime.${region}.amazonaws.com/model/${params.model}/count-tokens`;
-    const body = {
-      input: {
-        converse: {
-          ...(params.system_prompt && {
-            system: [{ text: params.system_prompt }],
-          }),
-          messages: formatBedrockMessages({
-            ...params,
-            messages: formatMessages(this, params.messages ?? []),
-          }),
+    return this.track(params, userId, async () => {
+      const response = await this.sendRequest(params, {
+        url: this.buildOperationUrl(params, "count-tokens"),
+        method: "POST",
+        region: this.getRegion(),
+        userId,
+        failure: "Failed to count tokens with Bedrock",
+        body: {
+          input: {
+            converse: {
+              ...(params.system_prompt && { system: [{ text: params.system_prompt }] }),
+              messages: formatBedrockMessages({
+                ...params,
+                messages: formatMessages(this, params.messages ?? []),
+              }),
+            },
+          },
         },
-      },
-    };
+      });
+      const { inputTokens } = await safeParseJSON<{ inputTokens: number }>(response, "Bedrock");
 
-    return trackProviderMetrics(this.runtime.host, {
-      provider: this.name,
-      model: this.requireModel(params),
-      operation: async () => {
-        const response = await this.makeBedrockRequest(endpoint, body, params, userId);
-        const data = (await response.json()) as { inputTokens: number };
-
-        return { inputTokens: data.inputTokens };
-      },
-      settings: {
-        temperature: params.temperature,
-        max_tokens: params.max_tokens,
-        top_p: params.top_p,
-        top_k: params.top_k,
-        seed: params.seed,
-        repetition_penalty: params.repetition_penalty,
-        frequency_penalty: params.frequency_penalty,
-        presence_penalty: params.presence_penalty,
-      },
-      userId,
-      completion_id: params.completion_id,
+      return { inputTokens };
     });
   }
 
-  async getResponse(params: ChatCompletionParameters, userId?: number): Promise<ProviderResponse> {
-    await this.validateParams(params);
-
+  protected async performRequest(
+    params: ChatCompletionParameters,
+    modelConfig: ModelConfigItem,
+    _headers: Record<string, string>,
+    userId?: number,
+  ): Promise<ProviderResponse> {
     const region = this.getRegion();
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-      params.context?.user?.id,
-    );
-    const operationPath = this.resolveOperationPath(params, modelConfig);
-    const bedrockUrl = this.buildOperationUrl(params, operationPath, region);
-    const body = await this.mapParameters(params);
-
-    return trackProviderMetrics(this.runtime.host, {
-      provider: this.name,
-      model: this.requireModel(params),
-      operation: async () => {
-        const { accessKey, secretKey } = await this.getAwsCredentials(params, userId);
-        const awsClient = new AwsClient({
-          accessKeyId: accessKey,
-          secretAccessKey: secretKey,
-          region,
-          service: "bedrock",
-        });
-
-        const baseHeaders = await this.getHeaders(params);
-        const serializedBody = JSON.stringify(body);
-
-        const presignedRequest = await awsClient.sign(bedrockUrl, {
-          method: "POST",
-          headers: { ...baseHeaders },
-          body: serializedBody,
-        });
-
-        if (!presignedRequest.url) {
-          throw new AssistantError("Failed to get presigned request from Bedrock");
-        }
-
-        const target = await this.resolveBedrockTarget(params, presignedRequest.url, region);
-
-        if (target.authorization) {
-          presignedRequest.headers.set("cf-aig-authorization", target.authorization);
-        }
-
-        const response = await fetch(target.url, {
-          method: "POST",
-          headers: presignedRequest.headers,
-          body: serializedBody,
-        });
-
-        if (!response.ok) {
-          throw new AssistantError(
-            await formatProviderError(response, "Failed to get response from Bedrock"),
-            ErrorType.PROVIDER_ERROR,
-            response.status,
-          );
-        }
-
-        const isAsyncOperation = this.isAsyncOperation(operationPath);
-        const isStreaming = params.stream && !isAsyncOperation;
-
-        if (isStreaming) {
-          if (!response.body) {
-            throw new AssistantError(
-              "Bedrock returned an empty streaming body",
-              ErrorType.PROVIDER_ERROR,
-            );
-          }
-
-          return response.body.pipeThrough(createEventStreamParser());
-        }
-
-        if (isAsyncOperation) {
-          let initialData: Record<string, any>;
-
-          try {
-            initialData = (await response.json()) as Record<string, any>;
-          } catch (jsonError) {
-            throw new AssistantError(
-              await formatProviderError(
-                jsonError,
-                "Failed to parse initial async response from Bedrock",
-              ),
-              ErrorType.PROVIDER_ERROR,
-            );
-          }
-
-          const invocationArn =
-            initialData.invocationArn || initialData.arn || initialData.response?.invocationArn;
-
-          if (!invocationArn) {
-            logger.error("Missing invocationArn from async Bedrock response", {
-              initialData,
-            });
-            throw new AssistantError(
-              "Bedrock async invoke did not return an invocationArn",
-              ErrorType.PROVIDER_ERROR,
-            );
-          }
-
-          const placeholderContent = [
-            {
-              type: "text" as const,
-              text: "Video generation in progress. We'll update this message once the results are ready.",
-            },
-          ];
-
-          const asyncInvocationData = createAsyncInvocationMetadata({
-            provider: this.name,
-            id: invocationArn,
-            type: "bedrock.asyncInvoke",
-            pollIntervalMs: 6000,
-            initialResponse: initialData,
-            context: {
-              region,
-              invocationArn,
-              operation: operationPath,
-            },
-            contentHints: {
-              placeholder: placeholderContent,
-              failure: [
-                {
-                  type: "text",
-                  text: "Video generation failed. Please try again.",
-                },
-              ],
-            },
-          });
-
-          return {
-            response: placeholderContent,
-            status: "in_progress",
-            data: {
-              asyncInvocation: asyncInvocationData,
-            },
-          };
-        }
-
-        let data: Record<string, any>;
-
-        try {
-          data = (await response.json()) as Record<string, any>;
-        } catch (jsonError) {
-          throw new AssistantError(
-            await formatProviderError(jsonError, "Failed to parse response from Bedrock"),
-            ErrorType.PROVIDER_ERROR,
-          );
-        }
-
-        const eventId = response.headers.get("cf-aig-event-id");
-        const log_id = response.headers.get("cf-aig-log-id");
-        const cacheStatus = response.headers.get("cf-aig-cache-status");
-
-        return this.formatResponse({ ...data, eventId, log_id, cacheStatus }, params);
-      },
-      settings: {
-        temperature: params.temperature,
-        max_tokens: params.max_tokens,
-        top_p: params.top_p,
-        top_k: params.top_k,
-        seed: params.seed,
-        repetition_penalty: params.repetition_penalty,
-        frequency_penalty: params.frequency_penalty,
-        presence_penalty: params.presence_penalty,
-      },
+    const operation = this.resolveOperationPath(params, modelConfig);
+    const response = await this.sendRequest(params, {
+      url: this.buildOperationUrl(params, operation),
+      method: "POST",
+      region,
       userId,
-      completion_id: params.completion_id,
-      request: params,
+      failure: "Failed to get response from Bedrock",
+      body: await this.mapParameters(params),
     });
+
+    if (this.isAsyncOperation(operation)) {
+      return this.createAsyncResponse(await this.readResponse(response), region, operation);
+    }
+
+    if (params.stream) {
+      if (!response.body) {
+        throw new AssistantError(
+          "Bedrock returned an empty streaming body",
+          ErrorType.PROVIDER_ERROR,
+        );
+      }
+
+      return response.body.pipeThrough(createEventStreamParser());
+    }
+
+    return this.formatResponse(await this.readResponse(response), params, userId);
+  }
+
+  private createAsyncResponse(
+    initialResponse: Record<string, any>,
+    region: string,
+    operation: string,
+  ): ProviderResponse {
+    const invocationArn =
+      initialResponse.invocationArn ||
+      initialResponse.arn ||
+      initialResponse.response?.invocationArn;
+
+    if (!invocationArn) {
+      throw new AssistantError(
+        "Bedrock async invoke did not return an invocationArn",
+        ErrorType.PROVIDER_ERROR,
+      );
+    }
+
+    const placeholder = [
+      {
+        type: "text" as const,
+        text: "Video generation in progress. We'll update this message once the results are ready.",
+      },
+    ];
+
+    return {
+      response: placeholder,
+      status: "in_progress",
+      data: {
+        asyncInvocation: createAsyncInvocationMetadata({
+          provider: this.name,
+          id: invocationArn,
+          type: "bedrock.asyncInvoke",
+          pollIntervalMs: 6000,
+          initialResponse,
+          context: { region, invocationArn, operation },
+          contentHints: {
+            placeholder,
+            failure: [{ type: "text", text: "Video generation failed. Please try again." }],
+          },
+        }),
+      },
+    };
+  }
+
+  private async formatAsyncResult(
+    raw: Record<string, any>,
+    params: ChatCompletionParameters,
+    userId?: number,
+  ): Promise<ProviderResponse> {
+    const formatted = await this.formatResponse(raw, params, userId);
+    const modelConfig = await this.findModelConfig(params);
+
+    if (!isRecord(formatted) || !getModalityInfo(modelConfig).outputSet.has("video")) {
+      return formatted;
+    }
+
+    const videoUrl = raw.outputDataConfig?.s3OutputDataConfig?.s3Uri;
+
+    return {
+      ...formatted,
+      response: videoUrl
+        ? `Your video is ready. You will find the video here: ${videoUrl}`
+        : "Your video is being processed...",
+    };
   }
 
   async getAsyncInvocationStatus(
@@ -830,68 +448,32 @@ export class BedrockProvider extends BaseProvider {
     userId?: number,
   ): Promise<ProviderAsyncInvocationResult> {
     const invocationArn = readTrimmedString(metadata.context?.invocationArn) ?? metadata.id;
-    const initialResponse = metadata.initialResponse;
-
     const region =
       readTrimmedString(metadata.context?.region) ??
       params.env.BEDROCK_AWS_REGION ??
       this.getRegion();
-    const { accessKey, secretKey } = await this.getAwsCredentials(params, userId);
-
-    const awsClient = new AwsClient({
-      accessKeyId: accessKey,
-      secretAccessKey: secretKey,
-      region,
-      service: "bedrock",
-    });
-
-    const baseHeaders = await this.getHeaders(params);
-    const { data, status } = await this.fetchAsyncInvokeStatus(
-      awsClient,
-      invocationArn,
-      params,
-      region,
-      baseHeaders,
+    const data = await this.readResponse(
+      await this.sendRequest(params, {
+        url: `${this.getRuntimeUrl(region)}/async-invoke/${encodeURIComponent(invocationArn)}`,
+        method: "GET",
+        region,
+        userId,
+        failure: "Failed to poll async invocation status from Bedrock",
+      }),
     );
+    const raw = { ...metadata.initialResponse, ...data, invocationArn };
+    const status = String(
+      data.status || data.invocationStatus || data.response?.status || "IN_PROGRESS",
+    ).toUpperCase();
 
-    const mergedData = {
-      ...initialResponse,
-      ...data,
-      invocationArn,
-    };
-
-    const normalizedStatus = (status || "IN_PROGRESS").toUpperCase() as AsyncOperationStatus;
-
-    if (
-      normalizedStatus === "SUCCEEDED" ||
-      normalizedStatus === "SUCCESS" ||
-      normalizedStatus === "COMPLETED"
-    ) {
-      const formatted = await this.formatResponse(mergedData, params, userId);
-      const enhanced = await this.enhanceAsyncResult(formatted, mergedData, params, userId);
-
+    if (ASYNC_SUCCESS_STATUSES.has(status)) {
       return {
         status: "completed",
-        result: enhanced,
-        raw: mergedData,
+        result: await this.formatAsyncResult(raw, params, userId),
+        raw,
       };
     }
 
-    if (
-      normalizedStatus === "FAILED" ||
-      normalizedStatus === "ERROR" ||
-      normalizedStatus === "CANCELLED" ||
-      normalizedStatus === "TIMED_OUT"
-    ) {
-      return {
-        status: "failed",
-        raw: mergedData,
-      };
-    }
-
-    return {
-      status: "in_progress",
-      raw: mergedData,
-    };
+    return { status: ASYNC_FAILURE_STATUSES.has(status) ? "failed" : "in_progress", raw };
   }
 }

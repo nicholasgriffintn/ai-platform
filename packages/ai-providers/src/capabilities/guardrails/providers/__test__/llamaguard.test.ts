@@ -27,7 +27,7 @@ describe("LlamaGuardProvider", () => {
 
   it("does not mistake an unsafe response containing allowed for a safe verdict", async () => {
     getResponse.mockResolvedValue({ response: "unsafe\nS1: not allowed" });
-    const provider = new LlamaGuardProvider({ ai: {} as never, env: {} }, runtime);
+    const provider = new LlamaGuardProvider({ env: {} }, runtime);
 
     await expect(provider.validateContent("content", "INPUT")).resolves.toEqual(
       expect.objectContaining({ isValid: false }),

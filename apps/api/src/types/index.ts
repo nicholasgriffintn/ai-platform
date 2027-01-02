@@ -7,9 +7,6 @@ export * from "./notebook";
 export * from "./shared";
 export * from "./user";
 export type {
-  ExaTaskRun,
-  ParallelResearchResult,
-  ParallelTaskRun,
   ResearchOptions,
   ResearchProviderName,
   ResearchResult,

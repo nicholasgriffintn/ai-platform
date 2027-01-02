@@ -5,8 +5,8 @@ import type {
   ContentExtractParams,
   ExtractedContentPayload,
 } from "~/modules/tools/application/retrieval/content-extract-port";
-import { callCloudflareBrowserRendering } from "~/modules/tools/infrastructure/browser-rendering";
-import type { IRequest } from "~/types";
+import { callBrowserRendering } from "~/modules/tools/infrastructure/browser-rendering";
+import type { IEnv, IRequest } from "~/types";
 
 const CLOUDFLARE_TERMINAL_CRAWL_STATUSES = new Set([
   "completed",
@@ -91,47 +91,26 @@ function mapCloudflareResultToRawContent(format: CloudflareFormat, resultPayload
 }
 
 async function fetchCloudflareCrawlStatus({
-  accountId,
-  apiKey,
+  env,
   jobId,
   cursor,
   limit,
 }: {
-  accountId: string;
-  apiKey: string;
+  env: IEnv;
   jobId: string;
   cursor?: string | number | null;
-  limit?: number;
+  limit: number;
 }): Promise<CloudflareCrawlResult> {
-  const params = new URLSearchParams();
+  const query = new URLSearchParams({ limit: String(limit) });
 
   if (cursor !== undefined && cursor !== null) {
-    params.set("cursor", String(cursor));
+    query.set("cursor", String(cursor));
   }
 
-  if (limit !== undefined) {
-    params.set("limit", String(limit));
-  }
-
-  const suffix = params.size > 0 ? `?${params.toString()}` : "";
-  const response = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${accountId}/browser-rendering/crawl/${jobId}${suffix}`,
-    {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-      },
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
-
-  const json = (await response.json()) as {
-    result: CloudflareCrawlResult;
-  };
-
-  return json.result;
+  return (await callBrowserRendering({
+    env,
+    path: `crawl/${encodeURIComponent(jobId)}?${query}`,
+  })) as CloudflareCrawlResult;
 }
 
 function mapCrawlRecordToExtractedResult(record: CloudflareCrawlRecord): {
@@ -139,10 +118,10 @@ function mapCrawlRecordToExtractedResult(record: CloudflareCrawlRecord): {
   raw_content: string;
 } {
   const rawContent =
-    record.markdown ??
-    record.html ??
-    (record.json ? JSON.stringify(record.json, null, 2) : "") ??
-    (record.links ? record.links.join("\n") : "");
+    record.markdown ||
+    record.html ||
+    (record.json ? JSON.stringify(record.json, null, 2) : "") ||
+    record.links?.join("\n");
 
   return {
     url: record.url,
@@ -154,58 +133,25 @@ export async function extractWithCloudflare(
   params: ContentExtractParams,
   req: IRequest,
 ): Promise<ExtractedContentPayload> {
-  if (!req.env.ACCOUNT_ID) {
-    throw new Error("Cloudflare Account ID not configured");
-  }
-
-  if (!req.env.BROWSER_RENDERING_API_KEY) {
-    throw new Error("Cloudflare Browser Rendering API key not configured");
-  }
-
-  const accountId = req.env.ACCOUNT_ID;
-  const apiKey = req.env.BROWSER_RENDERING_API_KEY;
+  const { env } = req;
   const urls = toUrlList(params.urls);
   const format: CloudflareFormat = params.cloudflareFormat ?? "markdown";
 
   if (params.cloudflareCrawlOptions?.enabled) {
     const crawlOptions = params.cloudflareCrawlOptions;
-    const crawlPayload: Record<string, unknown> = { url: urls[0] };
-
-    if (crawlOptions.limit !== undefined) {
-      crawlPayload.limit = crawlOptions.limit;
-    }
-
-    if (crawlOptions.depth !== undefined) {
-      crawlPayload.depth = crawlOptions.depth;
-    }
-
-    if (crawlOptions.source) {
-      crawlPayload.source = crawlOptions.source;
-    }
-
-    if (crawlOptions.formats?.length) {
-      crawlPayload.formats = crawlOptions.formats;
-    }
-
-    if (crawlOptions.render !== undefined) {
-      crawlPayload.render = crawlOptions.render;
-    }
-
-    if (crawlOptions.maxAge !== undefined) {
-      crawlPayload.maxAge = crawlOptions.maxAge;
-    }
-
-    if (crawlOptions.modifiedSince !== undefined) {
-      crawlPayload.modifiedSince = crawlOptions.modifiedSince;
-    }
-
-    if (crawlOptions.options) {
-      crawlPayload.options = crawlOptions.options;
-    }
-
-    const createResponse = (await callCloudflareBrowserRendering({
-      accountId,
-      apiKey,
+    const crawlPayload = {
+      url: urls[0],
+      limit: crawlOptions.limit,
+      depth: crawlOptions.depth,
+      source: crawlOptions.source || undefined,
+      formats: crawlOptions.formats?.length ? crawlOptions.formats : undefined,
+      render: crawlOptions.render,
+      maxAge: crawlOptions.maxAge,
+      modifiedSince: crawlOptions.modifiedSince,
+      options: crawlOptions.options,
+    };
+    const createResponse = (await callBrowserRendering({
+      env,
       path: "crawl",
       body: crawlPayload,
     })) as string | { id?: string };
@@ -223,8 +169,7 @@ export async function extractWithCloudflare(
 
     for (let attempt = 0; attempt < maxPollAttempts; attempt += 1) {
       const statusResult = await fetchCloudflareCrawlStatus({
-        accountId,
-        apiKey,
+        env,
         jobId,
         limit: 1,
       });
@@ -246,8 +191,7 @@ export async function extractWithCloudflare(
 
     for (;;) {
       const page = await fetchCloudflareCrawlStatus({
-        accountId,
-        apiKey,
+        env,
         jobId,
         cursor,
         limit: 1000,
@@ -277,15 +221,6 @@ export async function extractWithCloudflare(
     };
   }
 
-  const endpointPathByFormat: Record<CloudflareFormat, string> = {
-    markdown: "markdown",
-    content: "content",
-    json: "json",
-    links: "links",
-    scrape: "scrape",
-    snapshot: "snapshot",
-  };
-
   const results: ExtractedContentPayload["results"] = [];
   const failed_results: ExtractedContentPayload["failed_results"] = [];
 
@@ -301,10 +236,9 @@ export async function extractWithCloudflare(
     }
 
     try {
-      const raw = await callCloudflareBrowserRendering({
-        accountId,
-        apiKey,
-        path: endpointPathByFormat[format],
+      const raw = await callBrowserRendering({
+        env,
+        path: format,
         body: requestBody,
       });
 

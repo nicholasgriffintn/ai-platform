@@ -2,8 +2,6 @@ import type { SandboxWebhookCommand } from "@ngriffin_uk/polychat-schemas";
 
 import { githubApiRequest } from "./api-client";
 
-const GITHUB_API_BASE = "https://api.github.com";
-
 function getCommandHeading(command: SandboxWebhookCommand): {
   successHeading: string;
   failureHeading: string;
@@ -77,9 +75,9 @@ export async function postCommentToIssueOrPullRequest(params: {
   token: string;
 }): Promise<void> {
   await githubApiRequest({
-    url: `${GITHUB_API_BASE}/repos/${params.repo}/issues/${params.issueOrPrNumber}/comments`,
+    path: `/repos/${params.repo}/issues/${params.issueOrPrNumber}/comments`,
     method: "POST",
-    bearerToken: params.token,
+    token: params.token,
     body: { body: params.body },
   });
 }

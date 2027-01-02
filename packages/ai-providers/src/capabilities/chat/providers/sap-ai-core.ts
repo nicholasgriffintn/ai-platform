@@ -1,14 +1,13 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { createAccessTokenCache, requestOAuthToken } from "../../../utils/access-tokens.js";
 import { requireStoredConfigurationValue } from "../../../utils/helpers.js";
 import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
 const SAP_AI_CORE_API_VERSION = "2024-02-01";
 const DEFAULT_RESOURCE_GROUP = "default";
-const DEFAULT_TOKEN_EXPIRES_IN_SECONDS = 3600;
-const TOKEN_EXPIRY_BUFFER_MS = 60_000;
 
 interface SapAiCoreServiceKey {
   clientid: string;
@@ -17,17 +16,7 @@ interface SapAiCoreServiceKey {
   apiurl: string;
 }
 
-interface SapAiCoreTokenResponse {
-  access_token?: string;
-  expires_in?: number;
-}
-
-interface CachedToken {
-  token: string;
-  expiresAt: number;
-}
-
-const tokenCache = new Map<string, CachedToken>();
+const accessToken = createAccessTokenCache();
 
 export class SapAiCoreProvider extends BaseProvider {
   name = "sap-ai-core";
@@ -114,52 +103,20 @@ export class SapAiCoreProvider extends BaseProvider {
   }
 
   private async getAccessToken(serviceKey: SapAiCoreServiceKey): Promise<string> {
-    const cacheKey = `${serviceKey.url}:${serviceKey.clientid}`;
-    const now = Date.now();
-    const cached = tokenCache.get(cacheKey);
+    const { url, clientid, clientsecret } = serviceKey;
+    const { token } = await accessToken(JSON.stringify([url, clientid, clientsecret]), () =>
+      requestOAuthToken(
+        `${url}/oauth/token`,
+        {
+          grant_type: "client_credentials",
+          client_id: clientid,
+          client_secret: clientsecret,
+        },
+        this.name,
+      ),
+    );
 
-    if (cached && cached.expiresAt - TOKEN_EXPIRY_BUFFER_MS > now) {
-      return cached.token;
-    }
-
-    const response = await fetch(`${serviceKey.url}/oauth/token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "client_credentials",
-        client_id: serviceKey.clientid,
-        client_secret: serviceKey.clientsecret,
-      }).toString(),
-    });
-
-    if (!response.ok) {
-      throw new AssistantError(
-        `Failed to fetch SAP AI Core access token: ${response.statusText}`,
-        ErrorType.PROVIDER_ERROR,
-        response.status,
-      );
-    }
-
-    const data = (await response.json()) as SapAiCoreTokenResponse;
-
-    if (!data.access_token) {
-      throw new AssistantError(
-        "SAP AI Core token response did not include an access token",
-        ErrorType.PROVIDER_ERROR,
-      );
-    }
-
-    const expiresIn =
-      typeof data.expires_in === "number" && data.expires_in > 0
-        ? data.expires_in
-        : DEFAULT_TOKEN_EXPIRES_IN_SECONDS;
-
-    tokenCache.set(cacheKey, {
-      token: data.access_token,
-      expiresAt: now + expiresIn * 1000,
-    });
-
-    return data.access_token;
+    return token;
   }
 
   protected async getEndpoint(params: ChatCompletionParameters): Promise<string> {
@@ -173,12 +130,10 @@ export class SapAiCoreProvider extends BaseProvider {
   protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
     const { configuration } = await this.resolveStoredCredential(params);
     const serviceKey = await this.resolveServiceKey(params);
-    const accessToken = await this.getAccessToken(serviceKey);
 
     return {
-      Authorization: `Bearer ${accessToken}`,
+      ...this.buildHeaders(params, await this.getAccessToken(serviceKey)),
       "AI-Resource-Group": this.resolveResourceGroup(params, configuration),
-      "Content-Type": "application/json",
     };
   }
 }

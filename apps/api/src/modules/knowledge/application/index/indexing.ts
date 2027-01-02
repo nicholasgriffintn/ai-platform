@@ -6,14 +6,15 @@ import { chunkKnowledgeText } from "@ngriffin_uk/polychat-utility-server/embeddi
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
 import { z } from "zod/v4";
 
-import { EMBEDDING_VECTOR_SPACE_VERSION, WORKERS_EMBEDDING_MODEL } from "~/config/storage";
 import { createServiceContext, type ServiceContext } from "~/infrastructure/context/serviceContext";
 import { createRepositories } from "~/infrastructure/database/repositories";
-import { resolveEmbeddingRuntimeTarget } from "~/infrastructure/providers/capabilities/embedding/helpers";
+import { canEmbedTexts } from "~/infrastructure/providers/capabilities/embedding";
+import { resolveEmbeddingRuntimeTarget } from "~/infrastructure/providers/capabilities/vector-store/runtime";
 import {
   decodeEmbeddingRuntimeTarget,
   toEmbeddingRuntimeTarget,
-} from "~/infrastructure/providers/capabilities/embedding/target";
+  VECTORIZE_TARGET,
+} from "~/infrastructure/providers/capabilities/vector-store/target";
 import { runCommitEnrichers } from "~/modules/knowledge/application/enrichment/run";
 import type { PendingEmbeddingDocument } from "~/modules/knowledge/application/index/chunks";
 import {
@@ -42,13 +43,7 @@ import type { EmbeddingRuntimeTarget, IEnv } from "~/types";
 
 const CHUNK_CHARACTERS = 2048;
 
-const PLATFORM_EMBEDDING_TARGET = toEmbeddingRuntimeTarget({
-  provider: "vectorize",
-  target: "vectorize-binding",
-  model: WORKERS_EMBEDDING_MODEL,
-  vectorSpace: "default",
-  vectorSpaceVersion: EMBEDDING_VECTOR_SPACE_VERSION,
-});
+const PLATFORM_EMBEDDING_TARGET = toEmbeddingRuntimeTarget(VECTORIZE_TARGET);
 
 async function chooseEmbeddingTarget(
   context: ServiceContext,
@@ -186,7 +181,13 @@ async function embedKnowledgeResource(
 
   await index.prepare(current, document, target, context.requireUser().id);
 
-  if (!context.env.AI || !context.env.VECTOR_DB || !hasProEntitlement(context.requireUser())) {
+  const user = context.requireUser();
+
+  if (
+    !context.env.VECTOR_DB ||
+    !hasProEntitlement(user) ||
+    !(await canEmbedTexts(context.env, user))
+  ) {
     return;
   }
 
@@ -268,11 +269,11 @@ export async function enqueueKnowledgeReprocessing(
 }
 
 export async function scheduleKnowledgeIndexes(env: IEnv): Promise<number> {
-  const candidates = await new KnowledgeIndexRepository(env).maintenance(
-    Boolean(env.AI && env.VECTOR_DB),
-    true,
-    PLAN_IDS.filter((plan_id) => hasProEntitlement({ plan_id })),
-  );
+  const candidates = await new KnowledgeIndexRepository(env).maintenance({
+    semantic: Boolean(env.VECTOR_DB),
+    platformEmbeddings: await canEmbedTexts(env),
+    semanticPlanIds: PLAN_IDS.filter((plan_id) => hasProEntitlement({ plan_id })),
+  });
   const tasks = new TaskService(env, new TaskRepository(env));
 
   for (const candidate of candidates) {

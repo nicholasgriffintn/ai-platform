@@ -1,7 +1,6 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
-import { formatProviderError } from "../../../utils/errors.js";
 import { greenPtRequest, resolveGreenPtApiKey } from "../../../utils/greenpt.js";
 import { requireRequestModel } from "../../../utils/required-model.js";
 import { BaseTranscriptionProvider } from "../base.js";
@@ -61,11 +60,10 @@ export function extractGreenPtTranscript(response: GreenPtTranscriptionResponse)
 }
 
 export class GreenPtTranscriptionProvider extends BaseTranscriptionProvider {
-  name = "greenpt";
+  readonly name = "greenpt";
+  protected readonly label = "GreenPT";
 
-  async transcribe(request: TranscriptionRequest): Promise<TranscriptionResult> {
-    this.validateRequest(request);
-
+  protected async transcribeAudio(request: TranscriptionRequest): Promise<TranscriptionResult> {
     const { audio, env, language, timestamps = false, user } = request;
     const model = requireRequestModel(request.model, "transcription");
 
@@ -76,67 +74,56 @@ export class GreenPtTranscriptionProvider extends BaseTranscriptionProvider {
       );
     }
 
-    try {
-      const apiKey = await resolveGreenPtApiKey(this.runtime.host, { env, userId: user?.id });
-      const params = new URLSearchParams({
-        model,
-        language: language ?? DEFAULT_LANGUAGE,
-        punctuate: "true",
-      });
+    const apiKey = await resolveGreenPtApiKey(this.runtime.host, { env, userId: user?.id });
+    const params = new URLSearchParams({
+      model,
+      language: language ?? DEFAULT_LANGUAGE,
+      punctuate: "true",
+    });
 
-      if (timestamps) {
-        params.set("diarize_model", "latest");
-      }
+    if (timestamps) {
+      params.set("diarize_model", "latest");
+    }
 
-      const response = await greenPtRequest({
-        apiKey,
-        authScheme: "Token",
-        path: `/listen?${params.toString()}`,
-        body: audio.file,
-        contentType: audio.file.type || "application/octet-stream",
-        label: "GreenPT transcription",
-      });
-      const parsed = greenPtTranscriptionResponseSchema.safeParse(response);
+    const response = await greenPtRequest({
+      apiKey,
+      authScheme: "Token",
+      path: `/listen?${params.toString()}`,
+      body: audio.file,
+      contentType: audio.file.type || "application/octet-stream",
+      label: "GreenPT transcription",
+    });
+    const parsed = greenPtTranscriptionResponseSchema.safeParse(response);
 
-      if (!parsed.success) {
-        throw new AssistantError(
-          "GreenPT returned an unexpected transcription payload",
-          ErrorType.PROVIDER_ERROR,
-          502,
-        );
-      }
-
-      const result = parsed.data;
-      const text = extractGreenPtTranscript(result);
-
-      if (!text) {
-        throw new AssistantError(
-          "No transcription text returned from GreenPT",
-          ErrorType.EXTERNAL_API_ERROR,
-        );
-      }
-
-      const { words } = readTranscriptionTimings(result);
-
-      return {
-        text,
-        words,
-        data: result,
-        metadata: {
-          model,
-          requestId: result.metadata?.request_id,
-          duration: result.metadata?.duration,
-        },
-      };
-    } catch (error) {
-      if (error instanceof AssistantError) {
-        throw error;
-      }
-
+    if (!parsed.success) {
       throw new AssistantError(
-        await formatProviderError(error, "GreenPT transcription error"),
+        "GreenPT returned an unexpected transcription payload",
+        ErrorType.PROVIDER_ERROR,
+        502,
+      );
+    }
+
+    const result = parsed.data;
+    const text = extractGreenPtTranscript(result);
+
+    if (!text) {
+      throw new AssistantError(
+        "No transcription text returned from GreenPT",
         ErrorType.EXTERNAL_API_ERROR,
       );
     }
+
+    const { words } = readTranscriptionTimings(result);
+
+    return {
+      text,
+      words,
+      data: result,
+      metadata: {
+        model,
+        requestId: result.metadata?.request_id,
+        duration: result.metadata?.duration,
+      },
+    };
   }
 }

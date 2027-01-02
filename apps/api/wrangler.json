@@ -83,6 +83,10 @@
         "AI_OBSERVABILITY_ENABLED": "true",
         "DESKTOP_RELEASES_REPOSITORY": "nicholasgriffintn/ai-platform"
       },
+      "ai": {
+        "binding": "AI",
+        "remote": true
+      },
       "vectorize": [
         {
           "binding": "VECTOR_DB",
@@ -293,6 +297,10 @@
         "COMPOSIO_USER_NAMESPACE": "production",
         "AI_OBSERVABILITY_ENABLED": "true",
         "DESKTOP_RELEASES_REPOSITORY": "nicholasgriffintn/ai-platform"
+      },
+      "ai": {
+        "binding": "AI",
+        "remote": true
       },
       "vectorize": [
         {

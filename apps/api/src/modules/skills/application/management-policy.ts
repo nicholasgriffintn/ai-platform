@@ -6,10 +6,9 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import type { AuthoredSkillScope } from "~/modules/skills/infrastructure/AuthoredSkillRepository";
-import { requireProjectAccess } from "~/modules/workspaces/application/access";
 import { WorkspaceRepository } from "~/modules/workspaces/infrastructure/WorkspaceRepository";
 
-import { SKILL_CAPABILITY_KIND } from "./scope";
+import { resolveProjectSkillGrants } from "./scope";
 
 export const personalSkillScope = (userId: number): AuthoredSkillScope => ({
   type: "personal",
@@ -33,40 +32,13 @@ export function parseAuthoredSkillDocument(content: string) {
   }
 }
 
-export async function getPublishedSkillCapability(
+export async function listPublishedSkillNames(
   context: ServiceContext,
   projectId: string,
-  name: string,
-) {
-  return (
-    await context.repositories.get(WorkspaceRepository).listProjectCapabilities(projectId)
-  ).find(
-    (capability) => capability.kind === SKILL_CAPABILITY_KIND && capability.capability_id === name,
-  );
-}
+): Promise<Set<string>> {
+  const capabilities = await context.repositories
+    .get(WorkspaceRepository)
+    .listProjectCapabilities(projectId);
 
-export async function requirePublishedProjectSkill(
-  context: ServiceContext,
-  projectId: string,
-  skillId: string,
-) {
-  const capability = await getPublishedSkillCapability(context, projectId, skillId);
-
-  if (!capability) {
-    throw new AssistantError("Skill not found", ErrorType.NOT_FOUND, 404);
-  }
-
-  return capability;
-}
-
-export async function requireProjectSkillAdministration(
-  context: ServiceContext,
-  projectId: string,
-  skillId: string,
-): ReturnType<typeof requireProjectAccess> {
-  const access = await requireProjectAccess(context, projectId, ["owner", "admin"]);
-
-  await requirePublishedProjectSkill(context, projectId, skillId);
-
-  return access;
+  return new Set(resolveProjectSkillGrants(capabilities));
 }

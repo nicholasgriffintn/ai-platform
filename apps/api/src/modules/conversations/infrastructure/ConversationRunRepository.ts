@@ -638,7 +638,7 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
       expectedAttempt: 1,
     };
 
-    try {
+    return this.acceptOnce(params, now, async () => {
       const [[row]] = await this.database.batch([
         runStatement,
         commandStatement,
@@ -650,12 +650,22 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
         throw new AssistantError("Failed to accept the run", ErrorType.DATABASE_ERROR);
       }
 
+      return row;
+    });
+  }
+
+  private async acceptOnce(
+    params: AcceptRunCommandParams,
+    acceptedAt: string,
+    accept: () => Promise<Parameters<typeof formatRun>[0]>,
+  ): Promise<ChatRunCommandReceipt> {
+    try {
       return {
         protocolVersion: CHAT_RUN_PROTOCOL_VERSION,
         commandId: params.commandId,
-        run: formatRun(row),
+        run: formatRun(await accept()),
         kind: params.kind,
-        acceptedAt: now,
+        acceptedAt,
         duplicate: false,
       };
     } catch (error) {
@@ -674,6 +684,7 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
   private async acceptResume(
     params: AcceptRunCommandParams & { runId: string },
   ): Promise<ChatRunCommandReceipt> {
+    const { interactionId } = params;
     const current = await this.getById(params.runId);
 
     if (
@@ -682,7 +693,7 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
       current.projectId !== (params.projectId ?? null) ||
       current.projectTaskId !== (params.projectTaskId ?? null) ||
       !ownsResource(params.userId, current.initiatorUserId) ||
-      !params.interactionId ||
+      !interactionId ||
       (current.status !== "awaiting_input" &&
         current.status !== "awaiting_approval" &&
         current.status !== "awaiting_takeover")
@@ -707,7 +718,7 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
             and(
               eq(message.run_id, conversationRun.id),
               eq(message.id, conversationRun.last_message_id),
-              eq(message.tool_call_id, params.interactionId),
+              eq(message.tool_call_id, interactionId),
               eq(message.role, "tool"),
               inArray(message.status, ["pending", "answered"]),
             ),
@@ -747,7 +758,7 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
       .where(canResume)
       .returning();
 
-    try {
+    return this.acceptOnce(params, now, async () => {
       const event = {
         id: `event_${generateId()}`,
         runId: params.runId,
@@ -762,7 +773,7 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
         .where(
           and(
             eq(message.run_id, params.runId),
-            eq(message.tool_call_id, params.interactionId),
+            eq(message.tool_call_id, interactionId),
             eq(message.role, "tool"),
             eq(message.status, "answered"),
             exists(
@@ -795,25 +806,8 @@ export class ConversationRunRepository extends BaseRepository<Pick<IEnv, "DB">> 
         );
       }
 
-      return {
-        protocolVersion: CHAT_RUN_PROTOCOL_VERSION,
-        commandId: params.commandId,
-        run: formatRun(row),
-        kind: params.kind,
-        acceptedAt: now,
-        duplicate: false,
-      };
-    } catch (error) {
-      const raced = await this.getCommand(params.userId, params.commandId);
-
-      if (!raced) {
-        throw error;
-      }
-
-      assertCompatibleCommand(raced, params);
-
-      return formatReceipt(raced, true);
-    }
+      return row;
+    });
   }
 
   async acceptCommand(params: AcceptRunCommandParams): Promise<ChatRunCommandReceipt> {

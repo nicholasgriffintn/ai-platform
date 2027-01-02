@@ -1,5 +1,5 @@
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import { getGitHubAppInstallationToken } from "~/infrastructure/github";
+import { getGitHubAppInstallationToken } from "~/infrastructure/github/installation-token";
 import {
   getGitHubAppConnectionForUserInstallation,
   getGitHubAppConnectionForUserRepo,

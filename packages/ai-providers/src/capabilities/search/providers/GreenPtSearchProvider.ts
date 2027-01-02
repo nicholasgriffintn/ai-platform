@@ -1,16 +1,9 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
-import type { ProviderEnv, ProviderUser } from "../../../env.js";
-import type { ProviderRuntime } from "../../../runtime.js";
-import type {
-  GreenPtSearchResult,
-  SearchOptions,
-  SearchProvider,
-  SearchResult,
-} from "../../../types/index.js";
-import { formatProviderError } from "../../../utils/errors.js";
+import type { GreenPtSearchResult, SearchOptions, SearchResult } from "../../../types/index.js";
 import { greenPtJsonRequest, resolveGreenPtApiKey } from "../../../utils/greenpt.js";
+import { BaseSearchProvider } from "../base.js";
 
 const MAX_QUERY_LENGTH = 500;
 const DEFAULT_RESULT_COUNT = 10;
@@ -99,61 +92,48 @@ export function mapGreenPtEnrichedResults(
   };
 }
 
-export class GreenPtSearchProvider implements SearchProvider {
-  constructor(
-    private readonly env: ProviderEnv,
-    private readonly user: ProviderUser | undefined,
-    private readonly runtime: ProviderRuntime,
-  ) {}
+export class GreenPtSearchProvider extends BaseSearchProvider {
+  protected async search(query: string, options: SearchOptions): Promise<SearchResult> {
+    const apiKey = await resolveGreenPtApiKey(this.runtime.host, {
+      env: this.env,
+      userId: this.user?.id,
+    });
+    const trimmedQuery = query.slice(0, MAX_QUERY_LENGTH);
+    const language = options.language ?? options.country;
+    const wantsEnrichment = options.include_raw_content || options.search_depth === "advanced";
 
-  async performWebSearch(query: string, options?: SearchOptions): Promise<SearchResult> {
-    try {
-      const apiKey = await resolveGreenPtApiKey(this.runtime.host, {
-        env: this.env,
-        userId: this.user?.id,
-      });
-      const trimmedQuery = query.slice(0, MAX_QUERY_LENGTH);
-      const language = options?.language ?? options?.country;
-      const wantsEnrichment = options?.include_raw_content || options?.search_depth === "advanced";
-
-      if (wantsEnrichment) {
-        const response = await greenPtJsonRequest({
-          apiKey,
-          path: "/tools/websearch",
-          label: "GreenPT web search",
-          payload: {
-            query: trimmedQuery,
-            count: clampCount(options?.max_results ?? options?.num, MAX_ENRICHED_RESULTS),
-            force_fetch: options?.include_raw_content ?? false,
-            ...(language ? { language } : {}),
-          },
-        });
-        const data = parseGreenPtSearchResponse(
-          greenPtEnrichedSearchResponseSchema.safeParse(response),
-        );
-
-        return mapGreenPtEnrichedResults(data);
-      }
-
+    if (wantsEnrichment) {
       const response = await greenPtJsonRequest({
         apiKey,
-        path: "/tools/search/web",
-        label: "GreenPT search",
+        path: "/tools/websearch",
+        label: "GreenPT web search",
         payload: {
           query: trimmedQuery,
-          maxResults: clampCount(options?.max_results ?? options?.num, MAX_INDEX_RESULTS),
-          ...(options?.page ? { page: Math.max(1, Math.trunc(options.page)) } : {}),
-          ...(language ? { country: language } : {}),
+          count: clampCount(options.max_results ?? options.num, MAX_ENRICHED_RESULTS),
+          force_fetch: options.include_raw_content ?? false,
+          ...(language ? { language } : {}),
         },
       });
-      const data = parseGreenPtSearchResponse(greenPtWebIndexResponseSchema.safeParse(response));
+      const data = parseGreenPtSearchResponse(
+        greenPtEnrichedSearchResponseSchema.safeParse(response),
+      );
 
-      return mapGreenPtIndexResults(data);
-    } catch (error) {
-      return {
-        status: "error",
-        error: await formatProviderError(error, "Error performing web search"),
-      };
+      return mapGreenPtEnrichedResults(data);
     }
+
+    const response = await greenPtJsonRequest({
+      apiKey,
+      path: "/tools/search/web",
+      label: "GreenPT search",
+      payload: {
+        query: trimmedQuery,
+        maxResults: clampCount(options.max_results ?? options.num, MAX_INDEX_RESULTS),
+        ...(options.page ? { page: Math.max(1, Math.trunc(options.page)) } : {}),
+        ...(language ? { country: language } : {}),
+      },
+    });
+    const data = parseGreenPtSearchResponse(greenPtWebIndexResponseSchema.safeParse(response));
+
+    return mapGreenPtIndexResults(data);
   }
 }

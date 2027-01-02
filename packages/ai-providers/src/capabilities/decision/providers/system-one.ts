@@ -12,7 +12,7 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 import { resolveHostProviderApiKey } from "../../../credentials.js";
 import type { ProviderEnv, ProviderUser } from "../../../env.js";
 import { fetchProviderJson } from "../../../fetch.js";
-import { trackProviderMetrics } from "../../../metrics.js";
+import { trackCapabilityRequest } from "../../../metrics.js";
 import type { ProviderRuntime } from "../../../runtime.js";
 import type { DecisionProvider, DecisionRequest } from "../../../types/decision.js";
 import {
@@ -187,12 +187,12 @@ export class SystemOneDecisionProvider implements DecisionProvider {
     });
     const baseUrl = resolveBaseUrl(this.env, this.vendor);
 
-    return trackProviderMetrics(this.runtime.host, {
+    return trackCapabilityRequest(this.runtime.host, {
       provider: this.name,
       model,
       env: this.env,
-      userId: this.user?.id,
-      completion_id: request.completion_id,
+      user: this.user,
+      request,
       settings: { questionCount: Object.keys(request.questions).length },
       operation: async () => {
         const translated = capabilities.images

@@ -218,6 +218,22 @@ describe("SapAiCoreProvider", () => {
     expect(callsTo("/chat/completions")).toHaveLength(2);
   });
 
+  it("does not reuse a cached token for a service key with a different secret", async () => {
+    mockTokenAndChat();
+    const provider = new SapAiCoreProvider(runtime);
+
+    for (const clientsecret of ["owner-secret", "guessed-secret"]) {
+      await provider.getResponse(
+        createParams({
+          AICORE_SERVICE_KEY: createServiceKey("sb-shared-client", { clientsecret }),
+          AICORE_DEPLOYMENT_ID: "deployment-123",
+        }),
+      );
+    }
+
+    expect(callsTo("/oauth/token")).toHaveLength(2);
+  });
+
   it("surfaces token endpoint failures as provider errors", async () => {
     fetchMock.mockImplementation(async () => new Response("Unauthorized", { status: 401 }));
     const provider = new SapAiCoreProvider(runtime);

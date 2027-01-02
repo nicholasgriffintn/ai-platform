@@ -9,9 +9,9 @@ import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { proposeCorrection } from "~/modules/corrections/application/propose";
 import { store_memory } from "~/modules/memory/application/tools/memory";
 import {
-  getPersonalSkill,
-  getPersonalSkillState,
-  savePersonalSkillDraft,
+  getAuthoredSkill,
+  getAuthoredSkillState,
+  saveAuthoredSkillDraft,
 } from "~/modules/skills/application";
 import type { IFunctionResponse } from "~/types";
 import type { ApiToolDefinition, ApiToolExecutionContext } from "~/types/functions";
@@ -24,9 +24,10 @@ async function placeInSkill(
   pattern: string,
   placement: Extract<ProposeCorrectionInput["placement"], { type: "skill" }>,
 ) {
-  const existing = await getPersonalSkill(context, userId, placement.name);
-  const state = await getPersonalSkillState(context, userId, placement.name);
-  const saved = await savePersonalSkillDraft(context, userId, placement.name, {
+  const library = { context, userId };
+  const existing = await getAuthoredSkill(library, placement.name);
+  const state = await getAuthoredSkillState(library, placement.name);
+  const saved = await saveAuthoredSkillDraft(library, placement.name, {
     content: buildSkillDocument({
       name: placement.name,
       description: existing.description,

@@ -416,6 +416,26 @@ export class ConversationManager {
     return conversation;
   }
 
+  private async requireConversation(conversation_id: string, action: string) {
+    if (!this.user?.id) {
+      throw new AssistantError(`User ID is required to ${action}`, ErrorType.AUTHENTICATION_ERROR);
+    }
+
+    const conversation = await this.repositories
+      .get(ConversationRepository)
+      .getConversation(conversation_id);
+
+    if (!conversation) {
+      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
+    }
+
+    if (!(await this.canAccessConversation(conversation))) {
+      throw new AssistantError(`You don't have permission to ${action}`, ErrorType.FORBIDDEN);
+    }
+
+    return conversation;
+  }
+
   private async canAccessConversation(conversation: Record<string, unknown>): Promise<boolean> {
     if (!this.user?.id) {
       return false;
@@ -675,27 +695,7 @@ export class ConversationManager {
       return;
     }
 
-    if (!this.user?.id) {
-      throw new AssistantError(
-        "User ID is required to update messages",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    const conversation = await this.repositories
-      .get(ConversationRepository)
-      .getConversation(conversation_id);
-
-    if (!conversation) {
-      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
-    }
-
-    if (!(await this.canAccessConversation(conversation))) {
-      throw new AssistantError(
-        "You don't have permission to update this conversation",
-        ErrorType.FORBIDDEN,
-      );
-    }
+    await this.requireConversation(conversation_id, "update this conversation");
 
     for (const message of messages) {
       if (!message.id) {
@@ -744,27 +744,7 @@ export class ConversationManager {
       return message ? [message] : [];
     }
 
-    if (!this.user?.id) {
-      throw new AssistantError(
-        "User ID is required to retrieve messages",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    const conversation = await this.repositories
-      .get(ConversationRepository)
-      .getConversation(conversation_id);
-
-    if (!conversation) {
-      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
-    }
-
-    if (!(await this.canAccessConversation(conversation))) {
-      throw new AssistantError(
-        "You don't have permission to access this conversation",
-        ErrorType.FORBIDDEN,
-      );
-    }
+    await this.requireConversation(conversation_id, "access this conversation");
 
     const messages = await this.repositories
       .get(MessageRepository)
@@ -785,27 +765,7 @@ export class ConversationManager {
       return [];
     }
 
-    if (!this.user?.id) {
-      throw new AssistantError(
-        "User ID is required to retrieve messages",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    const conversation = await this.repositories
-      .get(ConversationRepository)
-      .getConversation(conversation_id);
-
-    if (!conversation) {
-      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
-    }
-
-    if (!(await this.canAccessConversation(conversation))) {
-      throw new AssistantError(
-        "You don't have permission to access this conversation",
-        ErrorType.FORBIDDEN,
-      );
-    }
+    await this.requireConversation(conversation_id, "access this conversation");
 
     return loadVisibleConversationMessagePage({
       conversationId: conversation_id,
@@ -831,27 +791,7 @@ export class ConversationManager {
       return [];
     }
 
-    if (!this.user?.id) {
-      throw new AssistantError(
-        "User ID is required to retrieve messages",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    const conversation = await this.repositories
-      .get(ConversationRepository)
-      .getConversation(conversation_id);
-
-    if (!conversation) {
-      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
-    }
-
-    if (!(await this.canAccessConversation(conversation))) {
-      throw new AssistantError(
-        "You don't have permission to access this conversation",
-        ErrorType.FORBIDDEN,
-      );
-    }
+    await this.requireConversation(conversation_id, "access this conversation");
 
     return this.loadVisibleMessagesBefore(conversation_id, limit, before, options);
   }
@@ -891,27 +831,7 @@ export class ConversationManager {
       return;
     }
 
-    if (!this.user?.id) {
-      throw new AssistantError(
-        "User ID is required to archive messages",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    const conversation = await this.repositories
-      .get(ConversationRepository)
-      .getConversation(conversation_id);
-
-    if (!conversation) {
-      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
-    }
-
-    if (!(await this.canAccessConversation(conversation))) {
-      throw new AssistantError(
-        "You don't have permission to archive messages in this conversation",
-        ErrorType.FORBIDDEN,
-      );
-    }
+    await this.requireConversation(conversation_id, "archive messages in this conversation");
 
     await this.assertWriteOwnership();
     await this.repositories.get(MessageRepository).archiveMessages(conversation_id, messageIds);
@@ -923,27 +843,7 @@ export class ConversationManager {
       return;
     }
 
-    if (!this.user?.id) {
-      throw new AssistantError(
-        "User ID is required to delete messages",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    const conversation = await this.repositories
-      .get(ConversationRepository)
-      .getConversation(conversation_id);
-
-    if (!conversation) {
-      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
-    }
-
-    if (!(await this.canAccessConversation(conversation))) {
-      throw new AssistantError(
-        "You don't have permission to delete messages in this conversation",
-        ErrorType.FORBIDDEN,
-      );
-    }
+    await this.requireConversation(conversation_id, "delete messages in this conversation");
 
     await this.assertWriteOwnership();
     await this.repositories.get(MessageRepository).deleteMessages(conversation_id, messageIds);
@@ -1010,27 +910,10 @@ export class ConversationManager {
   }
 
   async getConversationMetadata(conversation_id: string): Promise<Record<string, unknown>> {
-    if (!this.user?.id) {
-      throw new AssistantError(
-        "User ID is required to get conversation details",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    const conversation = await this.repositories
-      .get(ConversationRepository)
-      .getConversation(conversation_id);
-
-    if (!conversation) {
-      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
-    }
-
-    if (!(await this.canAccessConversation(conversation))) {
-      throw new AssistantError(
-        "You don't have permission to access this conversation",
-        ErrorType.FORBIDDEN,
-      );
-    }
+    const conversation = await this.requireConversation(
+      conversation_id,
+      "access this conversation",
+    );
 
     return {
       ...conversation,
@@ -1108,27 +991,7 @@ export class ConversationManager {
       return {};
     }
 
-    if (!this.user?.id) {
-      throw new AssistantError(
-        "User ID is required to update a conversation",
-        ErrorType.AUTHENTICATION_ERROR,
-      );
-    }
-
-    const conversation = await this.repositories
-      .get(ConversationRepository)
-      .getConversation(conversation_id);
-
-    if (!conversation) {
-      throw new AssistantError("Conversation not found", ErrorType.NOT_FOUND);
-    }
-
-    if (!(await this.canAccessConversation(conversation))) {
-      throw new AssistantError(
-        "You don't have permission to update this conversation",
-        ErrorType.FORBIDDEN,
-      );
-    }
+    await this.requireConversation(conversation_id, "update this conversation");
 
     const updateObj: ConversationChanges = {};
 

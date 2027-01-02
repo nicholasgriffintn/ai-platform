@@ -69,25 +69,9 @@ export interface EmbeddingQueryOptions extends EmbeddingScopeOptions {
   returnMetadata?: "none" | "indexed" | "all";
 }
 
-export interface ManagedKnowledgeBaseQueryOptions extends EmbeddingScopeOptions {
-  topK?: number;
-  searchType?: string;
-}
-
-export interface EmbeddingQueryVectorResult {
-  data: NumericEmbeddingVector[];
-  status: { success: boolean };
-}
-
 export interface Embedder {
-  generate(
-    type: string,
-    content: string,
-    id: string,
-    metadata: EmbeddingMetadata,
-  ): Promise<EmbeddingVector[]>;
-
-  getQuery(query: string): Promise<EmbeddingQueryVectorResult>;
+  embedDocument(content: string): Promise<number[]>;
+  embedQuery(content: string): Promise<number[]>;
 }
 
 export interface VectorStore {
@@ -104,38 +88,7 @@ export interface VectorStore {
   ): Promise<EmbeddingQueryResult>;
 }
 
-export interface VectorEmbeddingRuntime extends Embedder, VectorStore {
-  kind: "vector";
+export interface EmbeddingRuntime {
   embedder: Embedder;
   vectorStore: VectorStore;
 }
-
-export interface EmbeddingProvider<
-  TQuery = NumericEmbeddingQuery,
-  TQueryOptions extends EmbeddingScopeOptions = EmbeddingQueryOptions,
-  TQueryData = NumericEmbeddingVector[],
-> {
-  generate(
-    type: string,
-    content: string,
-    id: string,
-    metadata: EmbeddingMetadata,
-  ): Promise<EmbeddingVector[]>;
-
-  insert(
-    embeddings: EmbeddingVector[],
-    options?: EmbeddingWriteOptions,
-  ): Promise<EmbeddingMutationResult>;
-
-  delete(ids: string[]): Promise<EmbeddingMutationResult>;
-
-  getQuery(query: string): Promise<{ data: TQueryData; status: { success: boolean } }>;
-
-  getMatches(query: TQuery, options?: TQueryOptions): Promise<EmbeddingQueryResult>;
-}
-
-export type KnowledgeBaseProvider = EmbeddingProvider<
-  string,
-  ManagedKnowledgeBaseQueryOptions,
-  string
->;

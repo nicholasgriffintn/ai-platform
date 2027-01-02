@@ -7,6 +7,7 @@ import {
 
 import { resolveServiceContext } from "~/infrastructure/context/serviceContext";
 import { StorageService } from "~/infrastructure/storage";
+import { renderPageScreenshot } from "~/modules/tools/infrastructure/browser-rendering";
 import type { IRequest } from "~/types";
 
 export interface CaptureScreenshotParams {
@@ -49,16 +50,12 @@ export const captureScreenshot = async (
   req: IRequest,
 ): Promise<CaptureScreenshotResult> => {
   try {
-    if (!req.env.ACCOUNT_ID) {
-      throw new AssistantError("Cloudflare Account ID not configured", ErrorType.PARAMS_ERROR);
-    }
-
-    if (!req.env.BROWSER_RENDERING_API_KEY) {
-      throw new AssistantError("Browser Rendering API Key not configured", ErrorType.PARAMS_ERROR);
-    }
-
     if (!params.url && !params.html) {
       throw new AssistantError("Either URL or HTML must be provided", ErrorType.PARAMS_ERROR);
+    }
+
+    if (!req.user?.id) {
+      throw new AssistantError("User data required", ErrorType.AUTHENTICATION_ERROR);
     }
 
     const screenshotId = generateId();
@@ -66,61 +63,15 @@ export const captureScreenshot = async (
     const dateAsKey = new Date().toISOString().replace(/[-:Z]/g, "");
     const imageKey = `screenshots/${urlAsKey}/${dateAsKey}/${screenshotId}.png`;
 
-    const apiUrl = `https://api.cloudflare.com/client/v4/accounts/${req.env.ACCOUNT_ID}/browser-rendering/screenshot`;
-
-    const requestBody: Record<string, any> = {};
-
-    if (params.url) {
-      requestBody.url = params.url;
-    }
-
-    if (params.html) {
-      requestBody.html = params.html;
-    }
-
-    if (params.screenshotOptions) {
-      requestBody.screenshotOptions = params.screenshotOptions;
-    }
-
-    if (params.viewport) {
-      requestBody.viewport = params.viewport;
-    }
-
-    if (params.gotoOptions) {
-      requestBody.gotoOptions = params.gotoOptions;
-    }
-
-    if (params.addScriptTag && params.addScriptTag.length > 0) {
-      requestBody.addScriptTag = params.addScriptTag;
-    }
-
-    if (params.addStyleTag && params.addStyleTag.length > 0) {
-      requestBody.addStyleTag = params.addStyleTag;
-    }
-
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${req.env.BROWSER_RENDERING_API_KEY}`,
-      },
-      body: JSON.stringify(requestBody),
+    const imageBuffer = await renderPageScreenshot(req.env, {
+      url: params.url || undefined,
+      html: params.html || undefined,
+      screenshotOptions: params.screenshotOptions,
+      viewport: params.viewport,
+      gotoOptions: params.gotoOptions,
+      addScriptTag: params.addScriptTag?.length ? params.addScriptTag : undefined,
+      addStyleTag: params.addStyleTag?.length ? params.addStyleTag : undefined,
     });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-
-      throw new AssistantError(
-        `Error capturing screenshot: ${errorText}`,
-        ErrorType.PROVIDER_ERROR,
-      );
-    }
-
-    const imageBuffer = await response.arrayBuffer();
-
-    if (!req.user?.id) {
-      throw new AssistantError("User data required", ErrorType.AUTHENTICATION_ERROR);
-    }
 
     const serviceContext = resolveServiceContext({
       context: req.context,
@@ -150,13 +101,6 @@ export const captureScreenshot = async (
       },
     };
   } catch (error) {
-    if (error instanceof AssistantError) {
-      return {
-        status: "error",
-        error: error.message,
-      };
-    }
-
     return {
       status: "error",
       error: `Error capturing screenshot: ${getErrorMessage(error)}`,

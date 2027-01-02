@@ -121,7 +121,9 @@ export async function backfillStoryPage(env: IEnv, after?: string): Promise<numb
 }
 
 export async function startStoryBackfillWhenEmpty(env: IEnv): Promise<void> {
-  if (!StoryVectorIndex.from(env) || (await new ArticleFactRepository(env).hasAny())) {
+  const index = StoryVectorIndex.from(env);
+
+  if (!index || !(await index.canEmbed()) || (await new ArticleFactRepository(env).hasAny())) {
     return;
   }
 

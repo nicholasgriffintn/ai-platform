@@ -1,4 +1,3 @@
-import type { Ai } from "@cloudflare/workers-types";
 import { getPromptText } from "@ngriffin_uk/polychat-ai-prompts";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
@@ -34,7 +33,6 @@ function readViolatedCodes(verdict: string): string[] {
 }
 
 export interface LlamaGuardConfig {
-  ai: Ai;
   env: ProviderEnv;
   user?: ProviderUser;
 }

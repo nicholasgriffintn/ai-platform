@@ -1,5 +1,4 @@
 import { shouldEnableProviderThinking } from "@ngriffin_uk/polychat-ai-models";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import { omitUndefinedValues } from "@ngriffin_uk/polychat-utility-server/objects";
 
 import type { ProviderStorage } from "../../../host.js";
@@ -26,14 +25,8 @@ export abstract class AnthropicCompatibleProvider extends BaseProvider {
     return `${this.baseUrl}/messages`;
   }
 
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return {
-      Authorization: `Bearer ${apiKey}`,
-      "anthropic-version": "2023-06-01",
-      "Content-Type": "application/json",
-    };
+  protected getAuthHeaders(apiKey: string): Record<string, string> {
+    return { Authorization: `Bearer ${apiKey}`, "anthropic-version": "2023-06-01" };
   }
 
   async mapParameters(
@@ -44,18 +37,7 @@ export abstract class AnthropicCompatibleProvider extends BaseProvider {
     const providerParams = storageService
       ? await resolvePrivateAssetUrls({ params, storageService, assetsUrl })
       : params;
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      providerParams.model || "",
-      providerParams.env,
-      providerParams.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${providerParams.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(providerParams);
 
     const commonParams = createCommonParameters(providerParams, modelConfig, "anthropic");
     const streamingParams = shouldEnableStreaming(

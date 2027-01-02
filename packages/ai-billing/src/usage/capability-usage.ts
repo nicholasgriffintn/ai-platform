@@ -87,7 +87,14 @@ export const DEFAULT_CAPABILITY_METERS: CapabilityMeterTable = {
       ),
   },
   embedding: {
-    generate: () => null,
+    embed: (args) => {
+      const request = args[0];
+
+      return measure(
+        "requests",
+        isRecord(request) && Array.isArray(request.input) ? positive(request.input.length) : null,
+      );
+    },
   },
   extraction: {
     extract: (_args, result) =>
@@ -101,6 +108,7 @@ export const DEFAULT_CAPABILITY_METERS: CapabilityMeterTable = {
   },
   image: {
     generate: () => ({ unit: "images", quantity: 1 }),
+    edit: () => ({ unit: "images", quantity: 1 }),
   },
   memory: {
     storeMemory: () => null,

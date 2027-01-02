@@ -21,8 +21,6 @@ export const USER_SETTINGS_DEFAULTS: Record<string, unknown> = {
   bedrock_guardrail_id: null,
   bedrock_guardrail_version: null,
   embedding_provider: "vectorize",
-  bedrock_knowledge_base_id: null,
-  bedrock_knowledge_base_custom_data_source_id: null,
   bedrock_agent_runtime_arn: null,
   bedrock_agent_role_arn: null,
   s3vectors_bucket_name: null,
@@ -88,9 +86,6 @@ export function prepareUserSettingsUpdates(
     bedrock_guardrail_id: settings.bedrock_guardrail_id ?? null,
     bedrock_guardrail_version: settings.bedrock_guardrail_version ?? null,
     embedding_provider: settings.embedding_provider ?? null,
-    bedrock_knowledge_base_id: settings.bedrock_knowledge_base_id ?? null,
-    bedrock_knowledge_base_custom_data_source_id:
-      settings.bedrock_knowledge_base_custom_data_source_id ?? null,
     bedrock_agent_runtime_arn: settings.bedrock_agent_runtime_arn ?? null,
     bedrock_agent_role_arn: settings.bedrock_agent_role_arn ?? null,
     s3vectors_bucket_name: settings.s3vectors_bucket_name ?? null,

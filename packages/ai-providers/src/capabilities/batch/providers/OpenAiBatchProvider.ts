@@ -1,21 +1,8 @@
-import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { formatJsonLines, parseJsonLines } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
-import { resolveHostProviderApiKey } from "../../../credentials.js";
-import type { ProviderEnv } from "../../../env.js";
-import type { ProviderRuntime } from "../../../runtime.js";
-import { formatProviderError } from "../../../utils/errors.js";
-import type {
-  BatchRequestInit,
-  BatchCompletionItem,
-  BatchCompletionResult,
-  BatchPoll,
-  BatchProvider,
-} from "../types.js";
-
-const logger = getLogger({ prefix: "lib/batch/openai" });
+import { BaseBatchProvider } from "../base.js";
+import type { BatchCompletionItem, BatchCompletionResult, BatchPoll } from "../types.js";
 
 const OPENAI_API = "https://api.openai.com/v1";
 const COMPLETIONS_ENDPOINT = "/v1/chat/completions";
@@ -74,35 +61,12 @@ function toResult(line: unknown): BatchCompletionResult | null {
   };
 }
 
-export class OpenAiBatchProvider implements BatchProvider {
-  name = "openai";
+export class OpenAiBatchProvider extends BaseBatchProvider {
+  readonly name = "openai";
+  protected readonly apiKeyName = "OPENAI_API_KEY";
 
-  constructor(
-    private readonly env: ProviderEnv,
-    private readonly runtime: ProviderRuntime,
-  ) {}
-
-  private async request(path: string, init: BatchRequestInit = {}): Promise<Response> {
-    const apiKey = await resolveHostProviderApiKey(this.runtime.host, {
-      env: this.env,
-      providerName: this.name,
-      envKeyName: "OPENAI_API_KEY",
-      logger,
-    });
-    const response = await fetch(`${OPENAI_API}${path}`, {
-      ...init,
-      headers: { Authorization: `Bearer ${apiKey}`, ...init.headers },
-    });
-
-    if (!response.ok) {
-      throw new AssistantError(
-        await formatProviderError(response, "OpenAI batch request failed"),
-        ErrorType.EXTERNAL_API_ERROR,
-        response.status,
-      );
-    }
-
-    return response;
+  protected authHeaders(apiKey: string): Record<string, string> {
+    return { Authorization: `Bearer ${apiKey}` };
   }
 
   async submit(items: readonly BatchCompletionItem[]): Promise<{ batchId: string }> {
@@ -126,22 +90,12 @@ export class OpenAiBatchProvider implements BatchProvider {
     form.append("purpose", "batch");
     form.append("file", new Blob([lines], { type: "application/jsonl" }), "batch.jsonl");
 
-    const file = fileSchema.parse(
-      await (await this.request("/files", { method: "POST", body: form })).json(),
-    );
-    const batch = batchSchema.parse(
-      await (
-        await this.request("/batches", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            input_file_id: file.id,
-            endpoint: COMPLETIONS_ENDPOINT,
-            completion_window: "24h",
-          }),
-        })
-      ).json(),
-    );
+    const file = await this.requestJson(fileSchema, `${OPENAI_API}/files`, form);
+    const batch = await this.requestJson(batchSchema, `${OPENAI_API}/batches`, {
+      input_file_id: file.id,
+      endpoint: COMPLETIONS_ENDPOINT,
+      completion_window: "24h",
+    });
 
     return { batchId: batch.id };
   }
@@ -151,7 +105,9 @@ export class OpenAiBatchProvider implements BatchProvider {
       return [];
     }
 
-    const text = await (await this.request(`/files/${encodeURIComponent(fileId)}/content`)).text();
+    const text = await (
+      await this.request(`${OPENAI_API}/files/${encodeURIComponent(fileId)}/content`)
+    ).text();
 
     return parseJsonLines(text).flatMap((line) => {
       const result = toResult(line);
@@ -161,8 +117,9 @@ export class OpenAiBatchProvider implements BatchProvider {
   }
 
   async poll(batchId: string): Promise<BatchPoll> {
-    const batch = batchSchema.parse(
-      await (await this.request(`/batches/${encodeURIComponent(batchId)}`)).json(),
+    const batch = await this.requestJson(
+      batchSchema,
+      `${OPENAI_API}/batches/${encodeURIComponent(batchId)}`,
     );
 
     if (IN_PROGRESS.has(batch.status)) {

@@ -1,7 +1,13 @@
 import type { RealtimeLiveProviderDescriptor } from "@ngriffin_uk/polychat-schemas";
+import { isRecord } from "@ngriffin_uk/polychat-utility-core";
+import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 
 import type { RealtimeSessionRequest, RealtimeTranscriptionDelay } from "../index.js";
-import { TranscriptionProxyRealtimeProvider } from "./TranscriptionProxyRealtimeProvider.js";
+import { connectWebSocket, type RealtimeTranscriptionConnection } from "../transcription.js";
+import {
+  TranscriptionProxyRealtimeProvider,
+  type ResolvedTranscriptionRequest,
+} from "./TranscriptionProxyRealtimeProvider.js";
 
 export const MISTRAL_REALTIME_DESCRIPTOR = {
   id: "mistral",
@@ -29,35 +35,32 @@ const MISTRAL_TARGET_DELAY_MS_BY_DELAY: Record<RealtimeTranscriptionDelay, numbe
   xhigh: 2400,
 };
 
-export function getMistralTargetStreamingDelayMs(
-  delay?: RealtimeTranscriptionDelay,
-): number | undefined {
-  return delay ? MISTRAL_TARGET_DELAY_MS_BY_DELAY[delay] : undefined;
-}
+const TRANSCRIPTION_URL = "https://api.mistral.ai/v1/audio/transcriptions/realtime";
+const USER_AGENT = "polychat-mistral-realtime-proxy/1.0";
 
-export function resolveMistralRealtimeProxyModel(model?: string): string | undefined {
-  const requestedModel = model ?? DEFAULT_TRANSCRIPTION_MODEL;
+function isSessionCreated(data: unknown): boolean {
+  const payload = typeof data === "string" ? safeParseJson<unknown>(data) : undefined;
 
-  if (
-    requestedModel !== DEFAULT_TRANSCRIPTION_MODEL &&
-    requestedModel !== MISTRAL_REALTIME_MODEL_ID
-  ) {
-    return undefined;
-  }
-
-  return MISTRAL_REALTIME_MODEL_ID;
+  return isRecord(payload) && payload.type === "session.created";
 }
 
 export class MistralRealtimeProvider extends TranscriptionProxyRealtimeProvider {
   name = "mistral";
   descriptor = MISTRAL_REALTIME_DESCRIPTOR;
   configuration = {
-    acceptsUserApiKey: true,
-    environmentVariables: ["MISTRAL_API_KEY"],
+    apiKeyName: "MISTRAL_API_KEY",
   };
   models = [DEFAULT_TRANSCRIPTION_MODEL];
 
   protected override toUpstreamModel(): string {
+    return MISTRAL_REALTIME_MODEL_ID;
+  }
+
+  protected override resolveUpstreamModel(model?: string): string {
+    if (model !== MISTRAL_REALTIME_MODEL_ID) {
+      super.resolveUpstreamModel(model);
+    }
+
     return MISTRAL_REALTIME_MODEL_ID;
   }
 
@@ -68,15 +71,42 @@ export class MistralRealtimeProvider extends TranscriptionProxyRealtimeProvider 
   }
 
   protected override buildSessionExtras(request: RealtimeSessionRequest): Record<string, unknown> {
-    const targetStreamingDelayMs = getMistralTargetStreamingDelayMs(
-      this.getTranscriptionDelay(request),
-    );
-
     return {
       audio: {
         input: { turn_detection: request.speakerLabels ? null : { type: "server" } },
       },
-      ...(targetStreamingDelayMs ? { target_streaming_delay_ms: targetStreamingDelayMs } : {}),
+      target_streaming_delay_ms:
+        MISTRAL_TARGET_DELAY_MS_BY_DELAY[this.getTranscriptionDelay(request)],
+    };
+  }
+
+  protected async createConnection(
+    request: ResolvedTranscriptionRequest,
+  ): Promise<RealtimeTranscriptionConnection> {
+    const apiKey = await this.getApiKey(request);
+
+    return {
+      connect: () =>
+        connectWebSocket(
+          TRANSCRIPTION_URL,
+          { model: request.model },
+          { Authorization: `Bearer ${apiKey}`, "user-agent": USER_AGENT },
+        ),
+      handshake: {
+        isReady: isSessionCreated,
+        message: JSON.stringify({
+          type: "session.update",
+          session: {
+            audio_format: this.buildAudioFormat(),
+            target_streaming_delay_ms:
+              MISTRAL_TARGET_DELAY_MS_BY_DELAY[this.getTranscriptionDelay(request)],
+            ...(request.vocabulary?.length ? { context_bias: request.vocabulary } : {}),
+            ...(request.speakerLabels ? { diarize: true } : { turn_detection: {} }),
+          },
+        }),
+      },
+      toUpstreamMessage: (message) => JSON.stringify(message),
+      toClientMessage: (data) => (typeof data === "string" ? data : undefined),
     };
   }
 }

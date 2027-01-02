@@ -221,7 +221,7 @@ export async function ingestStoryArticles(
   const outcome: StoryIngestOutcome = { added: 0, attached: 0, opened: 0 };
   const index = StoryVectorIndex.from(env);
 
-  if (!index) {
+  if (!index || !(await index.canEmbed())) {
     return outcome;
   }
 

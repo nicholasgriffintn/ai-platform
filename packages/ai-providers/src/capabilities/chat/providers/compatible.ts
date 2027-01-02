@@ -1,4 +1,5 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { normaliseHttpOrigin } from "@ngriffin_uk/polychat-utility-server/urls";
 
 import type { ProviderEnv } from "../../../env.js";
 import type { ProviderStorage } from "../../../host.js";
@@ -21,7 +22,16 @@ function interpolateEndpointEnv(url: string, env: ProviderEnv, provider: string)
       );
     }
 
-    return value.trim();
+    const origin = normaliseHttpOrigin(value);
+
+    if (!origin) {
+      throw new AssistantError(
+        `${key} is not a valid host for the ${provider} endpoint URL`,
+        ErrorType.CONFIGURATION_ERROR,
+      );
+    }
+
+    return new URL(origin).host;
   });
 }
 
@@ -72,22 +82,13 @@ export class CompatibleChatProvider extends BaseProvider {
   }
 
   protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getConfiguredApiKey(params);
-    const { apiKeyHeader, endpoint } = this.definition;
+    return this.buildHeaders(params, await this.getConfiguredApiKey(params));
+  }
 
-    if (!("gateway" in endpoint)) {
-      return { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
-    }
+  protected getAuthHeaders(apiKey: string): Record<string, string> {
+    const { apiKeyHeader } = this.definition;
 
-    const headers = this.buildAiGatewayHeaders(params, apiKey);
-
-    if (!apiKeyHeader) {
-      return headers;
-    }
-
-    const { Authorization: _authorization, ...gatewayHeaders } = headers;
-
-    return { ...gatewayHeaders, [apiKeyHeader]: apiKey };
+    return apiKeyHeader ? { [apiKeyHeader]: apiKey } : super.getAuthHeaders(apiKey);
   }
 
   async defaultMapParameters(

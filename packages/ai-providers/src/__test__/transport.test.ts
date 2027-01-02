@@ -113,6 +113,20 @@ describe("resolveTransport", () => {
     );
   });
 
+  it("rejects gateway identifiers that could redirect provider credentials", async () => {
+    await expect(
+      resolveTransport({
+        ...baseInput,
+        userId: 42,
+        keyStore: userGatewayKeyStore({
+          CLOUDFLARE_ACCOUNT_ID: "user-acct/user-gw/custom-proxy?",
+          CLOUDFLARE_GATEWAY_ID: "user-gw",
+          CLOUDFLARE_API_TOKEN: "user-token",
+        }),
+      }),
+    ).rejects.toMatchObject({ type: ErrorType.CONFIGURATION_ERROR });
+  });
+
   it("prefers the user gateway over the platform opt-in", async () => {
     const env = { AI_GATEWAY_TOKEN: "platform-token" } as ProviderEnv;
 
@@ -156,15 +170,17 @@ describe("resolveTransport", () => {
     expect(target.gateway).toBe(true);
   });
 
-  it("throws when the platform opt-in is set without the AI binding", async () => {
+  it("goes direct when the platform opt-in is set without the AI binding", async () => {
     const env = { AI_GATEWAY_TOKEN: "platform-token" } as ProviderEnv;
 
-    await expect(
-      resolveTransport({ ...baseInput, env, directBaseUrl: "https://api.anthropic.com" }),
-    ).rejects.toMatchObject({
-      type: ErrorType.CONFIGURATION_ERROR,
-      message: expect.stringContaining("AI binding"),
+    const target = await resolveTransport({
+      ...baseInput,
+      env,
+      directBaseUrl: "https://api.anthropic.com",
     });
+
+    expect(target.mode).toBe("direct");
+    expect(JSON.stringify(target.headers)).not.toContain("platform-token");
   });
 
   it("falls back to direct when the stored gateway record is incomplete", async () => {

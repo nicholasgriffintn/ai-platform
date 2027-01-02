@@ -1,6 +1,6 @@
 # Operate OCR
 
-OCR extracts structured text and stores the complete result as a private Output. The specialised adapter uses Mistral through Cloudflare AI Gateway; configure `ACCOUNT_ID`, `AI_GATEWAY_TOKEN` and an eligible platform or personal Mistral key. Use the shared OCR schemas for supported model names and options; a moving alias is not a version pin.
+OCR extracts structured text and stores the complete result as a private Output. The specialised adapter calls Mistral directly with an eligible platform or personal Mistral key, or through the user's own AI Gateway when they have configured one. Use the shared OCR schemas for supported model names and options; a moving alias is not a version pin.
 
 ## Input and scope
 

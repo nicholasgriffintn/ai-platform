@@ -1,72 +1,30 @@
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import { SPEECH_PROVIDER_VOICES } from "@ngriffin_uk/polychat-schemas";
 
 import { requireRequestModel } from "../../../utils/required-model.js";
-import { CertesiaProvider } from "../../chat/providers/certesia.js";
-import { BaseAudioProvider } from "../base.js";
-import type { AudioProvider, AudioSynthesisRequest, AudioSynthesisResult } from "../index.js";
+import { BaseAudioProvider, type SpeechEndpoint, type SynthesisedSpeech } from "../base.js";
+import type { AudioSynthesisRequest } from "../index.js";
 
-export class CartesiaAudioProvider extends BaseAudioProvider implements AudioProvider {
+const SPEECH_ENDPOINT: SpeechEndpoint = {
+  baseUrl: "https://api.cartesia.ai",
+  path: "tts/bytes",
+  apiKeyName: "CARTESIA_API_KEY",
+  authHeaders: (apiKey) => ({ "X-API-Key": apiKey, "Cartesia-Version": "2026-03-01" }),
+};
+
+export class CartesiaAudioProvider extends BaseAudioProvider {
   name = "cartesia";
-  private readonly provider = new CertesiaProvider(this.runtime);
 
-  async synthesize(request: AudioSynthesisRequest): Promise<AudioSynthesisResult> {
-    const slugBase = this.resolveSlugBase(request);
-    const objectKey = this.buildObjectKey(slugBase);
-
-    const response = await this.provider.getResponse({
-      model: requireRequestModel(request.model, "speech"),
-      voice: request.voice,
-      lang: request.locale,
-      message: request.input,
-      env: request.env,
-      messages: [],
-      context: { env: request.env, user: request.user },
+  protected async createSpeech(request: AudioSynthesisRequest): Promise<SynthesisedSpeech> {
+    const model = requireRequestModel(request.model, "speech");
+    const voice = request.voice ?? SPEECH_PROVIDER_VOICES.cartesia.roles.narrator;
+    const audio = await this.requestAudio(request, SPEECH_ENDPOINT, {
+      transcript: request.input,
+      model_id: model,
+      language: request.locale?.slice(0, 2) || "en",
+      voice: { mode: "id", id: voice },
+      output_format: { container: "mp3", bit_rate: 128000, sample_rate: 44100 },
     });
 
-    if (!(response instanceof Response) && !(response instanceof ArrayBuffer)) {
-      throw new AssistantError("Cartesia returned an unexpected payload", ErrorType.PROVIDER_ERROR);
-    }
-
-    let audioBuffer: ArrayBuffer;
-
-    if (response instanceof Response) {
-      audioBuffer = await response.arrayBuffer();
-    } else {
-      audioBuffer = response;
-    }
-
-    if (!audioBuffer || audioBuffer.byteLength === 0) {
-      throw new AssistantError("No audio data returned by Cartesia", ErrorType.PROVIDER_ERROR);
-    }
-
-    if (!request.store) {
-      const audioDataUrl = this.buildAudioDataUrl(audioBuffer);
-
-      return {
-        audioBase64: audioDataUrl.replace(/^data:audio\/mpeg;base64,/, ""),
-        audioDataUrl,
-        audioMimeType: "audio/mpeg",
-        metadata: {
-          voice: request.voice,
-          engine: "cartesia",
-        },
-      };
-    }
-
-    const storage = this.requireStorage(request);
-
-    await storage.uploadGeneratedMedia(objectKey, audioBuffer, {
-      mimeType: "audio/mpeg",
-      model: request.model,
-      provider: this.name,
-    });
-
-    return {
-      key: objectKey,
-      metadata: {
-        voice: request.voice,
-        engine: "cartesia",
-      },
-    };
+    return { audio, model, metadata: { voice } };
   }
 }

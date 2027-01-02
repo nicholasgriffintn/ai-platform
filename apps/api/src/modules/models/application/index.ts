@@ -1,5 +1,4 @@
 import {
-  availableModalities,
   getModels,
   getModelsByCapability,
   getModelsByModality,
@@ -7,7 +6,11 @@ import {
   getExecutableModelsForAccount,
 } from "@ngriffin_uk/polychat-ai-models";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import type { ModelBenchmarkStanding, ModelConfig } from "@ngriffin_uk/polychat-schemas";
+import {
+  modelModalities,
+  type ModelBenchmarkStanding,
+  type ModelConfig,
+} from "@ngriffin_uk/polychat-schemas";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { filterModelsForUserAccess, getModelConfig } from "~/modules/models/application/resolve";
@@ -102,11 +105,11 @@ export async function listModelsByStrength(env: IEnv, capability: string, userId
 }
 
 export function listModalities() {
-  return availableModalities;
+  return modelModalities;
 }
 
 export async function listModelsByModality(env: IEnv, modality: string, userId?: number) {
-  const models = await getModelsByModality(modality as (typeof availableModalities)[number]);
+  const models = await getModelsByModality(modality as (typeof modelModalities)[number]);
   const filteredModels = await filterModelsForUserAccess(models, env, userId, {
     shouldUseCache: false,
     includePlatformModels: modality === "text",
@@ -116,7 +119,7 @@ export async function listModelsByModality(env: IEnv, modality: string, userId?:
 }
 
 export async function listModelsByOutputModality(env: IEnv, modality: string, userId?: number) {
-  const models = await getModelsByOutputModality(modality as (typeof availableModalities)[number]);
+  const models = await getModelsByOutputModality(modality as (typeof modelModalities)[number]);
   const filteredModels = await filterModelsForUserAccess(models, env, userId, {
     shouldUseCache: false,
     includePlatformModels: modality === "text",

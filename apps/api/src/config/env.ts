@@ -11,7 +11,6 @@ import type { TelemetryStream } from "@ngriffin_uk/polychat-ai-telemetry";
 import type { TaskMessage } from "@ngriffin_uk/polychat-ai-workflows";
 import type { FlagshipBinding } from "@ngriffin_uk/polychat-library-flags";
 import type { AgentHarnessRpc, TaskType } from "@ngriffin_uk/polychat-schemas";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
 import type { DurableObjectBinding } from "~/infrastructure/durable-objects/client";
@@ -270,8 +269,6 @@ const modelProviderSettings = {
   GITLAB_AI_GATEWAY_URL: url(),
   GITLAB_INSTANCE_URL: url(),
   OCI_GENAI_BASE_URL: url(),
-  S3VECTORS_AWS_ACCESS_KEY: text(),
-  S3VECTORS_AWS_SECRET_KEY: text(),
   SHIELDSTRAL_BASE_URL: url(),
   SHIELDSTRAL_API_KEY: text(),
   SHIELDSTRAL_MODEL: text(),
@@ -324,18 +321,6 @@ export const envVariableGroups = {
 };
 
 export type IEnv = z.infer<typeof envSchema>;
-
-export function requireAiBinding(env: IEnv): Ai {
-  if (!env.AI) {
-    throw new AssistantError(
-      "This feature requires the platform AI binding, which is not configured",
-      ErrorType.CONFIGURATION_ERROR,
-      503,
-    );
-  }
-
-  return env.AI;
-}
 
 let validated = false;
 

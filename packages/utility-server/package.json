@@ -37,6 +37,11 @@
       "types": "./dist/base64url.d.ts",
       "import": "./dist/base64url.js"
     },
+    "./cloudflare": {
+      "polychat-source": "./src/cloudflare.ts",
+      "types": "./dist/cloudflare.d.ts",
+      "import": "./dist/cloudflare.js"
+    },
     "./cron": {
       "polychat-source": "./src/cron.ts",
       "types": "./dist/cron.d.ts",

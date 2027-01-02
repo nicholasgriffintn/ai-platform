@@ -1,27 +1,38 @@
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-const GITHUB_API_VERSION = "2022-11-28";
-const GITHUB_USER_AGENT = "Polychat-Sandbox/1.0 (+https://polychat.app)";
+const GITHUB_API_ORIGIN = "https://api.github.com";
 
-export async function githubApiRequest(params: {
-  url: string;
-  method: "GET" | "POST" | "PATCH";
-  bearerToken: string;
+export interface GitHubApiRequest {
+  path: string;
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  token?: string;
   body?: Record<string, unknown>;
-}): Promise<Response> {
-  const { url, method, bearerToken, body } = params;
+  cf?: RequestInitCfProperties;
+}
 
-  const response = await fetch(url, {
+export function sendGitHubApiRequest({
+  path,
+  method = "GET",
+  token,
+  body,
+  cf,
+}: GitHubApiRequest): Promise<Response> {
+  return fetch(`${GITHUB_API_ORIGIN}${path}`, {
     method,
     headers: {
-      Authorization: `Bearer ${bearerToken}`,
       Accept: "application/vnd.github+json",
-      "User-Agent": GITHUB_USER_AGENT,
-      "X-GitHub-Api-Version": GITHUB_API_VERSION,
+      "User-Agent": "Polychat (+https://polychat.app)",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
+    ...(cf ? { cf } : {}),
   });
+}
+
+export async function githubApiRequest(request: GitHubApiRequest): Promise<Response> {
+  const response = await sendGitHubApiRequest(request);
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => "");

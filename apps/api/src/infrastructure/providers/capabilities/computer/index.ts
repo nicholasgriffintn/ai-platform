@@ -1,7 +1,10 @@
 import { assertUnreachable } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { OpenAIAgentsClient } from "~/infrastructure/providers/agents/OpenAIAgentsClient";
+import {
+  HostedAgentsClient,
+  openAIAgentsEndpoint,
+} from "~/infrastructure/providers/agents/HostedAgentsClient";
 import type { IEnv } from "~/types";
 
 import { OpenAIAgentsBrowserProvider } from "./OpenAIAgentsBrowserProvider";
@@ -30,7 +33,9 @@ export function getComputerUseProvider(
       return {
         id: "openai",
         mode: "managed",
-        sessions: new OpenAIAgentsBrowserProvider(new OpenAIAgentsClient(configuration.apiKey)),
+        sessions: new OpenAIAgentsBrowserProvider(
+          new HostedAgentsClient(openAIAgentsEndpoint(configuration.apiKey)),
+        ),
       };
     case "hosted":
       if (!configuration.env.SANDBOX_WORKER) {

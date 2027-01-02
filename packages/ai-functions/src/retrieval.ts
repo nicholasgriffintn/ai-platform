@@ -11,8 +11,6 @@ import type {
   SearchResult,
 } from "@ngriffin_uk/polychat-ai-providers";
 import { modelHasOutputModality } from "@ngriffin_uk/polychat-schemas";
-import { isRecord } from "@ngriffin_uk/polychat-utility-core";
-import { parseOpenAiEmbeddingVectors } from "@ngriffin_uk/polychat-utility-server/embeddings";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 const MAX_EMBEDDING_INPUTS = 2_048;
@@ -103,29 +101,11 @@ export function createRetrievalFunctions(runtime: ProviderRuntime) {
       );
     }
 
-    const raw = await runtime.providers.resolve("chat", providerName, { env, user }).getResponse(
-      {
-        env,
-        model: modelConfig.matchingModel,
-        provider: providerName,
-        completion_id,
-        messages: [],
-        context: { env, user },
-        body: { input },
-      },
-      user?.id,
-    );
+    const { vectors, usage } = await runtime.providers
+      .resolve("embedding", providerName, { env, user })
+      .embed({ env, user, model: modelConfig.matchingModel, input: inputs, completion_id });
 
-    return {
-      model: modelConfig.matchingModel,
-      provider: providerName,
-      vectors: parseOpenAiEmbeddingVectors(
-        raw,
-        inputs.length,
-        `Invalid embedding response from ${providerName}`,
-      ),
-      usage: isRecord(raw) ? raw.usage : undefined,
-    };
+    return { model: modelConfig.matchingModel, provider: providerName, vectors, usage };
   };
 
   return {

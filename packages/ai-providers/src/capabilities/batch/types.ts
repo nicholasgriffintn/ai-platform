@@ -22,7 +22,3 @@ export interface BatchProvider {
   submit(items: readonly BatchCompletionItem[]): Promise<{ batchId: string }>;
   poll(batchId: string): Promise<BatchPoll>;
 }
-
-export type BatchRequestInit = Omit<RequestInit, "headers"> & {
-  headers?: Record<string, string>;
-};

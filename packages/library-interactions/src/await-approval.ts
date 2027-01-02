@@ -90,17 +90,21 @@ export async function resolveApproval<
     );
   }
 
-  await emit({
-    type: `${eventPrefix}_requested`,
-    subject,
-    riskLevel,
-    trustLevel,
-    agentStep,
-    approvalId: approval.id,
-    approvalStatus: approval.status,
-    approvalExpiresAt: approval.expiresAt,
-    approvalEscalatedAt: approval.escalatedAt,
-  });
+  const emitStatus = (stage: string, record: TApproval, details: Record<string, unknown> = {}) =>
+    emit({
+      type: `${eventPrefix}_${stage}`,
+      subject,
+      riskLevel,
+      trustLevel,
+      agentStep,
+      approvalId: record.id,
+      approvalStatus: record.status,
+      approvalEscalatedAt: record.escalatedAt,
+      approvalExpiresAt: record.expiresAt,
+      ...details,
+    });
+
+  await emitStatus("requested", approval);
 
   let previousStatus = approval.status;
 
@@ -119,95 +123,47 @@ export async function resolveApproval<
       );
     }
 
-    const latestApproval = await approvalClient.fetchApproval(approval.id, abortSignal);
+    const latest = await approvalClient.fetchApproval(approval.id, abortSignal);
 
-    if (!latestApproval) {
-      await sleep(pollIntervalMs);
-      continue;
+    switch (latest?.status) {
+      case "approved":
+      case "rejected": {
+        const approved = latest.status === "approved";
+
+        await emitStatus("resolved", latest, { approvalResolutionReason: latest.resolutionReason });
+
+        return {
+          approved,
+          rejected: !approved,
+          approval: latest,
+          ...(approved ? {} : { rejectedMessage: latest.resolutionReason || "Approval rejected" }),
+        };
+      }
+
+      case "timed_out":
+        await emitStatus("timed_out", latest, {
+          approvalTimedOutAt: latest.timedOutAt,
+          approvalResolutionReason: latest.resolutionReason,
+        });
+
+        return {
+          approved: false,
+          rejected: true,
+          approval: latest,
+          rejectedMessage:
+            latest.resolutionReason || "Approval timed out before a decision was made",
+        };
+      case "escalated":
+        if (previousStatus !== "escalated") {
+          await emitStatus("escalated", latest);
+        }
+
+        break;
+      default:
+        break;
     }
 
-    if (latestApproval.status === "escalated" && previousStatus !== "escalated") {
-      await emit({
-        type: `${eventPrefix}_escalated`,
-        subject,
-        riskLevel,
-        trustLevel,
-        agentStep,
-        approvalId: latestApproval.id,
-        approvalStatus: latestApproval.status,
-        approvalEscalatedAt: latestApproval.escalatedAt,
-        approvalExpiresAt: latestApproval.expiresAt,
-      });
-    }
-
-    if (latestApproval.status === "approved") {
-      await emit({
-        type: `${eventPrefix}_resolved`,
-        subject,
-        riskLevel,
-        trustLevel,
-        agentStep,
-        approvalId: latestApproval.id,
-        approvalStatus: latestApproval.status,
-        approvalEscalatedAt: latestApproval.escalatedAt,
-        approvalExpiresAt: latestApproval.expiresAt,
-        approvalResolutionReason: latestApproval.resolutionReason,
-      });
-
-      return {
-        approved: true,
-        rejected: false,
-        approval: latestApproval,
-      };
-    }
-
-    if (latestApproval.status === "rejected") {
-      await emit({
-        type: `${eventPrefix}_resolved`,
-        subject,
-        riskLevel,
-        trustLevel,
-        agentStep,
-        approvalId: latestApproval.id,
-        approvalStatus: latestApproval.status,
-        approvalEscalatedAt: latestApproval.escalatedAt,
-        approvalExpiresAt: latestApproval.expiresAt,
-        approvalResolutionReason: latestApproval.resolutionReason,
-      });
-
-      return {
-        approved: false,
-        rejected: true,
-        approval: latestApproval,
-        rejectedMessage: latestApproval.resolutionReason || "Approval rejected",
-      };
-    }
-
-    if (latestApproval.status === "timed_out") {
-      await emit({
-        type: `${eventPrefix}_timed_out`,
-        subject,
-        riskLevel,
-        trustLevel,
-        agentStep,
-        approvalId: latestApproval.id,
-        approvalStatus: latestApproval.status,
-        approvalEscalatedAt: latestApproval.escalatedAt,
-        approvalExpiresAt: latestApproval.expiresAt,
-        approvalTimedOutAt: latestApproval.timedOutAt,
-        approvalResolutionReason: latestApproval.resolutionReason,
-      });
-
-      return {
-        approved: false,
-        rejected: true,
-        approval: latestApproval,
-        rejectedMessage:
-          latestApproval.resolutionReason || "Approval timed out before a decision was made",
-      };
-    }
-
-    previousStatus = latestApproval.status;
+    previousStatus = latest?.status ?? previousStatus;
     await sleep(pollIntervalMs);
   }
 }

@@ -33,7 +33,7 @@ const image = await ai.image({ prompt: "a parrot on a perch", env, user });
 
 `decide` sends a state and a map of typed questions to the account's decision model (Jev, then Workers AI Clef Flash or Clef, then OpenAI GPT-6 Luna when `getAuxiliaryDecisionModel` resolves one) and returns answers typed by question id. `tryDecide` returns `null` instead of throwing when no decision model is available, which is how hot paths gate work without depending on provider availability. `choice`, `score` and `noul` build questions.
 
-Pin Clef explicitly with `provider: "workers-ai"` and `model: "@cf/cloudflare/clef"`, or select `@cf/cloudflare/clef-flash` for latency-sensitive decisions. Workers AI needs the host's `AI` binding and uses the same text and structured-state questions as Jev. Embedded images and video are not exposed by this decision contract.
+Pin Clef explicitly with `provider: "workers-ai"` and `model: "@cf/cloudflare/clef"`, or select `@cf/cloudflare/clef-flash` for latency-sensitive decisions. Workers AI runs on the user's own configuration or the host's platform access, and uses the same text and structured-state questions as Jev. Embedded images and video are not exposed by this decision contract.
 
 Pass a catalogue decision model ID without `provider` to resolve its provider automatically. The Decide tool exposes these models in its **Decision model** selector; choose **Automatic** to retain the account's default selection. Enter **Questions** as a JSON object and **State** as plain text, a JSON object or a JSON array. The form parses structured inputs before submission and flags invalid JSON beside the field.
 

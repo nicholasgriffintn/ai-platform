@@ -9,9 +9,10 @@ import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import {
-  BedrockManagedAgentsClient,
-  type BedrockManagedAgentsCredentials,
-} from "~/infrastructure/providers/agents/BedrockManagedAgentsClient";
+  bedrockManagedAgentsEndpoint,
+  HostedAgentsClient,
+  type AwsSessionCredentials,
+} from "~/infrastructure/providers/agents/HostedAgentsClient";
 import { ModelConnectionRepository } from "~/modules/model-governance/infrastructure/ModelConnectionRepository";
 import { getModelConfig } from "~/modules/models/application/resolve";
 import { UserSettingsRepository } from "~/modules/user/infrastructure/UserSettingsRepository";
@@ -29,7 +30,7 @@ const WORKSPACE_DIRECTORY = "/workspace";
 
 interface BedrockManagedAgentAccount {
   target: BedrockManagedAgentTarget;
-  credentials: BedrockManagedAgentsCredentials;
+  credentials: AwsSessionCredentials;
 }
 
 export async function resolveBedrockManagedAgentModel(params: {
@@ -145,7 +146,7 @@ export async function startBedrockManagedAgentsTurn(params: {
   const { target, credentials } = params.projectId
     ? await resolveWorkspaceAccount(params.context, params.projectId)
     : await resolvePersonalAccount(params.context);
-  const client = new BedrockManagedAgentsClient(target.region, credentials);
+  const client = new HostedAgentsClient(bedrockManagedAgentsEndpoint(target.region, credentials));
 
   return agentSessionTurnRecords(
     {

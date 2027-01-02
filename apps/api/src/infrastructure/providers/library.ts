@@ -14,10 +14,10 @@ import { AgentHarnessChatProvider } from "./capabilities/agent-harness/AgentHarn
 import { DeploymentChatProvider } from "./capabilities/model-platform/DeploymentChatProvider";
 import { PolychatSandboxChatProvider } from "./capabilities/sandbox/providers/PolychatSandboxChatProvider";
 import { providerHost } from "./host";
-import { registerEmbeddingProviders } from "./registry/registrations/embedding";
 import { registerMemoryProviders } from "./registry/registrations/memory";
 import { registerMessagingProviders } from "./registry/registrations/messaging";
 import { registerSandboxProviders } from "./registry/registrations/sandbox";
+import { registerVectorStores } from "./registry/registrations/vector-store";
 import type {
   CategoryProviderMap,
   ProviderFactoryContext,
@@ -79,10 +79,10 @@ export const providerLibrary = createProviderLibrary<CategoryProviderMap, Provid
   },
   bootstrappers: {
     chat: [registerHostChatProviders],
-    embedding: [registerEmbeddingProviders],
     memory: [registerMemoryProviders],
     messaging: [registerMessagingProviders],
     sandbox: [registerSandboxProviders],
+    vector_store: [registerVectorStores],
   },
   decorators: {
     chat: (_providerName, instance) => withPreparedChatRequests(instance),

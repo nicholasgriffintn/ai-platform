@@ -3,6 +3,10 @@ import type { RealtimeLiveProviderDescriptor } from "@ngriffin_uk/polychat-schem
 
 import type { ProviderEnv, ProviderUser } from "../../env.js";
 import type { RealtimeModality, RealtimeTransport } from "./modalities.js";
+import type {
+  RealtimeTranscriptionConnection,
+  RealtimeTranscriptionRequest,
+} from "./transcription.js";
 
 export type RealtimeSessionType = "realtime" | "translation" | "transcription";
 export type RealtimeTranscriptionDelay = "minimal" | "low" | "medium" | "high" | "xhigh";
@@ -42,10 +46,18 @@ export interface RealtimeSessionRequest {
 }
 
 export interface RealtimeProviderConfiguration {
-  readonly acceptsUserApiKey: boolean;
-  readonly environmentVariables: readonly string[];
-  readonly bindings?: readonly string[];
+  readonly apiKeyName?: string;
   readonly modelProvider?: string;
+}
+
+export interface RealtimeCallRequest {
+  env: ProviderEnv;
+  user: ProviderUser;
+  model: string;
+  offer: string;
+  instructions?: string;
+  voice?: string;
+  delegationModel?: string;
 }
 
 export interface RealtimeProvider {
@@ -55,11 +67,11 @@ export interface RealtimeProvider {
   models?: string[];
   getApiKey?: (request: RealtimeSessionRequest) => Promise<string>;
   getDefaultModel: (type: RealtimeSessionRequest["type"]) => string;
-  getTranscriptionDelay?: (
-    request: RealtimeSessionRequest,
-  ) => RealtimeTranscriptionDelay | undefined;
-  buildAudioFormat?: () => Record<string, unknown>;
   createSession(request: RealtimeSessionRequest): Promise<unknown>;
+  openTranscription?(
+    request: RealtimeTranscriptionRequest,
+  ): Promise<RealtimeTranscriptionConnection>;
+  answerCall?(request: RealtimeCallRequest): Promise<string>;
 }
 
 export {
@@ -68,3 +80,8 @@ export {
   validateRealtimeModalities,
 } from "./modalities.js";
 export type { RealtimeModality, RealtimeTransport } from "./modalities.js";
+export type {
+  RealtimeAudioMessage,
+  RealtimeTranscriptionConnection,
+  RealtimeTranscriptionRequest,
+} from "./transcription.js";

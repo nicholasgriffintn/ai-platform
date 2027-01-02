@@ -69,7 +69,7 @@ export async function fetchAIResponse<
 >(
   provider: string,
   target: RequestTarget,
-  body: Record<string, any> | FormData,
+  body: Record<string, any> | FormData | ArrayBuffer,
   options: FetchAIResponseOptions = {
     retryDelay: 500,
     maxAttempts: 1,
@@ -78,9 +78,8 @@ export async function fetchAIResponse<
   },
 ): Promise<T> {
   const isFormData = body instanceof FormData;
-  const isStreaming = isFormData ? false : detectStreaming(body, target.url);
-
-  const requestBody = isFormData ? body : omitUndefinedValues(body);
+  const isEncoded = isFormData || body instanceof ArrayBuffer;
+  const isStreaming = isEncoded ? false : detectStreaming(body, target.url);
 
   if (isFormData && target.gateway) {
     throw new AssistantError(
@@ -102,7 +101,7 @@ export async function fetchAIResponse<
       headers: target.gateway
         ? getAiGatewayRequestHeaders(target.headers, options)
         : target.headers,
-      body: isFormData ? (requestBody as FormData) : JSON.stringify(requestBody),
+      body: isEncoded ? body : JSON.stringify(omitUndefinedValues(body)),
       signal: controller.signal,
     });
   } finally {

@@ -8,7 +8,7 @@ import type {
 } from "@ngriffin_uk/polychat-schemas";
 import { readNonEmptyString, readRecord, slugify } from "@ngriffin_uk/polychat-utility-core";
 
-import { type AzureSettings, AzureTokenSource, readAzureSettings } from "../auth/azure.js";
+import { type AzureSettings, createAzureTokenSource, readAzureSettings } from "../auth/azure.js";
 import { unsupported } from "../errors.js";
 import { bearer, JsonHttpClient } from "../http.js";
 import { invokeOpenAiCompatible } from "../openai-compatible.js";
@@ -153,7 +153,7 @@ class ArmClient {
   constructor(context: ProviderAdapterContext) {
     this.settings = readAzureSettings(context.credentials);
 
-    const tokens = new AzureTokenSource(this.settings, context.fetcher);
+    const tokens = createAzureTokenSource(this.settings, context.fetcher);
 
     this.http = new JsonHttpClient(
       "https://management.azure.com",

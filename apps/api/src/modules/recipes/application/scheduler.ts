@@ -28,9 +28,7 @@ export const RECIPE_SCHEDULE_CATCH_UP_POLICY = {
 } as const;
 
 function getScheduleRunKey(triggerId: string, date: Date): string {
-  const minuteKey = date.toISOString().slice(0, 16);
-
-  return `${triggerId}:${minuteKey}`;
+  return `${triggerId}:${getScheduleMinuteKey(date)}`;
 }
 
 async function getScheduleTaskId(params: {
@@ -203,6 +201,48 @@ export async function scheduleDueRecipeExecutions(env: IEnv, now = new Date()): 
         activatedAt: record.created_at,
       });
       let changed = false;
+      const enqueueOccurrence = async (
+        trigger: (typeof normalisedTriggers)[number],
+        triggerId: string,
+        scheduledAt: Date,
+      ): Promise<string> => {
+        const runKey = getScheduleRunKey(triggerId, scheduledAt);
+
+        await taskService.enqueueTask({
+          id: await getScheduleTaskId({
+            installationId: record.id,
+            recipeId: installation.recipeId,
+            userId: record.created_by_user_id,
+            runKey,
+          }),
+          task_type: "recipe_execution",
+          user_id: record.created_by_user_id,
+          project_id: record.project_id ?? undefined,
+          task_data: createRecipeExecutionTaskData({
+            recipeId: installation.recipeId,
+            installationId: record.id,
+            occurrenceId: runKey,
+            triggerId: triggerId,
+            scheduledAt: scheduledAt.toISOString(),
+            discoverOperation: trigger.discoverOperation,
+            projectId: record.project_id,
+            input: trigger.prompt,
+            channel: "scheduled",
+            configuration: installation.configuration,
+            notificationChannel: trigger.notificationChannel,
+            notificationTarget: trigger.notificationTarget,
+          }),
+          priority: 5,
+          metadata: {
+            recipeId: installation.recipeId,
+            installationId: record.id,
+            triggerId: triggerId,
+            runKey,
+          },
+        });
+
+        return runKey;
+      };
 
       for (const [index, trigger] of installation.triggers.entries()) {
         if (!trigger.enabled || !trigger.id) {
@@ -220,40 +260,7 @@ export async function scheduleDueRecipeExecutions(env: IEnv, now = new Date()): 
             continue;
           }
 
-          const runKey = getScheduleRunKey(trigger.id, scheduledAt);
-
-          await taskService.enqueueTask({
-            id: await getScheduleTaskId({
-              installationId: record.id,
-              recipeId: installation.recipeId,
-              userId: record.created_by_user_id,
-              runKey,
-            }),
-            task_type: "recipe_execution",
-            user_id: record.created_by_user_id,
-            project_id: record.project_id ?? undefined,
-            task_data: createRecipeExecutionTaskData({
-              recipeId: installation.recipeId,
-              installationId: record.id,
-              occurrenceId: runKey,
-              triggerId: trigger.id,
-              scheduledAt: scheduledAt.toISOString(),
-              discoverOperation: trigger.discoverOperation,
-              projectId: record.project_id,
-              input: trigger.prompt,
-              channel: "scheduled",
-              configuration: installation.configuration,
-              notificationChannel: trigger.notificationChannel,
-              notificationTarget: trigger.notificationTarget,
-            }),
-            priority: 5,
-            metadata: {
-              recipeId: installation.recipeId,
-              installationId: record.id,
-              triggerId: trigger.id,
-              runKey,
-            },
-          });
+          await enqueueOccurrence(trigger, trigger.id, scheduledAt);
           trigger.enabled = false;
           changed = true;
           scheduledCount++;
@@ -300,40 +307,7 @@ export async function scheduleDueRecipeExecutions(env: IEnv, now = new Date()): 
             continue;
           }
 
-          const runKey = getScheduleRunKey(trigger.id, evaluationDate);
-
-          await taskService.enqueueTask({
-            id: await getScheduleTaskId({
-              installationId: record.id,
-              recipeId: installation.recipeId,
-              userId: record.created_by_user_id,
-              runKey,
-            }),
-            task_type: "recipe_execution",
-            user_id: record.created_by_user_id,
-            project_id: record.project_id ?? undefined,
-            task_data: createRecipeExecutionTaskData({
-              recipeId: installation.recipeId,
-              installationId: record.id,
-              occurrenceId: runKey,
-              triggerId: trigger.id,
-              scheduledAt: evaluationDate.toISOString(),
-              discoverOperation: trigger.discoverOperation,
-              projectId: record.project_id,
-              input: trigger.prompt,
-              channel: "scheduled",
-              configuration: installation.configuration,
-              notificationChannel: trigger.notificationChannel,
-              notificationTarget: trigger.notificationTarget,
-            }),
-            priority: 5,
-            metadata: {
-              recipeId: installation.recipeId,
-              installationId: record.id,
-              triggerId: trigger.id,
-              runKey,
-            },
-          });
+          const runKey = await enqueueOccurrence(trigger, trigger.id, evaluationDate);
 
           setRecipeScheduleLastRun({
             state: scheduleState,

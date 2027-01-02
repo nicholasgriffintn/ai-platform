@@ -2,6 +2,7 @@ import type {
   ContentExtractParams,
   ContentExtractProvider,
 } from "~/modules/tools/application/retrieval/content-extract-port";
+import { isBrowserRenderingConfigured } from "~/modules/tools/infrastructure/browser-rendering";
 import type { IRequest } from "~/types";
 
 export function resolveContentExtractProvider(
@@ -16,7 +17,7 @@ export function resolveContentExtractProvider(
     return "tavily";
   }
 
-  if (req.env.BROWSER_RENDERING_API_KEY && req.env.ACCOUNT_ID) {
+  if (isBrowserRenderingConfigured(req.env)) {
     return "cloudflare";
   }
 

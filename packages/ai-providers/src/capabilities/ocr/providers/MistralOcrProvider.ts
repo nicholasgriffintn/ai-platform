@@ -1,34 +1,20 @@
-import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import { resolveHostProviderApiKey } from "../../../credentials.js";
 import { fetchAIResponse } from "../../../fetch.js";
 import { getAiGatewayMetadataHeaders } from "../../../gateway.js";
-import type { ProviderRuntime } from "../../../runtime.js";
 import { resolveTransport } from "../../../transport.js";
-import { formatProviderError } from "../../../utils/errors.js";
 import { requireRequestModel } from "../../../utils/required-model.js";
-import { requireOcrAccess } from "../access.js";
-import {
-  buildOcrMarkdown,
-  getOcrResponseModel,
-  normaliseOcrResponse,
-  persistOcrOutput,
-  type OcrApiResponse,
-} from "../format.js";
+import { BaseOcrProvider, type OcrRecognition } from "../base.js";
+import type { OcrApiResponse } from "../format.js";
 import type {
   OcrConfidenceGranularity,
   OcrDocument,
   OcrExtractionRequest,
-  OcrExtractionResult,
   OcrJsonSchemaFormat,
-  OcrProvider,
   OcrTableFormat,
 } from "../types.js";
 
-const logger = getLogger({ prefix: "lib/providers/ocr/mistral" });
-const MAX_INLINE_OCR_TEXT_LENGTH = 20_000;
 const MAX_OCR_RESPONSE_BYTES = 20 * 1024 * 1024;
 
 interface MistralOcrPayload {
@@ -50,96 +36,44 @@ interface MistralOcrPayload {
 
 export const MISTRAL_OCR_MODELS = ["mistral-ocr-latest", "mistral-ocr-4-1"] as const;
 
-export class MistralOcrProvider implements OcrProvider {
-  constructor(protected readonly runtime: ProviderRuntime) {}
-
+export class MistralOcrProvider extends BaseOcrProvider {
   name = "mistral";
   models = [...MISTRAL_OCR_MODELS];
+  protected readonly vendor = "Mistral";
 
-  async extractText(request: OcrExtractionRequest): Promise<OcrExtractionResult> {
-    try {
-      this.validateRequest(request);
-      await requireOcrAccess(this.runtime.host, {
-        env: request.env,
-        user: request.user,
-        providerName: this.name,
-      });
+  protected async recognise(
+    request: OcrExtractionRequest,
+    requestId: string,
+  ): Promise<OcrRecognition> {
+    const modelConfig = await this.runtime.host.models.resolveModelConfig(
+      requireRequestModel(request.model, "OCR"),
+      request.env,
+      this.name,
+      request.user?.id,
+    );
 
-      const modelConfig = await this.runtime.host.models.resolveModelConfig(
-        requireRequestModel(request.model, "OCR"),
-        request.env,
-        this.name,
-        request.user?.id,
+    if (!modelConfig.strengths?.includes("ocr")) {
+      throw new AssistantError(
+        `Model ${modelConfig.name ?? modelConfig.matchingModel} is not configured for OCR`,
+        ErrorType.CONFIGURATION_ERROR,
       );
+    }
 
-      if (!modelConfig.strengths?.includes("ocr")) {
-        throw new AssistantError(
-          `Model ${modelConfig.name ?? modelConfig.matchingModel} is not configured for OCR`,
-          ErrorType.CONFIGURATION_ERROR,
-        );
-      }
+    const model = modelConfig.matchingModel;
 
-      const requestId = request.id || generateId();
-      const response = await this.createOcrResponse(
+    return {
+      model,
+      response: await this.createOcrResponse(
         request,
-        this.buildPayload(request, modelConfig.matchingModel),
+        this.buildPayload(request, model),
         requestId,
         modelConfig.timeout,
-      );
-
-      if (!request.user?.id) {
-        throw new AssistantError("User data required", ErrorType.AUTHENTICATION_ERROR);
-      }
-
-      const outputFormat = request.output_format ?? "markdown";
-      const storage = this.runtime.host.storage.forContext({
-        env: request.env,
-        user: request.user,
-      });
-
-      if (!storage) {
-        throw new AssistantError(
-          "Storage is not configured for OCR output",
-          ErrorType.CONFIGURATION_ERROR,
-        );
-      }
-
-      const asset = await persistOcrOutput({
-        requestId,
-        response,
-        outputFormat,
-        storage,
-        ownerUserId: request.user.id,
-        projectId: request.projectId,
-        conversationId: request.conversationId,
-        parentOutputId: request.parentOutputId,
-      });
-
-      return {
-        model: getOcrResponseModel(response) ?? modelConfig.matchingModel,
-        ...asset,
-        extractedText: buildOcrMarkdown(response).slice(0, MAX_INLINE_OCR_TEXT_LENGTH),
-        response: normaliseOcrResponse(response),
-      };
-    } catch (error) {
-      logger.error("Mistral OCR error:", { error });
-
-      if (error instanceof AssistantError) {
-        throw error;
-      }
-
-      throw new AssistantError(
-        await formatProviderError(error, "Mistral OCR error"),
-        ErrorType.EXTERNAL_API_ERROR,
-      );
-    }
+      ),
+    };
   }
 
-  private validateRequest(request: OcrExtractionRequest): void {
-    if (!request.document) {
-      throw new AssistantError("Document is required", ErrorType.PARAMS_ERROR);
-    }
-
+  protected validateRequest(request: OcrExtractionRequest): void {
+    super.validateRequest(request);
     this.validateDocument(request.document);
     this.validatePages(request.pages);
     this.validateOptionalInteger(request.image_limit, "image_limit");
@@ -253,20 +187,14 @@ export class MistralOcrProvider implements OcrProvider {
     request: OcrExtractionRequest,
     requestId: string,
   ): Promise<Record<string, string>> {
-    if (!request.env.AI_GATEWAY_TOKEN) {
-      throw new AssistantError("Missing AI_GATEWAY_TOKEN", ErrorType.CONFIGURATION_ERROR);
-    }
-
     const apiKey = await resolveHostProviderApiKey(this.runtime.host, {
       env: request.env,
       providerName: this.name,
       envKeyName: "MISTRAL_API_KEY",
       userId: request.user?.id,
-      logger,
     });
 
     return {
-      "cf-aig-authorization": request.env.AI_GATEWAY_TOKEN,
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
       "cf-aig-metadata": JSON.stringify({

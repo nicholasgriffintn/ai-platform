@@ -81,7 +81,7 @@ export type AiErrorInfo = {
   httpStatus?: number;
 };
 
-export type AiGenerationSignal = TelemetryIdentity & {
+type AiCallSignal = TelemetryIdentity & {
   traceId: string;
   sessionId?: string;
   spanId?: string;
@@ -89,36 +89,28 @@ export type AiGenerationSignal = TelemetryIdentity & {
   parentSpanId?: string;
   model?: string;
   provider?: string;
-  input?: TelemetryMessage[];
-  output?: TelemetryMessage;
-  usage?: Record<string, unknown>;
   latencyMs?: number;
-  timeToFirstTokenMs?: number;
-  stream?: boolean;
-  stopReason?: string;
   httpStatus?: number;
-  tools?: string[];
-  toolsCalled?: string[];
-  temperature?: number;
-  maxTokens?: number;
   error?: AiErrorInfo;
   properties?: TelemetryProperties;
 };
 
-export type AiEmbeddingSignal = TelemetryIdentity & {
-  traceId: string;
-  sessionId?: string;
-  spanId?: string;
-  spanName?: string;
-  parentSpanId?: string;
-  model?: string;
-  provider?: string;
+export type AiGenerationSignal = AiCallSignal & {
+  input?: TelemetryMessage[];
+  output?: TelemetryMessage;
+  usage?: Record<string, unknown>;
+  timeToFirstTokenMs?: number;
+  stream?: boolean;
+  stopReason?: string;
+  tools?: string[];
+  toolsCalled?: string[];
+  temperature?: number;
+  maxTokens?: number;
+};
+
+export type AiEmbeddingSignal = AiCallSignal & {
   input?: string | string[];
   inputTokens?: number;
-  latencyMs?: number;
-  httpStatus?: number;
-  error?: AiErrorInfo;
-  properties?: TelemetryProperties;
 };
 
 export type AiFeedbackRating = 1 | -1;

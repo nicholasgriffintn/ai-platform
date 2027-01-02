@@ -1,16 +1,12 @@
 import { randomHex, randomUUIDLike } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
+import { fetchProviderJson } from "../../../fetch.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
+import { createAccessTokenCache } from "../../../utils/access-tokens.js";
 import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
 
-type CopilotTokenCache = {
-  token: string;
-  expiresAt?: number;
-};
-
-const copilotTokenCache = new Map<string, CopilotTokenCache>();
+const copilotToken = createAccessTokenCache();
 
 export class GithubCopilotProvider extends BaseProvider {
   name = "github-copilot";
@@ -37,31 +33,21 @@ export class GithubCopilotProvider extends BaseProvider {
   }
 
   private async getCopilotBearer(params: ChatCompletionParameters): Promise<string> {
-    const userId = params.context?.user?.id?.toString() || "anonymous";
-    const now = Date.now();
-    const cachedToken = copilotTokenCache.get(userId);
-
-    if (cachedToken && (!cachedToken.expiresAt || cachedToken.expiresAt - 60_000 > now)) {
-      return cachedToken.token;
-    }
-
     const hostToken = await this.getApiKey(params, params.context?.user?.id);
-    const resp = await fetch("https://api.github.com/copilot_internal/v2/token", {
-      headers: {
-        Authorization: `token ${hostToken}`,
-      },
+    const { token } = await copilotToken(hostToken, async () => {
+      const data = await fetchProviderJson<{ token: string; expires_at?: number }>(
+        this.name,
+        "https://api.github.com/copilot_internal/v2/token",
+        { method: "GET", headers: { Authorization: `token ${hostToken}` } },
+      );
+
+      return {
+        token: data.token,
+        expiresAt: data.expires_at === undefined ? undefined : data.expires_at * 1000,
+      };
     });
 
-    if (!resp.ok) {
-      throw new AssistantError("Failed to fetch GitHub Copilot token", ErrorType.PROVIDER_ERROR);
-    }
-
-    const data = (await resp.json()) as { token: string; expires_at?: string };
-    const expiresAt = data.expires_at ? Date.parse(data.expires_at) : undefined;
-
-    copilotTokenCache.set(userId, { token: data.token, expiresAt });
-
-    return data.token;
+    return token;
   }
 
   protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {

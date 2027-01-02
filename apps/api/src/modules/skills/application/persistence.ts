@@ -620,20 +620,3 @@ export async function archiveStoredSkill(
 
   return true;
 }
-
-export async function purgeStoredSkillAfterFailedCreate(
-  context: ServiceContext,
-  creation: StoredSkillCreation,
-): Promise<boolean> {
-  const purged = await repository(context).purge(
-    creation.skillId,
-    creation.stateVersion,
-    creation.draftRevisionId,
-  );
-
-  if (purged) {
-    await cleanFailedRevision(context, new SkillRevisionStorage(context), creation.storageKey);
-  }
-
-  return purged;
-}

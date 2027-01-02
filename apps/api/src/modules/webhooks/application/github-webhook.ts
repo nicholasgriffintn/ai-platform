@@ -3,7 +3,7 @@ import { safeParseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import z from "zod/v4";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
-import { validateSignature } from "~/infrastructure/github";
+import { validateGitHubWebhookSignature } from "~/infrastructure/github/signature";
 import {
   getGitHubAppConnectionForInstallation,
   resolveGitHubInstallationOwner,
@@ -71,7 +71,13 @@ export async function handleGithubWebhook(params: {
     return { status: 503, body: { error: "GitHub webhook secret not configured" } };
   }
 
-  if (!validateSignature(params.payload, params.signature, connection.webhookSecret)) {
+  if (
+    !validateGitHubWebhookSignature({
+      payload: params.payload,
+      signature: params.signature,
+      secret: connection.webhookSecret,
+    })
+  ) {
     return { status: 401, body: { error: "Invalid signature" } };
   }
 

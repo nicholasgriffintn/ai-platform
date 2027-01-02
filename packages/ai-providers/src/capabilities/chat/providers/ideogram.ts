@@ -1,6 +1,3 @@
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
-
-import { getAiGatewayMetadataHeaders, getAiGatewayCacheHeaders } from "../../../gateway.js";
 import type { ProviderStorage } from "../../../host.js";
 import { buildInputSchemaInput } from "../../../input-schema.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
@@ -22,16 +19,8 @@ export class IdeogramProvider extends BaseProvider {
     return "v1/ideogram-v3/generate";
   }
 
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return {
-      "cf-aig-authorization": params.env.AI_GATEWAY_TOKEN || "",
-      "Api-Key": apiKey,
-      "Content-Type": "application/json",
-      "cf-aig-metadata": JSON.stringify(getAiGatewayMetadataHeaders(params)),
-      ...getAiGatewayCacheHeaders(params),
-    };
+  protected getAuthHeaders(apiKey: string): Record<string, string> {
+    return { "Api-Key": apiKey };
   }
 
   async mapParameters(
@@ -39,18 +28,7 @@ export class IdeogramProvider extends BaseProvider {
     _storageService?: ProviderStorage | null,
     _assetsUrl?: string,
   ): Promise<Record<string, any>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     const { input } = buildInputSchemaInput(params, modelConfig);
 

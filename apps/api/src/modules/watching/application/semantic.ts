@@ -3,7 +3,9 @@ import { chunkArray } from "@ngriffin_uk/polychat-utility-core";
 import { mapWithConcurrency } from "@ngriffin_uk/polychat-utility-server/async";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
+import { MULTILINGUAL_EMBEDDING_MODEL } from "~/config/storage";
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import { embedTexts } from "~/infrastructure/providers/capabilities/embedding";
 import { assertPlanEntitlement } from "~/middleware/requirePlan";
 import { listRecentEntries } from "~/modules/watching/domain/shelf";
 import {
@@ -21,11 +23,9 @@ import {
   type TitleRef,
   type TitleSummary,
 } from "~/modules/watching/domain/titles";
-import { requireAiBinding } from "~/types";
 
 import { requireTmdbToken, SCORED_TITLE_LIMIT, withScores } from "./catalogue";
 import { readShelfContent } from "./shelf-store";
-import { EMBEDDING_MODEL } from "./title-index";
 
 const HYDRATE_CONCURRENCY = 6;
 const VECTOR_QUERY_LIMIT = 50;
@@ -50,8 +50,12 @@ function requireVectors(context: ServiceContext) {
 }
 
 async function embedQuery(context: ServiceContext, text: string): Promise<number[]> {
-  const result = await requireAiBinding(context.env).run(EMBEDDING_MODEL, { text: [text] });
-  const vector = "data" in result ? result.data?.[0] : undefined;
+  const [vector] = await embedTexts({
+    env: context.env,
+    user: context.requireUser(),
+    model: MULTILINGUAL_EMBEDDING_MODEL,
+    input: [text],
+  });
 
   if (!vector) {
     throw new AssistantError("Could not embed that search", ErrorType.EXTERNAL_API_ERROR, 502);

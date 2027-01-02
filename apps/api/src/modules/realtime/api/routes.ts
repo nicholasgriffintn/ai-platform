@@ -24,10 +24,7 @@ import {
 } from "~/modules/realtime/application/proxy-grant";
 import { createRealtimeSession } from "~/modules/realtime/application/session";
 import { settleRealtimeSessionUsage } from "~/modules/realtime/application/sessionUsage";
-import {
-  createTranscriptionProxyResponse,
-  TRANSCRIPTION_PROXY_PROVIDERS,
-} from "~/modules/realtime/application/transcriptionProxies";
+import { createTranscriptionProxyResponse } from "~/modules/realtime/application/transcriptionProxies";
 import type { RealtimeProxySessionSummary } from "~/modules/realtime/application/transcriptionProxy";
 import type { IEnv, IUser } from "~/types";
 
@@ -77,7 +74,7 @@ app.use("/*", async (c, next) => {
 });
 
 const transcriptionQuerySchema = realtimeProxyGrantQuerySchema.extend({
-  provider: z.enum(TRANSCRIPTION_PROXY_PROVIDERS),
+  provider: z.string().min(1),
 });
 const sessionQuerySchema = z.object({
   type: z.enum(["realtime", "translation", "transcription", "pipeline"]),
@@ -226,10 +223,10 @@ addRoute(app, "post", "/openai/live/calls", {
 
     try {
       return await createOpenAILiveCallResponse({
-        context: raw,
         env: serviceContext.env,
         user,
         model: query.model,
+        offer: await raw.req.text(),
         instructions: query.instructions,
         voice: query.voice,
       });

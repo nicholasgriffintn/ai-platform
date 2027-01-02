@@ -7,11 +7,14 @@ import {
   createServerSentEventParser,
   encodeServerSentEvent,
 } from "@ngriffin_uk/polychat-utility-core";
-import { readResponseTextWithinLimit } from "@ngriffin_uk/polychat-utility-server/http";
+import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import { redactSensitiveTokens } from "@ngriffin_uk/polychat-utility-server/redaction";
 
 import { SSE_HEADERS } from "~/infrastructure/http/streaming";
-import { OpenAIAgentsClient } from "~/infrastructure/providers/agents/OpenAIAgentsClient";
+import {
+  HostedAgentsClient,
+  openAIAgentsEndpoint,
+} from "~/infrastructure/providers/agents/HostedAgentsClient";
 import { resolveProviderApiKey } from "~/infrastructure/providers/credentials";
 import { getModelConfig } from "~/modules/models/application/resolve";
 import type { IEnv, IUser } from "~/types";
@@ -48,36 +51,31 @@ export class OpenAIAgentsSandboxProvider implements SandboxProvider {
       userId: this.user.id,
       logger,
     });
-    const client = new OpenAIAgentsClient(apiKey);
-    const sessionResponse = await client.createSession(
-      buildOpenAIAgentsSessionBody({
-        credentialBroker: options.credentialBroker,
-        model,
-        repo: options.repo,
-        task: options.task,
-        runId: options.runId ?? "openai-agents-run",
-        deliveryPolicy,
-        environmentSetup: options.environmentSetup,
-        environmentPreparationMode: options.environmentPreparationMode,
-      }),
-    );
+    const client = new HostedAgentsClient(openAIAgentsEndpoint(apiKey));
+    let upstream: ReadableStream<Uint8Array>;
 
-    if (!sessionResponse.ok || !sessionResponse.body) {
-      const message = await readResponseTextWithinLimit(sessionResponse, 64 * 1024);
-
+    try {
+      upstream = await client.createSession(
+        buildOpenAIAgentsSessionBody({
+          credentialBroker: options.credentialBroker,
+          model,
+          repo: options.repo,
+          task: options.task,
+          runId: options.runId ?? "openai-agents-run",
+          deliveryPolicy,
+          environmentSetup: options.environmentSetup,
+          environmentPreparationMode: options.environmentPreparationMode,
+        }),
+      );
+    } catch (error) {
       return new Response(
-        redactSensitiveTokens(
-          message || "OpenAI Agents API returned an empty response",
-          options.credentialBroker.grant,
-        ),
-        {
-          status: sessionResponse.status || 502,
-        },
+        redactSensitiveTokens(getErrorMessage(error), options.credentialBroker.grant),
+        { status: 502 },
       );
     }
 
     const stream = this.translateStream({
-      upstream: sessionResponse.body,
+      upstream,
       client,
       repo: options.repo,
       runId: options.runId ?? "openai-agents-run",
@@ -101,7 +99,7 @@ export class OpenAIAgentsSandboxProvider implements SandboxProvider {
 
   private translateStream(params: {
     upstream: ReadableStream<Uint8Array>;
-    client: OpenAIAgentsClient;
+    client: HostedAgentsClient;
     repo: string;
     runId: string;
     deliveryPolicy: ReturnType<typeof resolveSandboxDeliveryPolicy>;
@@ -188,7 +186,7 @@ export class OpenAIAgentsSandboxProvider implements SandboxProvider {
   private async emitTerminalEvents(
     controller: ReadableStreamDefaultController<Uint8Array>,
     translator: OpenAIAgentEventTranslator,
-    client: OpenAIAgentsClient,
+    client: HostedAgentsClient,
     repo: string,
     runId: string,
     deliveryPolicy: ReturnType<typeof resolveSandboxDeliveryPolicy>,

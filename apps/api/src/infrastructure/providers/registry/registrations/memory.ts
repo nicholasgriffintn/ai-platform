@@ -1,3 +1,5 @@
+import { ensureEnv, ensureUser } from "@ngriffin_uk/polychat-ai-providers";
+
 import type { MemoryProvider } from "../../capabilities/memory";
 import {
   DocumentsMemoryProvider,
@@ -5,7 +7,6 @@ import {
   HonchoMemoryProvider,
 } from "../../capabilities/memory/providers";
 import type { ProviderRegistration, ProviderRegistry } from "../types";
-import { ensureEnv, ensureUser } from "./utils";
 
 const HINDSIGHT_API_BASE_URL = "https://api.hindsight.vectorize.io";
 const HONCHO_API_BASE_URL = "https://api.honcho.dev";

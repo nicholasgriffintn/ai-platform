@@ -4,11 +4,9 @@ import { AzureOpenAIProvider } from "../capabilities/chat/providers/azure.js";
 import type { AIProvider } from "../capabilities/chat/providers/base.js";
 import { BedrockMantleProvider } from "../capabilities/chat/providers/bedrock-mantle.js";
 import { BedrockProvider } from "../capabilities/chat/providers/bedrock.js";
-import { CertesiaProvider } from "../capabilities/chat/providers/certesia.js";
 import { CloudflareAiGatewayProvider } from "../capabilities/chat/providers/cloudflare-ai-gateway.js";
 import { CohereProvider } from "../capabilities/chat/providers/cohere.js";
 import { CompatibleChatProvider } from "../capabilities/chat/providers/compatible.js";
-import { ElevenLabsProvider } from "../capabilities/chat/providers/elevenlabs.js";
 import { FalAIProvider } from "../capabilities/chat/providers/fal.js";
 import { GithubCopilotProvider } from "../capabilities/chat/providers/githubcopilot.js";
 import { GitLabDuoProvider } from "../capabilities/chat/providers/gitlab.js";
@@ -22,7 +20,6 @@ import { KimiForCodingProvider } from "../capabilities/chat/providers/kimi-for-c
 import { MistralProvider } from "../capabilities/chat/providers/mistral.js";
 import { OpenAIProvider } from "../capabilities/chat/providers/openai.js";
 import { PerplexityAgentProvider } from "../capabilities/chat/providers/perplexity-agent.js";
-import { PollyProvider } from "../capabilities/chat/providers/polly.js";
 import { ReplicateProvider } from "../capabilities/chat/providers/replicate.js";
 import { SapAiCoreProvider } from "../capabilities/chat/providers/sap-ai-core.js";
 import { ThinkingMachinesProvider } from "../capabilities/chat/providers/thinkingmachines.js";
@@ -114,22 +111,6 @@ export function chatProviders(runtime: ProviderRuntime): AiProviderRegistration<
       name: "replicate",
       create: () => new ReplicateProvider(runtime),
       metadata: { vendor: "Replicate", categories: ["chat"] },
-    },
-    {
-      name: "cartesia",
-      aliases: ["certesia"],
-      create: () => new CertesiaProvider(runtime),
-      metadata: { vendor: "Cartesia", categories: ["chat", "audio"] },
-    },
-    {
-      name: "elevenlabs",
-      create: () => new ElevenLabsProvider(runtime),
-      metadata: { vendor: "ElevenLabs", categories: ["chat", "audio"] },
-    },
-    {
-      name: "polly",
-      create: () => new PollyProvider(runtime),
-      metadata: { vendor: "AWS", categories: ["chat", "audio"] },
     },
     {
       name: "workers-ai",

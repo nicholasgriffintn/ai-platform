@@ -38,12 +38,12 @@ import {
 import {
   createChatRunReceiptStream,
   createChatTurnStream,
-  type CreateChatTurnStreamParams,
 } from "~/modules/responses/application/engine/core/chat-stream";
 import { createChatExecutionRequest } from "~/modules/responses/application/engine/core/execution-request";
 import { createModelEnsembleStream } from "~/modules/responses/application/engine/core/model-ensemble";
 import { buildToolRequestContext } from "~/modules/responses/application/engine/core/request-context";
 import { resolveRunProvenance } from "~/modules/responses/application/engine/core/run-provenance";
+import type { TurnStreamParams } from "~/modules/responses/application/engine/core/turn-stream";
 import { buildChatCompactionMetadata } from "~/modules/responses/application/engine/messages/compaction-metadata";
 import { resolveAccountDefaultComputeSite } from "~/modules/responses/application/engine/policy/project-model-tier";
 import { createChatRunBudget } from "~/modules/responses/application/engine/policy/run-budget";
@@ -522,7 +522,7 @@ export class ChatOrchestrator {
             conversationManager,
             prepared.activeGoal,
           );
-    const runParams: CreateChatTurnStreamParams & { usageScopeId: string } = {
+    const runParams: TurnStreamParams & { usageScopeId: string } = {
       requestParams: executionRequest.providerRequest(),
       completionId: chatOptions.completion_id,
       usageScopeId:

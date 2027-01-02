@@ -9,3 +9,7 @@ export function getAudioProvider(
 ): AudioProvider {
   return providerLibrary.resolve("audio", providerName, context ?? {});
 }
+
+export function listConfigurableAudioProviders(): string[] {
+  return providerLibrary.list("audio").map((provider) => provider.name);
+}

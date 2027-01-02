@@ -46,8 +46,6 @@ export interface IUserSettings {
   bedrock_guardrail_id: string | null;
   bedrock_guardrail_version: string | null;
   embedding_provider: string;
-  bedrock_knowledge_base_id: string | null;
-  bedrock_knowledge_base_custom_data_source_id: string | null;
   bedrock_agent_runtime_arn?: string | null;
   bedrock_agent_role_arn?: string | null;
   s3vectors_bucket_name: string | null;

@@ -302,7 +302,7 @@ export async function handleFileUpload(
   if (shouldConvert) {
     try {
       const { result, error } = await convertBlobToMarkdownViaCloudflare(
-        context.env,
+        context,
         file,
         file.name,
         effectiveConversionOptions,

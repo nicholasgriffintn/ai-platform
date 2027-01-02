@@ -69,32 +69,12 @@ export class BedrockMantleProvider extends BaseProvider {
       : `${baseUrl}/chat/completions`;
   }
 
-  protected async getHeaders(params: ChatCompletionParameters): Promise<Record<string, string>> {
-    const apiKey = await this.getApiKey(params, params.context?.user?.id);
-
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    };
-  }
-
   async mapParameters(
     params: ChatCompletionParameters,
     storageService?: ProviderStorage | null,
     assetsUrl?: string,
   ): Promise<Record<string, any>> {
-    const modelConfig = await this.runtime.host.models.getModelConfigByMatchingModel(
-      params.model || "",
-      params.env,
-      params.provider || this.name,
-    );
-
-    if (!modelConfig) {
-      throw new AssistantError(
-        `Model configuration not found for ${params.model}`,
-        ErrorType.CONFIGURATION_ERROR,
-      );
-    }
+    const modelConfig = await this.requireModelConfig(params);
 
     if (this.resolveApiShape(modelConfig) !== "responses") {
       return await this.defaultMapParameters(params, storageService, assetsUrl);

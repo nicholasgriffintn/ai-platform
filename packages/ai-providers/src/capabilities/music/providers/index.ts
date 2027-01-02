@@ -1,2 +1,1 @@
-export * from "./ReplicateMusicProvider.js";
-export * from "./WorkersAiMusicProvider.js";
+export * from "./ModelMusicProvider.js";

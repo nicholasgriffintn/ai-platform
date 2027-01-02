@@ -1,21 +1,8 @@
-import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { parseJsonLines } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 import z from "zod/v4";
 
-import { resolveHostProviderApiKey } from "../../../credentials.js";
-import type { ProviderEnv } from "../../../env.js";
-import type { ProviderRuntime } from "../../../runtime.js";
-import { formatProviderError } from "../../../utils/errors.js";
-import type {
-  BatchRequestInit,
-  BatchCompletionItem,
-  BatchCompletionResult,
-  BatchPoll,
-  BatchProvider,
-} from "../types.js";
-
-const logger = getLogger({ prefix: "lib/batch/anthropic" });
+import { BaseBatchProvider } from "../base.js";
+import type { BatchCompletionItem, BatchCompletionResult, BatchPoll } from "../types.js";
 
 const ANTHROPIC_API = "https://api.anthropic.com/v1";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -70,70 +57,34 @@ function toResult(line: unknown): BatchCompletionResult | null {
   }
 }
 
-export class AnthropicBatchProvider implements BatchProvider {
-  name = "anthropic";
+export class AnthropicBatchProvider extends BaseBatchProvider {
+  readonly name = "anthropic";
+  protected readonly apiKeyName = "ANTHROPIC_API_KEY";
 
-  constructor(
-    private readonly env: ProviderEnv,
-    private readonly runtime: ProviderRuntime,
-  ) {}
-
-  private async request(url: string, init: BatchRequestInit = {}): Promise<Response> {
-    const apiKey = await resolveHostProviderApiKey(this.runtime.host, {
-      env: this.env,
-      providerName: this.name,
-      envKeyName: "ANTHROPIC_API_KEY",
-      logger,
-    });
-    const response = await fetch(url, {
-      ...init,
-      headers: {
-        "x-api-key": apiKey,
-        "anthropic-version": ANTHROPIC_VERSION,
-        ...init.headers,
-      },
-    });
-
-    if (!response.ok) {
-      throw new AssistantError(
-        await formatProviderError(response, "Anthropic batch request failed"),
-        ErrorType.EXTERNAL_API_ERROR,
-        response.status,
-      );
-    }
-
-    return response;
+  protected authHeaders(apiKey: string): Record<string, string> {
+    return { "x-api-key": apiKey, "anthropic-version": ANTHROPIC_VERSION };
   }
 
   async submit(items: readonly BatchCompletionItem[]): Promise<{ batchId: string }> {
-    const batch = batchSchema.parse(
-      await (
-        await this.request(`${ANTHROPIC_API}/messages/batches`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            requests: items.map((item) => ({
-              custom_id: item.id,
-              params: {
-                model: item.model,
-                max_tokens: item.maxTokens,
-                ...(item.system ? { system: item.system } : {}),
-                messages: [{ role: "user", content: item.prompt }],
-              },
-            })),
-          }),
-        })
-      ).json(),
-    );
+    const batch = await this.requestJson(batchSchema, `${ANTHROPIC_API}/messages/batches`, {
+      requests: items.map((item) => ({
+        custom_id: item.id,
+        params: {
+          model: item.model,
+          max_tokens: item.maxTokens,
+          ...(item.system ? { system: item.system } : {}),
+          messages: [{ role: "user", content: item.prompt }],
+        },
+      })),
+    });
 
     return { batchId: batch.id };
   }
 
   async poll(batchId: string): Promise<BatchPoll> {
-    const batch = batchSchema.parse(
-      await (
-        await this.request(`${ANTHROPIC_API}/messages/batches/${encodeURIComponent(batchId)}`)
-      ).json(),
+    const batch = await this.requestJson(
+      batchSchema,
+      `${ANTHROPIC_API}/messages/batches/${encodeURIComponent(batchId)}`,
     );
 
     if (batch.processing_status !== "ended") {
