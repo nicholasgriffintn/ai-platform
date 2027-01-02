@@ -1,5 +1,37 @@
 # @ngriffin_uk/polychat-library-react
 
+## 0.18.0
+
+### Minor Changes
+
+- 5b9f94d: Create a notebook from the menu beside Recent in the chat sidebar, and delete one with the bin button at the top of its page. Deleting a notebook keeps its chats and files.
+- 0bc1e97: The chat sidebar now has a New chat button at the top. Select it from any page to open a fresh conversation.
+
+### Patch Changes
+
+- 146f704: The API reference at `/openapi` now describes the successful response of every endpoint, and the web and iOS apps use clients generated from it.
+
+  Fixed along the way:
+
+  - On iOS, scrolling up in a long conversation loads the earlier messages.
+  - On iOS, turning the Discover evening edition on or off is saved, calendar sharing works again and background tasks show their titles.
+  - The teammate marketplace can be filtered by tag, limited and paged, and featured teammates appear.
+  - Your task list leaves out finished tasks unless you ask for them.
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-library-client@0.17.0
+  - @ngriffin_uk/polychat-library-chat@1.5.2
+  - @ngriffin_uk/polychat-library-realtime@0.4.4
+  - @ngriffin_uk/polychat-library-sites@0.3.10
+  - @ngriffin_uk/polychat-utility-react@0.7.6
+
 ## 0.17.1
 
 ### Patch Changes

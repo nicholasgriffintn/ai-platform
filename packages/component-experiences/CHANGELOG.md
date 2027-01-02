@@ -1,5 +1,20 @@
 # @ngriffin_uk/polychat-component-experiences
 
+## 0.8.1
+
+### Patch Changes
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-component-content@1.3.10
+  - @ngriffin_uk/polychat-component-ui@0.7.6
+
 ## 0.8.0
 
 ### Minor Changes

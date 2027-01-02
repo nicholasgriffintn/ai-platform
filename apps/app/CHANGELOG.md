@@ -1,5 +1,37 @@
 # @assistant/app
 
+## 0.15.1
+
+### Patch Changes
+
+- ac7e99c: Messages that begin with a bracket or brace but are not valid JSON keep their text when a conversation is reopened. Goals waiting for you to take over now say so instead of asking for approval, teammate runs start reliably without an existing conversation, and promoting a model alias no longer fails when no approval is needed.
+
+  When you are signed in, models can now use your approximate location, worked out from your network, for questions such as the weather. It is shared with the model provider that handles your request.
+
+  For package users, chat providers now return a typed `ProviderResponse` instead of `any`. Narrow it with `isProviderPayload` or `requireProviderPayload`, or read it with `readProviderText` and `readProviderToolCalls`.
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [5b9f94d]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [0bc1e97]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-component-models@1.4.0
+  - @ngriffin_uk/polychat-component-navigation@0.8.0
+  - @ngriffin_uk/polychat-component-shell@2.13.0
+  - @ngriffin_uk/polychat-library-react@0.18.0
+  - @ngriffin_uk/polychat-library-client@0.17.0
+  - @ngriffin_uk/polychat-component-account@1.3.0
+  - @ngriffin_uk/polychat-component-content@1.3.10
+  - @ngriffin_uk/polychat-component-conversation@2.3.1
+  - @ngriffin_uk/polychat-component-experiences@0.8.1
+  - @ngriffin_uk/polychat-component-ui@0.7.6
+  - @ngriffin_uk/polychat-library-chat@1.5.2
+
 ## 0.15.0
 
 ### Minor Changes

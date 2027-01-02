@@ -1,5 +1,111 @@
 # @assistant/api
 
+## 1.20.0
+
+### Minor Changes
+
+- 5458c81: Feature flags are now defined in a single registry in code (`APP_FLAGS` in `config/flags.ts`) instead of being scattered across env var checks and a separate task-flags config. Every flag is evaluated through `evaluateFlag(env, key)`, which resolves in order: Flagship (when the `FLAGS` binding is configured), then the environment variable override, then the code default.
+
+  All existing flags keep their current env var names and behaviour. The age gate and captcha checks are now async — internal callers have been updated. The `/flags/bootstrap` endpoint only exposes flags marked as `client` exposure; server-operational flags (age gate, captcha, task schedules, Discover sync) are no longer included in the bootstrap response.
+
+  A new `discover_background_sync` flag controls whether Discover's scheduled background sync runs. It defaults to on; set `DISCOVER_BACKGROUND_SYNC_ENABLED=false` to disable it (already disabled in the development environment). Manual Discover refreshes are not affected.
+
+- 8363b54: Added Cloudflare AI Gateway as a model provider. Set CLOUDFLARE_API_TOKEN to a gateway token from your Cloudflare dashboard, together with CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_GATEWAY_ID, and the gateway's models appear in the catalogue with their provider-prefixed IDs.
+
+  Requests go through the gateway's OpenAI-compatible universal endpoint, authenticated with the cf-aig-authorization header. Upstream provider credentials are resolved by the gateway itself from its stored credentials or Unified Billing, so no per-provider API keys are needed on this side. Gateway features such as caching, rate limiting and logging apply to every request.
+
+- 146f704: The API reference at `/openapi` now describes the successful response of every endpoint, and the web and iOS apps use clients generated from it.
+
+  Fixed along the way:
+
+  - On iOS, scrolling up in a long conversation loads the earlier messages.
+  - On iOS, turning the Discover evening edition on or off is saved, calendar sharing works again and background tasks show their titles.
+  - The teammate marketplace can be filtered by tag, limited and paged, and featured teammates appear.
+  - Your task list leaves out finished tasks unless you ask for them.
+
+- ac7e99c: Added 23 new model providers. SambaNova, SiliconFlow, Novita AI, DigitalOcean, Crusoe, Scaleway, Modal, Venice AI, Phala, OCI Generative AI, Vultr, Tinfoil, NEAR AI, Poe, Eden AI, Helicone, IO.NET and Boundless are available as OpenAI-compatible providers — set their API key and their models appear in the catalogue. Databricks and Snowflake Cortex connect through your workspace host or account identifier alongside the API token. GitLab Duo, IBM watsonx.ai and SAP AI Core are supported with their own sign-in flows: a GitLab token, an IBM Cloud API key with project ID, or an SAP AI Core service key with deployment ID.
+
+  OpenAI-compatible provider endpoints can now include environment placeholders in their base URL, so providers whose address depends on your workspace (Databricks, Snowflake) work without code changes. OCI Generative AI defaults to the Chicago region and accepts a base URL override for other regions.
+
+  The desktop app can also use Atomic Chat as a local model runtime alongside Ollama, LM Studio and llama.cpp — add it in runtime settings and its locally served models appear in the model picker. LM Studio was already supported as a local runtime.
+
+- 8363b54: Providers that need several connection values — Databricks, Snowflake Cortex, watsonx, SAP AI Core and Cloudflare AI Gateway — can now be configured end to end from Profile → Providers. The configuration dialog asks for each required value (workspace URL, account identifier, project ID and so on) alongside the secret, stores everything encrypted, and remembers the non-secret values when you return to edit. Leaving a secret field blank when updating keeps the saved value.
+
+  Provider names in the list now show their proper display labels instead of raw identifiers. Providers configured with a single API key are unchanged, and previously saved keys keep working.
+
+- 74e0fdf: Provider configuration dialogs now show instructions and links for finding each required credential — for Cloudflare (Account ID, Workers AI tokens, AI Gateway IDs and tokens), Databricks, Snowflake Cortex, watsonx, SAP AI Core, Twilio and AWS messaging, AWS access keys generally, and documentation links for every single-key chat provider.
+- 22d1394: Cloudflare AI Gateway and Workers AI can now be configured by each user, and Polychat no longer needs either to run.
+
+  **AI Gateway routing is optional.** When the AI binding is configured, chats and other provider requests go through the platform's AI Gateway. Set AI_GATEWAY_TOKEN as well if that gateway requires authentication. Without the binding, providers that previously proxied through the platform's Cloudflare AI Gateway (including Anthropic, OpenAI, Cohere, Google AI Studio, ElevenLabs, Replicate, Ideogram, Mistral, fal, DeepSeek, xAI, Groq, OpenRouter, Parallel and Cerebras) connect directly to the provider's public API using the resolved credentials. Users who configure their own AI Gateway in Profile → Providers (account ID, gateway ID, gateway token) have their requests routed through their own gateway instead, billed to their own Cloudflare account.
+
+  **Breaking: Workers AI and the AI Gateway provider require configuration.** Every Workers AI feature (chat, transcription, speech, Flux live voice, decisions, extraction, reranking, semantic search, file-to-Markdown conversion and drawing repaints), and the cloudflare-ai-gateway provider, resolve access in a fixed order: the user's own configuration from Profile → Providers first, then platform environment variables, then the wrangler AI binding, and finally a clear configuration error. Users who configure Workers AI (account ID and API token) or their own AI Gateway (account ID, gateway ID, gateway token) are billed to their own Cloudflare account. Operators who want platform-provided access can set the equivalent environment variables (CLOUDFLARE_ACCOUNT_ID with CLOUDFLARE_API_KEY for Workers AI; CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_GATEWAY_ID and CLOUDFLARE_API_TOKEN for the AI Gateway provider), or configure the AI binding in wrangler, which enables both as platform configuration. Without any of these, the models are unavailable. Shared background work that belongs to no single user, such as Discover story clustering and the nightly film and TV index, only runs with platform access. The provider id is now consistently workers-ai (workers remains as an alias).
+
+  Single-key providers are unaffected: users configure their API key as before.
+
+  Live voice now shows Workers AI as ready whenever you can reach it, whether through your own configuration, the platform keys or the binding. Bedrock, like other providers, no longer falls back to platform credentials when your own stored key cannot be read. Repainting a drawing now counts as one generated image in your usage. Images, music and video can now be generated through any configured provider that offers a suitable model. Video progress updates and Replicate transcription work again. Mistral transcription no longer needs AI Gateway. The Hacker News tool no longer needs browser rendering. The unused S3VECTORS_AWS_ACCESS_KEY and S3VECTORS_AWS_SECRET_KEY variables have been removed; S3 Vectors uses the credentials saved in your profile.
+
+### Patch Changes
+
+- 19414f6: Choosing Mistral moderation as your Guardrails model works again. Messages no longer fail with "Model configuration not found".
+- ac7e99c: Tool calls now work in non-streaming replies from OpenRouter, Vercel AI Gateway, Fireworks, DeepInfra, GitHub Copilot, Azure OpenAI and the other OpenAI-compatible providers that previously reported an empty response. Vercel AI Gateway, Requesty, Inference.net, Morph and OpenCode use their current API addresses.
+
+  Amazon Bedrock models can now call tools and use the results in the rest of the conversation. Kimi for Coding and Thinking Machines models now receive messages and tools in the format they expect, so multi-step tool use works with both.
+
+  For package users, `formatMessages` and `formatTextGenerationPrompt` take the chat provider instead of its name, and `formatProviderResponse(provider, data, options)` replaces `ResponseFormatter.formatResponse`.
+
+- ac7e99c: The Replicate model catalogue picked up eight new models: Seedance 2.6, Nano Banana 3, FLUX 3.1 Image, Kling 4.5 Preview, Lyria 4, FLUX Video Upscale V2, Seedream 4.5 and Gemini Transcribe 1. They appear in the generation studio alongside the existing Replicate models, with their full input options.
+
+  Nano Banana Pro now exposes the `allow_fallback_model` option, which lets it fall back to a backup model when Google's API is at capacity instead of failing with a rate limit error.
+
+  Generated media no longer fails early on long video runs: generation polling now waits up to about an hour instead of roughly half an hour, covering 4K and long-form clips. Predictions that Replicate aborts (for example when a deadline is reached before a run starts) are now marked as failed instead of being polled until they time out.
+
+  The data retention note for Replicate models now reflects Replicate's actual policy: prediction inputs and outputs are deleted automatically after about an hour, so generated media should be treated as transient until saved.
+
+- ac7e99c: Messages that begin with a bracket or brace but are not valid JSON keep their text when a conversation is reopened. Goals waiting for you to take over now say so instead of asking for approval, teammate runs start reliably without an existing conversation, and promoting a model alias no longer fails when no approval is needed.
+
+  When you are signed in, models can now use your approximate location, worked out from your network, for questions such as the weather. It is shared with the model provider that handles your request.
+
+  For package users, chat providers now return a typed `ProviderResponse` instead of `any`. Narrow it with `isProviderPayload` or `requireProviderPayload`, or read it with `readProviderText` and `readProviderToolCalls`.
+
+- ac7e99c: Background tasks recover more reliably. A task that fails on its last attempt now always runs its clean-up, and a large OCR batch resumes from the step it reached instead of starting its current check again.
+
+  For package users, `library-tasks` no longer exports `settleTaskFailure`, `settleTaskSuccess`, `finalFailureError`, `TaskSettlement` or `SettleTaskOptions`; let your workflow engine own retries. Durable steps in `ai-workflows` gain `sleep(name, seconds)`, which hosts that supply their own `TaskSteps` must implement, and `createWorkflows` takes an optional cron type. `schemas` no longer exports `taskExecutionSchema` or `TaskExecution`; use `adminTaskStepSchema`.
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [22d1394]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-ai-providers@0.13.0
+  - @ngriffin_uk/polychat-library-model-catalogue@0.9.0
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-ai-integrations@0.11.0
+  - @ngriffin_uk/polychat-ai-models@0.8.0
+  - @ngriffin_uk/polychat-library-goals@0.1.3
+  - @ngriffin_uk/polychat-library-tasks@1.0.0
+  - @ngriffin_uk/polychat-ai-workflows@1.0.0
+  - @ngriffin_uk/polychat-ai-agents@0.4.13
+  - @ngriffin_uk/polychat-ai-functions@0.3.13
+  - @ngriffin_uk/polychat-ai-model-providers@0.3.14
+  - @ngriffin_uk/polychat-ai-billing@0.3.13
+  - @ngriffin_uk/polychat-ai-skills@0.2.10
+  - @ngriffin_uk/polychat-ai-telemetry@0.4.6
+  - @ngriffin_uk/polychat-library-benchmarks@0.2.10
+  - @ngriffin_uk/polychat-library-chat@1.5.2
+  - @ngriffin_uk/polychat-library-interactions@0.1.11
+  - @ngriffin_uk/polychat-library-model-registry@0.3.9
+  - @ngriffin_uk/polychat-library-sites@0.3.10
+  - @ngriffin_uk/polychat-library-skills-catalogue@0.5.1
+  - @ngriffin_uk/polychat-library-tools@0.5.1
+  - @ngriffin_uk/polychat-utility-server@0.9.1
+
 ## 1.19.0
 
 ### Minor Changes

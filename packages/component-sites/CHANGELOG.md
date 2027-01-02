@@ -1,5 +1,20 @@
 # @ngriffin_uk/polychat-component-sites
 
+## 0.2.12
+
+### Patch Changes
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-component-ui@0.7.6
+  - @ngriffin_uk/polychat-library-sites@0.3.10
+
 ## 0.2.11
 
 ### Patch Changes

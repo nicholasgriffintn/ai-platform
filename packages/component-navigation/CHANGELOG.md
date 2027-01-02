@@ -1,5 +1,25 @@
 # @ngriffin_uk/polychat-component-navigation
 
+## 0.8.0
+
+### Minor Changes
+
+- 5b9f94d: Create a notebook from the menu beside Recent in the chat sidebar, and delete one with the bin button at the top of its page. Deleting a notebook keeps its chats and files.
+
+### Patch Changes
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-component-ui@0.7.6
+  - @ngriffin_uk/polychat-library-chat@1.5.2
+  - @ngriffin_uk/polychat-utility-react@0.7.6
+
 ## 0.7.2
 
 ### Patch Changes

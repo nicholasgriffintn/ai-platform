@@ -1,5 +1,30 @@
 # @ngriffin_uk/polychat-ai-integrations
 
+## 0.11.0
+
+### Minor Changes
+
+- ac7e99c: Composio connector catalogue synchronized with upstream (153 toolkits, 20,389 tools) and webhook handling updated for new event types.
+
+  The connector catalogue was last synced in October 2026 and has been regenerated. This adds the ElevenLabs and ElevenReader connectors, removes Strava (no longer available upstream), and picks up hundreds of new and updated tools across existing connectors including Vercel, WhatsApp, YouTube, Zendesk, and Supabase.
+
+  Two new Composio webhook events are now handled: `composio.connected_account.activated` (marks a reconnected account as active again) and `composio.trigger.disabled` (marks a recipe trigger as errored when Composio disables it upstream). Previously these events were rejected, which could cause silent trigger failures.
+
+  Deprecated Composio toolkit versions are now surfaced in logs via the `Composio-Deprecated-Toolkits` response header, giving advance warning before upstream sunsets break connectors.
+
+### Patch Changes
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-library-composio@0.3.0
+  - @ngriffin_uk/polychat-utility-server@0.9.1
+
 ## 0.10.0
 
 ### Minor Changes
