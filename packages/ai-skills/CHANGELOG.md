@@ -1,5 +1,19 @@
 # @ngriffin_uk/polychat-ai-skills
 
+## 0.2.10
+
+### Patch Changes
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-library-skills-catalogue@0.5.1
+
 ## 0.2.9
 
 ### Patch Changes

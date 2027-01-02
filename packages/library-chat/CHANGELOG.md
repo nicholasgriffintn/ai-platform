@@ -1,5 +1,21 @@
 # @ngriffin_uk/polychat-library-chat
 
+## 1.5.2
+
+### Patch Changes
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-library-goals@0.1.3
+  - @ngriffin_uk/polychat-library-interactions@0.1.11
+
 ## 1.5.1
 
 ### Patch Changes

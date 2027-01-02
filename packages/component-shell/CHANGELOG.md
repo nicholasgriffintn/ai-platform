@@ -1,5 +1,42 @@
 # @ngriffin_uk/polychat-component-shell
 
+## 2.13.0
+
+### Minor Changes
+
+- 5b9f94d: Create a notebook from the menu beside Recent in the chat sidebar, and delete one with the bin button at the top of its page. Deleting a notebook keeps its chats and files.
+- 0bc1e97: The chat sidebar now has a New chat button at the top. Select it from any page to open a fresh conversation.
+
+### Patch Changes
+
+- Updated dependencies [8363b54]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [5b9f94d]
+- Updated dependencies [146f704]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [ac7e99c]
+- Updated dependencies [74e0fdf]
+- Updated dependencies [0bc1e97]
+- Updated dependencies [ac7e99c]
+  - @ngriffin_uk/polychat-schemas@2.0.0
+  - @ngriffin_uk/polychat-component-models@1.4.0
+  - @ngriffin_uk/polychat-component-navigation@0.8.0
+  - @ngriffin_uk/polychat-library-react@0.18.0
+  - @ngriffin_uk/polychat-library-client@0.17.0
+  - @ngriffin_uk/polychat-component-account@1.3.0
+  - @ngriffin_uk/polychat-component-capabilities@1.1.1
+  - @ngriffin_uk/polychat-component-content@1.3.10
+  - @ngriffin_uk/polychat-component-conversation@2.3.1
+  - @ngriffin_uk/polychat-component-experiences@0.8.1
+  - @ngriffin_uk/polychat-component-sites@0.2.12
+  - @ngriffin_uk/polychat-component-ui@0.7.6
+  - @ngriffin_uk/polychat-component-workspaces@1.2.3
+  - @ngriffin_uk/polychat-library-chat@1.5.2
+  - @ngriffin_uk/polychat-library-model-registry@0.3.9
+  - @ngriffin_uk/polychat-library-realtime@0.4.4
+  - @ngriffin_uk/polychat-library-sites@0.3.10
+  - @ngriffin_uk/polychat-utility-react@0.7.6
+
 ## 2.12.1
 
 ### Patch Changes
