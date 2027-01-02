@@ -1,17 +1,8 @@
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { DISCOVER_RECIPE_ID, recipeConnectorProviderSchema } from "@ngriffin_uk/polychat-schemas";
-import { safeParseJson } from "@ngriffin_uk/polychat-utility-core";
 import { mapWithConcurrency } from "@ngriffin_uk/polychat-utility-server/async";
-import {
-  AssistantError,
-  ErrorType,
-  getErrorMessage,
-} from "@ngriffin_uk/polychat-utility-server/errors";
+import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import { fetchSyndicationFeed } from "@ngriffin_uk/polychat-utility-server/feeds";
-import {
-  fetchFollowingSafeRedirects,
-  readResponseTextWithinLimit,
-} from "@ngriffin_uk/polychat-utility-server/http";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { executeRecipeConnectorOperation } from "~/modules/connectors/application/operations";
@@ -25,11 +16,12 @@ import type {
 import { readShelf } from "~/modules/watching/application/shelf";
 import { readWatchingNews, readWeekAhead } from "~/modules/watching/application/updates";
 
+import { readDiscoverCulture } from "./culture";
+import { PUBLIC_RESPONSE_BYTES, readPublicJson } from "./public-json";
+
 const logger = getLogger({ prefix: "discover/signal-reads" });
 const SIGNAL_EXPANSION_CONCURRENCY = 4;
-const PUBLIC_RESPONSE_BYTES = 5_000_000;
 const WEEK_AHEAD_SIGNAL_DAYS = 7;
-const PUBLIC_USER_AGENT = "Polychat/1.0 (https://polychat.app)";
 
 type SignalOperationRunner = (
   operation: string,
@@ -91,39 +83,12 @@ async function readConnectorSignal(
       },
     });
 
-  const listed = await expandConnectorSignal(
+  return expandConnectorSignal(
     signal,
     await run(signal.operation, signal.parameters(read)),
     read,
     run,
   );
-  const lookup = signal.lookup?.(listed, read);
-
-  return lookup ? { listed, found: await readPublicJson(signal.title, lookup) } : listed;
-}
-
-async function readPublicJson(title: string, url: string): Promise<unknown> {
-  const response = await fetchFollowingSafeRedirects(url, {
-    headers: { accept: "application/json", "user-agent": PUBLIC_USER_AGENT },
-  });
-
-  if (!response.ok) {
-    await response.body?.cancel();
-    throw new AssistantError(
-      `${title} answered with ${response.status}`,
-      ErrorType.PROVIDER_ERROR,
-      502,
-    );
-  }
-
-  const body = await readResponseTextWithinLimit(response, PUBLIC_RESPONSE_BYTES);
-  const parsed = safeParseJson<unknown>(body);
-
-  if (parsed === null) {
-    throw new AssistantError(`${title} did not answer with JSON`, ErrorType.PROVIDER_ERROR, 502);
-  }
-
-  return parsed;
 }
 
 async function readPublicSignal(
@@ -140,14 +105,18 @@ async function readPublicSignal(
 function readFirstPartySignal(
   context: ServiceContext,
   signal: DiscoverFirstPartySignal,
+  read: DiscoverSignalRead,
 ): Promise<unknown> {
-  if (signal.source === "news") {
-    return readWatchingNews(context);
+  switch (signal.source) {
+    case "news":
+      return readWatchingNews(context);
+    case "shelf":
+      return readShelf(context);
+    case "week_ahead":
+      return readWeekAhead(context, WEEK_AHEAD_SIGNAL_DAYS);
+    default:
+      return readDiscoverCulture(context, signal.source, read);
   }
-
-  return signal.source === "shelf"
-    ? readShelf(context)
-    : readWeekAhead(context, WEEK_AHEAD_SIGNAL_DAYS);
 }
 
 export function readDiscoverSignalResult(
@@ -160,6 +129,6 @@ export function readDiscoverSignalResult(
   }
 
   return signal.kind === "first_party"
-    ? readFirstPartySignal(context, signal)
+    ? readFirstPartySignal(context, signal, read)
     : readConnectorSignal(context, signal, read);
 }

@@ -15,12 +15,20 @@ export type DiscoverSignalGroup =
   | "social"
   | "playing";
 
+export type DiscoverCultureSource = "books" | "music" | "films";
+
+export interface DiscoverCultureTaste {
+  artists: readonly string[];
+  titles: readonly string[];
+}
+
 export interface DiscoverSignalRead {
   date: string;
   timezone: string;
   now: Date;
   location: string | null;
   topics: readonly string[];
+  culture: DiscoverCultureTaste;
 }
 
 export interface DiscoverSignalExpansion {
@@ -41,6 +49,7 @@ interface DiscoverSignalBase {
   notActivity?: boolean;
   isEmpty?: (result: unknown) => boolean;
   judgedAs?: (read: DiscoverSignalRead) => string;
+  judgedFor?: (read: DiscoverSignalRead) => readonly string[];
 }
 
 export interface DiscoverConnectorSignal extends DiscoverSignalBase {
@@ -48,7 +57,6 @@ export interface DiscoverConnectorSignal extends DiscoverSignalBase {
   operation: string;
   parameters: (read: DiscoverSignalRead) => Record<string, unknown>;
   expand?: DiscoverSignalExpansion;
-  lookup?: (result: unknown, read: DiscoverSignalRead) => string | null;
 }
 
 export interface DiscoverPublicSignal extends DiscoverSignalBase {
@@ -59,7 +67,7 @@ export interface DiscoverPublicSignal extends DiscoverSignalBase {
 
 export interface DiscoverFirstPartySignal extends DiscoverSignalBase {
   kind: "first_party";
-  source: "shelf" | "week_ahead" | "news";
+  source: "shelf" | "week_ahead" | "news" | DiscoverCultureSource;
 }
 
 export type DiscoverSignal =

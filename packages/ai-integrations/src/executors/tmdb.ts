@@ -21,6 +21,11 @@ export interface TmdbTitleSummary {
   tmdbScore: number | null;
 }
 
+export interface TmdbRelease extends TmdbTitleSummary {
+  releaseDate: string;
+  posterUrl: string | null;
+}
+
 export interface TmdbEpisodeRef {
   season: number;
   episode: number;
@@ -32,6 +37,7 @@ export interface TmdbSeasonSize {
 }
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
+const TMDB_POSTER_URL = "https://image.tmdb.org/t/p/w780";
 const TMDB_TIMEOUT_MS = 10_000;
 const OVERVIEW_LIMIT = 300;
 const RECENT_TITLE_PAGES = [1, 2, 3];
@@ -120,6 +126,23 @@ function readSummary(
 
 function readSummaries(value: unknown, fallbackType?: MediaType): TmdbTitleSummary[] {
   return readRecords(value).flatMap((entry) => readSummary(entry, fallbackType) ?? []);
+}
+
+function readReleases(value: unknown, mediaType: MediaType): TmdbRelease[] {
+  return readRecords(value).flatMap((entry) => {
+    const summary = readSummary(entry, mediaType);
+    const poster = readString(entry.poster_path);
+
+    return summary
+      ? [
+          {
+            ...summary,
+            releaseDate: readString(entry.release_date) || readString(entry.first_air_date),
+            posterUrl: poster ? `${TMDB_POSTER_URL}${poster}` : null,
+          },
+        ]
+      : [];
+  });
 }
 
 function readNamedIds(value: unknown, idKey: string, nameKey: string): TmdbNamedId[] {
@@ -340,8 +363,8 @@ export async function fetchTmdbReleases(
   ]);
 
   return {
-    films: readSummaries(films.results, "movie"),
-    series: readSummaries(series.results, "tv"),
+    films: readReleases(films.results, "movie"),
+    series: readReleases(series.results, "tv"),
   };
 }
 

@@ -992,6 +992,7 @@ const nonComposioRecipeConnectorProviders = [
   "netlify",
   "readwise",
   "lastfm",
+  "listenbrainz",
   "jamendo",
   "trakt",
   "hardcover",

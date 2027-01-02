@@ -51,6 +51,8 @@ import { DISCOVER_HEADLINES_TOPIC, readResearchResults } from "~/modules/discove
 import {
   DISCOVER_SIGNALS,
   isDiscoverConnectorSignal,
+  isDiscoverCultureSignal,
+  isDiscoverJudgedSignal,
   isDiscoverNewsSignal,
   isDiscoverPublicSignal,
   listDiscoverFeedSignals,
@@ -64,6 +66,7 @@ import {
   keepUsedDiscoverDocuments,
   selectDiscoverSignals,
 } from "~/modules/discover/domain/signal-selection";
+import { readDiscoverCultureTaste } from "~/modules/discover/domain/signal-sources/culture";
 import { DISCOVER_FEED_PROVIDER_ID } from "~/modules/discover/domain/signal-sources/feeds";
 import type {
   DiscoverSignal,
@@ -84,6 +87,7 @@ import {
   ensureDiscoverNotebook,
   listDiscoverDocumentSources,
   listDiscoverDocuments,
+  listDiscoverSignalDocuments,
   readDiscoverDocuments,
   type DiscoverDocuments,
 } from "./notebook";
@@ -240,7 +244,7 @@ export async function readSignal(
     const lines = signal.digest(result);
     const found = signal.items?.(result, read) ?? [];
     const isNews = isDiscoverNewsSignal(signal.id);
-    const judged = isNews
+    const judged = isDiscoverJudgedSignal(signal.id)
       ? readResearchResults(
           parseJsonRecord(
             (await context.repositories.get(SourceRepository).getSource(sourceId))?.metadata,
@@ -251,7 +255,11 @@ export async function readSignal(
       ? await judgeDiscoverResults(
           context,
           found,
-          { subject: signal.judgedAs(read), reader: read.topics, taste },
+          {
+            subject: signal.judgedAs(read),
+            reader: signal.judgedFor?.(read) ?? read.topics,
+            taste,
+          },
           judged,
         )
       : found;
@@ -408,7 +416,15 @@ export async function runDiscoverGather(
     return id;
   });
   const { selected: available } = await resolveDiscoverSignals(context, settings);
-  const selected = scope === "full" ? available : available.filter(isDiscoverPublicSignal);
+  const selected =
+    scope === "full"
+      ? available
+      : available.filter(
+          (signal) => isDiscoverPublicSignal(signal) || isDiscoverCultureSignal(signal.id),
+        );
+  const culture = readDiscoverCultureTaste(
+    await listDiscoverSignalDocuments(context, context.requireUser().id),
+  );
   const chooseTopics = (refresh: boolean) =>
     chooseDiscoverResearchTopics(context, notebookId, {
       asked: curateTopics(settings.curate),
@@ -439,6 +455,7 @@ export async function runDiscoverGather(
               now,
               location: settings.location,
               topics: knownTopics,
+              culture,
             },
             { taste, positiveNews: settings.positiveNews },
           ),

@@ -20,6 +20,7 @@ import {
   comparableHeadline,
   comparableHttpUrl,
   headlineTerms,
+  interleaveBy,
   isSameStory,
   normaliseComparableText,
   describeZonedInstant,
@@ -28,7 +29,7 @@ import z from "zod/v4";
 
 import { discoverTravelWindow } from "./day";
 import { discoverCardUrl, describeDiscoverCard } from "./edition";
-import { isDiscoverPersonalProvider } from "./signal-catalogue";
+import { isDiscoverCultureProvider, isDiscoverPersonalProvider } from "./signal-catalogue";
 
 export const DISCOVER_LIVE_FRESH_MS = 24 * 60 * 60 * 1000;
 const DISCOVER_LIVE_RETENTION_MS = 3 * 24 * 60 * 60 * 1000;
@@ -394,13 +395,16 @@ function selectDiscoverShelfItems(
   limit: number,
   now: Date,
 ): DiscoverLiveItem[] {
-  return items
-    .filter(
-      (item) =>
-        DISCOVER_FEED_SHELF_KINDS.has(item.card.kind) &&
-        now.getTime() - Date.parse(item.observedAt) <= DISCOVER_LIVE_FRESH_MS,
-    )
-    .slice(0, Math.min(DISCOVER_FEED_SHELF_LIMIT, Math.floor(limit / 2)));
+  const fresh = items.filter(
+    (item) =>
+      (DISCOVER_FEED_SHELF_KINDS.has(item.card.kind) ||
+        isDiscoverCultureProvider(item.providerId)) &&
+      now.getTime() - Date.parse(item.observedAt) <= DISCOVER_LIVE_FRESH_MS,
+  );
+
+  return interleaveBy(fresh, (item) =>
+    isDiscoverCultureProvider(item.providerId) ? item.providerId : item.card.kind,
+  ).slice(0, Math.min(DISCOVER_FEED_SHELF_LIMIT, Math.floor(limit / 2)));
 }
 
 export function presentDiscoverFeed(

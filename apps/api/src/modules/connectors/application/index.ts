@@ -193,6 +193,7 @@ async function decryptStoredToken(
     token: {
       accessToken: decrypted.accessToken,
       refreshToken: typeof decrypted.refreshToken === "string" ? decrypted.refreshToken : undefined,
+      redirectUri: typeof decrypted.redirectUri === "string" ? decrypted.redirectUri : undefined,
       expiresAt: typeof decrypted.expiresAt === "string" ? decrypted.expiresAt : undefined,
       scope: typeof decrypted.scope === "string" ? decrypted.scope : undefined,
       connectedAt:

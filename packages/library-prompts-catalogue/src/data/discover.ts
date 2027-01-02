@@ -137,6 +137,7 @@ Season plan:
 
 - Pick three to six interests, favouring followed topics, explicit requests, what their services show lately and topics marked more. Recent chats count only when nothing else is known.
 - Pick up to six pages, citing each link exactly as listed. Pages under a topic are listed strongest first: prefer the top of each list and spread the picks across topics.
+- Books, Music and Films list new releases and reviews matched to their taste. Give at least one of the six pages to them when something listed there suits what they already read, play or watch.
 - One page per event, however many pages cover it and whichever topics they sit under.
 - Give a followed topic a page when one is listed. Only add a topic card when a topic has no page worth reading or there is a real question to explore, with an angle that says something specific.
 - Every reason names what shows they would care: a service, a followed topic, feedback or their request.

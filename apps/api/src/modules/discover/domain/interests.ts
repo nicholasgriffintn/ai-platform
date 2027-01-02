@@ -15,7 +15,7 @@ const OPENED_WEIGHT = 0.25;
 const OPENED_WEIGHT_CAP = 1;
 const INTEREST_KEPT_DAYS = 14;
 const INTEREST_PROFILE_LIMIT = 12;
-const LISTENING_EVIDENCE = "last.fm";
+const LISTENING_EVIDENCE = new Set(["last.fm", "listenbrainz"]);
 
 type ProfileInterest = DiscoverInterestProfile["interests"][number];
 
@@ -52,7 +52,10 @@ function listEvidenceServices(interest: ProfileInterest): Set<string | undefined
 function isOnlyListening(interest: ProfileInterest): boolean {
   const services = listEvidenceServices(interest);
 
-  return services.size === 1 && services.has(LISTENING_EVIDENCE);
+  return (
+    services.size > 0 &&
+    [...services].every((service) => service !== undefined && LISTENING_EVIDENCE.has(service))
+  );
 }
 
 function byRotation(left: RotatingInterest, right: RotatingInterest): number {

@@ -228,7 +228,7 @@ export async function collectDiscoverLiveCandidates(
     }
 
     const id = `discover_item_${(await sha256Hex(`${user.id}:${key}`)).slice(0, 32)}`;
-    const source = metadata.get(key);
+    const source = providers.has(key) ? undefined : metadata.get(key);
     const publishedAt =
       source?.publishedAt && Number.isFinite(Date.parse(source.publishedAt))
         ? new Date(source.publishedAt).toISOString()

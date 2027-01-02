@@ -98,6 +98,7 @@ export { executeNetlifyOperation } from "./executors/netlify.js";
 export { executeReadwiseOperation } from "./executors/readwise.js";
 export { executeJamendoOperation } from "./executors/jamendo.js";
 export { executeLastfmOperation } from "./executors/lastfm.js";
+export { executeListenBrainzOperation } from "./executors/listenbrainz.js";
 export {
   executeTraktOperation,
   fetchTraktLibrary,
@@ -144,6 +145,7 @@ export {
   type TmdbEpisodeRef,
   type TmdbNamedId,
   type TmdbSeasonSize,
+  type TmdbRelease,
   type TmdbTitleSummary,
 } from "./executors/tmdb.js";
 export { fetchTvmazeNextEpisode, type TvmazeNextEpisode } from "./executors/tvmaze.js";

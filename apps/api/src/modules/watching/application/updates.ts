@@ -3,8 +3,10 @@ import {
   fetchTmdbReleases,
   fetchTmdbTitle,
   fetchTvmazeNextEpisode,
+  type TmdbRelease,
 } from "@ngriffin_uk/polychat-ai-integrations";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
+import { isoDaysBefore } from "@ngriffin_uk/polychat-utility-core";
 import { mapWithConcurrency } from "@ngriffin_uk/polychat-utility-server/async";
 import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 
@@ -290,13 +292,17 @@ export async function readWeekAhead(context: ServiceContext, days: number) {
   return { days, entries: entries.sort((left, right) => left.when.localeCompare(right.when)) };
 }
 
-export async function readReleases(context: ServiceContext, days: number, region = DEFAULT_REGION) {
+export async function readReleases(
+  context: ServiceContext,
+  days: number,
+  { daysBack = 0, region = DEFAULT_REGION }: { daysBack?: number; region?: string } = {},
+): Promise<{ films: TmdbRelease[]; series: TmdbRelease[] }> {
   if (!context.env.TMDB_API_TOKEN) {
     return { films: [], series: [] };
   }
 
   const releases = await fetchTmdbReleases(requireTmdbToken(context), {
-    from: new Date().toISOString().slice(0, 10),
+    from: isoDaysBefore(new Date(), daysBack).slice(0, 10),
     until: new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10),
     region,
   });

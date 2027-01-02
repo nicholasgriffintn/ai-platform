@@ -1,3 +1,4 @@
+import { CULTURE_SIGNALS } from "./signal-sources/culture";
 import { DAILY_SIGNALS } from "./signal-sources/daily";
 import { DEVTO_SIGNALS } from "./signal-sources/devto";
 import { createDiscoverFeedSignal, isDiscoverFeedSignalId } from "./signal-sources/feeds";
@@ -21,6 +22,7 @@ import { WORK_SIGNALS } from "./signal-sources/work";
 import { YOUTUBE_SIGNALS } from "./signal-sources/youtube";
 
 export const DISCOVER_SIGNALS: readonly DiscoverSignal[] = [
+  ...CULTURE_SIGNALS,
   ...LISTENING_SIGNALS,
   ...LISTENNOTES_SIGNALS,
   ...READING_SIGNALS,
@@ -75,12 +77,26 @@ export function findDiscoverSignal(id: string): DiscoverSignal | undefined {
   return DISCOVER_SIGNALS.find((signal) => signal.id === id);
 }
 
-export function isDiscoverNewsSignal(id: string): boolean {
+export function isDiscoverJudgedSignal(id: string): boolean {
   return findDiscoverSignal(id)?.judgedAs !== undefined || isDiscoverFeedSignalId(id);
 }
 
+export function isDiscoverCultureSignal(id: string): boolean {
+  return CULTURE_SIGNALS.some((signal) => signal.id === id);
+}
+
+export function isDiscoverCultureProvider(providerId: string | undefined): boolean {
+  return CULTURE_SIGNALS.some((signal) => signal.providerId === providerId);
+}
+
+export function isDiscoverNewsSignal(id: string): boolean {
+  return isDiscoverJudgedSignal(id) && !isDiscoverCultureSignal(id);
+}
+
 export function isDiscoverPersonalProvider(providerId: string): boolean {
-  return !DISCOVER_SIGNALS.some((signal) => signal.providerId === providerId && signal.judgedAs);
+  return !DISCOVER_SIGNALS.some(
+    (signal) => signal.providerId === providerId && isDiscoverNewsSignal(signal.id),
+  );
 }
 
 export function isKnownDiscoverSignalId(id: string): boolean {

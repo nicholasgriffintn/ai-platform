@@ -136,6 +136,7 @@ export async function gatherDiscoverObservations(
           now,
           location: settings.location,
           topics: profile.topics,
+          culture: { artists: [], titles: [] },
         },
         { taste, positiveNews: settings.positiveNews },
       ),

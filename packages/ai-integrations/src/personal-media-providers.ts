@@ -75,6 +75,39 @@ export const personalMediaConnectorProviders: ConnectorProviderConfig[] = [
     },
   },
   {
+    id: "listenbrainz",
+    name: "ListenBrainz",
+    description:
+      "Read what you've been listening to from ListenBrainz, which can record plays from Spotify and other players.",
+    categories: [{ id: "music", name: "Music" }],
+    setupUrl: "/chat/plugins?connector=listenbrainz",
+    operations: ["get_recent_listens", "get_top_artists"].map((id) => ({
+      id,
+      access: "read" as const,
+      inputSchema: {
+        type: "object",
+        properties: {
+          user: {
+            type: "string",
+            description:
+              "The ListenBrainz username. Defaults to the one saved with the connection.",
+          },
+          range: {
+            type: "string",
+            enum: ["week", "month", "quarter", "half_yearly", "year", "all_time"],
+            description: "The period get_top_artists covers.",
+          },
+          limit: limitProperty,
+        },
+      },
+    })),
+    auth: {
+      authType: "api_key",
+      credentialFields: [{ label: "ListenBrainz username", secret: false }],
+      scopes: ["listens:read"],
+    },
+  },
+  {
     id: "jamendo",
     name: "Jamendo",
     description:

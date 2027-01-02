@@ -42,7 +42,7 @@ import { isActiveDiscoverReader } from "~/modules/discover/domain/listen";
 import { describeResearchResult, selectCurrentResearch } from "~/modules/discover/domain/research";
 import {
   findDiscoverSignal,
-  isDiscoverNewsSignal,
+  isDiscoverJudgedSignal,
 } from "~/modules/discover/domain/signal-catalogue";
 import { condenseSignalLines } from "~/modules/discover/domain/signal-document";
 import { selectRecentChatTitles } from "~/modules/discover/domain/signals";
@@ -248,7 +248,7 @@ function describeDocuments(
         readAt: document.readAt,
         error: document.error,
         lines: condenseSignalLines(
-          isDiscoverNewsSignal(document.signalId)
+          isDiscoverJudgedSignal(document.signalId)
             ? document.items.map(describeResearchResult)
             : document.lines,
         ),
