@@ -214,6 +214,7 @@ func makeDiscoverResponse(edition: DiscoverEdition? = nil) -> DiscoverResponse {
         settings: .init(
             enabled: true,
             curate: "",
+            positiveNews: true,
             listen: false,
             evening: false,
             episode: "off",

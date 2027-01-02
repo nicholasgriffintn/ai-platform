@@ -30,14 +30,20 @@ import {
 } from "~/modules/discover/domain/briefing";
 import { discoverTopicKey, listEditionLinks } from "~/modules/discover/domain/edition";
 import { pickEpisodeTopic } from "~/modules/discover/domain/episodes";
-import { DISCOVER_HEADLINES_TOPIC } from "~/modules/discover/domain/research";
+import {
+  DISCOVER_HEADLINES_TOPIC,
+  keepPositiveDiscoverResults,
+} from "~/modules/discover/domain/research";
 import {
   gatherKnowledgeArticles,
   type GatheredArticle,
 } from "~/modules/knowledge/application/intake/articles";
 import { withKnowledgeText } from "~/modules/knowledge/application/intake/body";
 import { findTopicArticles } from "~/modules/knowledge/application/syncs/topics";
-import type { KnowledgeArticleCandidate } from "~/modules/knowledge/domain/item";
+import {
+  dedupeArticleCandidates,
+  type KnowledgeArticleCandidate,
+} from "~/modules/knowledge/domain/item";
 import { generateSystemObject } from "~/modules/models/application/system-object";
 import { SourceRepository } from "~/modules/sources/infrastructure/SourceRepository";
 
@@ -52,8 +58,9 @@ import {
 import { ensureDiscoverResearchFolder } from "./folders";
 import { listDiscoverFollows } from "./follows";
 import { ensureDiscoverNotebook } from "./notebook";
-import { readDiscoverRoutine } from "./settings";
+import { readDiscoverRoutine, type DiscoverRoutineSettings } from "./settings";
 import { discoverKnowledgeTarget, writeDiscoverDocument } from "./signal-documents";
+import { markDiscoverResultTones } from "./tone";
 
 const logger = getLogger({ prefix: "discover/briefings" });
 const SEARCH_RESULT_LIMIT = 5;
@@ -69,7 +76,10 @@ const RECENT_EDITION_LIMIT = 7;
 export interface DiscoverBriefing extends DiscoverBriefingText {
   sourceId: string;
   articleIds: string[];
+  positiveNews: boolean;
 }
+
+type BriefingSettings = Pick<DiscoverRoutineSettings, "country" | "positiveNews">;
 
 async function briefingSourceId(userId: number, topic: string): Promise<string> {
   return `discover_briefing_${(await sha256Hex(`${userId}:${discoverTopicKey(topic)}`)).slice(0, 24)}`;
@@ -81,6 +91,7 @@ function readBriefingMetadata(metadata: Record<string, unknown>) {
   return isRecord(value) && typeof value.editionId === "string"
     ? {
         editionId: value.editionId,
+        positiveNews: value.positiveNews === true,
         articleIds: Array.isArray(value.articleIds)
           ? value.articleIds.filter((id): id is string => typeof id === "string")
           : [],
@@ -106,7 +117,13 @@ export async function readDiscoverBriefing(
   const content = withText?.content?.trim();
 
   return stored?.editionId === editionId && content
-    ? { topic, sourceId, content, articleIds: stored.articleIds }
+    ? {
+        topic,
+        sourceId,
+        content,
+        articleIds: stored.articleIds,
+        positiveNews: stored.positiveNews,
+      }
     : null;
 }
 
@@ -114,7 +131,7 @@ async function searchDeeper(
   context: ServiceContext,
   edition: StoredDiscoverEdition,
   topic: string,
-  country: string | null,
+  { country, positiveNews }: BriefingSettings,
 ): Promise<KnowledgeArticleCandidate[]> {
   const user = context.requireUser();
   const searches = [
@@ -146,7 +163,11 @@ async function searchDeeper(
     }),
   );
 
-  return found.flat();
+  const articles = dedupeArticleCandidates(found.flat());
+
+  return positiveNews
+    ? keepPositiveDiscoverResults(await markDiscoverResultTones(context, articles))
+    : articles;
 }
 
 async function readArticles(
@@ -230,14 +251,14 @@ async function researchBriefing(
   edition: StoredDiscoverEdition,
   topic: string,
   notebookId: string,
-  country: string | null,
+  settings: BriefingSettings,
 ): Promise<DiscoverBriefing | null> {
   const user = context.requireUser();
   const reads = listBriefingReads(edition.content, topic);
   const deeper = await gatherKnowledgeArticles(
     context,
     await discoverKnowledgeTarget(context, notebookId),
-    await searchDeeper(context, edition, topic, country),
+    await searchDeeper(context, edition, topic, settings),
     {
       origin: "page",
       readLimit: PAGE_READ_LIMIT,
@@ -284,11 +305,12 @@ async function researchBriefing(
         editionId: edition.id,
         date: edition.content.date,
         articleIds,
+        positiveNews: settings.positiveNews,
       },
     },
   });
 
-  return { topic, sourceId, content, articleIds };
+  return { topic, sourceId, content, articleIds, positiveNews: settings.positiveNews };
 }
 
 export async function ensureDiscoverBriefings(
@@ -300,7 +322,7 @@ export async function ensureDiscoverBriefings(
     return [];
   }
 
-  const [{ id: notebookId }, { country }] = await Promise.all([
+  const [{ id: notebookId }, settings] = await Promise.all([
     ensureDiscoverNotebook(context),
     readDiscoverRoutine(context),
   ]);
@@ -309,10 +331,11 @@ export async function ensureDiscoverBriefings(
 
   const briefings = await mapWithConcurrency(topics, BRIEFING_CONCURRENCY, async (topic) => {
     try {
-      return (
-        (await readDiscoverBriefing(context, edition.id, topic)) ??
-        (await researchBriefing(context, edition, topic, notebookId, country))
-      );
+      const written = await readDiscoverBriefing(context, edition.id, topic);
+
+      return written?.positiveNews === settings.positiveNews
+        ? written
+        : await researchBriefing(context, edition, topic, notebookId, settings);
     } catch (error) {
       logger.warn("A Discover topic could not be researched for a briefing", {
         topic,

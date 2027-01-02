@@ -37,6 +37,7 @@ export interface DiscoverContextSnapshot {
   weekday: string;
   partOfDay: PartOfDay;
   timezone: string;
+  positiveNews: boolean;
   curate: string;
   followedTopics: readonly string[];
   chatTitles: readonly string[];

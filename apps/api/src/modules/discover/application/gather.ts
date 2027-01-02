@@ -51,6 +51,7 @@ import { DISCOVER_HEADLINES_TOPIC, readResearchResults } from "~/modules/discove
 import {
   DISCOVER_SIGNALS,
   isDiscoverConnectorSignal,
+  isDiscoverNewsSignal,
   isDiscoverPublicSignal,
   listDiscoverFeedSignals,
   listDiscoverSignalOperations,
@@ -91,6 +92,7 @@ import { planDiscoverResearch } from "./research-plan";
 import { readDiscoverRoutine, type DiscoverRoutineSettings } from "./settings";
 import { discoverSignalSourceId, writeDiscoverDocument } from "./signal-documents";
 import { readDiscoverSignalResult } from "./signal-reads";
+import { markDiscoverResultTones } from "./tone";
 import { researchDiscoverTopic } from "./topic-research";
 
 const logger = getLogger({ prefix: "discover/gather" });
@@ -227,7 +229,7 @@ export async function readSignal(
   notebookId: string,
   signal: DiscoverSignal,
   read: DiscoverSignalRead,
-  taste: DiscoverTaste,
+  { taste, positiveNews }: { taste: DiscoverTaste; positiveNews: boolean },
 ): Promise<DiscoverSignalOutcome> {
   const user = context.requireUser();
   const sourceId = await discoverSignalSourceId(user.id, signal.id);
@@ -237,18 +239,24 @@ export async function readSignal(
     const result = await readSignalInTime(context, signal, read);
     const lines = signal.digest(result);
     const found = signal.items?.(result, read) ?? [];
-    const feedItems = signal.judgedAs
+    const isNews = isDiscoverNewsSignal(signal.id);
+    const judged = isNews
+      ? readResearchResults(
+          parseJsonRecord(
+            (await context.repositories.get(SourceRepository).getSource(sourceId))?.metadata,
+          ).items,
+        )
+      : [];
+    const scored = signal.judgedAs
       ? await judgeDiscoverResults(
           context,
           found,
           { subject: signal.judgedAs(read), reader: read.topics, taste },
-          readResearchResults(
-            parseJsonRecord(
-              (await context.repositories.get(SourceRepository).getSource(sourceId))?.metadata,
-            ).items,
-          ),
+          judged,
         )
       : found;
+    const feedItems =
+      isNews && positiveNews ? await markDiscoverResultTones(context, scored, judged) : scored;
 
     if (
       lines.length === 0 &&
@@ -432,7 +440,7 @@ export async function runDiscoverGather(
               location: settings.location,
               topics: knownTopics,
             },
-            taste,
+            { taste, positiveNews: settings.positiveNews },
           ),
         ),
     );
@@ -449,7 +457,13 @@ export async function runDiscoverGather(
     return { ...signals, topics: [] };
   }
 
-  const shared = { reader: knownTopics, taste, date: zoned.date, country: settings.country };
+  const shared = {
+    reader: knownTopics,
+    taste,
+    date: zoned.date,
+    country: settings.country,
+    positiveNews: settings.positiveNews,
+  };
   const headlineSince = isoDaysBefore(now, HEADLINE_NEWS_DAYS);
   const topicSince = isoDaysBefore(now, TOPIC_NEWS_DAYS);
   const place = settings.location ? ` for someone in ${settings.location}` : "";
@@ -508,7 +522,10 @@ export async function runDiscoverGather(
   const plan =
     topics.length > 0
       ? await steps.value("research-plan", discoverResearchPlanSchema.shape.topics, () =>
-          planDiscoverResearch(context, { topics, location: settings.location }),
+          planDiscoverResearch(context, {
+            topics,
+            location: settings.location,
+          }),
         )
       : [];
 
@@ -552,6 +569,7 @@ export async function ensureDiscoverGathered(
     signals: keepUsedDiscoverDocuments(current.signals, {
       selected,
       excludedProviders: settings.excludedProviders,
+      positiveNews: settings.positiveNews,
     }),
   });
 

@@ -196,10 +196,15 @@ final class APIClient: ObservableObject {
         try await generated { try await $0.postDiscoverRefresh().ok.body.json }
     }
 
-    func updateDiscoverSettings(enabled: Bool, evening: Bool? = nil) async throws -> DiscoverSettings {
+    func updateDiscoverSettings(enabled: Bool, positiveNews: Bool? = nil, evening: Bool? = nil) async throws -> DiscoverSettings {
         try await generated {
             try await $0.patchDiscoverSettings(
-                body: .json(.init(enabled: enabled, timezone: TimeZone.current.identifier, evening: evening))
+                body: .json(.init(
+                    enabled: enabled,
+                    timezone: TimeZone.current.identifier,
+                    positiveNews: positiveNews,
+                    evening: evening
+                ))
             ).ok.body.json
         }
     }

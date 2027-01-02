@@ -26,6 +26,7 @@ import { readDiscoverNews } from "./news";
 import { scheduleDiscoverNotifications } from "./notifications";
 import { ensureDiscoverLiveSchedule } from "./schedule-upgrade";
 import { readDiscoverRoutine } from "./settings";
+import { markDiscoverLiveTones } from "./tone";
 
 export async function queueDiscoverCurrent(
   context: ServiceContext,
@@ -97,7 +98,11 @@ export async function refreshDiscoverCurrent(
     previous.checkedAt &&
     now.getTime() - Date.parse(previous.checkedAt) < 5 * 60 * 1000
   ) {
-    await scheduleDiscoverNotifications(context, previous, previous, now);
+    const current = settings.positiveNews
+      ? await markDiscoverLiveTones(context, previous)
+      : previous;
+
+    await scheduleDiscoverNotifications(context, previous, current, now);
 
     return { added: 0, changed: false };
   }
@@ -160,8 +165,8 @@ export async function refreshDiscoverCurrent(
   }
 
   await input.assertOwned?.();
-  const saved = await updateDiscoverLive(context, (content) => {
-    const merged = mergeDiscoverLiveItems(
+  const merged = await updateDiscoverLive(context, (content) => {
+    const live = mergeDiscoverLiveItems(
       content,
       candidates.filter((candidate) => !dismissed.has(candidate.id)),
       now,
@@ -175,16 +180,17 @@ export async function refreshDiscoverCurrent(
 
     return {
       ...content,
-      ...merged,
+      ...live,
       observations,
       deviceLocation: currentDiscoverDeviceLocation(content, now),
       lines: lineStatus.lines,
       nearbyLines: lineStatus.nearbyLines,
       profileRevision: profile.revision,
       checkedAt: now.toISOString(),
-      updatedAt: changed ? now.toISOString() : merged.updatedAt,
+      updatedAt: changed ? now.toISOString() : live.updatedAt,
     };
   });
+  const saved = latestSettings.positiveNews ? await markDiscoverLiveTones(context, merged) : merged;
   const added = saved.sequence - previous.sequence;
 
   await scheduleDiscoverNotifications(context, previous, saved, now, news);

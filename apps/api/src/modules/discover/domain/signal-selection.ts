@@ -1,6 +1,8 @@
 import { readDeviceActivitySource } from "./device-activity";
+import { keepPositiveDiscoverResults, type DiscoverResearchResult } from "./research";
 import {
   isDiscoverFirstPartySignal,
+  isDiscoverNewsSignal,
   isDiscoverPublicSignal,
   listDiscoverSignalOperations,
 } from "./signal-catalogue";
@@ -77,18 +79,30 @@ export function selectDiscoverSignals(
   return { selected, unsupported };
 }
 
-export function keepUsedDiscoverDocuments<T extends { signalId: string; providerId: string }>(
+export function keepUsedDiscoverDocuments<
+  T extends { signalId: string; providerId: string; items: readonly DiscoverResearchResult[] },
+>(
   documents: readonly T[],
-  input: { selected: readonly DiscoverSignal[]; excludedProviders: readonly string[] },
+  input: {
+    selected: readonly DiscoverSignal[];
+    excludedProviders: readonly string[];
+    positiveNews: boolean;
+  },
 ): T[] {
   const used = new Set(input.selected.map((signal) => signal.id));
 
-  return documents.filter(
-    (document) =>
-      used.has(document.signalId) ||
-      (readDeviceActivitySource(document.providerId) !== null &&
-        !input.excludedProviders.includes(document.providerId)),
-  );
+  return documents
+    .filter(
+      (document) =>
+        used.has(document.signalId) ||
+        (readDeviceActivitySource(document.providerId) !== null &&
+          !input.excludedProviders.includes(document.providerId)),
+    )
+    .map((document) =>
+      input.positiveNews && isDiscoverNewsSignal(document.signalId)
+        ? { ...document, items: keepPositiveDiscoverResults(document.items) }
+        : document,
+    );
 }
 
 export function listDiscoverSignalProviders(

@@ -117,6 +117,13 @@ struct SettingsView: View {
 
             if discoverStore.discover?.settings.enabled == true {
                 Toggle(
+                    "Positive news only",
+                    isOn: Binding(
+                        get: { discoverStore.discover?.settings.positiveNews == true },
+                        set: { enabled in Task { await discoverStore.setPositiveNews(enabled) } }
+                    )
+                )
+                Toggle(
                     "Evening edition",
                     isOn: Binding(
                         get: { discoverStore.discover?.settings.evening == true },

@@ -177,6 +177,7 @@ export async function produceDiscoverAudio(
       })),
     cards: presentDiscoverFeed(live, {
       seen: new Map(),
+      positiveNews: settings.positiveNews,
       mutedTopics,
       allowedProviders,
       limit: 16,

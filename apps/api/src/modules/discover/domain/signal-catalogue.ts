@@ -75,6 +75,14 @@ export function findDiscoverSignal(id: string): DiscoverSignal | undefined {
   return DISCOVER_SIGNALS.find((signal) => signal.id === id);
 }
 
+export function isDiscoverNewsSignal(id: string): boolean {
+  return findDiscoverSignal(id)?.judgedAs !== undefined || isDiscoverFeedSignalId(id);
+}
+
+export function isDiscoverPersonalProvider(providerId: string): boolean {
+  return !DISCOVER_SIGNALS.some((signal) => signal.providerId === providerId && signal.judgedAs);
+}
+
 export function isKnownDiscoverSignalId(id: string): boolean {
   return findDiscoverSignal(id) !== undefined || isDiscoverFeedSignalId(id);
 }

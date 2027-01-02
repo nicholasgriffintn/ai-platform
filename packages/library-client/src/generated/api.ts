@@ -18078,6 +18078,7 @@ export interface components {
             pausedReason?: ("person" | "budget") | null;
             timezone: string | null;
             curate: string;
+            positiveNews: boolean;
             location: string | null;
             listen: boolean;
             evening: boolean;
@@ -18297,6 +18298,7 @@ export interface components {
             enabled: boolean;
             timezone?: string;
             curate?: string;
+            positiveNews?: boolean;
             listen?: boolean;
             evening?: boolean;
             episode?: components["schemas"]["DiscoverEpisodeLength"];

@@ -45,6 +45,7 @@ export async function publishDiscoverEdition(
   const usedSignals = keepUsedDiscoverDocuments(documents.signals, {
     selected,
     excludedProviders: routine.excludedProviders,
+    positiveNews: routine.positiveNews,
   });
   const { browsed, shared } = splitDiscoverSignalFeeds(usedSignals);
   const edition = buildDiscoverEdition({
@@ -62,6 +63,7 @@ export async function publishDiscoverEdition(
       research: selectCurrentResearch(documents.research, {
         today: basis.date,
         hiddenTopics: basis.hiddenTopics,
+        positiveNews: routine.positiveNews,
       }),
       signals: shared.map((document) => ({ title: document.title, items: document.items })),
       headlinesTopic: DISCOVER_HEADLINES_TOPIC,

@@ -21,6 +21,7 @@ import type { IEnv } from "~/types";
 import { presentStorySummary } from "./read-models";
 
 const DROPPED_LIMIT = 10;
+const CHOICE_LIMIT = 20;
 
 export interface CoverageRollupOutcome {
   days: number;
@@ -102,7 +103,12 @@ async function readCoverageRows(
 
 export async function readCoverageTracker(
   env: IEnv,
-  input: { weeks: number },
+  input: {
+    weeks: number;
+    chooseStories?: (
+      stories: readonly { id: string; title: string }[],
+    ) => Promise<ReadonlySet<string>>;
+  },
   now = new Date(),
 ): Promise<CoverageTracker> {
   const repository = new CoverageRepository(env);
@@ -115,10 +121,24 @@ export async function readCoverageTracker(
       await new StoryRepository(env).listByIds(model.storyWindows.map((window) => window.storyId))
     ).map((story) => [story.id, story]),
   );
-  const dropped = listDroppedOff(
+  const droppedOff = listDroppedOff(
     model.storyWindows.filter((window) => stories.get(window.storyId)?.status === "open"),
-  ).slice(0, DROPPED_LIMIT);
-  const lead = model.thisWeek.leadStoryId ? stories.get(model.thisWeek.leadStoryId) : undefined;
+  ).slice(0, input.chooseStories ? CHOICE_LIMIT : DROPPED_LIMIT);
+  const leads = input.chooseStories
+    ? model.storyWindows
+        .filter((window) => window.current > 0)
+        .sort((left, right) => right.current - left.current)
+        .slice(0, CHOICE_LIMIT)
+        .map((window) => window.storyId)
+    : [model.thisWeek.leadStoryId];
+  const candidates = new Set([...leads, ...droppedOff.map((window) => window.storyId)]);
+  const chosen = await input.chooseStories?.(
+    [...stories.values()].filter((story) => candidates.has(story.id)),
+  );
+  const isChosen = (storyId: string) => !chosen || chosen.has(storyId);
+  const dropped = droppedOff.filter((window) => isChosen(window.storyId)).slice(0, DROPPED_LIMIT);
+  const leadId = leads.find((storyId) => storyId && stories.has(storyId) && isChosen(storyId));
+  const lead = leadId ? stories.get(leadId) : undefined;
   const leadWindow = model.storyWindows.find((window) => window.storyId === lead?.id);
 
   return {

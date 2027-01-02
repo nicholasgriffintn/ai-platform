@@ -124,7 +124,7 @@ export function ConversationList({
         ),
       )}
       {loadMoreRef && (
-        <div ref={loadMoreRef} className="h-8">
+        <div ref={loadMoreRef} className="min-h-8">
           {loadMoreSlot}
         </div>
       )}

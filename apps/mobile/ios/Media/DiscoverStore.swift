@@ -245,6 +245,17 @@ final class DiscoverStore: ObservableObject {
         return (isEveningEdition ? "Evening edition · " : "") + day.formatted(.dateTime.weekday(.wide).day().month(.wide))
     }
 
+    func setPositiveNews(_ positiveNews: Bool) async {
+        guard let settings = discover?.settings else { return }
+
+        do {
+            _ = try await apiClient.updateDiscoverSettings(enabled: settings.enabled, positiveNews: positiveNews)
+            await refresh()
+        } catch {
+            self.error = "Discover settings did not save: \(error.localizedDescription)"
+        }
+    }
+
     func setEveningEdition(_ evening: Bool) async {
         guard let settings = discover?.settings else { return }
 

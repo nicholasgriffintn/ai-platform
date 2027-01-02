@@ -86,7 +86,7 @@ export interface DiscoverSettingsDialogProps {
   onSavePreferences: (
     preferences: Pick<
       UpdateDiscoverSettings,
-      "listen" | "evening" | "episode" | "style" | "notify"
+      "positiveNews" | "listen" | "evening" | "episode" | "style" | "notify"
     >,
   ) => void;
 }
@@ -169,6 +169,15 @@ export function DiscoverSettingsDialog({
               checked={settings.enabled}
               disabled={isSaving}
               onChange={(event) => onToggle(event.target.checked)}
+            />
+          )}
+          {settings.enabled && (
+            <Switch
+              label="Positive news only"
+              description="Leaves news that isn't positive out of your feed, editions, episodes and audio. Turn it off to get everything."
+              checked={settings.positiveNews}
+              disabled={isSaving}
+              onChange={(event) => onSavePreferences({ positiveNews: event.target.checked })}
             />
           )}
           {onEditDay && dayProfile ? (

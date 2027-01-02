@@ -91,11 +91,16 @@ export async function collectDiscoverLiveCandidates(
     keepUsedDiscoverDocuments(documents.signals, {
       selected,
       excludedProviders: settings.excludedProviders,
+      positiveNews: settings.positiveNews,
     }),
   );
   const today = describeZonedInstant(now, profile.timezone).date;
   const research = keepRecentDiscoverResults(
-    selectCurrentResearch(documents.research, { today, hiddenTopics: hidden }),
+    selectCurrentResearch(documents.research, {
+      today,
+      hiddenTopics: hidden,
+      positiveNews: settings.positiveNews,
+    }),
     today,
   );
   const freshSince = new Date(now.getTime() - DISCOVER_LIVE_FRESH_MS).toISOString();

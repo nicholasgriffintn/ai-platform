@@ -4,7 +4,7 @@ import z from "zod/v4";
 import { discoverCommuteWindow, resolveDiscoverDay } from "./day";
 import { discoverTopicKey } from "./edition";
 import type { DiscoverLiveContent } from "./live";
-import { discoverCardIdentity } from "./live";
+import { discoverCardIdentity, isWithheldDiscoverItem } from "./live";
 
 export interface DiscoverNotificationTarget {
   itemId: string | null;
@@ -99,10 +99,15 @@ export function selectDiscoverNewsAlertCandidate(input: {
   previous: DiscoverLiveContent;
   followed: ReadonlySet<string>;
   publicUrls: ReadonlySet<string>;
+  positiveNews: boolean;
   now: Date;
 }) {
   return input.current.items.find((item) => {
     if (item.dismissed || !item.publishedAt) {
+      return false;
+    }
+
+    if (input.positiveNews && isWithheldDiscoverItem(item)) {
       return false;
     }
 

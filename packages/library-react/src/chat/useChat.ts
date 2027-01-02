@@ -226,6 +226,7 @@ export function useChats(options: ConversationListOptions = {}) {
     fetchNextPage: remoteChatsQuery.fetchNextPage,
     hasNextPage: remoteChatsQuery.hasNextPage && isAuthenticated && isPro,
     isFetchingNextPage: remoteChatsQuery.isFetchingNextPage,
+    isFetchNextPageError: remoteChatsQuery.isFetchNextPageError,
     isLoading: remoteChatsQuery.isLoading || localChatsQuery.isLoading,
     refetch: () => {
       void localChatsQuery.refetch();

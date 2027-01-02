@@ -41,9 +41,11 @@ export function useStoryWorld(storyId: string | undefined) {
   return useQuery({ ...storyWorldQueryOptions(storyId), enabled: Boolean(storyId) });
 }
 
+export const COVERAGE_TRACKER_QUERY_KEY = ["stories", "tracker"] as const;
+
 export const coverageTrackerQueryOptions = (weeks: number) =>
   queryOptions({
-    queryKey: ["stories", "tracker", weeks],
+    queryKey: [...COVERAGE_TRACKER_QUERY_KEY, weeks],
     queryFn: () => getCoverageTracker(weeks),
     staleTime: STORY_STALE_MS,
   });

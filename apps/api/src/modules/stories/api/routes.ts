@@ -12,7 +12,7 @@ import {
 import { Hono } from "hono";
 
 import { addRoute } from "~/infrastructure/http/routeBuilder";
-import { readCoverageTracker } from "~/modules/stories/application/coverage";
+import { readDiscoverCoverageTracker } from "~/modules/discover/application/coverage-tracker";
 import { queueStoryRecluster } from "~/modules/stories/application/intake";
 import { readEntityPage, readStoryPage } from "~/modules/stories/application/read-models";
 import { snapshotStoryFacts } from "~/modules/stories/application/recluster";
@@ -28,7 +28,7 @@ addRoute(app, "get", "/tracker", {
   auth: true,
   querySchema: coverageTrackerQuerySchema,
   responses: { 200: { description: "The coverage tracker", schema: coverageTrackerSchema } },
-  handler: async ({ serviceContext, query }) => readCoverageTracker(serviceContext.env, query),
+  handler: async ({ serviceContext, query }) => readDiscoverCoverageTracker(serviceContext, query),
 });
 
 addRoute(app, "post", "/recluster", {

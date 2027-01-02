@@ -13,7 +13,7 @@ import { DISCOVER_NEWS_CATEGORIES } from "./news-categories";
 
 export type DiscoverPreferences = Pick<
   DiscoverSettings,
-  "curate" | "listen" | "evening" | "episode" | "style" | "feeds"
+  "curate" | "positiveNews" | "listen" | "evening" | "episode" | "style" | "feeds"
 > & {
   [RECIPE_EXCLUDED_CONNECTOR_PROVIDERS_KEY]: string[];
   includedProviders: string[];
@@ -28,6 +28,7 @@ type DiscoverSourcePreferences = Pick<
 
 export const DEFAULT_DISCOVER_PREFERENCES: DiscoverPreferences = {
   curate: "",
+  positiveNews: true,
   listen: true,
   evening: false,
   episode: "standard",
@@ -56,6 +57,10 @@ export function readDiscoverPreferences(configuration: RecipeConfiguration): Dis
       typeof configuration.curate === "string"
         ? configuration.curate
         : DEFAULT_DISCOVER_PREFERENCES.curate,
+    positiveNews:
+      typeof configuration.positiveNews === "boolean"
+        ? configuration.positiveNews
+        : DEFAULT_DISCOVER_PREFERENCES.positiveNews,
     listen:
       typeof configuration.listen === "boolean"
         ? configuration.listen

@@ -415,7 +415,7 @@ export function useDiscoverEditionController() {
     savePreferences: (
       preferences: Pick<
         UpdateDiscoverSettings,
-        "listen" | "evening" | "episode" | "style" | "notify"
+        "positiveNews" | "listen" | "evening" | "episode" | "style" | "notify"
       >,
     ) => settings && updateSettings.mutate({ enabled: settings.enabled, ...preferences }),
   };

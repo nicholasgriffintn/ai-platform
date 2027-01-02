@@ -48,6 +48,7 @@ import { fileDiscoverEpisode } from "./folders";
 import { listDiscoverFollows } from "./follows";
 import { enqueueDiscoverJob } from "./jobs";
 import { readDiscoverRoutine } from "./settings";
+import { listPositiveIds } from "./tone";
 
 const MATERIAL_LIMIT = 60_000;
 
@@ -62,7 +63,16 @@ async function gatherMaterial(
   }
 
   const access = await requireNotebookAccess(context, notebookId);
-  const sources = await withKnowledgeText(context, await resolveNotebookSources(context, access));
+  const [{ positiveNews }, linked] = await Promise.all([
+    readDiscoverRoutine(context),
+    resolveNotebookSources(context, access),
+  ]);
+  const articles = linked.filter((source) => source.kind === "url");
+  const positive = positiveNews ? await listPositiveIds(context, articles) : null;
+  const sources = await withKnowledgeText(
+    context,
+    linked.filter((source) => !positive || source.kind !== "url" || positive.has(source.id)),
+  );
 
   return [
     editionMaterial,

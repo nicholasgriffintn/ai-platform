@@ -113,7 +113,13 @@ export const personalUtilityRecipes: CatalogRecipe[] = [
         description: "The illustration style for episodes.",
       },
     ],
-    privateConfigurationKeys: ["feeds", "includedProviders", "newsCategories", "country"],
+    privateConfigurationKeys: [
+      "feeds",
+      "includedProviders",
+      "newsCategories",
+      "positiveNews",
+      "country",
+    ],
   },
   {
     id: "birthday-gift-ideas",

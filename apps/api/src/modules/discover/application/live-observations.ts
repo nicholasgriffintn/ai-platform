@@ -137,7 +137,7 @@ export async function gatherDiscoverObservations(
           location: settings.location,
           topics: profile.topics,
         },
-        taste,
+        { taste, positiveNews: settings.positiveNews },
       ),
     );
   }

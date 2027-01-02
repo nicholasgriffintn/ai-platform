@@ -28,6 +28,7 @@ import z from "zod/v4";
 
 import { discoverTravelWindow } from "./day";
 import { discoverCardUrl, describeDiscoverCard } from "./edition";
+import { isDiscoverPersonalProvider } from "./signal-catalogue";
 
 export const DISCOVER_LIVE_FRESH_MS = 24 * 60 * 60 * 1000;
 const DISCOVER_LIVE_RETENTION_MS = 3 * 24 * 60 * 60 * 1000;
@@ -52,7 +53,12 @@ export const discoverLiveContentSchema = z
     updatedAt: z.iso.datetime().nullable(),
     observations: z.array(discoverObservationSchema).max(16),
     items: z
-      .array(discoverFeedItemSchema.extend({ fingerprint: z.string().min(1) }))
+      .array(
+        discoverFeedItemSchema.extend({
+          fingerprint: z.string().min(1),
+          positive: z.boolean().optional(),
+        }),
+      )
       .max(DISCOVER_LIVE_LIMIT),
     retired: z.array(z.string()).max(DISCOVER_LIVE_RETIRED_LIMIT).default([]),
     deviceLocation: discoverDeviceLocationSchema
@@ -330,6 +336,40 @@ export function mergeDiscoverLiveItems(
   };
 }
 
+function isDiscoverNewsItem({ card, providerId }: DiscoverLiveItem): boolean {
+  return (
+    (card.kind === "read" || card.kind === "topic") &&
+    (!providerId || !isDiscoverPersonalProvider(providerId))
+  );
+}
+
+export function awaitsDiscoverTone(item: DiscoverLiveItem): boolean {
+  return isDiscoverNewsItem(item) && item.positive === undefined;
+}
+
+export function isWithheldDiscoverItem(item: DiscoverLiveItem): boolean {
+  return isDiscoverNewsItem(item) && item.positive !== true;
+}
+
+export function applyDiscoverTones(
+  content: DiscoverLiveContent,
+  judged: readonly DiscoverLiveItem[],
+  tones: ReadonlyMap<string, boolean>,
+): DiscoverLiveContent {
+  const fingerprints = new Map(judged.map((item) => [item.id, item.fingerprint]));
+
+  return {
+    ...content,
+    items: content.items.map((item) => {
+      const positive = tones.get(item.id);
+
+      return positive === undefined || fingerprints.get(item.id) !== item.fingerprint
+        ? item
+        : { ...item, positive };
+    }),
+  };
+}
+
 export function listDiscoverFeedProviders(sources: DiscoverSettings["sources"]): Set<string> {
   return new Set(
     sources.filter((source) => source.connected && source.used).map((source) => source.providerId),
@@ -368,6 +408,7 @@ export function presentDiscoverFeed(
   input: {
     seen: ReadonlyMap<string, number>;
     mutedTopics: readonly string[];
+    positiveNews: boolean;
     allowedProviders?: ReadonlySet<string>;
     feedback?: Readonly<Record<string, DiscoverFeedbackSignal[]>>;
     after?: string;
@@ -382,6 +423,7 @@ export function presentDiscoverFeed(
     (item) =>
       !item.dismissed &&
       item.expiresAt > input.now.toISOString() &&
+      !(input.positiveNews && isWithheldDiscoverItem(item)) &&
       (!item.providerId ||
         !input.allowedProviders ||
         input.allowedProviders.has(item.providerId)) &&
@@ -398,7 +440,7 @@ export function presentDiscoverFeed(
   const page = available.filter((item) => !shelved.has(item.id) && item.sequence < before);
   const lead = input.after ? [] : shelf;
   const items = [...lead, ...page.slice(0, input.limit + 1 - lead.length)].map(
-    ({ fingerprint: _fingerprint, ...item }) => ({
+    ({ fingerprint: _fingerprint, positive: _positive, ...item }) => ({
       ...item,
       seen: (input.seen.get(item.id) ?? 0) >= item.revision,
       signals: input.feedback?.[item.card.id] ?? [],

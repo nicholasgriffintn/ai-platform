@@ -37,6 +37,7 @@ import { typedMutationOptions } from "../lib/mutations/mutation-meta.js";
 import { useLiveOrPoll } from "../sync/live-or-poll.js";
 import { NOTEBOOKS_QUERY_KEY } from "./useNotebooks.js";
 import { SOURCE_QUERY_KEYS } from "./useSources.js";
+import { COVERAGE_TRACKER_QUERY_KEY } from "./useStory.js";
 
 export const DISCOVER_QUERY_KEY = ["discover"] as const;
 
@@ -118,6 +119,7 @@ export function useUpdateDiscoverSettings() {
         current ? { ...current, settings } : current,
       );
     },
+    meta: { invalidates: [DISCOVER_QUERY_KEY, COVERAGE_TRACKER_QUERY_KEY] },
   });
 }
 

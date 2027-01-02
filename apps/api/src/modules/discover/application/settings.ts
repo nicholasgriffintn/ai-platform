@@ -69,6 +69,7 @@ const DISABLED: DiscoverSettings = {
   enabled: false,
   timezone: null,
   curate: DEFAULT_DISCOVER_PREFERENCES.curate,
+  positiveNews: DEFAULT_DISCOVER_PREFERENCES.positiveNews,
   location: null,
   listen: DEFAULT_DISCOVER_PREFERENCES.listen,
   evening: DEFAULT_DISCOVER_PREFERENCES.evening,
@@ -218,6 +219,7 @@ function describeRoutine(
     pausedReason: installation.pausedReason,
     timezone: schedule?.timezone ?? null,
     curate: preferences.curate,
+    positiveNews: preferences.positiveNews,
     location,
     listen: preferences.listen,
     evening: preferences.evening,
@@ -311,6 +313,7 @@ export async function updateDiscoverSettings(
         : (currentTimezone ?? "UTC");
   const preferences: DiscoverPreferences = {
     curate: input.curate ?? current.curate,
+    positiveNews: input.positiveNews ?? current.positiveNews,
     listen: input.listen ?? current.listen,
     evening: input.evening ?? current.evening,
     episode: input.episode ?? current.episode,

@@ -40,7 +40,10 @@ import { isDiscoverSignalCurrent } from "~/modules/discover/domain/freshness";
 import type { DiscoverLink } from "~/modules/discover/domain/links";
 import { isActiveDiscoverReader } from "~/modules/discover/domain/listen";
 import { describeResearchResult, selectCurrentResearch } from "~/modules/discover/domain/research";
-import { findDiscoverSignal } from "~/modules/discover/domain/signal-catalogue";
+import {
+  findDiscoverSignal,
+  isDiscoverNewsSignal,
+} from "~/modules/discover/domain/signal-catalogue";
 import { condenseSignalLines } from "~/modules/discover/domain/signal-document";
 import { selectRecentChatTitles } from "~/modules/discover/domain/signals";
 import { listEditionStoryIds } from "~/modules/discover/domain/story-cards";
@@ -228,7 +231,7 @@ export async function readDiscoverEditionBasis(
 function describeDocuments(
   documents: DiscoverDocuments,
   now: number,
-  research: { today: string; hiddenTopics: ReadonlySet<string> },
+  research: { today: string; hiddenTopics: ReadonlySet<string>; positiveNews: boolean },
 ): {
   signals: DiscoverSignalContext[];
   research: DiscoverResearchContext[];
@@ -245,7 +248,7 @@ function describeDocuments(
         readAt: document.readAt,
         error: document.error,
         lines: condenseSignalLines(
-          findDiscoverSignal(document.signalId)?.judgedAs
+          isDiscoverNewsSignal(document.signalId)
             ? document.items.map(describeResearchResult)
             : document.lines,
         ),
@@ -264,6 +267,7 @@ export async function buildDiscoverContextSnapshot(
   const documents = describeDocuments(await ensureDiscoverGathered(context, now), now.getTime(), {
     today: basis.zoned.date,
     hiddenTopics: new Set(basis.feedback.hiddenTopics.map(discoverTopicKey)),
+    positiveNews: basis.settings.positiveNews,
   });
   const [conversations, memorySummary, agenda, resurface, health, windDowns] = await Promise.all([
     context.repositories
@@ -291,6 +295,7 @@ export async function buildDiscoverContextSnapshot(
     weekday: basis.zoned.weekday,
     partOfDay: partOfDay(Number.parseInt(basis.zoned.time.slice(0, 2), 10)),
     timezone: basis.timezone,
+    positiveNews: basis.settings.positiveNews,
     curate: basis.settings.curate,
     followedTopics: [
       ...new Set([...basis.dayProfile.topics, ...basis.follows.map((follow) => follow.topic)]),

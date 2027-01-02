@@ -9,6 +9,7 @@ import type { DiscoverTaste } from "~/modules/discover/domain/feedback";
 import {
   isJudgedDiscoverResult,
   isResearchNoise,
+  keepPositiveDiscoverResults,
   mergeResearchDocument,
   rankRelevantDiscoverResults,
   selectDiscoverTopicResults,
@@ -23,6 +24,7 @@ import { SourceRepository } from "~/modules/sources/infrastructure/SourceReposit
 import { readDiscoverArticles } from "./articles";
 import { judgeDiscoverResults } from "./relevance";
 import { writeDiscoverDocument } from "./signal-documents";
+import { markDiscoverResultTones } from "./tone";
 
 const logger = getLogger({ prefix: "discover/research" });
 const RESEARCH_RESULT_LIMIT = 8;
@@ -37,6 +39,7 @@ export interface DiscoverTopicResearch {
   taste: DiscoverTaste;
   date: string;
   country: string | null;
+  positiveNews: boolean;
   days: number;
   searches: readonly string[];
   candidates?: readonly DiscoverResearchResult[];
@@ -86,9 +89,17 @@ async function findTopicResults(
   context: ServiceContext,
   research: DiscoverTopicResearch,
 ): Promise<DiscoverResearchResult[]> {
-  const { topic, searches, subject, reader, taste, candidates = [] } = research;
-  const judge = (results: readonly DiscoverResearchResult[]) =>
-    judgeDiscoverResults(context, results, { subject, reader, taste });
+  const { topic, searches, subject, reader, taste, positiveNews, candidates = [] } = research;
+  const judge = async (results: readonly DiscoverResearchResult[]) => {
+    const judged = await judgeDiscoverResults(context, results, { subject, reader, taste });
+
+    return positiveNews
+      ? keepPositiveDiscoverResults(
+          await markDiscoverResultTones(context, rankRelevantDiscoverResults(judged)),
+        )
+      : judged;
+  };
+
   const offered = await judge(candidates);
   const needsSearch =
     searches.length > 0 && rankRelevantDiscoverResults(offered).length < ENOUGH_RESULTS;

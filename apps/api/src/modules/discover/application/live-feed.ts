@@ -74,6 +74,7 @@ export async function readDiscoverFeed(
   return presentDiscoverFeed(await withCurrentStories(context, content), {
     ...query,
     seen: exposure.seen,
+    positiveNews: settings.positiveNews,
     mutedTopics: [...profile.mutedTopics, ...summariseDiscoverFeedback(feedback).hiddenTopics],
     allowedProviders: listDiscoverFeedProviders(settings.sources),
     feedback: collectCardSignals(feedback, discoverLiveId(user.id)),

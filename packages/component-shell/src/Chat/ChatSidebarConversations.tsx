@@ -4,7 +4,7 @@ import {
   ConversationListControls,
   ConversationListSection,
 } from "@ngriffin_uk/polychat-component-navigation";
-import { ConfirmationDialog } from "@ngriffin_uk/polychat-component-ui";
+import { Button, ConfirmationDialog } from "@ngriffin_uk/polychat-component-ui";
 import { useChatStore, useStreamActivityStore } from "@ngriffin_uk/polychat-library-client";
 import {
   buildConversationSections,
@@ -78,6 +78,7 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     isLoading,
     refetch: refetchConversations,
   } = useChats({
@@ -108,7 +109,7 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
     }
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
   const loadMoreRef = useLoadMoreOnIntersect({
-    enabled: hasNextPage,
+    enabled: hasNextPage && !isFetchNextPageError,
     isLoading: isFetchingNextPage,
     onLoadMore: loadMoreConversations,
   });
@@ -269,6 +270,16 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
             isFetchingNextPage ? (
               <div className="flex justify-center py-2">
                 <Loader2 size={16} className="animate-spin text-muted-foreground" />
+              </div>
+            ) : hasNextPage && isFetchNextPageError ? (
+              <div
+                className="flex flex-col items-center gap-1 py-2 text-xs text-muted-foreground"
+                role="alert"
+              >
+                Couldn’t load more chats.
+                <Button size="xs" variant="outline" onClick={loadMoreConversations}>
+                  Try again
+                </Button>
               </div>
             ) : null
           }

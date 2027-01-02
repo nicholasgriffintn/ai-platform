@@ -270,6 +270,7 @@ export async function scheduleDiscoverNotifications(
       previous,
       followed,
       publicUrls,
+      positiveNews: settings.positiveNews,
       now,
     });
 

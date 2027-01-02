@@ -29,6 +29,7 @@ import { generateSystemObject } from "~/modules/models/application/system-object
 import { retrieveOnThisDay } from "~/modules/tools/application/retrieval/on-this-day";
 
 import { buildDiscoverContextSnapshot } from "./context";
+import { keepPositiveDiscoverAngles } from "./tone";
 
 const logger = getLogger({ prefix: "discover/edition-writer" });
 const ON_THIS_DAY_COUNT = 20;
@@ -95,8 +96,9 @@ export async function writeDiscoverEdition(
     ),
     withoutPart("on this day", retrieveOnThisDay(snapshot.date, ON_THIS_DAY_COUNT), []),
   ]);
+  const chosen = chooseDiscoverStoryCards(stories, snapshot.research);
   const cards = [
-    ...chooseDiscoverStoryCards(stories, snapshot.research),
+    ...(snapshot.positiveNews ? await keepPositiveDiscoverAngles(context, chosen) : chosen),
     ...keepGroundedDiscoverCards(extras.cards, snapshot),
   ].slice(0, DISCOVER_MAX_CARDS);
   const material = [

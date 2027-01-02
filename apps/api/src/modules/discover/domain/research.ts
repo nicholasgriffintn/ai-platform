@@ -1,5 +1,6 @@
 import { DISCOVER_RESEARCH_DAYS_KEPT } from "@ngriffin_uk/polychat-schemas";
 import {
+  comparableHttpUrl,
   headlineTerms,
   isBoilerplate,
   isRecord,
@@ -45,6 +46,17 @@ export interface DiscoverResearchResult {
   image?: string;
   discussion?: string;
   relevance?: number;
+  positive?: boolean;
+}
+
+export function discoverResultKey(result: DiscoverResearchResult): string {
+  return comparableHttpUrl(result.url) ?? result.url;
+}
+
+export function keepPositiveDiscoverResults<T extends DiscoverResearchResult>(
+  results: readonly T[],
+): T[] {
+  return results.filter((result) => result.media !== undefined || result.positive === true);
 }
 
 function readResultMedia(value: unknown): DiscoverResultMedia | undefined {
@@ -103,6 +115,7 @@ export function readResearchResults(value: unknown): DiscoverResearchResult[] {
             ...(typeof entry.image === "string" ? { image: entry.image } : {}),
             ...(typeof entry.discussion === "string" ? { discussion: entry.discussion } : {}),
             ...(typeof entry.relevance === "number" ? { relevance: entry.relevance } : {}),
+            ...(typeof entry.positive === "boolean" ? { positive: entry.positive } : {}),
           },
         ]
       : [],
@@ -266,7 +279,11 @@ export function selectCurrentResearch(
     content: string;
     items: readonly DiscoverResearchResult[];
   }>,
-  { today, hiddenTopics }: { today: string; hiddenTopics: ReadonlySet<string> },
+  {
+    today,
+    hiddenTopics,
+    positiveNews,
+  }: { today: string; hiddenTopics: ReadonlySet<string>; positiveNews: boolean },
 ): DiscoverCurrentResearch[] {
   const earliest = shiftCalendarDate(today, -RESEARCH_CURRENT_DAYS);
 
@@ -280,13 +297,20 @@ export function selectCurrentResearch(
     }
 
     const judged = new Map(document.items.map((item) => [item.url, item]));
+    const results = positiveNews
+      ? section.results.filter((result) => judged.get(result.url)?.positive === true)
+      : section.results;
+
+    if (results.length === 0) {
+      return [];
+    }
 
     return [
       {
         topic: document.topic,
         ranked: true,
         date: section.date,
-        results: section.results.map((result) => {
+        results: results.map((result) => {
           const { relevance, image } = judged.get(result.url) ?? {};
 
           return {

@@ -5919,6 +5919,8 @@ extension Components {
             public var alsoIn: Components.Schemas.DiscoverCard.AlsoInPayload?
             /// - Remark: Generated from `#/components/schemas/DiscoverCard/when`.
             public var when: Swift.String?
+            /// The last day it is still worth showing, as YYYY-MM-DD in their timezone: the day it ends, or the release day for a launch. The card disappears after it.
+            ///
             /// - Remark: Generated from `#/components/schemas/DiscoverCard/endsOn`.
             public var endsOn: Swift.String?
             /// When it finishes on that day, as 24-hour HH:MM, only when the time is known.
@@ -5966,7 +5968,7 @@ extension Components {
             ///   - discussionUrl:
             ///   - alsoIn:
             ///   - when:
-            ///   - endsOn:
+            ///   - endsOn: The last day it is still worth showing, as YYYY-MM-DD in their timezone: the day it ends, or the release day for a launch. The card disappears after it.
             ///   - endTime: When it finishes on that day, as 24-hour HH:MM, only when the time is known.
             ///   - _where: Where, when it has a place or a service.
             ///   - detail:
@@ -6315,6 +6317,8 @@ extension Components {
             public var timezone: Swift.String?
             /// - Remark: Generated from `#/components/schemas/DiscoverSettings/curate`.
             public var curate: Swift.String
+            /// - Remark: Generated from `#/components/schemas/DiscoverSettings/positiveNews`.
+            public var positiveNews: Swift.Bool
             /// - Remark: Generated from `#/components/schemas/DiscoverSettings/location`.
             public var location: Swift.String?
             /// - Remark: Generated from `#/components/schemas/DiscoverSettings/listen`.
@@ -6465,6 +6469,7 @@ extension Components {
             ///   - pausedReason:
             ///   - timezone:
             ///   - curate:
+            ///   - positiveNews:
             ///   - location:
             ///   - listen:
             ///   - evening:
@@ -6481,6 +6486,7 @@ extension Components {
                 pausedReason: Swift.String? = nil,
                 timezone: Swift.String? = nil,
                 curate: Swift.String,
+                positiveNews: Swift.Bool,
                 location: Swift.String? = nil,
                 listen: Swift.Bool,
                 evening: Swift.Bool,
@@ -6497,6 +6503,7 @@ extension Components {
                 self.pausedReason = pausedReason
                 self.timezone = timezone
                 self.curate = curate
+                self.positiveNews = positiveNews
                 self.location = location
                 self.listen = listen
                 self.evening = evening
@@ -6514,6 +6521,7 @@ extension Components {
                 case pausedReason
                 case timezone
                 case curate
+                case positiveNews
                 case location
                 case listen
                 case evening
@@ -7260,6 +7268,8 @@ extension Components {
             public var timezone: Swift.String?
             /// - Remark: Generated from `#/components/schemas/UpdateDiscoverSettings/curate`.
             public var curate: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/UpdateDiscoverSettings/positiveNews`.
+            public var positiveNews: Swift.Bool?
             /// - Remark: Generated from `#/components/schemas/UpdateDiscoverSettings/listen`.
             public var listen: Swift.Bool?
             /// - Remark: Generated from `#/components/schemas/UpdateDiscoverSettings/evening`.
@@ -7305,6 +7315,7 @@ extension Components {
             ///   - enabled:
             ///   - timezone:
             ///   - curate:
+            ///   - positiveNews:
             ///   - listen:
             ///   - evening:
             ///   - episode:
@@ -7317,6 +7328,7 @@ extension Components {
                 enabled: Swift.Bool,
                 timezone: Swift.String? = nil,
                 curate: Swift.String? = nil,
+                positiveNews: Swift.Bool? = nil,
                 listen: Swift.Bool? = nil,
                 evening: Swift.Bool? = nil,
                 episode: Components.Schemas.DiscoverEpisodeLength? = nil,
@@ -7329,6 +7341,7 @@ extension Components {
                 self.enabled = enabled
                 self.timezone = timezone
                 self.curate = curate
+                self.positiveNews = positiveNews
                 self.listen = listen
                 self.evening = evening
                 self.episode = episode
@@ -7342,6 +7355,7 @@ extension Components {
                 case enabled
                 case timezone
                 case curate
+                case positiveNews
                 case listen
                 case evening
                 case episode

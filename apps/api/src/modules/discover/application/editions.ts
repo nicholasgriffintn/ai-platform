@@ -218,6 +218,7 @@ export async function readDiscover(context: ServiceContext): Promise<DiscoverRes
     feed: presentDiscoverFeed(await withCurrentStories(context, live), {
       allowedProviders: listDiscoverFeedProviders(settings.sources),
       seen: exposure.seen,
+      positiveNews: settings.positiveNews,
       limit: DISCOVER_FEED_PAGE_SIZE,
       leadWithShelf: true,
       weighTopic: (topic) => weighDiscoverFeedTopic(topic, preferences),
