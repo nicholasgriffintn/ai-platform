@@ -96,7 +96,10 @@ function resolveUrl(path: string, input: UntypedInput = {}, after?: string): str
     return encodeURIComponent(String(value));
   });
 
-  return withQuery(resolved, { ...(isRecord(input.query) ? input.query : {}), after });
+  return withQuery(resolved, {
+    ...(isRecord(input.query) ? input.query : {}),
+    ...(after === undefined ? {} : { after }),
+  });
 }
 
 export function requestApi<TMethod extends HttpMethod, TPath extends ApiPath<TMethod>>(
