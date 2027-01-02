@@ -15,8 +15,8 @@ RUN apt-get update \
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 
 RUN git clone --depth 1 --branch "${HERMES_VERSION}" https://github.com/NousResearch/hermes-agent.git /opt/hermes-agent \
-    && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.12 /opt/hermes-venv \
-    && uv pip install --no-cache --compile-bytecode --python /opt/hermes-venv/bin/python -e /opt/hermes-agent "aiohttp==3.14.5" \
+    && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.14 /opt/hermes-venv \
+    && uv pip install --no-cache --compile-bytecode --python /opt/hermes-venv/bin/python -e /opt/hermes-agent \
     && (/opt/hermes-venv/bin/python -m compileall -q /opt/hermes-agent || true) \
     && ln -sf /opt/hermes-venv/bin/hermes /usr/local/bin/hermes \
     && hermes --help > /dev/null

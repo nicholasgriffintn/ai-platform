@@ -50,24 +50,14 @@ export class MistralGuardProvider implements GuardrailsProvider {
       logger.debug("Validating content with Mistral Guard");
       const content = normaliseGuardrailInput(input).text;
 
-      const model = this.config.model;
-      const modelConfig = await this.runtime.host.models.getModelConfig(model);
-
-      if (!modelConfig) {
-        throw new AssistantError(
-          `Model configuration not found for ${model}`,
-          ErrorType.CONFIGURATION_ERROR,
-        );
-      }
-
-      const provider = this.runtime.providers.resolve("chat", modelConfig.provider, {
+      const provider = this.runtime.providers.resolve("chat", "mistral", {
         env: this.config.env,
         user: this.config.user,
       });
 
       const response = await provider.getResponse(
         {
-          model,
+          model: this.config.model,
           env: this.config.env,
           context: { env: this.config.env, user: this.config.user },
           body: {

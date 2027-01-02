@@ -57,6 +57,12 @@
   ],
   "packageRules": [
     {
+      "description": "Keep security overrides on the major version that their dependants import",
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
       "description": "Update ACP packages together",
       "matchPackageNames": ["@agentclientprotocol/**"],
       "groupName": "ACP"

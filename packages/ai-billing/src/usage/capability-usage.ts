@@ -218,7 +218,10 @@ export async function recordCapabilityCall(
     }
 
     const model = requestModel(params.args, params.result);
-    const modelConfig = model ? await runtime.resolveModelConfig?.(model) : undefined;
+    const modelConfig = model
+      ? ((await runtime.resolveModelConfig?.(model, params.providerName)) ??
+        (await runtime.resolveModelConfig?.(model)))
+      : undefined;
     const vendor = modelConfig?.provider ?? params.providerName;
     const resource = modelConfig ? modelRateResource(modelConfig) : (model ?? params.category);
     const rates = modelConfig ? rateEntriesFromModelConfig(modelConfig, { resource }) : [];
