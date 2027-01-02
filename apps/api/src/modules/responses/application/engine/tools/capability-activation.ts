@@ -11,7 +11,10 @@ import {
   expandFunctionToolNames,
   getFunctionToolCatalogue,
 } from "~/modules/tools/application/catalogue";
-import type { Message } from "~/types";
+import { PermissionChecker } from "~/modules/tools/application/permissions";
+import type { ChatMode, IUser, Message } from "~/types";
+
+const permissionChecker = new PermissionChecker();
 
 const ACTIVATING_TOOL_NAMES = new Set<string>([
   CAPABILITY_DISCOVERY_TOOL_NAME,
@@ -61,6 +64,36 @@ export function getResponseScopedCapabilityToolNames(
   }
 
   return expandFunctionToolNames([...toolNames]);
+}
+
+export function getPreviouslyActivatedToolNames(params: {
+  messages: readonly Message[];
+  enabledToolNames: readonly string[];
+  projectTools?: readonly string[];
+  settingsDisabledTools: readonly string[];
+  mode?: ChatMode;
+  user?: IUser;
+}): string[] {
+  if (!params.enabledToolNames.some((toolName) => ACTIVATING_TOOL_NAMES.has(toolName))) {
+    return [];
+  }
+
+  return getResponseScopedCapabilityToolNames(params.messages).filter((toolName) => {
+    const tool = getFunctionToolCatalogue().find(toolName);
+
+    return (
+      tool !== undefined &&
+      (tool.system || !params.projectTools || params.projectTools.includes(toolName)) &&
+      permissionChecker.checkToolActivation({
+        toolName,
+        mode: params.mode,
+        user: params.user,
+        toolType: tool.type,
+        toolPermissions: tool.permissions,
+        settingsDisabledTools: params.settingsDisabledTools,
+      }).allowed
+    );
+  });
 }
 
 export function canActivateOnDemand(

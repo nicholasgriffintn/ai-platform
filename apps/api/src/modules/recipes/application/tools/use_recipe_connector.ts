@@ -38,7 +38,10 @@ import {
   getRecipeExecutionChannel,
 } from "~/modules/recipes/application/toolContext";
 import { resolveTeammateConnectorAuthority } from "~/modules/teammates/application/connection-authority";
-import { resolveRequestProjectId } from "~/modules/tools/application/request-context";
+import {
+  applyFunctionRequestContext,
+  resolveRequestProjectId,
+} from "~/modules/tools/application/request-context";
 import { requireProjectAccess } from "~/modules/workspaces/application/access";
 import {
   resolveAllowedProjectConnectorOperations,
@@ -46,6 +49,7 @@ import {
   type ProjectRecipeConnectorScope,
 } from "~/modules/workspaces/application/projectRecipeConnectorScope";
 import { WorkspaceRepository } from "~/modules/workspaces/infrastructure/WorkspaceRepository";
+import type { IRequest } from "~/types";
 import type { ApiToolDefinition } from "~/types/functions";
 
 import { use_recipe_connector as use_recipe_connectorDescriptor } from "./definitions/use_recipe_connector";
@@ -101,11 +105,30 @@ function readConnectorOperationHints(input: unknown): ToolEffectHints | undefine
     : undefined;
 }
 
+async function connectorOperationAsksForApproval(
+  input: unknown,
+  request: IRequest,
+): Promise<boolean> {
+  const call = applyFunctionRequestContext({
+    args: input,
+    functionName: use_recipe_connectorDescriptor.name,
+    requestOptions: request.request?.options,
+  });
+  const provider = recipeConnectorProviderSchema.safeParse(isRecord(call) ? call.provider : null);
+  const operation =
+    isRecord(call) && typeof call.operation === "string" ? call.operation.trim() : "";
+
+  return provider.success && operation
+    ? connectorOperationRequiresApprovalAsync(request.env, provider.data, operation)
+    : false;
+}
+
 export const use_recipe_connector: ApiToolDefinition = {
   ...use_recipe_connectorDescriptor,
   effects: {
     ...requireToolEffects("use_recipe_connector", use_recipe_connectorDescriptor.effects),
     hints: readConnectorOperationHints,
+    asksForApproval: connectorOperationAsksForApproval,
   },
   execute: async (args, context) => {
     const request = context.request;

@@ -78,7 +78,7 @@ export function withExecutionRunContext(
 ): ServiceContext {
   return new Proxy(context, {
     get(target, property, receiver) {
-      if (property === "executionRunId") {
+      if (property === "executionRunId" || property === "connectorRunId") {
         return runId;
       }
 

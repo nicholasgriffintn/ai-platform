@@ -109,6 +109,14 @@ export function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(getErrorMessage(error));
 }
 
+export function describeSchemaIssues(error: {
+  issues: readonly { path: readonly PropertyKey[]; message: string }[];
+}): string {
+  return error.issues
+    .map((issue) => `${issue.path.map(String).join(".") || "(root)"}: ${issue.message}`)
+    .join("; ");
+}
+
 export function getRootErrorMessage(error: unknown): string {
   return error instanceof Error && error.cause
     ? getRootErrorMessage(error.cause)

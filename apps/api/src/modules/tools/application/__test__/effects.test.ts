@@ -20,7 +20,7 @@ describe("resolveToolCallEffects", () => {
         rawArguments: JSON.stringify({ integration: "Linear", tool: "search_issues" }),
         request,
       }),
-    ).resolves.toEqual({ effectClass: "read", destination: "mcp:Linear" });
+    ).resolves.toMatchObject({ effectClass: "read", destination: "mcp:Linear" });
     await expect(
       resolveToolCallEffects({
         toolName: "mcp_call_tool",

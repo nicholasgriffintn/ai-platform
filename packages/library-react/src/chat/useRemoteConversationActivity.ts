@@ -24,11 +24,12 @@ export function useRemoteConversationActivity(
 
     const store = useStreamActivityStore.getState();
     const responseActive = latestResponse && !isTerminalResponseStatus(latestResponse.status);
+    const replyFinished = latestResponse && !responseActive && activeOperation === "user_message";
     const loadingMessage = responseActive
       ? getResponseLoadingMessage(latestResponse.status)
       : undefined;
 
-    if (activeOperation || responseActive) {
+    if ((activeOperation && !replyFinished) || responseActive) {
       if (!stream) {
         store.beginStreamActivity(
           conversationId,

@@ -845,7 +845,7 @@ export const discoverListenResponseSchema = z.object({
 });
 
 export const discoverRefreshResponseSchema = z.object({
-  status: z.enum(["queued", "blocked", "paused", "not_enabled"]),
+  status: z.enum(["queued", "blocked", "paused", "not_enabled", "no_model"]),
   taskId: z.string().nullable(),
 });
 

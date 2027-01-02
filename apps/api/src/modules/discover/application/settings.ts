@@ -48,6 +48,7 @@ import {
   invokeAssistantRecipe,
   listRecipeInstallations,
 } from "~/modules/recipes/application";
+import { hasRecipeModel } from "~/modules/recipes/application/recipe-model";
 
 import { readDiscoverEpisodeCosts } from "./cost";
 import { readDiscoverDayProfile, saveDiscoverDayProfile } from "./day-profile";
@@ -370,6 +371,10 @@ export async function refreshDiscoverEdition(
 
   if (!installation) {
     return { status: "not_enabled", taskId: null };
+  }
+
+  if (!(await hasRecipeModel(context, user, installation))) {
+    return { status: "no_model", taskId: null };
   }
 
   const invocation = await invokeAssistantRecipe(DISCOVER_RECIPE_ID, {

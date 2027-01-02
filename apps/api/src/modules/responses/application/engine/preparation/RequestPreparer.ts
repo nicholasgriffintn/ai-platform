@@ -58,6 +58,7 @@ import {
   buildLatestTurn,
   loadPolyAgendaPrompt,
 } from "~/modules/responses/application/engine/preparation/turn-context";
+import { getPreviouslyActivatedToolNames } from "~/modules/responses/application/engine/tools/capability-activation";
 import { resolveToolIntentRequest } from "~/modules/responses/application/engine/tools/tool-intent";
 import type { ValidationContext } from "~/modules/responses/application/engine/validation/ValidationPipeline";
 import { isBuiltInToolApprovalResolution } from "~/modules/responses/application/runs/interactions";
@@ -660,6 +661,14 @@ export class RequestPreparer {
           }),
           ...subjectProjection.tools,
           ...notebookProjection.tools,
+          ...getPreviouslyActivatedToolNames({
+            messages: activeMessages ?? resolutionHistory ?? [],
+            enabledToolNames: goalTools,
+            projectTools: scope.projectContext?.enabledTools,
+            settingsDisabledTools,
+            mode: scope.options.tool_policy_mode ?? scope.options.mode,
+            user: scope.user,
+          }),
         ]),
       ];
     }

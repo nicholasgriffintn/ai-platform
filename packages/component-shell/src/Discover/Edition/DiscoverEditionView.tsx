@@ -30,6 +30,8 @@ const REFRESH_MESSAGES = {
   blocked: "Discover can't run right now. Check your Scheduled page.",
   paused: "Discover is paused. Turn it back on in settings.",
   not_enabled: "Turn Discover on first.",
+  no_model:
+    "Your plan has no writing model. Upgrade, or add a provider key and choose a writing model.",
 } as const;
 
 const CHAT_PANEL_CLASS = `absolute inset-0 z-20 flex min-h-0 flex-col bg-background lg:static lg:inset-auto lg:z-auto lg:shrink-0 lg:border-l lg:border-border ${DISCOVER_PANEL_WIDTH}`;

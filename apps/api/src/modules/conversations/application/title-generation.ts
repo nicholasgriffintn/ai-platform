@@ -1,6 +1,7 @@
 import { buildConversationTitlePrompt } from "@ngriffin_uk/polychat-ai-prompts";
 import { getLogger } from "@ngriffin_uk/polychat-ai-telemetry";
 import { DEFAULT_CONVERSATION_TITLE } from "@ngriffin_uk/polychat-schemas";
+import { markdownToPlainText } from "@ngriffin_uk/polychat-utility-core";
 import { stripSurroundingQuotes } from "@ngriffin_uk/polychat-utility-server/strings";
 
 import { ai } from "~/infrastructure/ai";
@@ -18,6 +19,12 @@ const TITLE_MAX_MESSAGES = 3;
 const TITLE_MAX_LENGTH = 50;
 const TITLE_MAX_OUTPUT_TOKENS = 64;
 
+function readGeneratedTitle(text: string): string {
+  const [firstLine = ""] = markdownToPlainText(text).split("\n");
+
+  return stripSurroundingQuotes(firstLine);
+}
+
 export async function generateConversationTitle(
   context: ServiceContext,
   conversationId: string,
@@ -34,7 +41,7 @@ export async function generateConversationTitle(
   }
 
   try {
-    const title = stripSurroundingQuotes(
+    const title = readGeneratedTitle(
       await runWithSystemModel(
         runtimeEnv,
         user,

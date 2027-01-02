@@ -6,7 +6,11 @@ import {
 } from "@ngriffin_uk/polychat-ai-providers";
 import { toStructuredOutputSchema } from "@ngriffin_uk/polychat-library-tools";
 import { isRecord } from "@ngriffin_uk/polychat-utility-core";
-import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
+import {
+  AssistantError,
+  describeSchemaIssues,
+  ErrorType,
+} from "@ngriffin_uk/polychat-utility-server/errors";
 import { parseAIResponseJson } from "@ngriffin_uk/polychat-utility-server/json";
 import z from "zod/v4";
 
@@ -194,9 +198,7 @@ export function createAi(runtime: ProviderRuntime): Ai {
 
       if (!validated.success) {
         throw new AssistantError(
-          `The model response did not match the schema: ${validated.error.issues
-            .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
-            .join("; ")}`,
+          `The model response did not match the schema: ${describeSchemaIssues(validated.error)}`,
           ErrorType.PROVIDER_ERROR,
         );
       }

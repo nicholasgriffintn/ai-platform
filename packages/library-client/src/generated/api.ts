@@ -18066,7 +18066,7 @@ export interface components {
         };
         DiscoverRefreshResponse: {
             /** @enum {string} */
-            status: "queued" | "blocked" | "paused" | "not_enabled";
+            status: "queued" | "blocked" | "paused" | "not_enabled" | "no_model";
             taskId: string | null;
         };
         DiscoverDeviceLocation: {

@@ -17,6 +17,41 @@ describe("isDiscoverImageType", () => {
 });
 
 describe("mergeDiscoverLiveItems", () => {
+  it("replaces a topic card when the edition is rewritten with a new headline", () => {
+    const topicCard = (id: string, topic: string, title: string, observedAt: string) => ({
+      id,
+      fingerprint: title,
+      editionId: "live",
+      publishedAt: null,
+      observedAt,
+      card: {
+        id,
+        kind: "topic" as const,
+        topic,
+        title,
+        angle: "What is new today.",
+        prompt: "Tell me more.",
+        reason: "You follow it",
+        sensitive: false,
+      },
+    });
+    const first = mergeDiscoverLiveItems(
+      emptyDiscoverLive(),
+      [
+        topicCard("old", "AI engineering", "A fresh model list", "2027-01-02T08:00:00.000Z"),
+        topicCard("other", "Gardening", "Pruning in frost", "2027-01-02T08:00:00.000Z"),
+      ],
+      new Date("2027-01-02T08:15:00.000Z"),
+    );
+    const second = mergeDiscoverLiveItems(
+      { ...emptyDiscoverLive(), ...first },
+      [topicCard("new", "AI Engineering", "Routing questions", "2027-01-02T10:00:00.000Z")],
+      new Date("2027-01-02T10:15:00.000Z"),
+    );
+
+    expect(second.items.map((item) => item.id).sort()).toEqual(["new", "other"]);
+  });
+
   it("keeps the feed saveable when a story comes back as a different kind of card", () => {
     const now = new Date("2027-01-02T07:15:00.000Z");
     const shared = {

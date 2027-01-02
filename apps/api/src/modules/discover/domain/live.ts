@@ -198,6 +198,27 @@ function renewDiscoverCard(previous: DiscoverCard, next: DiscoverCard): Discover
   return previous.kind === next.kind ? { ...previous, ...next } : next;
 }
 
+function listLeadTopicCards(
+  candidates: readonly DiscoverLiveCandidate[],
+): ReadonlyMap<string, DiscoverLiveCandidate> {
+  const leads = new Map<string, DiscoverLiveCandidate>();
+
+  for (const candidate of candidates) {
+    if (candidate.card.kind !== "topic") {
+      continue;
+    }
+
+    const topic = normaliseComparableText(candidate.card.topic);
+    const lead = leads.get(topic);
+
+    if (!lead || candidate.observedAt > lead.observedAt) {
+      leads.set(topic, candidate);
+    }
+  }
+
+  return leads;
+}
+
 export function mergeDiscoverLiveItems(
   current: DiscoverLiveContent,
   candidates: readonly DiscoverLiveCandidate[],
@@ -205,8 +226,13 @@ export function mergeDiscoverLiveItems(
   storyKeys: ReadonlyMap<string, string> = new Map(),
 ): Pick<DiscoverLiveContent, "items" | "sequence" | "updatedAt" | "retired"> {
   const instant = now.toISOString();
+  const leadTopics = listLeadTopicCards(candidates);
+  const isReplacedTopic = ({ id, card }: Pick<DiscoverLiveCandidate, "id" | "card">) =>
+    card.kind === "topic" && (leadTopics.get(normaliseComparableText(card.topic))?.id ?? id) !== id;
   const items = new Map(
-    current.items.filter((item) => item.expiresAt > instant).map((item) => [item.id, item]),
+    current.items
+      .filter((item) => item.expiresAt > instant && !isReplacedTopic(item))
+      .map((item) => [item.id, item]),
   );
   const retired = new Set(current.retired);
   const stories = [...items.values()].map((item) =>
@@ -218,6 +244,7 @@ export function mergeDiscoverLiveItems(
     const evidenceAt = Date.parse(candidate.publishedAt ?? candidate.observedAt);
 
     if (
+      isReplacedTopic(candidate) ||
       !Number.isFinite(evidenceAt) ||
       evidenceAt > now.getTime() + 5 * 60 * 1000 ||
       now.getTime() - evidenceAt > DISCOVER_LIVE_RETENTION_MS

@@ -19,6 +19,7 @@ export interface ToolEffects<TInput = unknown, THost = unknown> {
     host: THost,
   ): ToolEffectHints | undefined | Promise<ToolEffectHints | undefined>;
   hintsAreClaims?: boolean;
+  asksForApproval?(input: TInput, host: THost): boolean | Promise<boolean>;
 }
 
 export function effectClassFromToolHints(hints: ToolEffectHints): ToolEffectClass {
@@ -69,6 +70,18 @@ export async function resolveToolEffectClassWithHints<TInput, THost>(
     return hints ? effectClassFromToolHints(hints) : resolveToolEffectClass(effects, input);
   } catch {
     return resolveToolEffectClass(effects, input);
+  }
+}
+
+export async function resolveToolAsksForApproval<TInput, THost>(
+  effects: ToolEffects<TInput, THost> | undefined,
+  input: TInput,
+  host: THost,
+): Promise<boolean> {
+  try {
+    return (await effects?.asksForApproval?.(input, host)) === true;
+  } catch {
+    return false;
   }
 }
 

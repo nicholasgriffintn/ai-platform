@@ -1,6 +1,8 @@
 import type { Conversation } from "@ngriffin_uk/polychat-library-chat/conversation-types";
 import { isTerminalResponseStatus } from "@ngriffin_uk/polychat-schemas";
 
+export const ACTIVE_OPERATION_REFETCH_INTERVAL_MS = 2_000;
+
 export function getConversationRefetchInterval(
   conversation: Conversation | null | undefined,
 ): number | false {
@@ -12,7 +14,7 @@ export function getConversationRefetchInterval(
   }
 
   if (conversation?.active_operation) {
-    return 2_000;
+    return ACTIVE_OPERATION_REFETCH_INTERVAL_MS;
   }
 
   const pendingMessages =

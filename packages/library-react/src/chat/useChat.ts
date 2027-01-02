@@ -28,7 +28,10 @@ import {
 import { useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 
-import { getConversationRefetchInterval } from "../chat/conversation-polling.js";
+import {
+  ACTIVE_OPERATION_REFETCH_INTERVAL_MS,
+  getConversationRefetchInterval,
+} from "../chat/conversation-polling.js";
 import { recoverUnacknowledgedConversation } from "../chat/pending-conversation.js";
 import { createTemporaryConversationTitle } from "../chat/title-source.js";
 import {
@@ -270,6 +273,9 @@ export function useChat(
             currentQuery,
             getConversationRefetchInterval(currentQuery.state.data),
             "conversation.changed",
+            currentQuery.state.data?.active_operation
+              ? ACTIVE_OPERATION_REFETCH_INTERVAL_MS
+              : false,
           )
         : false,
     refetchIntervalInBackground: options.monitorRemoteActivity === true,

@@ -196,13 +196,16 @@ export const handleToolCalls = async (
         functionName === "memory" ? null : resolveFunctionTool(functionName);
 
       const rawToolArguments = toolCall.function?.arguments ?? toolCall.arguments;
-      const { effectClass: callEffectClass, destination: callDestination } =
-        await resolveToolCallEffects({
-          toolName: functionName,
-          effects: functionDefinition?.effects,
-          rawArguments: rawToolArguments,
-          request: req,
-        });
+      const {
+        effectClass: callEffectClass,
+        destination: callDestination,
+        asksForApproval,
+      } = await resolveToolCallEffects({
+        toolName: functionName,
+        effects: functionDefinition?.effects,
+        rawArguments: rawToolArguments,
+        request: req,
+      });
       const permissionInput = {
         toolName: functionName,
         mode,
@@ -344,7 +347,7 @@ export const handleToolCalls = async (
           )
         : functionArgs;
 
-      if (permissionResult.requiresApproval && !permissionResult.approved) {
+      if (permissionResult.requiresApproval && !permissionResult.approved && !asksForApproval) {
         recordDeterministicFailure?.();
         logger.warn(`Tool "${functionName}" requires approval but was not pre-approved`, {
           mode,
@@ -387,6 +390,7 @@ export const handleToolCalls = async (
       const effectClaimed = functionDefinition?.effects?.hintsAreClaims === true;
 
       if (
+        !asksForApproval &&
         requiresToolIntentVerification({
           alreadyApproved: permissionResult.approved,
           effectClass: callEffectClass,

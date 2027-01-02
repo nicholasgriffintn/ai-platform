@@ -2,6 +2,7 @@ import { normaliseTokenUsage, type NormalisedTokenUsage } from "@ngriffin_uk/pol
 import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import {
   AssistantError,
+  describeSchemaIssues,
   ErrorType,
   getErrorMessage,
 } from "@ngriffin_uk/polychat-utility-server/errors";
@@ -111,9 +112,7 @@ async function streamToolObject<TObject>(
 
   if (!validated.success) {
     throw new AssistantError(
-      `The model response did not match the schema: ${validated.error.issues
-        .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
-        .join("; ")}`,
+      `The model response did not match the schema: ${describeSchemaIssues(validated.error)}`,
       ErrorType.PROVIDER_ERROR,
     );
   }

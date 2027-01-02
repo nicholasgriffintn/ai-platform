@@ -49,7 +49,7 @@ export const handleFunctions = async ({
   const requestMode = request.request?.tool_policy_mode || request.request?.mode || request.mode;
 
   const foundFunction = resolveFunctionTool(functionName);
-  const { effectClass, destination } = await resolveToolCallEffects({
+  const { effectClass, destination, asksForApproval } = await resolveToolCallEffects({
     toolName: functionName,
     effects: foundFunction.effects,
     rawArguments: args,
@@ -108,7 +108,7 @@ export const handleFunctions = async ({
     );
   }
 
-  if (permissionResult.requiresApproval && !permissionResult.approved) {
+  if (permissionResult.requiresApproval && !permissionResult.approved && !asksForApproval) {
     throw new AssistantError(
       permissionResult.reason || `Tool "${functionName}" requires approval before execution`,
       ErrorType.AUTHORISATION_ERROR,

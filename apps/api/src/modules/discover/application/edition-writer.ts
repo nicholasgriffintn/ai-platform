@@ -42,7 +42,7 @@ function writePart<T>(
   material: readonly string[],
 ): Promise<T> {
   return generateSystemObject(context, {
-    role: "routines",
+    role: "writing",
     name: `discover_edition_${part}`,
     requiresReasoning: false,
     schema,

@@ -416,7 +416,8 @@ final class DiscoverStore: ObservableObject {
     private static let refreshMessages = [
         "blocked": "Discover can't run right now. Check your scheduled tasks on the web.",
         "paused": "Discover is paused. Turn it back on in Settings.",
-        "not_enabled": "Turn Discover on first."
+        "not_enabled": "Turn Discover on first.",
+        "no_model": "Your plan has no writing model. Upgrade, or add a provider key and choose a writing model on the web."
     ]
 
     private func updateEdition(_ change: (inout DiscoverEdition) -> Void) {

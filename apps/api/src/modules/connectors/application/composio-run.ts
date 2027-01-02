@@ -207,7 +207,11 @@ async function claimSession(params: {
     });
 
   if (!session?.authConfigId || !session.connectedAccountId) {
-    throw new AssistantError("Connector session is invalid or expired", ErrorType.FORBIDDEN, 403);
+    throw new AssistantError(
+      "This connector session has ended, so nothing was run. Call use_recipe_connector again with the provider and a useCase to get a new sessionId, then repeat the operation with it.",
+      ErrorType.FORBIDDEN,
+      403,
+    );
   }
 
   trackSession(params.context, session);

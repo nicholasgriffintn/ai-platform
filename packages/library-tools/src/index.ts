@@ -16,6 +16,7 @@ export {
 export {
   effectClassFromToolHints,
   requireToolEffects,
+  resolveToolAsksForApproval,
   resolveToolDestination,
   resolveToolEffectClass,
   resolveToolEffectClassWithHints,

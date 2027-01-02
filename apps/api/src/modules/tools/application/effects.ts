@@ -1,4 +1,5 @@
 import {
+  resolveToolAsksForApproval,
   resolveToolDestination,
   resolveToolEffectClass,
   resolveToolEffectClassWithHints,
@@ -23,6 +24,7 @@ type CallEffects = ToolEffects<Record<string, unknown>, IRequest> | undefined;
 export interface ToolCallEffects {
   effectClass: ToolEffectClass;
   destination: string | undefined;
+  asksForApproval: boolean;
 }
 
 function readToolCallArguments(rawArguments: unknown): Record<string, unknown> {
@@ -64,6 +66,7 @@ export async function resolveToolCallEffects(params: {
         ? "draft"
         : await resolveToolEffectClassWithHints(params.effects, input, params.request),
     destination: resolveToolDestination(params.effects, input),
+    asksForApproval: await resolveToolAsksForApproval(params.effects, input, params.request),
   };
 }
 

@@ -30,6 +30,7 @@ import {
   deliverRecipeOccurrenceToTeammateHome,
   ensureRecipeOccurrenceConversation,
 } from "~/modules/recipes/application/occurrences";
+import { hasRecipeModel } from "~/modules/recipes/application/recipe-model";
 import { deliverRecipeSmsNotification } from "~/modules/recipes/application/sms-notification";
 import { recordRecipeRunOutcome } from "~/modules/recipes/application/task-reconciliation";
 import { prepareTeammateRun } from "~/modules/teammates/application/execution";
@@ -166,6 +167,14 @@ export class RecipeExecutionHandler implements TaskHandler {
 
     if (data.discoverOperation) {
       return executeDiscoverRoutineOccurrence(context, data);
+    }
+
+    if (!(await hasRecipeModel(context, user, invocation, data.projectId ?? undefined))) {
+      return {
+        status: "skipped",
+        message: "Recipe execution skipped because this account has no model that can run it",
+        data: invocation,
+      };
     }
 
     if (teammateContext) {

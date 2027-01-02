@@ -1,7 +1,12 @@
 import { isTaskError } from "@ngriffin_uk/polychat-library-tasks";
-import { getErrorMessage, isConfigurationError } from "@ngriffin_uk/polychat-utility-server/errors";
+import {
+  describeSchemaIssues,
+  getErrorMessage,
+  isConfigurationError,
+} from "@ngriffin_uk/polychat-utility-server/errors";
 import type { WorkflowStep, WorkflowStepConfig } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
+import z from "zod/v4";
 
 import type { TaskStep } from "~/modules/queue/application/types";
 
@@ -30,6 +35,12 @@ async function stopOnPermanentError<T>(run: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (isPermanent(error)) {
       throw new NonRetryableError(getErrorMessage(error));
+    }
+
+    if (error instanceof z.ZodError) {
+      throw new Error(`Data did not match its schema: ${describeSchemaIssues(error)}`, {
+        cause: error,
+      });
     }
 
     throw error;

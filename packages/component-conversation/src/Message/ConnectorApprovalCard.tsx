@@ -95,7 +95,7 @@ export function ConnectorApprovalCard({ data, onResolve }: ConnectorApprovalCard
       {isResolved ? (
         <output className="text-xs font-medium text-muted-foreground">
           {displayState === "consumed"
-            ? "Action completed."
+            ? "Approved. The result is below."
             : displayState === "expired"
               ? "This approval has expired."
               : `Action ${displayState}.`}
