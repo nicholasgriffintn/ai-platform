@@ -1,6 +1,10 @@
 import { providerNotConfigured, resolveProviderConfiguration } from "../../../credentials.js";
-import { resolveAiGatewayId } from "../../../gateway.js";
-import { gatewayUrl, USER_GATEWAY_KEYS, USER_GATEWAY_PROVIDER } from "../../../transport.js";
+import {
+  gatewayUrl,
+  resolvePlatformGateway,
+  USER_GATEWAY_KEYS,
+  USER_GATEWAY_PROVIDER,
+} from "../../../transport.js";
 import type { ChatCompletionParameters } from "../../../types/index.js";
 import { compatibleAdapter } from "../adapters/openai.js";
 import { BaseProvider } from "./base.js";
@@ -56,13 +60,13 @@ export class CloudflareAiGatewayProvider extends BaseProvider {
       };
     }
 
-    if (env.AI) {
-      const base = await env.AI.gateway(resolveAiGatewayId()).getUrl("compat");
+    const platformGateway = await resolvePlatformGateway(env, "compat");
 
+    if (platformGateway) {
       return {
-        url: base,
+        url: platformGateway.url,
         headers: {
-          "cf-aig-authorization": env.AI_GATEWAY_TOKEN || "",
+          "cf-aig-authorization": platformGateway.authorization ?? "",
           "Content-Type": "application/json",
         },
       };

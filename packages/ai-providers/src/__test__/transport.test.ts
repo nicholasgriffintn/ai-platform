@@ -145,7 +145,7 @@ describe("resolveTransport", () => {
     expect(target.mode).toBe("user-gateway");
   });
 
-  it("routes through the platform gateway when the operator opts in", async () => {
+  it("routes through the platform gateway with its token", async () => {
     const getUrl = vi.fn(
       async (segment: string) => `https://gateway.example.com/v1/acct/llm-assistant/${segment}`,
     );
@@ -170,7 +170,21 @@ describe("resolveTransport", () => {
     expect(target.gateway).toBe(true);
   });
 
-  it("goes direct when the platform opt-in is set without the AI binding", async () => {
+  it("routes through the platform gateway when only the AI binding is configured", async () => {
+    const env = {
+      AI: { gateway: () => ({ getUrl: async () => "https://gateway.example.com/anthropic" }) },
+    } as unknown as ProviderEnv;
+
+    const target = await resolveTransport({
+      ...baseInput,
+      env,
+      directBaseUrl: "https://api.anthropic.com",
+    });
+
+    expect(target.mode).toBe("platform-gateway");
+  });
+
+  it("goes direct when the gateway token is set without the AI binding", async () => {
     const env = { AI_GATEWAY_TOKEN: "platform-token" } as ProviderEnv;
 
     const target = await resolveTransport({

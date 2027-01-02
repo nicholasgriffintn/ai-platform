@@ -10,6 +10,7 @@ import {
   type MultipartInputFile,
 } from "@ngriffin_uk/polychat-utility-server/multipart-input";
 
+import { getAiGatewayMetadataHeaders, shouldSkipAiGatewayCache } from "../../../gateway.js";
 import { persistGeneratedAsset, readEncodedMedia } from "../../../generated-media.js";
 import type { ProviderStorage } from "../../../host.js";
 import { buildInputSchemaInput } from "../../../input-schema.js";
@@ -23,6 +24,8 @@ import {
 import type { ProviderResponse, ChatCompletionParameters, Message } from "../../../types/index.js";
 import { workersAdapter } from "../adapters/workers.js";
 import { BaseProvider } from "./base.js";
+
+const CHAT_CACHE_TTL_SECONDS = 7200;
 
 type WorkersMediaPayload = {
   prompt: string;
@@ -377,6 +380,11 @@ export class WorkersProvider extends BaseProvider {
         credentialAuthority: params.credentialAuthority,
         model,
         input: body,
+        gateway: {
+          skipCache: shouldSkipAiGatewayCache(params),
+          cacheTtl: CHAT_CACHE_TTL_SECONDS,
+          metadata: getAiGatewayMetadataHeaders(params),
+        },
       });
     const result =
       (await this.storeGeneratedMedia(modelResponse, modelConfig, params)) ??

@@ -62,11 +62,11 @@ export function gatewayUrl(accountId: string, gatewayId: string, segment: string
 export async function resolvePlatformGateway(
   env: ProviderEnv,
   segment: string,
-): Promise<{ url: string; token: string } | null> {
-  return env.AI && env.AI_GATEWAY_TOKEN
+): Promise<{ url: string; authorization?: string } | null> {
+  return env.AI
     ? {
         url: await env.AI.gateway(resolveAiGatewayId()).getUrl(segment),
-        token: env.AI_GATEWAY_TOKEN,
+        authorization: env.AI_GATEWAY_TOKEN || undefined,
       }
     : null;
 }
@@ -149,14 +149,19 @@ export async function resolveTransport(input: TransportInput): Promise<RequestTa
     return {
       mode: "platform-gateway",
       url: appendUrlPath(platformGateway.url, path),
-      headers: { ...headers, "cf-aig-authorization": platformGateway.token },
+      headers: {
+        ...headers,
+        ...(platformGateway.authorization
+          ? { "cf-aig-authorization": platformGateway.authorization }
+          : {}),
+      },
       gateway: true,
     };
   }
 
   if (!directBaseUrl) {
     throw new AssistantError(
-      `No direct endpoint is configured for ${provider}. Configure an AI gateway in your profile, or set the platform AI gateway opt-in.`,
+      `No direct endpoint is configured for ${provider}. Configure an AI gateway in your profile, or configure the AI binding.`,
       ErrorType.CONFIGURATION_ERROR,
     );
   }

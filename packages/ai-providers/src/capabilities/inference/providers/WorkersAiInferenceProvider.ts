@@ -116,9 +116,9 @@ export class WorkersAiInferenceProvider implements InferenceProvider, DocumentCo
     const access = await this.resolveAccess(request);
 
     if ("binding" in access) {
-      return gateway
-        ? access.binding.run(model, input, { gateway: { id: resolveAiGatewayId(), ...gateway } })
-        : access.binding.run(model, input);
+      return access.binding.run(model, input, {
+        gateway: { id: resolveAiGatewayId(), ...gateway },
+      });
     }
 
     const { body, contentType } = await encodeInput(input);

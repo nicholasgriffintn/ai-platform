@@ -119,7 +119,7 @@ export class BedrockProvider extends BaseProvider {
       url.host = base.host;
       url.pathname = `${base.pathname.replace(/\/$/, "")}/${gatewayPath}`;
 
-      return { url: url.toString(), authorization: platformGateway.token };
+      return { url: url.toString(), authorization: platformGateway.authorization };
     }
 
     return { url: presignedUrl };
