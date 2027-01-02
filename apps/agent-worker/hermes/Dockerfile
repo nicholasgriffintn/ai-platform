@@ -1,4 +1,4 @@
-FROM docker.io/library/node:26-trixie-slim
+FROM docker.io/library/node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
 ENV HERMES_VERSION=v1.1.3
 ENV HERMES_HOME=/workspace/hermes
@@ -12,7 +12,7 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /usr/local/bin/uv
 
 RUN git clone --depth 1 --branch "${HERMES_VERSION}" https://github.com/NousResearch/hermes-agent.git /opt/hermes-agent \
     && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv venv --python 3.14 /opt/hermes-venv \
