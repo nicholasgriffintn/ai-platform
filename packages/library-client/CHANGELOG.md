@@ -1,5 +1,39 @@
 # @ngriffin_uk/polychat-library-client
 
+## 0.17.1
+
+### Patch Changes
+
+- 47e33fc: Discover now looks for books, music and films for you. Each has its own source that reads reviews and new releases, matches them to the artists, shows and topics you like, and keeps a place near the top of your feed. Music includes new releases from the artists you play most, and new releases by popular artists from MusicBrainz and ListenBrainz even if you have nothing connected. There is nothing to turn on, and you can switch off Books, Music or Films in Discover settings.
+
+  You can also connect ListenBrainz under Plugins with just your username. It is free and can record what you play on Spotify, so Discover can keep up with your listening without a paid Last.fm account.
+
+  Trakt connections now stay signed in instead of stopping after a week.
+
+- a4f3449: Scrolling to the bottom of Discover loads more stories again instead of flashing a spinner forever. Older chats, activity, usage and other long lists load their next page again too. If older chats can't be loaded, the sidebar says so and lets you try again.
+- b3f5937: Discover now brings you positive news only. Stories about crime, conflict, disaster and other news that isn't positive stay out of your feed, editions, news alerts and the This week panel. Briefings, episodes and The Perch are made from the stories that are left. The setting only chooses which news goes in: it doesn't change how Poly writes about it.
+
+  This is on for everyone. To get all your news again, turn off Positive news only in Discover settings on the web, or in Settings on iPhone and iPad. Episodes and editions you already have stay as they are.
+
+  Stories wait until they have been checked, so a new one can take a moment to appear. The name and outlet counts in This week still cover everything your outlets publish.
+
+- 463ed99: Discover picks better stories. It works out what each of your topics means to you before searching, scores what it finds and puts the strongest stories first, so namesakes, giveaways, TV listings and personal posts stop filling your feed. Interests no longer come from the weather or popular front pages, and story summaries open with the news itself.
+
+  Each story now gets one card, with the other outlets covering it listed there. When an edition is rewritten, its new cards replace the old ones instead of sitting beside them. What you open, save and hide shapes what comes next, no single topic takes over the feed, and summaries are written from the full article. Ask Poly to change today's edition and it rewrites it for you.
+
+  The page is tidier too. The side column scrolls on its own, more stories load before you reach the end, long travel updates are shortened until you hover or tap them, and services that need attention sit behind one small icon under the greeting.
+
+  Discover is also faster and more dependable. Your services are read side by side, one that stalls no longer holds up the rest, and episodes narrate and draw at the same time. One badly written card no longer costs you the whole edition, and a story that comes back as a podcast or video no longer stops the feed updating. There is nothing to turn on.
+
+  If your plan has no model that can write an edition, Discover now says so when you ask for one, and scheduled routines wait instead of failing every day.
+
+- ff2924f: Connected apps now follow through when you say yes. Poly keeps the apps it found earlier in a chat, so replying "yes" to a plan runs it, and an action that changes something, such as adding a calendar event, asks you once and then goes ahead.
+
+  Chat titles are plain text again, without stray symbols or notes, and "Waiting for the response" clears as soon as the reply has finished.
+
+- Updated dependencies [3e57cc8]
+  - @ngriffin_uk/polychat-schemas@2.0.1
+
 ## 0.17.0
 
 ### Minor Changes
