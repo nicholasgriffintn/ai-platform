@@ -1,24 +1,42 @@
 import { Button, OptionsMenu, OptionsMenuAction } from "@ngriffin_uk/polychat-component-ui";
 import type { NotebookDetail } from "@ngriffin_uk/polychat-schemas";
 import { formatRelativeTime } from "@ngriffin_uk/polychat-utility-core";
-import { MessagesSquare, Settings2, SquarePen } from "lucide-react";
+import { MessagesSquare, Settings2, SquarePen, Trash2 } from "lucide-react";
 
 import { PageShell } from "../Shell/PageShell.js";
 
-export function NotebookHeader({ notebook }: { notebook: NotebookDetail }) {
+export function NotebookHeader({
+  notebook,
+  onDelete,
+}: {
+  notebook: NotebookDetail;
+  onDelete: () => void;
+}) {
   return (
     <PageShell.Header
       title={notebook.name}
       actionContent={
-        <p className="hidden truncate text-xs text-muted-foreground tabular-nums sm:block">
-          {notebook.sources.length === 1 ? "1 source" : `${notebook.sources.length} sources`}
-          {" · "}
-          {notebook.conversations.length === 1
-            ? "1 chat"
-            : `${notebook.conversations.length} chats`}
-          {" · "}
-          Started {formatRelativeTime(notebook.createdAt)}
-        </p>
+        <>
+          <p className="hidden truncate text-xs text-muted-foreground tabular-nums sm:block">
+            {notebook.sources.length === 1 ? "1 source" : `${notebook.sources.length} sources`}
+            {" · "}
+            {notebook.conversations.length === 1
+              ? "1 chat"
+              : `${notebook.conversations.length} chats`}
+            {" · "}
+            Started {formatRelativeTime(notebook.createdAt)}
+          </p>
+          {notebook.canManage ? (
+            <Button
+              variant="icon"
+              size="icon"
+              aria-label="Delete notebook"
+              title="Delete notebook"
+              icon={<Trash2 size={16} />}
+              onClick={onDelete}
+            />
+          ) : null}
+        </>
       }
     />
   );

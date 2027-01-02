@@ -1,7 +1,15 @@
-import { cn, EmptyState, Tabs, TabsList, TabsTrigger } from "@ngriffin_uk/polychat-component-ui";
+import {
+  cn,
+  ConfirmationDialog,
+  EmptyState,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@ngriffin_uk/polychat-component-ui";
 import {
   type CapabilitySurface,
   getNotebookPath,
+  useDeleteNotebook,
   useNotebook,
   useNotebookActions,
 } from "@ngriffin_uk/polychat-library-react";
@@ -41,6 +49,7 @@ export function NotebookPage({
   const navigate = useNavigate();
   const { data: notebook, isLoading, error } = useNotebook(notebookId);
   const actions = useNotebookActions(notebookId);
+  const deleteNotebook = useDeleteNotebook();
   const selection = useNotebookSourceSelection(notebook?.sources ?? []);
   const [pane, setPane] = useState<NotebookPane>("chat");
   const [collapsed, setCollapsed] = useState({ sources: false, studio: false });
@@ -49,6 +58,7 @@ export function NotebookPage({
     null,
   );
   const [isConfiguring, setIsConfiguring] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
   if (isLoading) {
     return (
@@ -76,6 +86,11 @@ export function NotebookPage({
     void navigate(getNotebookPath(surface, notebookId, nextConversationId), { replace: true });
   };
 
+  const confirmDelete = async () => {
+    await deleteNotebook.mutateAsync(notebookId);
+    void navigate(surface.basePath, { replace: true });
+  };
+
   const ask = (input: string) => {
     setPane("chat");
     setPendingQuestion({ key: generateId(), input });
@@ -88,7 +103,7 @@ export function NotebookPage({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <NotebookHeader notebook={notebook} />
+      <NotebookHeader notebook={notebook} onDelete={() => setIsConfirmingDelete(true)} />
       <Tabs
         value={pane}
         onValueChange={(value) => setPane(NOTEBOOK_PANES.find((key) => key === value) ?? "chat")}
@@ -167,6 +182,16 @@ export function NotebookPage({
           />
         </NotebookPanel>
       </div>
+      <ConfirmationDialog
+        open={isConfirmingDelete}
+        onOpenChange={setIsConfirmingDelete}
+        title="Delete notebook"
+        description={`Delete “${notebook.name}”? Its chats and files are kept, but anything syncing into it stops. This cannot be undone.`}
+        confirmText="Delete"
+        variant="destructive"
+        onConfirm={confirmDelete}
+        isLoading={deleteNotebook.isPending}
+      />
       {isConfiguring ? (
         <NotebookSettingsDialog
           open

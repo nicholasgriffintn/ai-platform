@@ -1,6 +1,9 @@
 import {
   addNotebookSources,
+  CHATS_QUERY_KEY,
+  createNotebook,
   createNotebookNote,
+  deleteNotebook,
   exportOutputContent,
   getNotebookSceneImage,
   getNotebook,
@@ -14,6 +17,7 @@ import {
   updateNotebook,
 } from "@ngriffin_uk/polychat-library-client";
 import type {
+  CreateNotebookInput,
   CreateNotebookNoteInput,
   LinkNotebookSourcesInput,
   NotebookDetail,
@@ -46,6 +50,32 @@ export const notebooksQueryOptions = (projectId?: string) =>
 
 export function useNotebooks(projectId?: string, enabled = true) {
   return useQuery({ ...notebooksQueryOptions(projectId), enabled });
+}
+
+export function useCreateNotebook() {
+  return useMutation({
+    mutationFn: (input: CreateNotebookInput) => createNotebook(input),
+    meta: {
+      errorToast: "That notebook could not be created",
+      invalidates: [[NOTEBOOKS_QUERY_KEY, "list"], ["conversation-organisation"]],
+      awaitInvalidation: true,
+    },
+  });
+}
+
+export function useDeleteNotebook() {
+  return useMutation({
+    mutationFn: (notebookId: string) => deleteNotebook(notebookId),
+    meta: {
+      errorToast: "That notebook could not be deleted",
+      invalidates: [
+        [NOTEBOOKS_QUERY_KEY, "list"],
+        [CHATS_QUERY_KEY],
+        ["conversation-organisation"],
+        ["global-search"],
+      ],
+    },
+  });
 }
 
 export const notebookQueryOptions = (notebookId: string) =>

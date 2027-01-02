@@ -1,11 +1,12 @@
 import { OptionsMenu, OptionsMenuAction } from "@ngriffin_uk/polychat-component-ui";
 import type { ConversationArchiveFilter } from "@ngriffin_uk/polychat-schemas";
-import { Archive, ArchiveRestore, MoreVertical } from "lucide-react";
+import { Archive, ArchiveRestore, MoreVertical, NotebookTabs } from "lucide-react";
 
 export interface ConversationListActionsProps {
   archiveFilter: ConversationArchiveFilter;
   hasConversations: boolean;
   isBusy?: boolean;
+  onCreateNotebook: () => void;
   onArchiveAll: () => void;
   onRestoreAll: () => void;
 }
@@ -14,6 +15,7 @@ export function ConversationListActions({
   archiveFilter,
   hasConversations,
   isBusy = false,
+  onCreateNotebook,
   onArchiveAll,
   onRestoreAll,
 }: ConversationListActionsProps) {
@@ -35,6 +37,10 @@ export function ConversationListActions({
         </button>
       }
     >
+      <OptionsMenuAction onSelect={onCreateNotebook}>
+        <NotebookTabs size={13} className="mr-2 shrink-0" aria-hidden="true" />
+        New notebook
+      </OptionsMenuAction>
       <OptionsMenuAction disabled={isDisabled} onSelect={isRestoring ? onRestoreAll : onArchiveAll}>
         {isRestoring ? (
           <ArchiveRestore size={13} className="mr-2 shrink-0" aria-hidden="true" />

@@ -31,6 +31,7 @@ import {
   RenameConversationDialog,
   type RenameConversationTarget,
 } from "../Conversations/RenameConversationDialog.js";
+import { CreateNotebookDialog } from "../Notebooks/CreateNotebookDialog.js";
 
 const ConversationGroupsDialog = lazy(() =>
   import("../Conversations/ConversationGroupsDialog.js").then((module) => ({
@@ -96,6 +97,7 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
   const setAllArchived = useSetAllChatsArchived();
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [conversationForGroups, setConversationForGroups] = useState<string | null>(null);
+  const [isCreatingNotebook, setIsCreatingNotebook] = useState(false);
   const [confirmArchiveAll, setConfirmArchiveAll] = useState<boolean | null>(null);
   const [conversationToRename, setConversationToRename] = useState<RenameConversationTarget | null>(
     null,
@@ -115,6 +117,11 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
     if (isMobile) {
       setSidebarVisible(false);
     }
+  };
+
+  const openNotebook = (notebookId: string) => {
+    void navigate(getNotebookPath(PERSONAL_SURFACE, notebookId));
+    closeOnMobile();
   };
 
   const handleConversationClick = (id: string | undefined) => {
@@ -234,13 +241,14 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
         isLoading={isLoading}
         hasError={!!conversationsError && conversations.length === 0}
         onRetry={() => refetchConversations()}
-        isEmpty={conversations.length === 0}
+        isEmpty={conversations.length === 0 && !notebooks?.length}
         controls={
           <div className="flex items-center gap-0.5">
             <ConversationListActions
               archiveFilter={conversationListFilters.archiveFilter}
               hasConversations={conversations.length > 0}
               isBusy={setAllArchived.isPending}
+              onCreateNotebook={() => setIsCreatingNotebook(true)}
               onArchiveAll={() => setConfirmArchiveAll(true)}
               onRestoreAll={() => setConfirmArchiveAll(false)}
             />
@@ -266,10 +274,7 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
           }
           onSelect={handleConversationClick}
           activeNotebookId={activeNotebookId}
-          onOpenNotebook={(notebookId) => {
-            void navigate(getNotebookPath(PERSONAL_SURFACE, notebookId));
-            closeOnMobile();
-          }}
+          onOpenNotebook={openNotebook}
           renderItemActions={(conversation) => (
             <ConversationItemActions
               conversation={conversation}
@@ -315,6 +320,15 @@ export const ChatSidebarConversations = memo(function ChatSidebarConversations({
         onOpenChange={(open) => !open && setConversationToRename(null)}
         onRename={handleRenameConversation}
       />
+      {isCreatingNotebook ? (
+        <CreateNotebookDialog
+          onOpenChange={setIsCreatingNotebook}
+          onCreated={(notebookId) => {
+            setIsCreatingNotebook(false);
+            openNotebook(notebookId);
+          }}
+        />
+      ) : null}
       <Suspense fallback={null}>
         <ConversationGroupsDialog
           conversationId={conversationForGroups}
