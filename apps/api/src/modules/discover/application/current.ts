@@ -124,7 +124,13 @@ export async function refreshDiscoverCurrent(
     readDiscoverNews(selectDiscoverNewsCategories(settings.newsCategoryIds), context.env.CACHE),
   ]);
   const observations = [...lineStatus.observations, ...gathered].slice(0, 16);
-  const candidates = await collectDiscoverLiveCandidates(context, profile, settings, news, now);
+  const { candidates, storyKeys } = await collectDiscoverLiveCandidates(
+    context,
+    profile,
+    settings,
+    news,
+    now,
+  );
   const intake = listStoryIntakeArticles(news);
 
   if (intake.length > 0) {
@@ -159,6 +165,7 @@ export async function refreshDiscoverCurrent(
       content,
       candidates.filter((candidate) => !dismissed.has(candidate.id)),
       now,
+      storyKeys,
     );
     const changed =
       JSON.stringify(

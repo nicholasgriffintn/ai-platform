@@ -3,6 +3,8 @@ import { DAY_MS } from "@ngriffin_uk/polychat-utility-core";
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
+import { DiscoverHoverDetails } from "../DiscoverHoverDetails.js";
+
 type DiscoverSource = DiscoverSettings["sources"][number];
 
 export function listDiscoverFailingSources(
@@ -30,17 +32,32 @@ export function DiscoverSourceNotice({
     return null;
   }
 
+  const label =
+    failing.length === 1
+      ? "1 source could not be read"
+      : `${failing.length} sources could not be read`;
+
   return (
-    <ul className="mb-6 flex flex-col gap-1 text-sm text-muted-foreground">
-      {failing.map((source) => (
-        <li key={source.providerId} className="flex items-start gap-2">
-          <TriangleAlert size={14} aria-hidden className="mt-0.5 shrink-0" />
-          <span>
+    <DiscoverHoverDetails
+      label={label}
+      trigger={
+        <button
+          type="button"
+          aria-label={label}
+          className="flex size-7 items-center justify-center self-start rounded-full text-muted-foreground hover:bg-selection hover:text-foreground"
+        >
+          <TriangleAlert size={16} aria-hidden />
+        </button>
+      }
+    >
+      <ul className="flex flex-col gap-2 text-muted-foreground">
+        {failing.map((source) => (
+          <li key={source.providerId}>
             <span className="font-medium text-foreground">{source.name}: </span>
             {source.lastError}
-          </span>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </DiscoverHoverDetails>
   );
 }

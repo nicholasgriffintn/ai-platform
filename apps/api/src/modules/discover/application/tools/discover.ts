@@ -1,41 +1,24 @@
 import {
-  DISCOVER_COMPOSE_TOOL_NAME,
   DISCOVER_CONTEXT_TOOL_NAME,
+  DISCOVER_WRITE_TOOL_NAME,
   WIND_DOWN_TOOL_NAME,
-  type ComposeDiscoverEditionInput,
   type CreateDiscoverWindDown,
+  type WriteDiscoverEditionInput,
 } from "@ngriffin_uk/polychat-schemas";
-import { generateId } from "@ngriffin_uk/polychat-utility-core";
 import { AssistantError, ErrorType } from "@ngriffin_uk/polychat-utility-server/errors";
 
-import { attachDiscoverArticles } from "~/modules/discover/domain/articles";
 import { describeDiscoverContext } from "~/modules/discover/domain/context";
-import { buildDiscoverEdition } from "~/modules/discover/domain/edition";
-import { buildDiscoverFeedGroups, splitDiscoverSignalFeeds } from "~/modules/discover/domain/feed";
-import {
-  DISCOVER_HEADLINES_TOPIC,
-  selectCurrentResearch,
-} from "~/modules/discover/domain/research";
-import { keepUsedDiscoverDocuments } from "~/modules/discover/domain/signal-selection";
-import { foldDiscoverStoryCards } from "~/modules/discover/domain/story-cards";
-import { isSundayEdition } from "~/modules/discover/domain/week";
-import { listStoriesByUrl } from "~/modules/stories/application/read-models";
 import type { IFunctionResponse } from "~/types";
 import type { ApiToolDefinition } from "~/types/functions";
 
-import { listDiscoverArticleSources } from "../articles";
-import { buildDiscoverContextSnapshot, readDiscoverEditionBasis } from "../context";
-import { queueDiscoverCurrent } from "../current";
-import { saveDiscoverEdition } from "../editions";
-import { resolveDiscoverSignals } from "../gather";
-import { queueDiscoverEditionWork } from "../listen";
-import { listDiscoverDocuments } from "../notebook";
-import { readDiscoverRoutine } from "../settings";
+import { buildDiscoverContextSnapshot } from "../context";
+import { publishDiscoverEdition } from "../edition-publish";
+import { writeDiscoverEdition } from "../edition-writer";
 import { startDiscoverWindDown } from "../wind-down";
 import {
-  compose_discover_edition as composeDescriptor,
   prepare_wind_down as windDownDescriptor,
   read_discover_context as readDescriptor,
+  write_discover_edition as writeDescriptor,
 } from "./definitions/discover";
 
 type DiscoverToolContext = Parameters<ApiToolDefinition["execute"]>[1];
@@ -67,101 +50,20 @@ export const read_discover_context: ApiToolDefinition = {
   },
 };
 
-export const compose_discover_edition: ApiToolDefinition = {
-  ...composeDescriptor,
-  execute: async (args: ComposeDiscoverEditionInput, toolContext) => {
+export const write_discover_edition: ApiToolDefinition = {
+  ...writeDescriptor,
+  execute: async (args: WriteDiscoverEditionInput, toolContext) => {
     const context = requireToolContext(toolContext);
-    const user = context.requireUser();
-    const [basis, documents, articleSources, routine] = await Promise.all([
-      readDiscoverEditionBasis(context),
-      listDiscoverDocuments(context, user.id),
-      listDiscoverArticleSources(context),
-      readDiscoverRoutine(context),
-    ]);
-    const { selected } = await resolveDiscoverSignals(context, routine);
-    const usedSignals = keepUsedDiscoverDocuments(documents.signals, {
-      selected,
-      excludedProviders: routine.excludedProviders,
-    });
-    const { browsed, shared } = splitDiscoverSignalFeeds(usedSignals);
-    const edition = buildDiscoverEdition({
-      draft: args,
-      date: basis.date,
-      timezone: basis.timezone,
-      generatedAt: new Date().toISOString(),
-      hiddenTopics: basis.hiddenTopics,
-      followedTopics: basis.followedTopics,
-      curate: basis.curate,
-      resurfaceHrefs: basis.resurfaceHrefs,
-      seenLinks: [...basis.seenLinks, ...browsed.flatMap((document) => document.items)],
-      shownSuggestions: basis.shownSuggestions,
-      feed: buildDiscoverFeedGroups({
-        research: selectCurrentResearch(documents.research, {
-          today: basis.date,
-          hiddenTopics: basis.hiddenTopics,
-        }),
-        signals: shared.map((document) => ({ title: document.title, items: document.items })),
-        headlinesTopic: DISCOVER_HEADLINES_TOPIC,
-        followedTopics: basis.followedTopics,
-        curate: basis.curate,
-        interestOrder: args.interests.map((interest) => interest.topic),
-        preferences: basis.feedPreferences,
-      }),
-      createId: generateId,
-    });
-    const stories = await listStoriesByUrl(
-      context.env,
-      edition.cards.flatMap((card) => (card.kind === "read" ? [card.url] : [])),
+    const edition = await publishDiscoverEdition(
+      context,
+      await writeDiscoverEdition(context, args.request),
     );
-    const cards = foldDiscoverStoryCards(
-      attachDiscoverArticles(edition.cards, articleSources),
-      stories,
-    );
-    const editionTime = basis.edition;
-    const saved = await saveDiscoverEdition(context, user.id, {
-      ...edition,
-      cards,
-      edition: editionTime,
-      runId: context.executionRunId,
-      signals: {
-        read: [
-          ...new Set(
-            usedSignals
-              .filter((document) => document.readAt && !document.error)
-              .map((document) => document.providerId),
-          ),
-        ],
-        stale: [
-          ...new Set(
-            usedSignals.filter((document) => document.error).map((document) => document.providerId),
-          ),
-        ],
-      },
-    });
-
-    const morning = editionTime === "morning";
-    const episode = morning && basis.watchedLatestEpisode && basis.preferences.episode !== "off";
-
-    await queueDiscoverEditionWork(context, saved, {
-      covers: cards.some((card) => card.kind === "topic"),
-      research: episode ? ["episode"] : [],
-      links: basis.follows.length > 0 && cards.some((card) => card.kind === "read"),
-      yourWeek: morning && basis.preferences.listen && isSundayEdition(edition.date),
-      tidy: edition.date,
-    });
-    await queueDiscoverCurrent(context);
-
-    const dropped = Math.max(0, args.cards.length - cards.length);
 
     return {
       status: "success",
-      name: DISCOVER_COMPOSE_TOOL_NAME,
-      content: `Saved the Discover edition for ${edition.date} with ${cards.length} cards${
-        dropped > 0
-          ? `, leaving out ${dropped} on hidden topics, already shown or folded into one story`
-          : ""
-      }.`,
-      data: { editionId: saved.id, date: edition.date, cards: cards.length },
+      name: DISCOVER_WRITE_TOOL_NAME,
+      content: `Wrote the Discover edition for ${edition.date} with ${edition.cards} cards.`,
+      data: edition,
     } satisfies IFunctionResponse;
   },
 };

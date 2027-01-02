@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 
 import { DiscoverCarouselControls, DiscoverCarouselFade } from "./DiscoverCarousel.js";
+import { DiscoverHoverDetails } from "./DiscoverHoverDetails.js";
 import { DiscoverHref } from "./DiscoverHref.js";
+
+const BRIEF_LINE_PREVIEW = 90;
 
 const BRIEF_TRACK =
   "flex flex-col gap-4 [scrollbar-width:none] @md/brief:snap-x @md/brief:snap-mandatory @md/brief:flex-row @md/brief:gap-6 @md/brief:overflow-x-auto [&::-webkit-scrollbar]:hidden";
@@ -33,16 +36,37 @@ function BriefLine({ line }: { line: DiscoverBriefLine }) {
         <Icon size={13} className={tone} aria-hidden />
         {line.label}
       </span>
-      <span className="text-[0.9rem] leading-snug text-foreground">{line.text}</span>
+      <span className="line-clamp-3 text-[0.9rem] leading-snug text-foreground">{line.text}</span>
     </span>
   );
 
-  return line.href ? (
+  const long = line.text.length > BRIEF_LINE_PREVIEW;
+  const content = line.href ? (
     <DiscoverHref href={line.href} className="block no-underline hover:opacity-80">
       {body}
     </DiscoverHref>
   ) : (
     body
+  );
+
+  return long ? (
+    <DiscoverHoverDetails
+      label={line.label}
+      opensOnClick={!line.href}
+      trigger={
+        line.href ? (
+          <div>{content}</div>
+        ) : (
+          <button type="button" className="block text-left">
+            {content}
+          </button>
+        )
+      }
+    >
+      {line.text}
+    </DiscoverHoverDetails>
+  ) : (
+    content
   );
 }
 

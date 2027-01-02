@@ -73,10 +73,14 @@ export interface UmbrellaTerms {
 
 export const NO_UMBRELLA_TERMS: UmbrellaTerms = { names: new Set(), phrases: new Set() };
 
-export interface StoryMatch {
+export interface StoryCandidate {
   storyId: string;
   score: number;
   signals: ArticleSignals;
+  publishedAt?: string;
+}
+
+export interface StoryMatch extends StoryCandidate {
   publishedAt: string;
 }
 
@@ -169,6 +173,23 @@ export function findUmbrellaTerms(signals: readonly ArticleSignals[]): UmbrellaT
   return { names, phrases };
 }
 
+export function withSharedTopics(
+  umbrella: UmbrellaTerms,
+  topics: readonly string[],
+): UmbrellaTerms {
+  const names = new Set(umbrella.names);
+
+  for (const topic of topics) {
+    const name = normaliseComparableText(topic);
+
+    for (const term of [name, ...name.split(/\s+/u)]) {
+      names.add(term);
+    }
+  }
+
+  return { ...umbrella, names };
+}
+
 export function sharesName(
   left: ArticleSignals,
   right: ArticleSignals,
@@ -185,7 +206,11 @@ export function sharesPhrases(
   return countShared(left.phrases, right.phrases, umbrella.phrases) >= MIN_SHARED_PHRASES;
 }
 
-function attaches(article: ArticleSignals, match: StoryMatch, umbrella: UmbrellaTerms): boolean {
+function attaches(
+  article: ArticleSignals,
+  match: StoryCandidate,
+  umbrella: UmbrellaTerms,
+): boolean {
   return (
     match.score >= STORY_ATTACH_SIMILARITY ||
     (match.score >= STORY_SIGNAL_SIMILARITY && sharesName(article, match.signals, umbrella)) ||
@@ -208,7 +233,7 @@ export function isInStoryWindow(
 
 export function decideStory(
   article: ArticleSignals,
-  matches: readonly StoryMatch[],
+  matches: readonly StoryCandidate[],
   umbrella: UmbrellaTerms = NO_UMBRELLA_TERMS,
 ): StoryDecision {
   const best = [...matches]

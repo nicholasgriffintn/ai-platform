@@ -36,7 +36,7 @@ describe("describeDiscoverLineStatus", () => {
     );
 
     expect(observations.map(({ id, source, text }) => ({ id, source, text }))).toEqual([
-      { id: "lines:northern", source: "Minor Delays", text: "Northern Line: Minor delays." },
+      { id: "lines:northern", source: "Minor Delays", text: "Minor delays." },
       {
         id: "lines:good",
         source: "Good service",

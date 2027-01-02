@@ -61,6 +61,7 @@ export interface DiscoverCurrentResearch extends DiscoverResearchSection {
   ranked?: boolean;
 }
 
+const SEARCH_RESULT_DATE = /\b\p{Lu}\p{Ll}{2} \d{1,2}, \d{4}\s*·\s*/gu;
 const RESULT_LINE =
   /^\[(.+?)\]\((https?:\/\/\S+?)\)(?: _\((.+?)(?: · (\d{4}-\d{2}-\d{2}))?\)_)?(?: — (.*))?$/u;
 
@@ -240,6 +241,13 @@ export function selectDiscoverTopicResults<T extends DiscoverResearchResult>(
   return leadWithDistinctStories(kept).slice(0, input.limit);
 }
 
+export function tidySearchSnippet<T extends DiscoverResearchResult>(result: T): T {
+  const text = result.snippet.replace(SEARCH_RESULT_DATE, "").trim();
+  const snippet = text.startsWith(result.title) ? text.slice(result.title.length) : text;
+
+  return { ...result, snippet: snippet.replace(/^[\s·:|–—-]+/u, "") };
+}
+
 export function keepRecentDiscoverResults(
   documents: readonly DiscoverCurrentResearch[],
   today: string,
@@ -253,7 +261,11 @@ export function keepRecentDiscoverResults(
 }
 
 export function selectCurrentResearch(
-  documents: ReadonlyArray<{ topic: string; content: string }>,
+  documents: ReadonlyArray<{
+    topic: string;
+    content: string;
+    items: readonly DiscoverResearchResult[];
+  }>,
   { today, hiddenTopics }: { today: string; hiddenTopics: ReadonlySet<string> },
 ): DiscoverCurrentResearch[] {
   const earliest = shiftCalendarDate(today, -RESEARCH_CURRENT_DAYS);
@@ -263,8 +275,27 @@ export function selectCurrentResearch(
       ? null
       : latestResearchSection(document.content);
 
-    return section && section.date >= earliest && section.results.length > 0
-      ? [{ topic: document.topic, ranked: true, ...section }]
-      : [];
+    if (!section || section.date < earliest || section.results.length === 0) {
+      return [];
+    }
+
+    const judged = new Map(document.items.map((item) => [item.url, item]));
+
+    return [
+      {
+        topic: document.topic,
+        ranked: true,
+        date: section.date,
+        results: section.results.map((result) => {
+          const { relevance, image } = judged.get(result.url) ?? {};
+
+          return {
+            ...result,
+            ...(relevance === undefined ? {} : { relevance }),
+            ...(image ? { image } : {}),
+          };
+        }),
+      },
+    ];
   });
 }

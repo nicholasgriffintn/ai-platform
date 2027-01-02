@@ -18,9 +18,9 @@ import { delegate } from "~/modules/delegations/application/tools/delegate";
 import { messageParent } from "~/modules/delegations/application/tools/message-parent";
 import { read_discover_day, update_discover_day } from "~/modules/discover/application/tools/day";
 import {
-  compose_discover_edition,
   prepare_wind_down,
   read_discover_context,
+  write_discover_edition,
 } from "~/modules/discover/application/tools/discover";
 import { get_document } from "~/modules/documents/application/tools/get_document";
 import { grade_writing } from "~/modules/documents/application/tools/grade_writing";
@@ -177,7 +177,7 @@ registerTools([
   use_computer,
   ...polyNavigationTools,
   read_discover_context,
-  compose_discover_edition,
+  write_discover_edition,
   read_discover_day,
   read_story,
   find_related_stories,

@@ -21,6 +21,7 @@ export interface DiscoverFeedbackSummary {
   saved: Array<{ title: string; url: string | null }>;
 }
 
+export const DISCOVER_TASTE_LIMIT = 12;
 const PREFERENCE_SIGNALS = new Set<DiscoverFeedbackSignal>(["more", "less", "hide"]);
 
 function byCreatedAt(left: DiscoverFeedbackEntry, right: DiscoverFeedbackEntry): number {
@@ -71,16 +72,39 @@ export function keepDiscoverFeedbackSince(
   return entries.filter((entry) => Date.parse(entry.createdAt) >= since);
 }
 
-export function listOpenedDiscoverTitles(
+function listDiscoverTitles(
   entries: readonly DiscoverFeedbackEntry[],
+  signals: readonly DiscoverFeedbackSignal[],
   limit: number,
 ): string[] {
   const titles = sortCopy(entries, byCreatedAt)
     .reverse()
-    .filter((entry) => entry.signal === "opened" || entry.signal === "saved")
+    .filter((entry) => signals.includes(entry.signal))
     .map((entry) => entry.title);
 
   return [...new Set(titles)].slice(0, limit);
+}
+
+export function listOpenedDiscoverTitles(
+  entries: readonly DiscoverFeedbackEntry[],
+  limit: number,
+): string[] {
+  return listDiscoverTitles(entries, ["opened", "saved"], limit);
+}
+
+export interface DiscoverTaste {
+  opened: readonly string[];
+  turnedDown: readonly string[];
+}
+
+export function readDiscoverTaste(
+  entries: readonly DiscoverFeedbackEntry[],
+  limit: number,
+): DiscoverTaste {
+  return {
+    opened: listDiscoverTitles(entries, ["opened", "saved", "more"], limit),
+    turnedDown: listDiscoverTitles(entries, ["less", "hide"], limit),
+  };
 }
 
 export function collectCardSignals(

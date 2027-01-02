@@ -21,8 +21,10 @@ import {
 import { discoverCommuteWindow, resolveDiscoverDay } from "~/modules/discover/domain/day";
 import { readDeviceActivitySource } from "~/modules/discover/domain/device-activity";
 import { readUpcomingDeviceEvents } from "~/modules/discover/domain/device-calendar";
+import { DISCOVER_TASTE_LIMIT, readDiscoverTaste } from "~/modules/discover/domain/feedback";
 import { findDiscoverSignal } from "~/modules/discover/domain/signal-catalogue";
 
+import { listDiscoverFeedback } from "./feedback";
 import { ensureDiscoverResearchFolder } from "./folders";
 import { readSignal, readSignalsByProvider, resolveDiscoverSignals } from "./gather";
 import { ensureDiscoverNotebook, listDiscoverDocuments } from "./notebook";
@@ -118,14 +120,25 @@ export async function gatherDiscoverObservations(
     const notebook = await ensureDiscoverNotebook(context);
 
     await ensureDiscoverResearchFolder(context);
+    const taste = readDiscoverTaste(
+      await listDiscoverFeedback(context, user.id),
+      DISCOVER_TASTE_LIMIT,
+    );
+
     await readSignalsByProvider(due, (signal) =>
-      readSignal(context, notebook.id, signal, {
-        date: local.date,
-        timezone: profile.timezone,
-        now,
-        location: settings.location,
-        topics: profile.topics,
-      }),
+      readSignal(
+        context,
+        notebook.id,
+        signal,
+        {
+          date: local.date,
+          timezone: profile.timezone,
+          now,
+          location: settings.location,
+          topics: profile.topics,
+        },
+        taste,
+      ),
     );
   }
 

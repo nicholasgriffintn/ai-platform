@@ -19,7 +19,10 @@ import {
 } from "./feed-weights";
 import { claimUnseenLink, type SeenDiscoverLinks } from "./links";
 import { isDiscoverNewsTopic } from "./news-categories";
-import type { DiscoverResearchResult } from "./research";
+import { DISCOVER_RELEVANCE_FLOOR, type DiscoverResearchResult } from "./research";
+
+const TOPIC_REPEAT_DECAY = 0.8;
+const SPOKEN_BOOST = 1.5;
 
 export interface DiscoverFeedGroup {
   topic: string;
@@ -158,7 +161,7 @@ function newestFirst(items: readonly DiscoverResearchResult[]): DiscoverResearch
 interface FeedQueue {
   group: DiscoverFeedGroup;
   remaining: DiscoverResearchResult[];
-  credit: number;
+  taken: number;
 }
 
 function takeCard(
@@ -196,30 +199,15 @@ function takeCard(
   return null;
 }
 
-function fillRound(
-  queues: readonly FeedQueue[],
-  seen: SeenDiscoverLinks,
-  createId: () => string,
-): DiscoverCard[] {
-  const cards: DiscoverCard[] = [];
+function nextCardValue({ group, remaining, taken }: FeedQueue): number {
+  const relevance = remaining[0]?.relevance ?? DISCOVER_RELEVANCE_FLOOR;
 
-  for (const queue of queues) {
-    queue.credit += queue.group.weight ?? 1;
-
-    while (queue.credit >= 1) {
-      const card = takeCard(queue, seen, createId);
-
-      if (!card) {
-        queue.credit = 0;
-        break;
-      }
-
-      cards.push(card);
-      queue.credit -= 1;
-    }
-  }
-
-  return cards;
+  return (
+    relevance *
+    (group.weight ?? 1) *
+    (group.spoken ? SPOKEN_BOOST : 1) *
+    TOPIC_REPEAT_DECAY ** taken
+  );
 }
 
 interface DiscoverFeedFill {
@@ -238,21 +226,28 @@ export function fillDiscoverFeed(input: DiscoverFeedFill): DiscoverCard[] {
       remaining: group.ranked
         ? [...group.items]
         : interleaveBy(newestFirst(group.items), (item) => item.source ?? ""),
-      credit: 0,
+      taken: 0,
     }));
-  const tiers = [
-    queues.filter((queue) => queue.group.spoken),
-    queues.filter((queue) => !queue.group.spoken),
-  ];
   const cards: DiscoverCard[] = [];
 
-  for (const tier of tiers) {
-    while (cards.length < input.limit && tier.some((queue) => queue.remaining.length > 0)) {
-      cards.push(...fillRound(tier, input.seen, input.createId));
+  while (cards.length < input.limit) {
+    const [best] = queues
+      .filter((queue) => queue.remaining.length > 0)
+      .sort((left, right) => nextCardValue(right) - nextCardValue(left));
+
+    if (!best) {
+      break;
+    }
+
+    const card = takeCard(best, input.seen, input.createId);
+
+    if (card) {
+      cards.push(card);
+      best.taken += 1;
     }
   }
 
-  return cards.slice(0, Math.max(0, input.limit));
+  return cards;
 }
 
 export function fillDiscoverLiveFeed(

@@ -34,6 +34,11 @@ import {
   type ServiceContext,
 } from "~/infrastructure/context/serviceContext";
 import { closeComposioConnectorRun } from "~/modules/connectors/application/composio-run";
+import {
+  DISCOVER_TASTE_LIMIT,
+  readDiscoverTaste,
+  type DiscoverTaste,
+} from "~/modules/discover/domain/feedback";
 import { isDiscoverGatherFresh } from "~/modules/discover/domain/freshness";
 import {
   listDiscoverCategoryNews,
@@ -70,6 +75,7 @@ import { getAssistantRecipe } from "~/modules/recipes/application";
 import { SourceRepository } from "~/modules/sources/infrastructure/SourceRepository";
 
 import { queueDiscoverCurrent } from "./current";
+import { listDiscoverFeedback } from "./feedback";
 import { ensureDiscoverResearchFolder } from "./folders";
 import { chooseDiscoverResearchTopics } from "./interests";
 import { discoverNewsItemsSchema, readDiscoverNews } from "./news";
@@ -221,6 +227,7 @@ export async function readSignal(
   notebookId: string,
   signal: DiscoverSignal,
   read: DiscoverSignalRead,
+  taste: DiscoverTaste,
 ): Promise<DiscoverSignalOutcome> {
   const user = context.requireUser();
   const sourceId = await discoverSignalSourceId(user.id, signal.id);
@@ -234,7 +241,7 @@ export async function readSignal(
       ? await judgeDiscoverResults(
           context,
           found,
-          { subject: signal.judgedAs(read), reader: read.topics },
+          { subject: signal.judgedAs(read), reader: read.topics, taste },
           readResearchResults(
             parseJsonRecord(
               (await context.repositories.get(SourceRepository).getSource(sourceId))?.metadata,
@@ -405,18 +412,28 @@ export async function runDiscoverGather(
   const knownTopics = await steps.value("signal-topics", z.array(z.string()), () =>
     chooseTopics(false),
   );
+  const taste = readDiscoverTaste(
+    await listDiscoverFeedback(context, context.requireUser().id),
+    DISCOVER_TASTE_LIMIT,
+  );
   const readSignals = () =>
     readSignalsByProvider(
       selected.filter((signal) => !signal.needsTopics || knownTopics.length > 0),
       (signal) =>
         steps.value(`signal-read-${signal.id}`, discoverSignalOutcomeSchema, () =>
-          readSignal(context, notebookId, signal, {
-            date: zoned.date,
-            timezone,
-            now,
-            location: settings.location,
-            topics: knownTopics,
-          }),
+          readSignal(
+            context,
+            notebookId,
+            signal,
+            {
+              date: zoned.date,
+              timezone,
+              now,
+              location: settings.location,
+              topics: knownTopics,
+            },
+            taste,
+          ),
         ),
     );
   const queueCurrent = () =>
@@ -432,7 +449,7 @@ export async function runDiscoverGather(
     return { ...signals, topics: [] };
   }
 
-  const shared = { reader: knownTopics, date: zoned.date, country: settings.country };
+  const shared = { reader: knownTopics, taste, date: zoned.date, country: settings.country };
   const headlineSince = isoDaysBefore(now, HEADLINE_NEWS_DAYS);
   const topicSince = isoDaysBefore(now, TOPIC_NEWS_DAYS);
   const place = settings.location ? ` for someone in ${settings.location}` : "";

@@ -48,6 +48,7 @@ export interface DiscoverResearchDocument {
   attemptedAt: string | null;
   error: string | null;
   content: string;
+  items: DiscoverResearchResult[];
 }
 
 export interface DiscoverDocuments {
@@ -147,6 +148,7 @@ export function readDiscoverDocuments(sources: readonly SourceRecord[]): Discove
         attemptedAt: readNonEmptyString(metadata.attemptedAt) ?? null,
         error: readNonEmptyString(metadata.error) ?? null,
         content: source.content ?? "",
+        items: readResearchResults(metadata.items),
       });
     }
   }

@@ -2,7 +2,7 @@ import {
   DISCOVER_ARTICLE_METADATA_KEY,
   DISCOVER_RESEARCH_DAYS_KEPT,
 } from "@ngriffin_uk/polychat-schemas";
-import { comparableHttpUrl } from "@ngriffin_uk/polychat-utility-core";
+import { comparableHttpUrl, normaliseComparableText } from "@ngriffin_uk/polychat-utility-core";
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
@@ -17,7 +17,16 @@ import { SourceRepository } from "~/modules/sources/infrastructure/SourceReposit
 import { findDiscoverNotebook } from "./notebook";
 import { discoverKnowledgeTarget } from "./signal-documents";
 
-const ARTICLE_READ_LIMIT = 6;
+const ARTICLE_READ_LIMIT = 8;
+const TITLE_WORD_CHARACTERS = 4;
+
+function summaryCoversTitle({ title, snippet }: DiscoverResearchResult): boolean {
+  const words = new Set(normaliseComparableText(snippet).split(/\s+/u));
+
+  return normaliseComparableText(title)
+    .split(/\s+/u)
+    .some((word) => word.length > TITLE_WORD_CHARACTERS && words.has(word));
+}
 
 export async function listDiscoverArticleSources(
   context: ServiceContext,
@@ -58,13 +67,18 @@ export async function readDiscoverArticles(
       origin: "page",
       readLimit: ARTICLE_READ_LIMIT,
       keepDays: DISCOVER_RESEARCH_DAYS_KEPT,
+      summarise: true,
       metadata: () => ({
         [DISCOVER_ARTICLE_METADATA_KEY]: { topic: input.topic, date: input.date },
       }),
     },
   );
 
-  return gathered.map(({ sourceId: _sourceId, ...result }) => result);
+  const original = new Map(input.results.map((result) => [result.url, result.snippet]));
+
+  return gathered.map(({ sourceId: _sourceId, ...result }) =>
+    summaryCoversTitle(result) ? result : { ...result, snippet: original.get(result.url) ?? "" },
+  );
 }
 
 export async function keepDiscoverPage(context: ServiceContext, url: string): Promise<void> {

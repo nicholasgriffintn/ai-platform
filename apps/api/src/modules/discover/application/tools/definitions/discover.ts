@@ -1,12 +1,12 @@
 import {
-  type ComposeDiscoverEditionInput,
   type CreateDiscoverWindDown,
-  composeDiscoverEditionInputSchema,
   createDiscoverWindDownSchema,
   WIND_DOWN_TOOL_NAME,
-  DISCOVER_COMPOSE_TOOL_NAME,
   DISCOVER_CONTEXT_TOOL_NAME,
+  DISCOVER_WRITE_TOOL_NAME,
+  type WriteDiscoverEditionInput,
   readDiscoverContextInputSchema,
+  writeDiscoverEditionInputSchema,
 } from "@ngriffin_uk/polychat-schemas";
 
 import type { FunctionToolDescriptor } from "~/types/functions";
@@ -19,6 +19,21 @@ export const read_discover_context: FunctionToolDescriptor = {
   permissions: ["read"],
   effects: { effectClass: "read" },
   inputSchema: readDiscoverContextInputSchema,
+};
+
+export const write_discover_edition: FunctionToolDescriptor = {
+  name: DISCOVER_WRITE_TOOL_NAME,
+  description:
+    "Write and save today's Discover edition from everything gathered for the person, replacing any earlier edition from today. It reads the material, chooses the stories and writes the page itself. Only use it when writing their Discover edition or when they ask you to change it.",
+  type: "normal",
+  permissions: ["read"],
+  effects: { effectClass: "draft" },
+  intentEvidence: (input: WriteDiscoverEditionInput) => ({
+    operation: DISCOVER_WRITE_TOOL_NAME,
+    destination: "the person's own Discover edition",
+    request: input.request ?? null,
+  }),
+  inputSchema: writeDiscoverEditionInputSchema,
 };
 
 export const prepare_wind_down: FunctionToolDescriptor = {
@@ -35,20 +50,4 @@ export const prepare_wind_down: FunctionToolDescriptor = {
     minutes: input.minutes,
   }),
   inputSchema: createDiscoverWindDownSchema,
-};
-
-export const compose_discover_edition: FunctionToolDescriptor = {
-  name: DISCOVER_COMPOSE_TOOL_NAME,
-  description:
-    "Save today's Discover edition for the person, replacing any earlier edition from today. Only use it when writing their Discover edition or when they ask you to change it. Cards on hidden topics and links shown in recent editions are dropped.",
-  type: "normal",
-  permissions: ["read"],
-  effects: { effectClass: "draft" },
-  intentEvidence: (input: ComposeDiscoverEditionInput) => ({
-    operation: DISCOVER_COMPOSE_TOOL_NAME,
-    destination: "the person's own Discover edition",
-    interests: input.interests.map((interest) => interest.topic),
-    cards: input.cards.map((card) => card.kind),
-  }),
-  inputSchema: composeDiscoverEditionInputSchema,
 };

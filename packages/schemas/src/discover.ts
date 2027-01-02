@@ -23,7 +23,7 @@ export const DISCOVER_EDITION_RETENTION_DAYS = 14;
 export const DISCOVER_LINK_RETENTION_DAYS = 30;
 export const DISCOVER_LINK_METADATA_KEY = "discoverLink";
 export const DISCOVER_CONTEXT_TOOL_NAME = "read_discover_context";
-export const DISCOVER_COMPOSE_TOOL_NAME = "compose_discover_edition";
+export const DISCOVER_WRITE_TOOL_NAME = "write_discover_edition";
 export const DISCOVER_MAX_CARDS = 12;
 export const DISCOVER_MAX_EDITION_CARDS = 160;
 export const DISCOVER_ALSO_IN_LIMIT = 4;
@@ -357,12 +357,12 @@ export type DiscoverInterestProfile = z.infer<typeof discoverInterestProfileSche
 
 export type DiscoverInterestInference = z.infer<typeof discoverInterestInferenceSchema>;
 
-function keepUsableDiscoverCards(cards: unknown): unknown {
+function keepUsableDiscoverCards(cards: unknown, schema: z.ZodType): unknown {
   if (!Array.isArray(cards)) {
     return cards;
   }
 
-  const usable = cards.filter((card) => discoverCardDraftSchema.safeParse(card).success);
+  const usable = cards.filter((card) => schema.safeParse(card).success);
 
   return usable.length > 0 ? usable : cards;
 }
@@ -379,12 +379,95 @@ export const composeDiscoverEditionInputSchema = z
       .max(DISCOVER_MAX_BRIEF_LINES)
       .describe("The brief at the top of the page, most important first."),
     cards: z
-      .preprocess(keepUsableDiscoverCards, z.array(discoverCardDraftSchema).max(DISCOVER_MAX_CARDS))
+      .preprocess(
+        (cards) => keepUsableDiscoverCards(cards, discoverCardDraftSchema),
+        z.array(discoverCardDraftSchema).max(DISCOVER_MAX_CARDS),
+      )
       .describe("The cards, in the order they should appear."),
   })
   .strict();
 
 export const readDiscoverContextInputSchema = z.object({}).strict();
+export const writeDiscoverEditionInputSchema = z
+  .object({
+    request: z
+      .string()
+      .trim()
+      .max(500)
+      .optional()
+      .describe(
+        "What the person just asked for in this edition, in their words. Leave out for a scheduled edition.",
+      ),
+  })
+  .strict();
+export type WriteDiscoverEditionInput = z.infer<typeof writeDiscoverEditionInputSchema>;
+
+const DISCOVER_EDITION_READ_LIMIT = 6;
+const DISCOVER_EDITION_ANGLE_LIMIT = 3;
+const DISCOVER_EDITION_EXTRA_LIMIT = 6;
+
+export const discoverEditionStoriesSchema = z.object({
+  interests: composeDiscoverEditionInputSchema.shape.interests,
+  reads: z
+    .array(
+      readCardDraftSchema
+        .pick({ topic: true, url: true, reason: true, sensitive: true })
+        .extend({ url: externalHttpUrlSchema.describe("The page, exactly as listed.") }),
+    )
+    .max(DISCOVER_EDITION_READ_LIMIT)
+    .describe("The pages most worth their time today, best first."),
+  angles: z
+    .array(topicCardDraftSchema)
+    .max(DISCOVER_EDITION_ANGLE_LIMIT)
+    .describe("Topic cards, for topics worth exploring in a chat."),
+});
+
+const cardEvidence = {
+  evidence: text().describe(
+    "The line in the message this card comes from, copied exactly. A card without one is dropped.",
+  ),
+};
+
+const extraCardDraftSchema = z.discriminatedUnion("kind", [
+  watchCardDraftSchema.extend(cardEvidence),
+  listenCardDraftSchema.extend(cardEvidence),
+  eventCardDraftSchema.extend(cardEvidence),
+  inboxCardDraftSchema.extend(cardEvidence),
+  actionCardDraftSchema.extend(cardEvidence),
+  checkInCardDraftSchema.extend(cardEvidence),
+  resurfaceCardDraftSchema.extend(cardEvidence),
+  windDownCardDraftSchema.extend(cardEvidence),
+]);
+
+export const discoverEditionExtrasSchema = z.object({
+  cards: z
+    .preprocess(
+      (cards) => keepUsableDiscoverCards(cards, extraCardDraftSchema),
+      z.array(extraCardDraftSchema).max(DISCOVER_EDITION_EXTRA_LIMIT),
+    )
+    .describe("The cards, most useful first. Leave empty when nothing earns one."),
+});
+
+export const discoverEditionOpeningSchema = z.object({
+  greeting: composeDiscoverEditionInputSchema.shape.greeting,
+  brief: z
+    .array(
+      discoverBriefLineSchema.extend({
+        kind: discoverBriefKindSchema.exclude(["on_this_day"]).default("note"),
+      }),
+    )
+    .max(DISCOVER_MAX_BRIEF_LINES - 1)
+    .describe("The brief at the top of the page, most important first."),
+  onThisDayUrl: z
+    .string()
+    .nullable()
+    .default(null)
+    .describe("The link of the On this day event to show, exactly as listed, or null for none."),
+});
+
+export type DiscoverEditionExtras = z.infer<typeof discoverEditionExtrasSchema>;
+export type DiscoverEditionOpening = z.infer<typeof discoverEditionOpeningSchema>;
+export type DiscoverEditionStories = z.infer<typeof discoverEditionStoriesSchema>;
 
 export const discoverEditionContentSchema = z
   .object({

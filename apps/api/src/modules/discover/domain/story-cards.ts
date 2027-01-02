@@ -21,6 +21,22 @@ export function findStoryByUrl(
   return stories.get(comparableHttpUrl(url) ?? "");
 }
 
+export type DiscoverStoryKeys = ReadonlyMap<string, string>;
+
+export function findStoryKey(url: string, keys: DiscoverStoryKeys): string | undefined {
+  return keys.get(comparableHttpUrl(url) ?? "");
+}
+
+export function listGroupableCards(
+  cards: readonly DiscoverCard[],
+): Array<{ url: string; headline: string; standfirst: string; topic: string }> {
+  return cards.flatMap((card) =>
+    card.kind === "read"
+      ? [{ url: card.url, headline: card.title, standfirst: card.summary, topic: card.topic }]
+      : [],
+  );
+}
+
 export function foldIntoStoryCard(lead: ReadCard, card: ReadCard): ReadCard {
   const alsoIn = lead.alsoIn ?? [];
 
@@ -145,6 +161,7 @@ function resolveDiscoverTopicStories(
 export function foldDiscoverStoryCards(
   cards: readonly DiscoverCard[],
   stories: DiscoverStoriesByUrl,
+  keys: DiscoverStoryKeys = new Map(),
 ): DiscoverCard[] {
   const folded: DiscoverCard[] = [];
   const leads = new Map<string, number>();
@@ -153,13 +170,18 @@ export function foldDiscoverStoryCards(
   for (const card of cards) {
     const story = card.kind === "read" ? findStoryByUrl(card.url, stories) : undefined;
 
-    if (!story || card.kind !== "read") {
+    const key = card.kind === "read" ? (story?.id ?? findStoryKey(card.url, keys)) : undefined;
+
+    if (!key || card.kind !== "read") {
       folded.push(card);
       continue;
     }
 
-    articles.push({ topic: card.topic, storyId: story.id });
-    const lead = leads.get(story.id);
+    if (story) {
+      articles.push({ topic: card.topic, storyId: story.id });
+    }
+
+    const lead = leads.get(key);
     const leadCard = lead === undefined ? undefined : folded[lead];
 
     if (lead !== undefined && leadCard?.kind === "read") {
@@ -167,8 +189,8 @@ export function foldDiscoverStoryCards(
       continue;
     }
 
-    leads.set(story.id, folded.length);
-    folded.push(withCardStory(card, story));
+    leads.set(key, folded.length);
+    folded.push(story ? withCardStory(card, story) : card);
   }
 
   const topicStories = resolveDiscoverTopicStories(articles);

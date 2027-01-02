@@ -10,8 +10,7 @@ import { DiscoverTopicTile } from "./DiscoverTopicTile.js";
 import { groupDiscoverCards } from "./item/discover-items.js";
 
 const RAIL_MIN_FEED_PX = 960;
-const RAIL_TOP_GAP = "1rem";
-const RAIL_VIEWPORT_CLEARANCE = "13rem";
+const RAIL_MAX_HEIGHT = "calc(100dvh - 10rem)";
 
 export interface DiscoverFeedProps {
   edition: DiscoverEdition;
@@ -27,16 +26,13 @@ export interface DiscoverFeedProps {
   mediaCount: number;
   angles?: ReactNode;
   newCardIds?: ReadonlySet<string> | null;
+  readsFooter?: ReactNode;
 }
 
 interface CardProps {
   selectedId: string | null;
   isTopicHidden: (card: DiscoverCard) => boolean;
   onSelect: (card: DiscoverCard) => void;
-}
-
-export function discoverRailTop(railHeight: number): string {
-  return `min(${RAIL_TOP_GAP}, calc(100dvh - ${RAIL_VIEWPORT_CLEARANCE} - ${railHeight}px))`;
 }
 
 function DiscoverRail({
@@ -51,14 +47,11 @@ function DiscoverRail({
   forYou: readonly DiscoverRowCard[];
   watching: readonly DiscoverRowCard[];
 }) {
-  const { ref, height = 0 } = useElementSize<HTMLElement>();
-
   return (
     <aside
-      ref={ref}
       aria-label="Also for you"
-      className="sticky flex w-[clamp(18rem,26%,24rem)] shrink-0 flex-col gap-6"
-      style={{ top: discoverRailTop(height) }}
+      className="sticky top-4 flex w-[clamp(18rem,26%,24rem)] shrink-0 [scrollbar-width:none] flex-col gap-6 overflow-x-hidden overflow-y-auto pb-28"
+      style={{ maxHeight: RAIL_MAX_HEIGHT }}
     >
       {angles}
       <RailGroup title="Coming up" cards={comingUp} {...cardProps} />
@@ -119,6 +112,7 @@ export function DiscoverFeed({
   mediaCount,
   angles = null,
   newCardIds = null,
+  readsFooter = null,
 }: DiscoverFeedProps) {
   const { ref, width = 0 } = useElementSize<HTMLDivElement>();
   const { topics, stories, forYou, comingUp, reads, watching } = groupDiscoverCards(edition.cards);
@@ -186,6 +180,7 @@ export function DiscoverFeed({
           )}
           <DiscoverMasonry title="New since you last looked" cards={newReads} {...cardProps} />
           <DiscoverMasonry title={earlierTitle} cards={earlierReads} {...cardProps} />
+          {readsFooter}
           {edition.interests.length > 0 && (
             <p className="text-xs leading-relaxed text-muted-foreground">
               Built around{" "}

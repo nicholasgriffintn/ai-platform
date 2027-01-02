@@ -136,7 +136,11 @@ interface DiscoverStoryIndexEntry {
   storyId: string | null;
 }
 
-function indexDiscoverStory(id: string, card: DiscoverCard): DiscoverStoryIndexEntry {
+function indexDiscoverStory(
+  id: string,
+  card: DiscoverCard,
+  storyKeys: ReadonlyMap<string, string>,
+): DiscoverStoryIndexEntry {
   const title = describeDiscoverCard(card);
 
   return {
@@ -144,7 +148,10 @@ function indexDiscoverStory(id: string, card: DiscoverCard): DiscoverStoryIndexE
     headline: comparableHeadline(title),
     terms: headlineTerms(title),
     outlet: "source" in card ? discoverSourceOutlet(card.source) : null,
-    storyId: card.kind === "read" ? (card.storyId ?? null) : null,
+    storyId:
+      card.kind === "read"
+        ? (card.storyId ?? storyKeys.get(comparableHttpUrl(card.url) ?? "") ?? null)
+        : null,
   };
 }
 
@@ -195,13 +202,16 @@ export function mergeDiscoverLiveItems(
   current: DiscoverLiveContent,
   candidates: readonly DiscoverLiveCandidate[],
   now: Date,
+  storyKeys: ReadonlyMap<string, string> = new Map(),
 ): Pick<DiscoverLiveContent, "items" | "sequence" | "updatedAt" | "retired"> {
   const instant = now.toISOString();
   const items = new Map(
     current.items.filter((item) => item.expiresAt > instant).map((item) => [item.id, item]),
   );
   const retired = new Set(current.retired);
-  const stories = [...items.values()].map((item) => indexDiscoverStory(item.id, item.card));
+  const stories = [...items.values()].map((item) =>
+    indexDiscoverStory(item.id, item.card, storyKeys),
+  );
   let sequence = current.sequence;
 
   for (const candidate of [...candidates].reverse()) {
@@ -216,7 +226,7 @@ export function mergeDiscoverLiveItems(
     }
 
     const previous = items.get(candidate.id);
-    const story = indexDiscoverStory(candidate.id, candidate.card);
+    const story = indexDiscoverStory(candidate.id, candidate.card, storyKeys);
 
     if (!previous && retired.has(retiredKey(candidate.id))) {
       continue;

@@ -7,9 +7,10 @@ import { DiscoverFeed } from "../DiscoverFeed.js";
 import { DiscoverMediaShelf } from "../DiscoverMediaShelf.js";
 import type { DiscoverEditionController } from "../useDiscoverEditionController.js";
 import { DiscoverContentLink } from "./DiscoverContentLink.js";
-import { DiscoverSourceNotice } from "./DiscoverSourceNotice.js";
 import { useDiscoverCurrentRefresh } from "./useDiscoverCurrentRefresh.js";
 import { useDiscoverSinceLastVisit } from "./useDiscoverSinceLastVisit.js";
+
+const LOAD_AHEAD = "800px";
 
 export function DiscoverLiveContent({ controller }: { controller: DiscoverEditionController }) {
   const exposure = useDiscoverExposure(controller.liveFeed.items);
@@ -17,6 +18,7 @@ export function DiscoverLiveContent({ controller }: { controller: DiscoverEditio
     enabled: controller.liveFeed.hasMore && !controller.liveFeed.error,
     isLoading: controller.liveFeed.isLoadingMore,
     onLoadMore: controller.liveFeed.loadMore,
+    rootMargin: LOAD_AHEAD,
   });
 
   const newCardIds = useDiscoverSinceLastVisit(controller.liveFeed.items);
@@ -39,7 +41,6 @@ export function DiscoverLiveContent({ controller }: { controller: DiscoverEditio
         isLoadingMore={controller.liveFeed.isLoadingMore}
         loadMore={controller.liveFeed.loadMore}
       />
-      <DiscoverSourceNotice sources={controller.settings?.sources} />
       <DiscoverFeed
         edition={edition}
         newCardIds={newCardIds}
@@ -72,10 +73,12 @@ export function DiscoverLiveContent({ controller }: { controller: DiscoverEditio
             />
           ) : null
         }
+        readsFooter={
+          <div ref={more} className="flex justify-center">
+            {controller.liveFeed.isLoadingMore ? <LoadingSpinner /> : null}
+          </div>
+        }
       />
-      <div ref={more} className="flex justify-center py-3">
-        {controller.liveFeed.isLoadingMore ? <LoadingSpinner /> : null}
-      </div>
     </div>
   );
 }

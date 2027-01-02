@@ -43,10 +43,14 @@ import { findDiscoverSignal } from "~/modules/discover/domain/signal-catalogue";
 import { keepUsedDiscoverDocuments } from "~/modules/discover/domain/signal-selection";
 import {
   findStoryByUrl,
+  findStoryKey,
   foldIntoStoryCard,
+  listGroupableCards,
   withCardStory,
+  type DiscoverStoryKeys,
 } from "~/modules/discover/domain/story-cards";
 import { DiscoverSeenRepository } from "~/modules/discover/infrastructure/DiscoverSeenRepository";
+import { groupArticlesByStory } from "~/modules/stories/application/group";
 import { listStoriesByUrl } from "~/modules/stories/application/read-models";
 
 import { listDiscoverArticleSources } from "./articles";
@@ -67,7 +71,7 @@ export async function collectDiscoverLiveCandidates(
   settings: DiscoverRoutineSettings,
   news: readonly DiscoverNewsItem[],
   now: Date,
-): Promise<DiscoverLiveCandidate[]> {
+): Promise<{ candidates: DiscoverLiveCandidate[]; storyKeys: DiscoverStoryKeys }> {
   const user = context.requireUser();
   const [documents, editions, feedback, follows, articleSources, exposure] = await Promise.all([
     listDiscoverDocuments(context, user.id),
@@ -191,10 +195,12 @@ export async function collectDiscoverLiveCandidates(
     saved,
     work,
   });
+  const articles = listGroupableCards(chosen.map(({ card }) => card));
   const stories = await listStoriesByUrl(
     context.env,
-    chosen.flatMap(({ card }) => (card.kind === "read" ? [card.url] : [])),
+    articles.map((article) => article.url),
   );
+  const storyKeys = await groupArticlesByStory(context.env, user, articles, stories);
   const storyLeads = new Map<string, number>();
 
   for (const { card, editionId } of ranked) {
@@ -206,7 +212,9 @@ export async function collectDiscoverLiveCandidates(
 
     seen.add(key);
     const story = card.kind === "read" ? findStoryByUrl(card.url, stories) : undefined;
-    const lead = story === undefined ? undefined : storyLeads.get(story.id);
+    const storyKey =
+      card.kind === "read" ? (story?.id ?? findStoryKey(card.url, storyKeys)) : undefined;
+    const lead = storyKey === undefined ? undefined : storyLeads.get(storyKey);
     const leadCandidate = lead === undefined ? undefined : candidates[lead];
 
     if (lead !== undefined && leadCandidate?.card.kind === "read" && card.kind === "read") {
@@ -242,10 +250,10 @@ export async function collectDiscoverLiveCandidates(
       observedAt,
     });
 
-    if (story) {
-      storyLeads.set(story.id, candidates.length - 1);
+    if (storyKey) {
+      storyLeads.set(storyKey, candidates.length - 1);
     }
   }
 
-  return candidates;
+  return { candidates, storyKeys };
 }

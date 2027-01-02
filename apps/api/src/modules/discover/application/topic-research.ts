@@ -5,12 +5,14 @@ import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
 import { discoverTopicKey } from "~/modules/discover/domain/edition";
+import type { DiscoverTaste } from "~/modules/discover/domain/feedback";
 import {
   isJudgedDiscoverResult,
   isResearchNoise,
   mergeResearchDocument,
   rankRelevantDiscoverResults,
   selectDiscoverTopicResults,
+  tidySearchSnippet,
   type DiscoverResearchResult,
 } from "~/modules/discover/domain/research";
 import { readKnowledgeText } from "~/modules/knowledge/application/intake/body";
@@ -32,6 +34,7 @@ export interface DiscoverTopicResearch {
   topic: string;
   subject: string;
   reader: readonly string[];
+  taste: DiscoverTaste;
   date: string;
   country: string | null;
   days: number;
@@ -74,16 +77,18 @@ async function searchTopic(
 
   return dedupeArticleCandidates(
     interleaveBy(found, ({ search }) => search).map(({ result }) => result),
-  ).filter((result) => !isResearchNoise(result));
+  )
+    .filter((result) => !isResearchNoise(result))
+    .map(tidySearchSnippet);
 }
 
 async function findTopicResults(
   context: ServiceContext,
   research: DiscoverTopicResearch,
 ): Promise<DiscoverResearchResult[]> {
-  const { topic, searches, subject, reader, candidates = [] } = research;
+  const { topic, searches, subject, reader, taste, candidates = [] } = research;
   const judge = (results: readonly DiscoverResearchResult[]) =>
-    judgeDiscoverResults(context, results, { subject, reader });
+    judgeDiscoverResults(context, results, { subject, reader, taste });
   const offered = await judge(candidates);
   const needsSearch =
     searches.length > 0 && rankRelevantDiscoverResults(offered).length < ENOUGH_RESULTS;
@@ -141,7 +146,7 @@ export async function researchDiscoverTopic(
         [DISCOVER_RESEARCH_METADATA_KEY]: topic,
         attemptedAt,
         ...(results.length > 0
-          ? { readAt: attemptedAt, error: null }
+          ? { readAt: attemptedAt, error: null, items: results }
           : { error: `No news on this in the last ${days} days` }),
       },
     });

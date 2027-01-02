@@ -123,7 +123,7 @@ function minutesLine(label: string, minutes: number | null): string[] {
   return [`${label}: ${formatHoursAndMinutes(minutes)}`];
 }
 
-export function describeDiscoverContext(snapshot: DiscoverContextSnapshot): string {
+export function describeDiscoverReader(snapshot: DiscoverContextSnapshot): string[] {
   return [
     `Today is ${snapshot.weekday} ${snapshot.date} (${snapshot.timezone}), ${snapshot.partOfDay}.`,
     ...(snapshot.day
@@ -172,6 +172,11 @@ export function describeDiscoverContext(snapshot: DiscoverContextSnapshot): stri
       snapshot.memorySummary ? [snapshot.memorySummary] : [],
       "Nothing, or memory is switched off.",
     ),
+  ];
+}
+
+export function describeDiscoverDay(snapshot: DiscoverContextSnapshot): string[] {
+  return [
     markdownSection(
       "Waiting on them",
       markdownBullets(snapshot.waitingOnYou.map((item) => `${item.title} (${item.href})`)),
@@ -231,13 +236,6 @@ export function describeDiscoverContext(snapshot: DiscoverContextSnapshot): stri
           "Nothing new.",
         ),
       ),
-    ...snapshot.research.map((research) =>
-      markdownSection(
-        `In the news for ${research.topic} (${research.date}), so cite only these pages for read cards on it. Pages from different outlets on the same event are grouped under one story: pick one page per story, and the one or two best stories, since the rest are added to the feed under your cards`,
-        markdownBullets(describeResearchStories(research.results, snapshot.stories)),
-        "Nothing fresh was found; use a topic card instead of a read card.",
-      ),
-    ),
     markdownSection(
       "Worth resurfacing, for resurface cards with the link exactly as given",
       markdownBullets(
@@ -245,6 +243,21 @@ export function describeDiscoverContext(snapshot: DiscoverContextSnapshot): stri
       ),
       "Nothing to resurface today.",
     ),
+  ];
+}
+
+export function describeDiscoverNews(snapshot: DiscoverContextSnapshot): string[] {
+  return snapshot.research.map((research) =>
+    markdownSection(
+      `In the news for ${research.topic} (${research.date}), so cite only these pages for read cards on it. Pages from different outlets on the same event are grouped under one story: pick one page per story, and the one or two best stories, since the rest are added to the feed under your cards`,
+      markdownBullets(describeResearchStories(research.results, snapshot.stories)),
+      "Nothing fresh was found; use a topic card instead of a read card.",
+    ),
+  );
+}
+
+export function describeDiscoverShown(snapshot: DiscoverContextSnapshot): string[] {
+  return [
     markdownSection(
       "Questions, suggestions and events already shown recently. Never return to the same artist, project, show or subject in an action, check-in or resurface card, even with new numbers or wording, and only repeat an event on its day",
       markdownBullets(snapshot.shownSuggestions),
@@ -255,5 +268,14 @@ export function describeDiscoverContext(snapshot: DiscoverContextSnapshot): stri
       markdownBullets(snapshot.recentCardTitles),
       "Nothing yet.",
     ),
+  ];
+}
+
+export function describeDiscoverContext(snapshot: DiscoverContextSnapshot): string {
+  return [
+    ...describeDiscoverReader(snapshot),
+    ...describeDiscoverDay(snapshot),
+    ...describeDiscoverNews(snapshot),
+    ...describeDiscoverShown(snapshot),
   ].join("\n\n");
 }

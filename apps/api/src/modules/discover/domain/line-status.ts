@@ -69,6 +69,14 @@ function lineLabel(name: string): string {
   return /line$|^dlr$|^tram$/iu.test(name) ? name : `${name} line`;
 }
 
+function describeDisruption(reason: string, label: string): string {
+  const prefix = `${label}:`;
+
+  return reason.toLowerCase().startsWith(prefix.toLowerCase())
+    ? reason.slice(prefix.length).trim()
+    : reason;
+}
+
 function joinNames(names: readonly string[]): string {
   return names.length <= 1
     ? (names[0] ?? "")
@@ -95,7 +103,9 @@ export function describeDiscoverLineStatus(
     kind: "lines",
     title: lineLabel(reading.name),
     text: truncateSingleLine(
-      status.reason ?? `${status.description} on the ${lineLabel(reading.name)}.`,
+      status.reason
+        ? describeDisruption(status.reason, lineLabel(reading.name))
+        : `${status.description} on the ${lineLabel(reading.name)}.`,
       1000,
     ),
     source: status.description,

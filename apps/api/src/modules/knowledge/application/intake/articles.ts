@@ -7,6 +7,7 @@ import { getErrorMessage } from "@ngriffin_uk/polychat-utility-server/errors";
 import { parseJsonRecord } from "@ngriffin_uk/polychat-utility-server/json";
 
 import type { ServiceContext } from "~/infrastructure/context/serviceContext";
+import { digestDocument } from "~/modules/documents/application/digest";
 import {
   commitKnowledgeDocument,
   knowledgeSourceId,
@@ -36,6 +37,23 @@ export interface GatherArticlesOptions {
   readLimit: number;
   metadata: (candidate: KnowledgeArticleCandidate) => Record<string, unknown>;
   keepDays?: number;
+  summarise?: boolean;
+}
+
+async function summarisePage(context: ServiceContext, markdown: string): Promise<string | null> {
+  try {
+    const { summary } = await digestDocument({
+      env: context.env,
+      user: context.requireUser(),
+      markdown,
+    });
+
+    return summary.summary;
+  } catch (error) {
+    logger.warn("A page could not be summarised", { error_message: getErrorMessage(error) });
+
+    return null;
+  }
 }
 
 async function readArticlePages(
@@ -99,13 +117,19 @@ export async function gatherKnowledgeArticles(
     async ({ candidate, sourceId }): Promise<GatheredArticle> => {
       const url = resolveHttpUrl(candidate.url);
       const stored = known.get(sourceId);
-      const content = url ? contentByUrl.get(url) : undefined;
+      const page = url ? contentByUrl.get(url) : undefined;
+      const content =
+        page === undefined ? undefined : truncateForModel(page, MAX_ARTICLE_CHARACTERS);
 
       if (!url || (!stored && !content)) {
         return { ...candidate, sourceId: null };
       }
 
-      const summary = stored ? readSourceSummary(parseJsonRecord(stored.metadata)) : null;
+      const summary = stored
+        ? (readSourceSummary(parseJsonRecord(stored.metadata))?.summary ?? null)
+        : content && options.summarise
+          ? await summarisePage(context, content)
+          : null;
 
       try {
         await commitKnowledgeDocument(context, target, {
@@ -124,8 +148,7 @@ export async function gatherKnowledgeArticles(
                 ),
               }
             : {}),
-          content:
-            content === undefined ? undefined : truncateForModel(content, MAX_ARTICLE_CHARACTERS),
+          content,
           metadata: {
             ...options.metadata(candidate),
             ...(candidate.source ? { source: candidate.source } : {}),
@@ -141,7 +164,7 @@ export async function gatherKnowledgeArticles(
         return { ...candidate, sourceId: null };
       }
 
-      return { ...candidate, ...(summary ? { snippet: summary.summary } : {}), sourceId };
+      return { ...candidate, ...(summary ? { snippet: summary } : {}), sourceId };
     },
   );
 }

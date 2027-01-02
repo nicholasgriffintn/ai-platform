@@ -19,6 +19,7 @@ import { DISCOVER_PANEL_WIDTH, DiscoverItemPanel } from "./item/DiscoverItemPane
 import { useDiscoverPanelMotion } from "./item/useDiscoverPanelMotion.js";
 import { discoverCurrentBrief } from "./live/discover-feed-edition.js";
 import { DiscoverLiveContent } from "./live/DiscoverLiveContent.js";
+import { DiscoverSourceNotice } from "./live/DiscoverSourceNotice.js";
 import {
   useDiscoverEditionController,
   type DiscoverEditionController,
@@ -271,6 +272,8 @@ export function DiscoverEditionView({ chat }: { chat?: DiscoverChatSlot }) {
                 intro={
                   controller.isHouseEdition && !controller.isPro ? (
                     <DiscoverWelcome isAuthenticated={isAuthenticated} />
+                  ) : settings?.enabled ? (
+                    <DiscoverSourceNotice sources={settings.sources} />
                   ) : null
                 }
               >
