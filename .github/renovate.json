@@ -78,9 +78,7 @@
       "abandonmentThreshold": "1 year",
       "minimumReleaseAge": "14 days",
       "automerge": true,
-      "matchPackageNames": [
-        "!@changesets/cli"
-      ]
+      "matchPackageNames": ["!@changesets/cli"]
     },
     {
       "description": "Automerge non-major updates after 14-day soak period",
@@ -88,9 +86,7 @@
       "abandonmentThreshold": "1 year",
       "minimumReleaseAge": "14 days",
       "automerge": true,
-      "matchPackageNames": [
-        "!@changesets/cli"
-      ]
+      "matchPackageNames": ["!@changesets/cli"]
     },
     {
       "description": "AI SDK and provider packages need review — API shapes change between versions",
